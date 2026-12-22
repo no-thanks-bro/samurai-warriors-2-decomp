@@ -1,17 +1,11 @@
-/* tu_002890D0: written from scratch as a staging file (batch 228). The file map's row
-   0x2890D0-0x289490 (4 functions); no data of its own. Boundary: docs/notes/batch228.md,
-   "Unit boundary".
+/* tu_002890D0.c - 0x2890D0-0x289490: board-game (sugoroku) helpers: func_002890D0 takes the side
+   piece of player j standing on square sq (goal k of the player, its bit in the player's flags),
+   func_00289350 gives square sq to player j (or to nobody, j = 4) and moves its model,
+   func_00289270 raises a player's icon count to the count of its chara's level (func_002892D0: 3 /
+   4 / 5).
 
-   Board-game (sugoroku) helpers: func_002890D0 takes the side piece of player j standing on
-   square sq (goal k of the player, its bit in the player's flags), func_00289350 gives square
-   sq to player j (or to nobody, j = 4) and moves its model, func_00289270 raises a player's
-   icon count to the count of its chara's level (func_002892D0: 3 / 4 / 5). Callers:
-   tu_0027C110.c, tu_00329680.c, tu_0033BE60.c, tu_00337D30 (asm).
-
-   Data used (all extern, other units'):
-     .bss    0x5BE140   the board-game block (sugoroku.h; players from 0x2E48, squares from
-                        0x2F08)
-     .bss    0x4DEAB0   the game state (types.h; the chara levels) */
+   No data of its own. It uses the board-game block 0x5BE140 (sugoroku.h; players from 0x2E48,
+   squares from 0x2F08) and the game state 0x4DEAB0 (types.h; the chara levels). */
 
 #include "common.h"
 #include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60 */

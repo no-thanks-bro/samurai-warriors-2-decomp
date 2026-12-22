@@ -1,15 +1,10 @@
-/* tu_0031DDD0.c -- 0x31DDD0-0x31EF00 (14 functions), the file map's rows tu_0031DDD0
-   (0x31DDD0-0x31DFC0, 5 functions), tu_0031DFC0 (0x31DFC0-0x31E250, 2), tu_0031E250
-   (0x31E250-0x31E600, 2) and tu_0031E7F0 (0x31E7F0-0x31EF00, 5) as one source file. Written
-   from scratch as a staging file in batch 246 (the evidence: docs/notes/batch246.md, "Unit
-   boundary: tu_0031DDD0"), promoted in batch 245 (one unit, the main session's decision);
-   the old row borders are still marked below. Status: 14/14 MATCH.
+/* tu_0031DDD0.c - 0x31DDD0-0x31EF00: the battle's sound sources and event requests.
 
-   The battle's sound / event glue between the battle code and ev_config.c:
-   - the stage's sound sources (row tu_0031DDD0): per map cell (Field.h's FldCell) the
-     u16 source ids at FldInfo + 0x20 (0xFFFF ends the list, at most 2), and the stage
-     header's source list (StageHdr + 0x68 count, + 0x6C records of 8 bytes: cell x / z,
-     id) - read by tu_002E9440 (3D sound) and SeManager.c;
+   It stands between the battle code and ev_config.c:
+   - the stage's sound sources: per map cell (Field.h's FldCell) the u16 source ids at FldInfo +
+     0x20 (0xFFFF ends the list, at most 2), and the stage header's source list (StageHdr + 0x68
+     count, + 0x6C records of 8 bytes: cell x / z, id) - read by tu_002E9440 (3D sound) and
+     SeManager.c;
    - starting a battle event (ev_config.c's events, LINKDATA BNS 0x892 + i): the side's
      person (func_00216C50 of the officer's record byte 6) and position go into ev_config's
      side slots (EvConfig f323[side] / pos[side], side index f325: tdd_set / tdd_side), then
@@ -18,22 +13,19 @@
      specific message set for a unit (stg_cur(): the stage id), func_0031EB60 marks the event
      sets of the battle (func_00217690) from the stage record D_004C7844 and the units.
 
-   Data of this unit: .rodata 0x398BA0-0x398BC0 from this C object (units.csv; the jump
-   table of func_0031EB60, the unit's only .rodata). Used, all extern: ev_config.c's .bss
-   block (D_0058D360 ...), sc_ctrl.c's .bss words D_004CA838 (two event ids, only used here),
-   D_004CA8AC, D_004CA8C9, D_004C9528, the game state words (types.h). */
+   Data of this unit: .rodata 0x398BA0-0x398BC0, the jump table of func_0031EB60. Used, all extern:
+   ev_config.c's .bss block (D_0058D360 ...), sc_ctrl.c's .bss words D_004CA838 (two event ids, only
+   used here), D_004CA8AC, D_004CA8C9, D_004C9528, the game state words (types.h). */
 
 #include "common.h"
-#include "types.h"          /* StageHdr / D_0039C4E8, Unit88 / D_004E5BE0, Info64 / D_004C7844,
-                               D_004DEAB0, D_004E18F0, D_004E2DC0 / 2DC4 / 2DF0 / 2E38 / 2F70 /
-                               2F80, stg_cur(), func_001914B0 */
+#include "types.h"
 #include "Field.h"          /* FldCell / FldInfo, fld_cell() */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_0017BFE0.h"    /* func_0017C150, func_0017C2C0 (the BGM volume) */
 #include "vu0.h"            /* vu0CopyVector */
 #include "tu_0031DDD0.h"    /* this unit's globals; TddRec */
-#include "ev_config.h"      /* func_00216C50 .. func_00217980 (batch 245) */
+#include "ev_config.h"      /* func_00216C50 .. func_00217980 */
 #include "sc_ctrl.h"        /* func_00182770 */
 
 /* ---- types ---- */
@@ -86,8 +78,8 @@ typedef struct {
     u8 pad6C[0xC0 - 0x6C];
 } TddE; /* 0xC0 */
 
-/* ev_config.c's EvConfig (0x330 at D_0058D360) as these functions use it; one object: a
-   store to f323[] makes the original read f325 again */
+/* ev_config.c's EvConfig (0x330 at D_0058D360) as these functions use it; one object: f325 is
+   read again after a store to f323[] */
 typedef struct {
     QVec pos[2];        /* 0x000 the side's position (EvConfig pad000) */
     u8 pad020[0x31C - 0x20];
@@ -115,7 +107,7 @@ typedef struct {
 /* ---- data (all extern) ---- */
 
 extern u8 D_004C9528[];         /* .bss sc_ctrl.c's flag byte */
-extern int D_004CA838[];        /* .bss sc_ctrl.c's row: two event ids [2] (only used here) */
+extern int D_004CA838[];        /* .bss of sc_ctrl.c: two event ids [2] */
 extern u8 *D_004CA8AC[];        /* .bss sc_ctrl.c's pointer, byte table at +0x42 (7 units) */
 extern u8 D_004CA8C9[];         /* .bss sc_ctrl.c's flag byte */
 extern TddEv D_0058D360;         /* .bss ev_config.c's EvConfig (0x330) */
@@ -141,8 +133,6 @@ static inline void tdd_side(int k, int v, QVec *pos)
         vu0CopyVector(&D_0058D360.pos[D_0058D360.f325], pos);
     }
 }
-
-/* ======== row tu_0031DDD0 (0x31DDD0-0x31DFC0) ======== */
 
 /* the number of sound sources of cell c (0..2) */
 //@ func_0031DDD0 0x31DDD0
@@ -191,8 +181,6 @@ void func_0031DF80(void) {
     func_0017C2C0(D_004E18F2[0]);
     D_004C9528[0] &= ~0x10;
 }
-
-/* ======== row tu_0031DFC0 (0x31DFC0-0x31E250) ======== */
 
 /* side k's person and position from battle entry e (its record's person, its character's
    position) */
@@ -418,8 +406,6 @@ int func_0031E600(int which, int k) {
     func_0017C2C0(D_004E18F2[0] * 3 / 4);
     return 1;
 }
-
-/* ======== row tu_0031E7F0 (0x31E7F0-0x31EF00) ======== */
 
 /* an event of person record r at the x / z pair xz (a3 / t0: ev_config's words) */
 //@ func_0031E7F0 0x31E7F0

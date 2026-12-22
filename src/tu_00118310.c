@@ -1,27 +1,22 @@
-/* tu_00118310: written from scratch as a staging file (batch 274). The file map's row
-   tu_00118310_dma_gs (0x118310-0x118670, 2 functions), between tu_001181C0 and tu_00118670.
-   Boundary: docs/notes/batch274.md, "Unit boundary: tu_00118310".
+/* tu_00118310.c - 0x118310-0x118670: the VU0 set-up at start-up (func_00106300 calls
+   func_00118550). It sends the VIF1 start packet D_00370100, waits for the GS, loads the VU0
+   constant registers vf21..vf31 (the sine / cosine and arctangent polynomial coefficients, -1, pi /
+   4 and the 2pi / pi / -pi / pi/2 vectors) and writes the unit and rotation matrices to the
+   scratchpad.
 
-   The VU0 set-up at start-up (tu_00106300's func_00106300 calls func_00118550): it sends the
-   VIF1 start packet D_00370100, waits for the GS, loads the VU0 constant registers vf21..vf31
-   (the sine / cosine and arctangent polynomial coefficients, -1, pi / 4 and the 2pi / pi / -pi /
-   pi/2 vectors) and writes the unit and rotation matrices to the scratchpad.
-
-   Data of this unit:
-     .data 0x35E050-0x35E0F0  the eight local arrays' templates (MWCC emits them from the
-                              initialisers below; the original's are 16-aligned too)
-     0x35E0F0-0x35E100 is zero padding; 0x35E100 is libcdvd's version string (the next row) */
+   Data:
+   .data 0x35E050-0x35E0F0  the templates of the eight local arrays */
 
 #include "common.h"
 #include "macros.h"
 
 typedef struct { int pad[0x10]; } T118DmaChan;
 
-/* libdma / libgraph (asm) */
+/* libdma / libgraph */
 T118DmaChan *func_0011B3C0(int id);                       /* sceDmaGetChan */
 void func_0011B6F0(T118DmaChan *d, void *tag);           /* sceDmaSend */
 int sceGsSyncPath(int mode, u16 timeout);
-/* libvu0 (asm) */
+/* libvu0 */
 void func_00143128(void *m);                              /* sceVu0UnitMatrix */
 void func_00143270(void *d, void *s, f32 r);              /* sceVu0RotMatrixX-like: d = s rotated by r */
 void func_00143318(void *d, void *s, f32 r);              /* the same about another axis */

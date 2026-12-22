@@ -3,20 +3,20 @@
 #include "vu0.h"
 #include "macros.h"
 #include "model.h"        /* ModelInst2 */
-#include "MiniMap.h"      /* func_00218550 (batch 87) */
+#include "MiniMap.h"      /* func_00218550 */
 #include "StgTexture.h"   /* func_001FC9F0, func_001FE9B0, func_001FEA60 */
 #include "ObjAction.h"    /* func_002BB610 / 0x2BB640 / 0x2BB7B0 */
-#include "tu_00196E60.h"   /* the unit's own functions other units call */
-#include "tu_0024EDC0.h"   /* func_00250850 / 8E0 / DB0 / E00 / E60 (batch 147) */
-#include "tu_002081B0.h"   /* func_00208210 (batch 181) */
-#include "tu_00204B00.h"   /* func_00204F90, func_00208170 / 8180 (batch 167) */
-#include "tu_002105B0.h"   /* func_002109D0, func_00210A30 (batch 247) */
+#include "tu_00196E60.h"
+#include "tu_0024EDC0.h"   /* func_00250850 / 8E0 / DB0 / E00 / E60 */
+#include "tu_002081B0.h"   /* func_00208210 */
+#include "tu_00204B00.h"   /* func_00204F90, func_00208170 / 8180 */
+#include "tu_002105B0.h"   /* func_002109D0, func_00210A30 */
 
-/* tu_00196E60 (0x196E60-0x197AB0): the stage's object tables. Its .bss is one block,
-   D_004DDFC0 (0xAF0 bytes, cleared by func_00197860; GameState D_004DEAB0 follows):
-   the stage pack's tables, counters, the two matrix tables, and the object slots. */
+/* tu_00196E60.c - 0x196E60-0x197AB0: the stage's object tables. Its .bss is one block,
+   D_004DDFC0 (0xAF0 bytes, cleared by func_00197860; GameState D_004DEAB0 follows): the stage
+   pack's tables, counters, the two matrix tables, and the object slots. */
 
-typedef enum { T196_0 } T196Idx;    /* batch 97: the loop counter (guide §6 "Loop pragmas as plain C" (A)) */
+typedef enum { T196_0 } T196Idx;    /* the loop counter */
 typedef struct { QVec m[4]; } T196Mat;
 /* the stage pack: a count and offsets from its start (made pointers by func_00197860) */
 typedef struct { u32 n; u32 p[5]; } T196Pack;
@@ -129,8 +129,8 @@ void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 #define T196_SPR ((void *)0x700000C0)
 
-/* batch 97: the enum counter keeps the constant-init guard while a / b stay pointer IVs; the
-   matrix declared second (m) gets the lower stack slot */
+/* the enum counter keeps the constant-init guard while a / b stay pointer IVs; the matrix
+   declared second (m) gets the lower stack slot */
 //@ func_00197070 0x197070
 void func_00197070(int k) {
     T196Mat v;

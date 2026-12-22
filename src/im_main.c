@@ -3,9 +3,8 @@
 #include "SeManager.h"
 #include "im_manager.h"
 
-/* 0x597AB0 (.bss, absolute): the im_manager object (Im, include/im_manager.h).
- * Referenced by name only here and in tu_00223410 (reads 0x00) [V: refs.py];
- * im_manager.c reaches it through its Im * parameters. */
+/* 0x597AB0 (.bss): the im_manager object (Im, include/im_manager.h). Referenced by name here and
+ * in tu_00223410.c; im_manager.c reaches it through its Im * parameters. */
 extern Im D_00597AB0;
 extern void *D_0039C674;    /* .sbss: buffer from LINKDATA BNS */
 
@@ -17,7 +16,7 @@ void func_00223270(int idx) {
     func_0022A980(&D_00597AB0, D_0039C674);
     func_0022A9D0(&D_00597AB0);
     func_0022A980(&D_00597AB0, D_0039C674);
-    /* store-forwarded 0: the original keeps "0" in a register for f3C[0] */
+    /* keeps "0" in a register for f3C[0] */
     D_00597AB0.f38 = 0;
     D_00597AB0.f7C = D_00597AB0.f3C[D_00597AB0.f38++];
     func_00244210(D_00597AB0.f7C);

@@ -1,11 +1,10 @@
+/* tu_0018C480.c - 0x18C480-0x18C930: the battle map cell helpers. Cells are (x, z) byte pairs; a
+ * cell is 5 x 5 sub-cells of 1000 units, a map cell 5000 units. */
+
 #include "common.h"
 #include "types.h"      /* StageHdr *D_0039C4E8, func_00118E30 (memcpy) */
 #include "Field.h"      /* FldCell / FldInfo, fld_cell() */
-#include "tu_0018C480.h"   /* func_0018C7C0 / func_0018C8C0 (batch 113) */
-
-/* tu_0018C480.c - 0x18C480-0x18C930, the battle map cell helpers (batch 217: the whole unit
- * in C). Cells are (x, z) byte pairs; a cell is 5 x 5 sub-cells of 1000 units, a map cell
- * 5000 units. */
+#include "tu_0018C480.h"   /* func_0018C7C0 / func_0018C8C0 */
 
 /* sc_ctrl.c's work block D_004C7840 (ScBlk there): the script's 16 argument words at 0x1BA8
  * (0x4C93E8), saved / loaded / cleared here. */

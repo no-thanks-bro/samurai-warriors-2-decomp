@@ -1,14 +1,10 @@
-/* tu_0034A6A0: written from scratch as a staging file (batch 278). The file map's row
-   tu_0034A6A0 (0x34A6A0-0x34B300, 6 functions), between src/tu_003498E0.c and the camera
-   rows tu_0034B300 / tu_0034CB00 (staging/tu_0034B300.c). Boundary: docs/notes/batch278.md,
-   "Unit boundary: tu_0034A6A0".
+/* tu_0034A6A0.c - 0x34A6A0-0x34B300: an effect between the two players' characters.
 
-   An effect between the two players' characters when they stand close (effect.c calls
-   func_0034A9B0 at its init, func_0034B080 per frame and func_0034AB30 when it draws): per
-   player one record T34AEnt of D_005F3480[2] (0x380) with the partner it found
-   (func_001516C0 within 300), four effects of kind 0x1B on parts of the two characters
-   (func_001CEB30) and two animated quads (texture id 0x2D of effect.c's tables: D_003689F0
-   TEX0, D_003781B0 columns / D_00378140 rows - effect.c's func_001CB930 is the UV twin).
+   It shows when they stand close (effect.c calls func_0034A9B0 at its init, func_0034B080 per frame
+   and func_0034AB30 when it draws): per player one record T34AEnt of D_005F3480[2] (0x380) with the
+   partner it found (func_001516C0 within 300), four effects of kind 0x1B on parts of the two
+   characters (func_001CEB30) and two animated quads (texture id 0x2D of effect.c's tables:
+   D_003689F0 TEX0, D_003781B0 columns / D_00378140 rows - effect.c's func_001CB930 is the UV twin).
    func_0034A960 ends one record (the effects get flag 8); func_0034B2C0 ends both (no caller).
 
    Data: .bss D_005F3480 (the records) and D_005F3B80 / B90 / BA0 (a GIF tag and two A+D
@@ -179,9 +175,9 @@ void func_0034A9B0(void)
     u32 k;
 
     {
-        /* the block through a pointer that is assigned three times (one pointer local per
-           block or the arrays themselves fold the addresses into %lo); the tag word through
-           an address-taken local: its unused frame slot is the original's 0x40 frame */
+        /* the block through a pointer that is assigned three times (one pointer local per block
+           or the arrays themselves fold the addresses into %lo); the tag word through an
+           address-taken local */
         T34AAd *t = (T34AAd *)&D_005F3B80;
         u64 tag = 0x1000000000008002;
         t->a = *(u64 *)&tag;
@@ -254,10 +250,8 @@ static inline int t34a_out(QVec *v)
     return 0;
 }
 
-/* func_0034AB30 (batch 290, study): vu0ApplyMatrix as an asm statement with its own operand
-   list (d, m, v) and &v written in the call - the statement numbers &v before the camera
-   matrix (the inline gave the two hoisted arguments the other registers, 97.9%; &v through
-   a reused pointer q gave the registers but one schedule slot off, 99.4%). */
+/* func_0034AB30: vu0ApplyMatrix as an asm statement with its own operand list (d, m, v) and &v
+   written in the call: &v then gets its register before the camera matrix */
 #define T34A_APPLY(d, m, v) __asm__ __volatile__(VU0_NR \
     "lqc2 $vf1, 0x0(%1)\n" \
     "lqc2 $vf2, 0x10(%1)\n" \
@@ -374,7 +368,7 @@ void func_0034B080(void)
     SPR(int, 0xD60) = 0;
     e = D_005F3480;
     for (i = 0; i < 2; i++, e++) {
-        /* (int)i: the original multiplies i by 0x630 in each pass (no pointer IV) */
+        /* (int)i: i is multiplied by 0x630 in each pass (no pointer IV) */
         a = &D_00484350[(int)i];
         if (a->b198_1 && b != &D_00484350[1]) {
             b = func_001516C0(a, 300.0f);

@@ -1,8 +1,7 @@
-/* tu_002ED2E0.h - tu_002ED2E0.c functions other C units use (batch 171): the shop's screens
-   that StateShop.c's func_002E5BD0 calls one per mode, the sound / mode switch func_002ED2E0
-   (StateShop.c) and the 3-part bar func_002EF4D0 (SceneMugenSel.c). The types are the
-   definitions'; the list records are the defining unit's structs as incomplete tags
-   (StateShop.c casts its own views ShopItem / ShopEnt / ShopRec at the calls - same code). */
+/* tu_002ED2E0.h - the shop's screens of tu_002ED2E0.c, which StateShop.c's func_002E5BD0 calls
+   one per mode, the sound / mode switch func_002ED2E0 and the 3-part bar func_002EF4D0. The list
+   records are the defining unit's structs as incomplete tags (StateShop.c casts its own views
+   ShopItem / ShopEnt / ShopRec at the calls). */
 #ifndef TU_002ED2E0_H
 #define TU_002ED2E0_H
 

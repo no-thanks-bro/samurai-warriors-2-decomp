@@ -1,26 +1,21 @@
-/* tu_00143B80: written from scratch as a staging file (batch 256). The file map's row
-   tu_00143B80 (0x143B80-0x144340, 14 functions), the unit before font.c. Boundary:
-   docs/notes/batch256.md, "Unit boundary: tu_00143B80".
+/* tu_00143B80.c - 0x143B80-0x144340: the IPU picture player ("animated textures"). A picture file
+   is a header (width, height, number of frames) and a table of IPU-compressed frames. func_00144060
+   sets up a player object (two output buffers of 16 x 16 RGBA32 macroblocks and two sets of GS
+   upload packets, one per macroblock), func_00143ED0 / func_00143F80 queue a frame for decoding and
+   draw the packets of the current buffer, func_00144020 frees the buffers.
 
-   The IPU picture player ("animated textures"): a picture file is a header (width,
-   height, number of frames) and a table of IPU-compressed frames. func_00144060 sets up a
-   player object (two output buffers of 16 x 16 RGBA32 macroblocks and two sets of GS
-   upload packets, one per macroblock), func_00143ED0 / func_00143F80 queue a frame for
-   decoding and draw the packets of the current buffer, func_00144020 frees the buffers.
-   The decoder: func_00143CC0 resets the IPU (func_001442B0), starts the toIPU DMA with the
-   frame data (func_00143C50), reads the picture's flag byte (func_00143B80, FDEC), starts
-   IDEC and the fromIPU DMA into the output buffer (func_00143BF0); the DMA end handler
-   func_00143D60 takes the next queued frame (func_00143DF0 queues). func_00144210 /
-   func_00144270: init / exit (called by tu_00106300's engine init / exit), func_00143EA0:
-   wait until the queue is empty (its four nops are MWCC's short-loop padding: an empty
-   while loop).
+   The decoder: func_00143CC0 resets the IPU (func_001442B0), starts the toIPU DMA with the frame
+   data (func_00143C50), reads the picture's flag byte (func_00143B80, FDEC), starts IDEC and the
+   fromIPU DMA into the output buffer (func_00143BF0); the DMA end handler func_00143D60 takes the
+   next queued frame (func_00143DF0 queues). func_00144210 / func_00144270: init / exit;
+   func_00143EA0: wait until the queue is empty (the compiler pads its empty while loop with four
+   nops).
 
-   Data used:
-     .bss 0x47C080-0x47C0A0 (the file map's tu_00143B80 .bss row): the decoder state
-          D_0047C080 (T143Dec: the queue, current entry, count, DMA handler id, IPU bit
-          pointer; splat's labels D_0047C090 .. D_0047C09C are its members) - extern
-   The libipu / libkernl callees (gcc library code, asm) are declared with guessed SDK names
-   in comments. */
+   The libipu / libkernl callees are declared with guessed SDK names in comments.
+
+   Data:
+   .bss 0x47C080-0x47C0A0  the decoder state D_0047C080 (T143Dec: the queue, current entry, count,
+                           DMA handler id, IPU bit pointer) */
 
 #include "common.h"
 #include "linkdata.h"      /* func_00102D80 (alloc), func_00102E90 (free) */
@@ -28,16 +23,13 @@
 
 /* ---- types ---- */
 
-/* the picture file T143Hdr / T143Ent and the player T143Anim: include/tu_00143B80.h */
-
 #define T143_REG(a) (*(volatile u32 *)(a))
 #define T143_SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
 /* ---- data (extern) ---- */
 
-/* the decoder state (0x47C080-0x47C0A0): one struct with volatile cur / cnt members -
-   separate volatile externs gave the wrong load order in func_00143D60 (77.8%) and moved the
-   count's reload above the queue store in func_00143DF0 */
+/* the decoder state (0x47C080-0x47C0A0): one struct with volatile cur / cnt members, so that its
+   loads and stores keep their order in func_00143D60 and func_00143DF0 */
 typedef struct {
     T143Anim *q[4];         /* 0x00 D_0047C080 the decode queue */
     volatile int cur;       /* 0x10 D_0047C090 the entry being decoded, -1 = idle */
@@ -60,20 +52,19 @@ int func_00128C78(int ch);                                  /* EnableDmac */
 int func_00128C10(int ch);                                  /* DisableDmac */
 int RemoveDmacHandler(int ch, int id);
 
-/* tu_00104290 (staging/tu_00104290.c, batch 250): the image upload packets */
+/* tu_00104290.c: the image upload packets */
 void func_00104560(void *p);
 void func_00104640(void *p, void *img, u32 size, int dbp, int dpsm, int dbw, int x, int y, int w, int h);
 void func_00104720(void *p, int k);
 void func_001048A0(void *p);
 
-/* this unit */
+/* ---- this unit ---- */
 /* func_00143B80: defined first */
 static void func_00143BF0(void *addr, u32 n);
 static void func_00143C50(void *addr, u32 size);
 static void func_00143CC0(T143Anim *o);
 static int func_00143D60(int ch);
 static void func_00143DF0(T143Anim *o);
-/* func_00143EA0 .. func_00144270 (global): include/tu_00143B80.h */
 static void func_001442B0(void);
 
 //@ func_00143B80 0x143B80

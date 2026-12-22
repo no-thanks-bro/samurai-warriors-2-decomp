@@ -1,5 +1,4 @@
-/* HorseModel.h - HorseModel.c functions other C units call (ModelManager.c, MotionManager.c,
- * tu_001E2F60.c, tu_002EC250.c). */
+/* HorseModel.h - the functions of HorseModel.c that other units call. */
 #ifndef HORSEMODEL_H
 #define HORSEMODEL_H
 

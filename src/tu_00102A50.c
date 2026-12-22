@@ -1,18 +1,15 @@
-/* tu_00102A50: written from scratch as a staging file (batch 244). The file map's row
-   tu_00102A50 (0x102A50-0x103060, 13 functions).
-
-   The game's memory allocator. The free memory from the end of .bss (+ 0x1000) to the
-   top of memory (func_00102F90's 0x1FFF000) is one arena with two heaps over it: heap 0
-   (D_0043F4A0) hands out blocks from the bottom up, heap 1 (D_0043F4B4) from the top down;
-   D_0043F4D8 says which heap func_00102D00 / func_00102D80 take from (func_00102FD0 sets
-   it). The arena is a doubly linked list of blocks, each with a 0x10-byte header; a free
-   block has data == 0. func_00102B50 marks the heaps' state (called by the CD / DMA set-up
-   in tu_00106300_cdvd_dma).
+/* tu_00102A50.c - 0x102A50-0x103060: the game's memory allocator. The free memory from the end of
+   .bss (+ 0x1000) to the top of memory (func_00102F90's 0x1FFF000) is one arena with two heaps over
+   it: heap 0 (D_0043F4A0) hands out blocks from the bottom up, heap 1 (D_0043F4B4) from the top
+   down; D_0043F4D8 says which heap func_00102D00 / func_00102D80 take from (func_00102FD0 sets it).
+   The arena is a doubly linked list of blocks, each with a 0x10-byte header; a free block has data
+   == 0. func_00102B50 marks the heaps' state (called by the CD / DMA set-up in
+   tu_00106300_cdvd_dma).
 
    Data used:
-     .sbss   0x39C400           the "arena made" flag D_0039C400 - extern
-     .bss    0x43F4A0-0x43F4DC  the two heaps and the arena's words - extern
-     D_615000                   the end of .bss (the linker's end symbol) */
+    .sbss 0x39C400: the "arena made" flag D_0039C400
+    .bss 0x43F4A0-0x43F4DC: the two heaps and the arena's words
+    D_615000: the end of .bss (the linker's end symbol) */
 
 #include "common.h"
 #include "linkdata.h"   /* func_00102D00 / func_00102D80 / func_00102E90 / func_00102FD0 */
@@ -46,7 +43,7 @@ typedef struct {
     int mode;               /* 0x38 (D_0043F4D8) the heap in use: 0 / 1 */
 } T102Arena; /* 0x3C */
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern int D_0039C400;          /* .sbss 1 = the arena is made */
 extern T102Arena D_0043F4A0;     /* .bss the two heaps and the arena's words */

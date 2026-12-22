@@ -1,13 +1,8 @@
-/* DistantView.c -- 0x23AA00-0x23BAE0 (8 functions, 0x10E0 bytes).
-   Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. 2 of 8 functions use VU0 (func_0023ABD0, func_0023B120), written with
-   include/vu0.h (batch 10).
-   Status: 8/8 MATCH (--data clean); no parked file left.
-   Distant view (stage background): two LINKDATA images (D_0039C698[2]) uploaded with
-   func_001077F0, handles in D_0059A410[2].
+/* DistantView.c - 0x23AA00-0x23BAE0: the distant view (stage background): two LINKDATA images
+   (D_0039C698[2]) uploaded with func_001077F0, handles in D_0059A410[2].
 
    Data of this unit:
-     .rodata 0x37C518 "DistantView.c" (func_0023AA00; units.csv range 0x37C518-0x37C528)
+     .rodata 0x37C518 "DistantView.c" (func_0023AA00)
      .sdata  0x39C110 int[2] vram, 0x39C118 int[2] cbp, 0x39C120 int[2] BNS base
      .sbss   0x39C698 void *[2] images
      .bss    0x599380.., 0x59A410 u64[2] texture handles */
@@ -16,14 +11,13 @@
 #include "linkdata.h"
 #include "types.h"
 #include "vu0.h"
-#include "DistantView.h"  /* this unit's functions other units call (batch 67) */
-#include "StgAmbient.h"   /* D_0039C644 (batch 89) */
+#include "DistantView.h"  /* this unit's functions other units call */
+#include "StgAmbient.h"   /* D_0039C644 */
 
 extern void *D_0039C698[2];
 extern int D_0039C110[2];
 extern int D_0039C118[2];
 extern int D_0039C120[2];
-/* D_0039C644: StgAmbient.h (batch 89) */
 extern u64 D_0059A410[];
 
 static void func_0023AA00(int i, int a1);
@@ -69,10 +63,9 @@ static void func_0023ABD0(f32 *yaw, f32 *pitch) {
     *yaw = vu0Micro30(d.x, d.z);
 }
 
-/* The game-mode word is read through two symbols: stg_cur() reads D_004E2DC0, the tests read
-   it as D_004DEAB0 + 0x4310. MWCC merges global loads only on the same symbol + offset, so the
-   second symbol gives the original's fresh lui/lw right after the inline (reread study R1,
-   batch 42). The cast view is fine here because there is no loop. */
+/* The game-mode word is read through two symbols: stg_cur() reads D_004E2DC0, the tests read it
+   as D_004DEAB0 + 0x4310. MWCC merges global loads only on the same symbol + offset, so the
+   second symbol gives a fresh lui/lw right after the inline. */
 typedef struct { u8 pad[0x4310]; int mode; } GsMode4310;   /* D_004DEAB0 + 0x4310 = D_004E2DC0 */
 #define GS_MODE (((GsMode4310 *)&D_004DEAB0)->mode)
 

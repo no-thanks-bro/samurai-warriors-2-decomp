@@ -1,40 +1,29 @@
-/* SceneCharaSel.c -- 0x2A93A0-0x2AF810 (25 functions, 0x6470 bytes).
-   Written in staging by batch 70 (harness only), promoted in batch 73: the character select (StateShop.c
-   calls the load / set-up / free / draw entry points, the asm tu_00278E50 the rest). One work
-   block D_005C1B00 (CsWork: the parts pack, 23 interpolators, the phase / cursor bytes and the
-   character list), the game state D_004DEAB0 (item records at 0x254A, flag bits at 0x2144).
-   Functions in address order.
-   Notes: docs/notes/batch70.md.
+/* SceneCharaSel.c - 0x2A93A0-0x2AF810: the character select. One work block D_005C1B00 (CsWork: the
+   parts pack, 23 interpolators, the phase / cursor bytes and the character list), the game state
+   D_004DEAB0 (item records at 0x254A, flag bits at 0x2144). StateShop.c calls the load / set-up /
+   free / draw entry points, tu_00278E50.c the rest.
 
-   Status: 25 of 25 functions MATCH (func_002AABA0 and func_002AD970, the last two, in batch
-   313 from study 324's fixes; both need pragmas).
-
-   Data (docs/notes/batch70.md):
-     .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
-             but the block's labels D_005C1B00 / D_005C1B04 / D_005C1C48 ... are this unit's;
-             D_005C1B04 / D_005C1CD6 / D_005C1CDC / D_005C1CF7 are also read by other units)
-     .sbss   0x39C710 / 0x39C714 (u8)
-     .rodata jtbl_0038DB20 (func_002ADEE0's switch, batch 85) and "SceneCharaSel.c" D_0038DB80
-             (C literal; its only user is func_002AF330); config/units.csv range
-             0x38D8F0-0x38DB90 since batch 111 (was 0x38DB20-0x38DB90): it also holds the jump
-             tables of func_002AC6E0 (jtbl_0038D8F0 / 0x38D960) and func_002AD970 (0x38D9D0 /
-             0x38DA40 / 0x38DAB0) */
+   Data:
+   .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork)
+   .sbss   0x39C710 / 0x39C714 (u8)
+   .rodata 0x38D8F0-0x38DB90: the jump tables of func_002AC6E0, func_002AD970 and func_002ADEE0,
+           "SceneCharaSel.c" (func_002AF330) */
 
 #include "common.h"
 #include "macros.h"
 #include "types.h"
-#include "vu0.h"          /* vu0Micro00 (func_002AA470, batch 81) */
+#include "vu0.h"          /* vu0Micro00 (func_002AA470) */
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1890 */
 #include "font.h"         /* func_00146630, the draw state D_0047C0A4 .. D_0047C0B0 */
 #include "SceneTitle.h"   /* func_002A6F90, func_002A7550, func_002A7790 */
-#include "SceneCharaSel.h" /* this unit's functions other units call, D_005C1B04 (batch 73) */
-#include "sugoroku.h"     /* SG_GAME (the board-game players; the parked func_002AD970) */
-#include "SeManager.h"    /* func_00244890 (func_002ADEE0, batch 85) */
+#include "SceneCharaSel.h"
+#include "sugoroku.h"     /* SG_GAME (the board-game players; func_002AD970) */
+#include "SeManager.h"    /* func_00244890 (func_002ADEE0) */
 
 /* ---- types ---- */
 
-/* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.c StLerp, SceneMugenSel.c MsLerp) */
+/* interpolator of Bullet.c's func_001B4EF0 */
 typedef struct {
     s16 cur[4];     /* 0x00 x, y, w, h */
     s16 tgt[4];     /* 0x08 */
@@ -65,15 +54,15 @@ typedef struct {
 extern CsWork D_005C1B00;
 #define W D_005C1B00
 
-/* the game state block D_004DEAB0 as this unit reads it (SceneStageSel.c SsGs) */
+/* the game state block D_004DEAB0 as this unit reads it */
 typedef struct {
     u8 pad0[0x254A];
     u8 f254A[0x18][4];      /* 0x254A item records ([k][1] = count) */
 } CsGs;
 #define CGS ((CsGs *)&D_004DEAB0)
 
-/* func_002ABF20's local tables, copied from their templates (MWCC's byte-pair loop: the
-   source is reached through a u8 pointer, so its alignment is unknown) */
+/* func_002ABF20's local tables, copied from their templates (a byte-pair loop: the source is
+   reached through a u8 pointer, so its alignment is unknown) */
 typedef struct { u8 v[8]; } CsT8;      /* x of the 4 + 3 choice labels */
 typedef struct { u8 v[16]; } CsT16;    /* x, y of the cursor box per choice (4 + 4 pairs) */
 typedef struct { s16 v[4]; } CsRect;   /* x, y, w, h (copied with four lh / sh) */
@@ -100,7 +89,6 @@ extern u8 D_0039C1A0[8];        /* .sdata template of func_002ABF20's CsT8 (size
 extern u8 D_0036CB50[];         /* .data template of func_002ABF20's CsT16 */
 extern u8 D_0039C710;           /* .sbss */
 extern u8 D_0039C714;           /* .sbss */
-/* the font colour bytes D_0047C0C8 .. D_0047C0CB: font.h (batch 73) */
 extern char *const D_0038910C;  /* .rodata string pointers (another unit's) */
 extern char *const D_00389114;
 extern char *const D_00380EF0;  /* .rodata the choice labels' strings (another unit's) */
@@ -110,7 +98,6 @@ extern char *const D_00380EFC;
 extern char *const D_003892F0;  /* .rodata help-line strings (another unit's; func_002A9CB0) */
 extern char *const D_003892F4;
 extern char *const D_003892F8;
-/* D_0038C9F0 (square tables): types.h (batch 77) */
 extern char *D_00382A60[];      /* .rodata name strings by square (another unit's) */
 extern char *D_00398260[];      /* .data character name strings */
 extern char D_0038D8E0[];       /* .rodata "%s" (another unit's) */
@@ -119,25 +106,21 @@ extern char D_0038D8E8[];       /* .rodata "%s(%s)" */
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(CsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_002916A0(int a, int b, int c);    /* PartsSugo6 (C since batch 257; the parked func_002AF680) */
-int func_003271D0(void);                    /* tu_00327170 (asm; lbu getters, but the callers */
+void func_002916A0(int a, int b, int c);    /* PartsSugo6.c (func_002AF680) */
+int func_003271D0(void);                    /* tu_00327170.c (byte getters, but the callers */
 int func_003271E0(void);                    /* use the value unmasked: int; func_002AF680) */
-void func_001A49F0(void);                   /* tu_001A1EB0 (asm; func_002ADEE0) */
-/* (SceneTitle.h: func_002A7790, func_002A7F90, func_002A75A0; font.h: func_001471D0,
-   func_00146F10, D_0047C0CC; types.h: func_001A9110, func_0030C130, func_0030B380, func_001ADFA0,
-   func_0031DC50 (u8 alpha, batch 77)) */
+void func_001A49F0(void);                   /* tu_001A1EB0.c (func_002ADEE0) */
 
 /* ---- functions of this unit ---- */
 
-/* func_002AABA0, func_002ABF20 and the entry points: SceneCharaSel.h */
-static void func_002AB6A0(s16 *r, u8 a);           /* u8: the original passes a unmasked (batch 70) */
+static void func_002AB6A0(s16 *r, u8 a);           /* u8: a is passed unmasked */
 static void func_002AC6E0(void);
 static void func_002AD970(int k);                  /* the character list */
 void func_002ADEE0(int k);                  /* the phase switch: `sb a0, phase` */
 
 /* ---- helpers ---- */
 
-/* interpolator commands (SceneTitle.c st_lerp_at / st_lerp_to, SceneStageSel.c ss_at / ss_to) */
+/* interpolator commands */
 static inline void cs_at(CsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 {
     l->cur[0] = x;
@@ -175,8 +158,8 @@ static inline void cs_put(CsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
     l->a1 = a;
 }
 
-/* the panels slide after a step of the cursor (func_002AD520 / func_002AD730); this order
-   (lerp[10] last) was 1 of 120 generated orders, the natural 10, 12 .. 15 had 79 bad */
+/* the panels slide after a step of the cursor (func_002AD520 / func_002AD730); lerp[10] comes last:
+   the order decides the registers */
 #define CS_SLIDE(w)                                                         \
     (w)->timer = 0xF;                                                       \
     cs_at(&(w)->lerp[12], 0x200, 0, 0x130, 0x180, 0);                       \
@@ -210,8 +193,8 @@ static inline char *cs_nmb(int k)
 
 /* ======================================================================= functions ==== */
 
-/* cmnparts wrapper on the unit's parts pack (SceneStageSel.c func_002B03C0 on its own); the
-   last two int arguments come in the opposite order of the cmnparts parameters */
+/* cmnparts wrapper on the unit's parts pack; the last two int arguments come in the opposite order
+   of the cmnparts parameters */
 //@ func_002A93A0 0x2a93a0
 static void func_002A93A0(int i, s16 *r, int a, int c, int b)
 {
@@ -233,13 +216,13 @@ void func_002A93F0(int i, s16 *r, int a, int c, int b)
 
 extern s16 D_0038D800[][2]; /* .rodata (also read by tu_002F9D10): [k][0] = a width in texels */
 
-/* func_002A9410 (0x8A0; batch 101): pack image i drawn at rect r (x, y, w, h) as two quads
-   split at the width D_0038D800[k][0] * s, colour alpha a0 on the left edge and a1 on the
-   right edge of the first quad (swapped in the second); the CLUT image by mode (0: image i,
-   1: i + 1, 2: i + 2, else none). Matching forms: the entry pointer `CpEnt *e = b->e` in its
-   own local and `i++` / `i += 2` in the cases (the original computes (i + 1) << 3 fresh, not
-   i * 8 + 8), and SCE_GS_SET_UV(uu, 8) written at each use (a `u64 uv` local schedules the
-   0x80000 constant late: 34 bad). */
+/* Pack image i drawn at rect r (x, y, w, h) as two quads split at the width D_0038D800[k][0] * s,
+   colour alpha a0 on the left edge and a1 on the right edge of the first quad (swapped in the
+   second); the CLUT image by mode (0: image i, 1: i + 1, 2: i + 2, else none).
+
+   The entry pointer `CpEnt *e = b->e` has its own local and the cases use `i++` / `i += 2`, so that
+   (i + 1) << 3 is computed fresh; SCE_GS_SET_UV(uu, 8) is written at each use (a `u64 uv` local
+   schedules the 0x80000 constant late). */
 //@ func_002A9410 0x2a9410
 static void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
 {
@@ -309,12 +292,11 @@ static void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
     func_00105D10(p, 1);
 }
 
-/* func_002A9CB0 (0x7C0, VU0; batch 85): the panels of the list screen - the previous / next
-   character by W.dir, the current one, the frame; in the list phases a blinking layer (alpha
-   32 + 96 sin(pi * rand % 60 / 60), vu0Micro00) between two GS ALPHA packets; seven panel
-   images, the mode label (uv row by the game mode), the arrow sprites by W.f1DA, the help
-   line by phase. The current character's index is read through a block-local `CsWork *const`
-   (the original rebuilds &W there: lui / addiu, cur + base). */
+/* The panels of the list screen (VU0): the previous / next character by W.dir, the current one, the
+   frame; in the list phases a blinking layer (alpha 32 + 96 sin(pi * rand % 60 / 60), vu0Micro00)
+   between two GS ALPHA packets; seven panel images, the mode label (uv row by the game mode), the
+   arrow sprites by W.f1DA, the help line by phase. The current character's index is read through a
+   block-local `CsWork *const`, which builds &W again there. */
 #define CS_SPRITE(tex, u0, u1)                                                              \
     {                                                                                       \
         u64 *q = func_00105980(func_00107040(D_004E3078[0], tex), 0);                       \
@@ -411,12 +393,10 @@ static void func_002A9CB0(void)
     }
 }
 
-/* func_002AA470 (0x730, VU0; batch 80 fix file, applied in batch 81): the blinking "select" sprite.
-   Interpolator W.lerp[18] gives the rectangle (w / h forced to -1), then by W.f1DA a grey level from
-   the frame counter W.f1DB - 0: 64 + 64 sin(f1DB * pi/60) (vu0Micro00), 1: a ramp up to frame 30
-   (image 0x4F), then down (image 0x50), 2: 128 - 64 sin(...) (image 0x50), 3: nothing - into the
-   four colour bytes, drawn by SceneTitle.c func_002A76E0. What the C needed: only func_002A76E0's
-   parameter order, floats before the two trailing ints (SceneTitle.h; docs/notes/batch80.md). */
+/* The blinking "select" sprite (VU0). Interpolator W.lerp[18] gives the rectangle (w / h forced to
+   -1), then by W.f1DA a grey level from the frame counter W.f1DB - 0: 64 + 64 sin(f1DB * pi/60)
+   (vu0Micro00), 1: a ramp up to frame 30 (image 0x4F), then down (image 0x50), 2: 128 - 64 sin(...)
+   (image 0x50), 3: nothing - into the four colour bytes, drawn by SceneTitle.c func_002A76E0. */
 /* the four colour bytes from one grey level (one float -> u8 conversion per byte) */
 #define CS_C4(c, v) c[0] = v; c[1] = v; c[2] = v; c[3] = v;
 #define CS_DRAW(i) func_002A76E0(i, r, c, 1.0f, 1.0f, 0, 2)
@@ -638,9 +618,8 @@ void func_002AABA0(s16 *r, u8 a, int c)
 }
 #pragma pop
 
-/* the character panel (frame, labels, name, the five status bars). The "%s(%s)" call reads
-   the THIRD argument's index byte first, through a volatile pointer (batch 76's scheduling
-   rule, guide section 6 "Scheduling order of independent chains") */
+/* the character panel (frame, labels, name, the five status bars). The "%s(%s)" call reads the
+   third argument's index byte first, through a volatile pointer */
 //@ func_002AB6A0 0x2ab6a0
 static void func_002AB6A0(s16 *r, u8 a)
 {
@@ -763,9 +742,9 @@ static void func_002ABD00(void)
     func_002A93A0(W.list[W.cur] + 0x68, r, a, 0, 3);
 }
 
-/* the phase-0xF choice panel: a frame (wider with 4 choices), the title image 0x57, the
-   cursor box on choice sel and the 3 or 4 labels; a / sel are byte values (a u8, sel an int
-   masked at each use; a `u8 sel` is spilled to its home slot instead of the labels' x) */
+/* the phase-0xF choice panel: a frame (wider with 4 choices), the title image 0x57, the cursor box
+   on choice sel and the 3 or 4 labels; a / sel are byte values (a u8, sel an int masked at each
+   use: a `u8 sel` is spilled to its home slot instead of the labels' x) */
 //@ func_002ABF20 0x2abf20
 void func_002ABF20(s16 *r, u8 a, int sel, int k)
 {
@@ -1315,9 +1294,9 @@ static void func_002AD970(int k)
 }
 #pragma pop
 
-/* the phase switch (21 cases, jtbl_0038DB20 from C; batch 85): sets the interpolators of each
-   phase - `put` = at once, `at` + `to` = slide - in the order of each record's last store
-   (batch 73's rule), the title object's interpolator D_005C1830.lerp in phases 6 / 0x14 */
+/* the phase switch (21 cases): sets the interpolators of each phase - `put` = at once, `at` + `to`
+   = slide - in the order of each record's last store, the title object's interpolator
+   D_005C1830.lerp in phases 6 / 0x14 */
 #define CS_L(k) (&w->lerp[k])
 #define CS_OL ((CsLerp *)&o->lerp)
 
@@ -1645,10 +1624,8 @@ void func_002AF4B0(void)
     }
 }
 
-/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139): without it the mode
-   range test has one extra instruction (98.0% with the pragma alone). `(int)a` in the
-   func_002ABF20 call loads `a` first, as the original does (a cast argument is evaluated
-   first). The pragma may stand for a source spelling nobody has found. */
+/* The optimizer pragma saves one instruction in the mode range test. `(int)a` in the func_002ABF20
+   call loads `a` first (a cast argument is evaluated first). */
 #pragma push
 #pragma opt_arithtransformation off
 //@ func_002AF680 0x2af680

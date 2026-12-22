@@ -1,16 +1,11 @@
-/* tu_001A7980: written from scratch as a staging file (batch 268). The file map's row
-   tu_001A7980 (0x1A7980-0x1A7B50, 3 functions), right after src/tu_001A1EB0.c. Boundary:
-   docs/notes/batch268.md, "Unit boundary: tu_001A7980".
-
-   The digit helpers of the number drawing: func_001A7980 is the number of decimal digits of v
-   (1..11), func_001A79D0 / func_001A7AA0 write the texel corners (GS UV words, 12.4 fixed
-   point plus a half texel) of digit n % 10 into a sprite packet: the large digits are a 5 x 2
-   grid of 40 x 48 texels from (200, 0), the small ones of 16 x 16 from (360, 192). No data. */
+/* tu_001A7980.c - 0x1A7980-0x1A7B50: the digit helpers of the number drawing. func_001A7980 is the
+   number of decimal digits of v (1..11), func_001A79D0 / func_001A7AA0 write the texel corners (GS
+   UV words, 12.4 fixed point plus a half texel) of digit n % 10 into a sprite packet: the large
+   digits are a 5 x 2 grid of 40 x 48 texels from (200, 0), the small ones of 16 x 16 from (360,
+   192). No data. */
 
 #include "common.h"
 #include "macros.h"         /* SCE_GS_SET_UV */
-
-/* ---- this unit ---- */
 
 /* the number of decimal digits of v */
 //@ func_001A7980 0x1A7980

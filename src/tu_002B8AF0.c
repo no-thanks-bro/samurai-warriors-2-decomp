@@ -1,18 +1,13 @@
-/* tu_002B8AF0: written from scratch in staging (batch 240). The file map's rows tu_002B8AF0
-   (0x2B8AF0-0x2B8F50) and tu_002B8F50 (0x2B8F50-0x2B9230) as one file (7 functions, no
-   data); boundary: docs/notes/batch240.md, "Unit boundary".
+/* tu_002B8AF0.c - 0x2B8AF0-0x2B9230: the officers' fight routine of character kind 16.
 
-   The officers' fight routine of character kind 16 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T2B8AE = tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_002B8ED0, which switches on the
-   distance class e->f7C as the other kind files do; its func_0020ABD0 calls func_002B8C40
-   (e, 0) and its func_0020CFF0 the kind's target search func_002B8F50 (the enemy entry
-   nearest to the officer itself among those within the range r of the player entry whose
-   map cell is at most 3 steps away). The near-class chances grow when the officer's own
-   life is under half (func_002B8AF0). Kind 4 (tu_00243DB0.c) calls func_002B8BA0 /
-   0x2B8C40 / 0x2B8DF0 too.
-
-   No data of its own; everything is game state owned elsewhere. */
+   It works on the battle entries of D_004E5BE0.e[] (types.h Obj4F5940; here the view T2B8AE =
+   tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE): tu_0020ABD0's func_0020C430 calls the dispatcher
+   func_002B8ED0, which switches on the distance class e->f7C as the other kind files do; its
+   func_0020ABD0 calls func_002B8C40 (e, 0) and its func_0020CFF0 the kind's target search
+   func_002B8F50 (the enemy entry nearest to the officer itself among those within the range r of
+   the player entry whose map cell is at most 3 steps away). The near-class chances grow when the
+   officer's own life is under half (func_002B8AF0). Kind 4 (tu_00243DB0.c) calls func_002B8BA0 /
+   0x2B8C40 / 0x2B8DF0 too. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88, UnitCell, D_004E5BE0, func_00191510 */
@@ -63,7 +58,7 @@ typedef struct T2B8AE {
 
 #define T2B8A_E(k) ((T2B8AE *)&D_004E5BE0.e[k])
 
-extern T2B8AE D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a splat label) */
+extern T2B8AE D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a label of its own) */
 
 /* the unit's boolean (tu_002413E0.c's T241Bool): a test stored in it is materialised */
 typedef enum { T2B8A_FALSE, T2B8A_TRUE } T2B8ABool;

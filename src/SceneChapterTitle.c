@@ -1,13 +1,9 @@
-/* SceneChapterTitle.c -- 0x355230-0x356100 (15 functions, 0xED0 bytes).
-   Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. No VU0 functions in this unit. Status: 15/15 MATCH (--data clean); the
-   last one, func_003560D0, needs the .text pad in configure.py (batch 8).
-   Chapter title scene: three title entries (D_00614740, 0x98 bytes each) drawn between their
-   first/last frame with GS sprite packets (func_00355230), the scene's mode switch through
-   the D_0039C894 block.
+/* SceneChapterTitle.c - 0x355230-0x356100: the chapter title scene: three title entries
+   (D_00614740, 0x98 bytes each) drawn between their first/last frame with GS sprite packets
+   (func_00355230), the scene's mode switch through the D_0039C894 block.
 
    Data of this unit:
-     .rodata 0x39B610 "SceneChapterTitle.c" (func_003554A0; units.csv range 0x39B610-0x39B624)
+     .rodata 0x39B610 "SceneChapterTitle.c" (func_003554A0)
      .sbss   0x39C850 u8 loaded flag, 0x39C854 int saved value of func_00103810
      .bss    0x614740 ChapEnt[3], 0x614908 int frame, 0x61490C int "show all" flag */
 
@@ -19,12 +15,11 @@
 #include "macros.h"
 #include "SceneLoading.h"
 
-/* MODE_NONE: include/types.h */
 
 /* 0x98 bytes, D_00614740[3]: a title element animated over 4 key frames */
 typedef struct {
     int t[4];           /* 0x00 key frames */
-    int key[4][5];      /* 0x10 values at the key frames (x, y, w, h, alpha [I]) */
+    int key[4][5];      /* 0x10 values at the key frames (x, y, w, h, alpha) */
     float cur[5];       /* 0x60 current values */
     float step[5];      /* 0x74 per-frame steps */
     int f88;            /* 0x88 */
@@ -72,7 +67,7 @@ static void func_00355230(void *file, int a1, int x, int y, int w, int h, int u,
 }
 
 /* scene init (id = D_004E2DC4[0], 0..0x17): loads the three title textures and sets the key
-   frames; the values are written per value column (key[0..3][j]), as the original stores */
+   frames; the values are written per value column (key[0..3][j]) */
 //@ func_003554A0 0x3554A0
 static void func_003554A0(int id)
 {
@@ -356,8 +351,7 @@ static void func_003560C0(void)
 {
 }
 
-/* last function of the main text segment: built from C it ends at 0x3560F0; configure.py pads
-   .text to 0x20 (ALIGN before main_TEXT_END) for the 16 zero bytes before main_DATA_START */
+/* last function of the main text segment: it ends at 0x3560F0, 16 zero bytes of padding follow */
 //@ func_003560D0 0x3560d0
 static void func_003560D0(void)
 {

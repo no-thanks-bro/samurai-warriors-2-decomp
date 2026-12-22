@@ -1,29 +1,23 @@
-/* tu_00341060: written from scratch in staging (batch 186, harness only; promoted in batch 187). The file map's four
-   rows tu_00341060 (0x341060-0x3412E0, 1 function), tu_003412E0 (0x3412E0-0x341980, 3),
-   tu_00341980 (0x341980-0x341D40, 2) and tu_00341D40 (0x341D40-0x342260, 3) in one file;
-   boundary: docs/notes/batch186.md, "Unit boundary - tu_00341060".
+/* tu_00341060.c - 0x341060-0x342260: the ground and the stage-cell side of the hit system
+   (tu_0033F050.c's side tests, tu_00212E40.c's object tests, SecretsScene.c / StgTexture.c's
+   callers):
+   - func_00341060: the ground height under a point (the stage grid's 500 x 500 cells, each split
+     into two triangles by its slope kind, or a raised block's height); func_00341520 the same for a
+     ground point record (height, texture kind, slope push and the triangle's normal; func_003412E0
+     / func_00341460 copy a grid vertex's / block's attributes into it).
+   - func_00342130: the cells a moving point's segment can touch (its x / z box grown by the radius
+     + 3, in cell units) into the list D_005F2C50 (func_00341D40 from the stage grid, func_00341F40
+     from a raised block level); func_00341980 runs tu_0033F050.c's side tests (the tables
+     D_00399520 / D_00399540) on every listed cell's box, func_00341AD0 tests the segment against
+     the 5000-unit map cell it enters (func_00190890 / 0x18C7C0).
 
-   The ground and the stage-cell side of the hit system (tu_0033F050.c's side tests,
-   tu_00212E40.c's object tests, SecretsScene.c / StgTexture.c's callers):
-   - func_00341060: the ground height under a point (the stage grid's 500 x 500 cells, each
-     split into two triangles by its slope kind, or a raised block's height);
-     func_00341520 the same for a ground point record (height, texture kind, slope push and
-     the triangle's normal; func_003412E0 / func_00341460 copy a grid vertex's / block's
-     attributes into it).
-   - func_00342130: the cells a moving point's segment can touch (its x / z box grown by
-     the radius + 3, in cell units) into the list D_005F2C50 (func_00341D40 from the stage
-     grid, func_00341F40 from a raised block level); func_00341980 runs tu_0033F050's side
-     tests (the tables D_00399520 / D_00399540) on every listed cell's box, func_00341AD0
-     tests the segment against the 5000-unit map cell it enters (func_00190890 / 0x18C7C0).
-
-   Data: .rodata D_00399550 (the cell size vector), D_00399560 (the diagonal masks),
-   D_00399570 (the eight slope normals) and .bss D_005F2C50 (the cell list) are this file's;
-   they stay externs here (see the notes' promotion list). */
+   Data: .rodata D_00399550 (the cell size vector), D_00399560 (the diagonal masks), D_00399570 (the
+   eight slope normals), .bss D_005F2C50 (the cell list). */
 
 #include "common.h"
-#include "types.h"          /* QVec, SecHit, D_004E2DC0, func_00342130 / func_00341980 / func_00341AD0 */
+#include "types.h"  /* QVec, SecHit, D_004E2DC0, func_00342130 / func_00341980 / func_00341AD0 */
 #include "macros.h"         /* SPR */
-#include "vu0.h"            /* vu0Normalize, vu0ScaleVector(XYZ), vu0AddVector, vu0CopyVector, vu0MinMaxVector, vu0GrowRectXZ, vu0FTOI0Vector */
+#include "vu0.h"
 #include "Stage.h"          /* func_00194690, func_00193780 */
 #include "tu_00212E40.h"    /* T212Box */
 #include "tu_0018C480.h"    /* func_0018C7C0 */
@@ -136,7 +130,7 @@ T341Blk *func_00194830(int i, int x, int z);    /* Stage.c */
 T341Tex *func_00194910(void);                   /* Stage.c (int there) */
 int func_001FC400(int i);                       /* StgTexture.c */
 int func_001FCB00(void *list);                  /* StgTexture.c (ObjNode *) */
-int func_00190890(u8 *c, int k);                /* tu_00190890 (asm; tu_001F2180.c) */
+int func_00190890(u8 *c, int k);                /* tu_00190890.c */
 
 /* ---- this file ---- */
 
@@ -147,9 +141,8 @@ static u8 func_00341F40(int *r, int i, f32 rad);
 
 /* ---- helpers ---- */
 
-/* the height at (fx, fz) inside a cell's triangle: the edge along z through p / q plus the
-   edge along x through s / r, less their shared corner e (fz's term first, as the original
-   adds them) */
+/* the height at (fx, fz) inside a cell's triangle: the edge along z through p / q plus the edge
+   along x through s / r, less their shared corner e (fz's term is added first) */
 #define T341_TRI(p, q, r, s, e) (fz * (q) + (1.0f - fz) * (p) + fx * (r) + (1.0f - fx) * (s) - (e))
 
 /* ======== tu_00341060 (0x341060-0x3412E0) ======== */

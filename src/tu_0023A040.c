@@ -1,21 +1,15 @@
-/* tu_0023A040: written from scratch as a staging file (batch 258). The file map's row
-   tu_0023A040_memcard (0x23A040-0x23AA00, 28 functions), between src/tu_00236970.c and
-   src/DistantView.c. Boundary: docs/notes/batch258.md, "Unit boundary: tu_0023A040".
+/* tu_0023A040.c - 0x23A040-0x23AA00: the memory-card layer under saveload.c: one command at a time
+   on port 0 (Sony's libmc; the callees are declared with the SDK's names in comments). saveload.c
+   sets the command (func_0023A8B0), its file / buffer / seek arguments (func_0023A940 / 0x23A8C0 /
+   0x23A900) and starts it (func_0023A890); every frame func_0023A810 issues it (func_0023A4B0,
+   state 0) or polls sceMcSync (func_0023A400, state 1) and hands the result to the command's
+   handler (D_0037C4C0[cmd], func_0023A0F0 .. func_0023A2B0).
 
-   The memory-card layer under saveload.c: one command at a time on port 0 (Sony's libmc,
-   the gcc library row libmc_001415C8 - the callees are declared with the SDK's names in
-   comments). saveload.c sets the command (func_0023A8B0), its file / buffer / seek
-   arguments (func_0023A940 / 0x23A8C0 / 0x23A900) and starts it (func_0023A890); every
-   frame func_0023A810 issues it (func_0023A4B0, state 0) or polls sceMcSync
-   (func_0023A400, state 1) and hands the result to the command's handler
-   (D_0037C4C0[cmd], func_0023A0F0 .. func_0023A2B0).
-
-   Data used:
-     .rodata 0x37C4C0-0x37C518  the handler table D_0037C4C0 (C), func_0023A4B0's jump
-                                table jtbl_0037C4F0 (C), "" D_0037C510 (C, func_0023A710)
-     .bss    0x5990E0-0x599380  the state D_005990E0 (McState), the open file
-                                D_00599180 (McFile), the card info D_00599220 (McInfo),
-                                the directory table D_00599240 (5 entries) - extern */
+   Data:
+   .rodata 0x37C4C0-0x37C518  the handler table D_0037C4C0, func_0023A4B0's jump table, ""
+   (func_0023A710)
+   .bss    0x5990E0-0x599380  the state D_005990E0 (McState), the open file D_00599180 (McFile), the
+                              card info D_00599220 (McInfo), the directory table D_00599240 (5) */
 
 #include "common.h"
 #include "types.h"          /* func_00120C98 (string copy) */
@@ -73,7 +67,7 @@ extern McFile D_00599180[];
 extern McInfo D_00599220[];
 extern McDirEnt D_00599240[][5];
 
-/* ---- libmc (gcc library row libmc_001415C8, asm) ---- */
+/* ---- libmc ---- */
 
 int func_001415C8(void);                                        /* sceMcInit */
 int func_001419D8(int port, int slot, const char *name, int mode);  /* sceMcOpen */
@@ -91,7 +85,6 @@ int func_00142838(int fd);                                      /* sceMcFlush */
 
 /* ---- prototypes ---- */
 
-/* the global ones (saveload.c, tu_00106300.c): include/tu_0023A040.h (batch 253) */
 static void func_0023A0C0(int port);
 static int func_0023A0F0(McState *s, int r);
 static int func_0023A170(McState *s, int r);
@@ -363,9 +356,8 @@ int func_0023A6E0(void)
 //@ func_0023A710 0x23A710
 char *func_0023A710(int i)
 {
-    /* the original's "" is 8-aligned after the jump table (D_0037C510, 8 bytes): a plain ""
-       gets a 4-aligned section and the build came out 4 bytes off (batch 253; guide §6,
-       batch 164's short literal) */
+    /* an 8-byte array: it is 8-aligned after the jump table (a plain "" literal would be
+       4-aligned) */
     static const char s[8] = "";
 
     if (i >= func_0023A7B0()) {

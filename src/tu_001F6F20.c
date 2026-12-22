@@ -1,16 +1,12 @@
-/* tu_001F6F20: 0x1F6F20-0x1FA130 (45 functions). func_001F90B0 is from batch 10;
-   func_001F7160 / 75A0 / 8220 from batch 123; the other C functions were written in staging
-   by batch 124 and merged by batch 123 (docs/notes/batch124.md, docs/notes/batch123.md).
-   Parked: func_001F6F20 (batch 207 matched func_001F8580 with study 208's fix)
-   (nonmatching/tu_001F6F20/).
-   .rodata 0x37B480-0x37B7B0: the C jump tables, func_001F8220's tables and the three id
-   tables D_0037B690 / 6E0 / 700 through INCLUDE_RODATA lines at their address position.
-   A library of the battle-map units (types.h Unit88, here the view T1F6U) and of the battle
-   entries (D_004E5BE0.e[], here T1F6E): who can see / reach whom on the 32 x 32 cell grid of
-   the stage (D_0039C4E8, Field.h's fld_cell; here the counters T1F6Cell f08[side] / f0C[k]),
-   random unit-base ids (D_004C7850 records), per-kind constants for the units and the
-   entries (switches over u8 kinds), and the per-cell unit counts kept by
-   func_001F9EC0 / func_001F9FC0 (leave / enter a cell). */
+/* tu_001F6F20.c - 0x1F6F20-0x1FA130: a library of the battle-map units (types.h Unit88, here the
+   view T1F6U) and of the battle entries (D_004E5BE0.e[], here T1F6E): who can see / reach whom on
+   the 32 x 32 cell grid of the stage (D_0039C4E8, Field.h's fld_cell; here the counters T1F6Cell
+   f08[side] / f0C[k]), random unit-base ids (D_004C7850 records), per-kind constants for the units
+   and the entries (switches over u8 kinds), and the per-cell unit counts kept by func_001F9EC0 /
+   func_001F9FC0 (leave / enter a cell).
+
+   Data: .rodata 0x37B480-0x37B7B0: the jump tables, func_001F8220's tables and the three id tables
+   D_0037B690 / 6E0 / 700. */
 
 #include "common.h"
 #include "types.h"          /* Unit88, UnitCell, D_004E5BE0, StageHdr D_0039C4E8, Chara, QVec */
@@ -18,7 +14,8 @@
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "Field.h"          /* fld_cell, func_0018FA80 */
 #include "tu_0018C480.h"    /* func_0018C8C0 */
-#include "vu0.h"            /* vu0ScaleVector / vu0OuterProduct / vu0AddVector (0x1F89F0), vu0CopyVector (parked 0x1F6F20) */
+#include "vu0.h"            /* vu0ScaleVector / vu0OuterProduct / vu0AddVector (0x1F89F0),
+                               vu0CopyVector (0x1F6F20) */
 
 /* ---- types ---- */
 
@@ -167,15 +164,15 @@ typedef struct {
     u8 pad04[0x150 - 4];
 } T1F6R150;
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u32 D_0037B400[];            /* .rodata values (func_001F7D70, 7 used) */
 extern u32 D_0037B420[];            /* .rodata thresholds of rand() % 100 (7) */
 extern u32 D_0037B440[];            /* .rodata values (6 used) */
 extern u32 D_0037B460[];            /* .rodata thresholds (6) */
-/* .rodata id tables of this unit's C only, placed by INCLUDE_RODATA lines further down: in
-   the build mwccgap turns each line into `const unsigned char D_X[size]`, so the extern has
-   that type and the functions read the ints through a cast */
+/* .rodata id tables, placed by the INCLUDE_RODATA lines further down, which define them as
+   `const unsigned char D_X[size]`: the externs have that type and the functions read the ints
+   through a cast */
 extern const u8 D_0037B690[];       /* int[17] unit-base ids (func_001F8DA0) */
 extern const u8 D_0037B6E0[];       /* int[8] (func_001F8E60) */
 extern const u8 D_0037B700[];       /* int[4] (func_001F8F10) */
@@ -201,12 +198,10 @@ extern u8 D_0038AEF0[][20][15];     /* .rodata (outside the unit's rows) */
 extern T1F6R150 D_0051F8A4[];       /* .bss */
 extern T1F6Mm D_004C45D0[62];       /* .bss MotionManager.c */
 extern u8 D_004E2FC3[16];           /* types.h */
-/* .data 0, 500, -500, 1000, -1000 (data_0035D6B0, labels D_00369110..D_00369120): the
-   template of func_001F89F0's side offsets, copied whole as a T1F6D5 through a cast (element
-   by element, lwc1 / swc1); the original was an initialised local array */
+/* .data 0, 500, -500, 1000, -1000 (labels D_00369110..D_00369120): the template of
+   func_001F89F0's side offsets, copied whole as a T1F6D5 through a cast (element by element,
+   lwc1 / swc1) */
 extern f32 D_00369110[];
-/* D_004E2DC0 / D_004E2DDC / D_004E2FA8 / D_004E18C5 / D_004E2DF0 / D_004E2E38 / D_004E2E80 /
-   D_004E2E88 / D_00378680 / D_004E2F70: types.h */
 
 /* ---- functions of other units ---- */
 
@@ -219,7 +214,7 @@ u8 func_0016C170(int k);                    /* Weapon.c */
 f32 func_0018C890(T1F6XZ *a, T1F6XZ *b);    /* tu_0018C480.c (V2 *, a local type there): the
                                                squared distance of two points */
 
-/* this unit (C in src/tu_001F6F20.c) */
+/* this unit */
 static int func_001F90B0(u8 x);
 /* this unit, defined further down */
 static int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb);
@@ -259,7 +254,7 @@ static inline u32 t1f6_rand(void) {
 #define T1F6_CELL(c) ((T1F6Cell *)fld_cell(D_0039C4E8, (c)))
 
 /* the stage word with the != 2 path first (`beq 2` with D_004E2DDC[0] on the fall-through;
-   types.h stg_cur's order gives `bne`; func_001F8220, parked func_001F8580) */
+   types.h stg_cur's order gives `bne`) */
 static inline int t1f6_stg_a(void) {
     if (D_004E2DC0[0] != 2) {
         return D_004E2DDC[0];
@@ -269,9 +264,7 @@ static inline int t1f6_stg_a(void) {
 
 /* ---- functions ---- */
 
-/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139): without it the
-   second entry address is `addu v0, v0, t0` instead of the original's `addu v0, t0, v0`
-   (99.0%). The pragma may stand for a source spelling nobody has found. */
+/* The pragma sets the operand order of the second entry address (`addu v0, t0, v0`). */
 #pragma push
 #pragma opt_optimizecontrolflow off
 //@ func_001F6F20 0x1f6f20
@@ -337,11 +330,8 @@ static inline void t1f6_c5000p(UnitCell *c, T1F6XZ *p) {
     c->z = (s32)p->z / 5000;
 }
 
-/* batch 123 (3 runs): all instructions came out right at once; the frame (0x80) and the slots
-   needed the 3 / 4 path's copy of f38 as a block local `T1F6XZ p = a->f38;` (a declared local
-   sits above r[3]; the inline's by-value temp of the other path below it, as the original),
-   and the type word in a u8 block local read before the 0x20000 test (lbu s0 in the delay
-   slot) */
+/* the 3 / 4 path's copy of f38 is a block local `T1F6XZ p = a->f38;` for the stack slots, and
+   the type word goes into a u8 block local read before the 0x20000 test */
 //@ func_001F7160 0x1F7160
 int func_001F7160(T1F6U *a, T1F6U *b) {
     UnitCell ca;
@@ -405,18 +395,14 @@ int func_001F7160(T1F6U *a, T1F6U *b) {
     return func_0018C8C0((u8 *)&c1, (u8 *)&c2) <= lim;
 }
 
-/* the entry's f08 test as a materialised bool (`sltu v0, zero, v0` before the branch): an
-   inline returning the T1F6Bool enum (one returning int, or `e->f08 != 0` in the &&, branch
-   on the word itself) */
+/* the entry's f08 test as a materialised bool (`sltu v0, zero, v0` before the branch): an inline
+   returning the T1F6Bool enum (one returning int branches on the word itself) */
 static inline T1F6Bool t1f6_e08(T1F6E *e) {
     return e->f08 != 0;
 }
 
-/* batch 123 (5 runs): the registers needed `n = kind;` (u16 from the u8: `andi s0, s1, 0xFF`)
-   with both kind tests on n, n then rewritten by the 3 / 4 / other chain (an if chain; a
-   switch: 41%); func_001F90B0 takes a u8 (no `andi` at the calls; its own code is the same
-   with `switch (x)`); the end as `if (d > lim && dist > rr * rr) return 0;` with one shared
-   `return 1` after the if / else (two returns: 95.2%) */
+/* `n = kind;` narrows the u8 to a u16 once, both kind tests use n, and the 3 / 4 / other chain
+   then rewrites it (an if chain, not a switch); the two paths share one `return 1` at the end */
 //@ func_001F75A0 0x1f75a0
 int func_001F75A0(T1F6U *a, T1F6U *b) {
     UnitCell ca;
@@ -681,10 +667,9 @@ INCLUDE_RODATA("asm/nonmatchings/tu_001F6F20", D_0037B680);
 
 /* up to two table rows of four cells near c: the stage's pair table (a: two cells per row,
    tested with func_0018FA80 on the /5 cells and func_0018C8C0 < 6) picks rows of b; the rest of
-   out[8] is cleared. Matched with: n before a / b in cases 5 and 6 (the constant 2 is then not
-   in the branch delay slot), the first distance test as `<= 5` (`slti at`; `< 6` gives `slti
-   v0`), the cell copies member by member, the row copy as eight byte stores, locals i, k, a, b
-   declared in that order (registers s4, s3, s2, s1) */
+   out[8] is cleared. In cases 5 and 6 n is set before a / b (the constant 2 is then not in the
+   branch delay slot); the first distance test is `<= 5` (`slti at`); i, k, a, b are declared in
+   that order for the s-registers */
 //@ func_001F8220 0x1f8220
 int func_001F8220(u8 *c, T1F6C2 *out) {
     u32 n;
@@ -763,12 +748,10 @@ int func_001F8220(u8 *c, T1F6C2 *out) {
     return k != 0;
 }
 
-/* The value pair a / b for a position p (x, z): when both are positive and the 5000-unit cell
-   is on the map (func_00190890 0x80), by the stage word a fixed pair, cases 1 / 2 shortened by
-   func_00191070 and z; else a = x, b = z. Batch 207 (study 208's fix): p points to VOLATILE -
-   the original loads x and z afresh for every use with nothing stored in between (no plain
-   spelling found, docs/notes/batch208.md section 3). The callers' prototype (plain pointer)
-   stays as it is. */
+/* The value pair a / b for a position p (x, z): when both are positive and the 5000-unit cell is
+   on the map (func_00190890 0x80), by the stage word a fixed pair, cases 1 / 2 shortened by
+   func_00191070 and z; else a = x, b = z. p points to volatile: x and z are loaded afresh for
+   every use. The callers' prototype has a plain pointer. */
 //@ func_001F8580 0x1f8580
 void func_001F8580(volatile T1F6XZ *p, f32 *a, f32 *b) {
     u8 c[2];

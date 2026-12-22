@@ -1,25 +1,18 @@
-/* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
-   Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. Status: 51/51 MATCH with the harness defaults (batch 313). VU0 functions use
-   include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 matched
-   in batch 139 with an optimizer pragma;
-   batch 217: the other ten matched, 0x1FB080, 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50,
-   0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE170, 0x1FE660 - the "class D" note of batch 10 was
-   wrong: two vu0.h blocks back to back; docs/notes/batch217.md); func_001FDAA0 matched in batch 103, func_001FCB90 in batch 313.
+/* StgTexture.c - 0x1FACE0-0x1FEBA0
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
    to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
    object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
 
    Data of this unit:
-     .rodata 0x37BAF8 "StgTexture.c" (0xD)         emitted by func_001FC840
-             0x37BB08 float[2] {-1, 1}            asm func_001FCFA0, via INCLUDE_RODATA
-             0x37BB10 jump table (10 entries)      emitted by func_001FDD60
+     .rodata 0x37BAF8 "StgTexture.c" (0xD), used by func_001FC840
+             0x37BB08 float[2] {-1, 1}, used by func_001FCFA0
+             0x37BB10 jump table (10 entries) of func_001FDD60
      .bss    0x5830F0 void * file, 0x5830F4 / 0x5830F8 / 0x5830FC int GS addresses
-             (cleared together as 16 bytes) -- extern
-     .sbss   0x39C5F0 u8 * bit array, 2 bits per object -- extern
-   Scratchpad (0x70000000 + ofs, SPR() below): 0x158 packet pointer, 0x1D0 Obj70 array,
-   0x1D4 / 0x1D8 / 0x1DC buffers (0x1DC = Row25 table of node lists), 0x1E0 0x50 bytes,
-   0x760 TexRegs array / 0x764 count / 0x768, 0x888 mode, 0x88C index, 0xB50 table. */
+             (cleared together as 16 bytes)
+     .sbss   0x39C5F0 u8 * bit array, 2 bits per object
+     Scratchpad (0x70000000 + ofs, SPR below): 0x158 packet pointer, 0x1D0 Obj70 array,
+             0x1D4 / 0x1D8 / 0x1DC buffers (0x1DC = Row25 table of node lists), 0x1E0 0x50 bytes,
+             0x760 TexRegs array / 0x764 count / 0x768, 0x888 mode, 0x88C index, 0xB50 table */
 
 #include "common.h"
 #include "linkdata.h"
@@ -30,23 +23,23 @@
 #include "Field.h"
 #include "StgTexture.h"
 #include "vu0.h"
-#include "tu_00196E60.h"   /* the object slots and counters (batch 131) */
-#include "tu_0024EDC0.h"   /* func_00250BF0, func_00250970 (batch 147) */
-#include "tu_00204B00.h"   /* the stage object draws func_00205000 .. func_00207EB0 (batch 167) */
-#include "tu_002081B0.h"   /* func_00208260, func_002082E0 / 8310 / 8340, func_00208390 (batch 181) */
-#include "tu_002105B0.h"   /* func_00210650 / 0670 / 0690 (batch 247) */
+#include "tu_00196E60.h"   /* the object slots and counters */
+#include "tu_0024EDC0.h"   /* func_00250BF0, func_00250970 */
+#include "tu_00204B00.h"   /* the stage object draws */
+#include "tu_002081B0.h"
+#include "tu_002105B0.h"   /* func_00210650 / 0670 / 0690 */
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define SPR_ADDR(ofs) ((void *)(0x70000000 + (ofs)))
 
-/* DMA packet write pointer at SPR 0x158: the original's packet macros [I: forms that match
-   func_001FC430 - the 32-bit stores force a reload of the pointer, the 64-bit ones do not] */
+/* DMA packet write pointer at SPR 0x158: the 32-bit stores force a reload of the pointer, the
+   64-bit ones do not */
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
 #define PKT64(a, b) do { u64 *_q = SPR(u64 *, 0x158); _q[0] = (a); _q[1] = (b); SPR(u64 *, 0x158) = _q + 2; } while (0)
-/* ---- VU0 functions (batch 10, include/vu0.h) ---- */
+/* ---- VU0 functions (include/vu0.h) ---- */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) StMat;
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) StVec;
 /* abs.s through asm, as fminf_ee; volatile: a plain asm is scheduled after the next constant */
@@ -56,8 +49,6 @@ static inline f32 fabsf_ee(f32 x) {
     return r;
 }
 
-
-/* Obj70 (0x70-byte object, array at SPR 0x1D0): include/types.h */
 
 /* 100-byte row of 25 ints, array at SPR 0x1DC */
 typedef struct {
@@ -108,19 +99,17 @@ static void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 static int func_001FBB50(void *a, void *b, int c, float f);
 static void func_001FD330(Obj70 *o);
 static void func_001FBE10(void *a, void *b);
-void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
+void *func_001FDAA0();   /* (Obj70 *o), K&R definition: func_001FDC90 calls it without an
+                            argument */
 static void func_001FD8E0(Obj70 *o, void *sel);
 static int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
 static u8 func_001FD5F0(Obj70 *o, u16 *e);
 int func_001071B0(void *tim2);                                  /* "TIM2" header check */
-/* func_00107790: types.h (batch 46) */
-/* func_00107830: types.h (batch 46) */
 static void func_001FC530(u64 *dst, u8 *tim2, u32 second);
 static void func_001FC6A0(void *buf, int n);
 void func_001FC720(OfsTbl *t);
 static int func_001FCAA0(int a, int b);
 static void func_001FCAD0(int a, int b, int c);
-/* direction tables D_003772E0 / D_00377300: include/Field.h */
 
 extern void func_002166E0(SecHit *, int);
 //@ func_001FACE0 0x1FACE0
@@ -268,7 +257,7 @@ int func_001FB290(StVec *p, f32 r) {
     return b[1].x > p->x && b[1].z > p->z && p->x > b[0].x && p->z > b[0].z;
 }
 
-/* the ray record (SecHit plus the hit point and normal; tu_00161xxx T161Ray), also at SPR 0x720 */
+/* the ray record (SecHit plus the hit point and normal), also at SPR 0x720 */
 typedef struct {
     void *f0;           /* 0x00 from */
     void *f4;           /* 0x04 to */
@@ -652,8 +641,8 @@ void func_001FC720(OfsTbl *tbl) {
             t = (OfsTbl *)(((OfsTbl *)h)->ofs[0] + (u32)h);
         }
     }
-    /* indexed, not pointer IVs: MWCC makes the i*16 and t+4i IVs itself (statement
-       order decides their registers) */
+    /* indexed, not pointer IVs: MWCC makes the i*16 and t+4i IVs itself (statement order decides
+       their registers) */
     for (i = 0; i < SPR(u32, 0x764); i++) {
         dst = SPR(TexRegs *, 0x760)[i].d;
         e = (TexEnt *)(t->ofs[i] + (u32)t);
@@ -664,7 +653,6 @@ void func_001FC720(OfsTbl *tbl) {
     }
 }
 
-/* stg_cur(): include/types.h */
 
 //@ func_001FC840 0x1fc840
 void func_001FC840(void) {
@@ -862,9 +850,9 @@ int func_001FCEE0(Chara *c) {
     return 0;
 }
 
-/* .rodata 0x37BB08 float[2] {-1, 1} of the asm func_001FCFA0 (splat keeps it in its own file) */
+/* .rodata 0x37BB08 float[2] {-1, 1} */
 INCLUDE_RODATA("asm/nonmatchings/StgTexture", D_0037BB08);
-extern const u8 D_0037BB08[];  /* float[2] {-1, 1}; mwccgap makes it const unsigned char[8] (guide: INCLUDE_RODATA for a table the C reads) */
+extern const u8 D_0037BB08[];  /* float[2] {-1, 1}, declared as bytes */
 
 typedef struct { StVec a, b; } StBox;
 extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
@@ -1099,11 +1087,9 @@ static void func_001FD8E0(Obj70 *o, void *sel) {
     }
 }
 
-/* func_001FDAA0 (Obj70 *o), K&R definition (func_001FDC90 calls it without an argument).
-   The stack slot of the spilled return value (0xD0, the bottom of its 16-byte area; a plain
-   `ret = p` / `ret = NULL` gave a 4-byte home at 0xDC): a block-local r takes p or NULL on the
-   two arms and is copied into ret after them - a value merging two named variables gets a
-   16-byte allocator slot at +0 (batch 98's lead, matched in batch 103). */
+/* (Obj70 *o), K&R definition: func_001FDC90 calls it without an argument. A block-local r takes p
+   or NULL on the two arms and is copied into ret after them: the merged value gets a 16-byte stack
+   slot, a plain `ret = p` / `ret = NULL` a 4-byte one. */
 //@ func_001FDAA0 0x1FDAA0
 void *func_001FDAA0(o)
     Obj70 *o;
@@ -1164,9 +1150,9 @@ static int func_001FDC90(Obj70 *o) {
         return 0;
     }
     func_001FD330(o);
-    /* the original calls func_001FDAA0(o) without setting a0: its static callee
-       func_001FD330 (still asm here) left a0 = o. func_001FDAA0 has no prototype (K&R
-       definition) so the call without the argument compiles. */
+    /* func_001FDAA0(o) without setting a0: its static callee func_001FD330 left a0 = o.
+       func_001FDAA0 has no prototype (K&R definition), so the call without the argument
+       compiles. */
     func_001FD8E0(o, func_001FDAA0());
     return 1;
 }
@@ -1308,16 +1294,14 @@ static int func_001FE170(Obj70 *o) {
     return k == 0x17;
 }
 
-/* min.s through asm (func_001FE330) */
+/* min.s through asm */
 static inline f32 st_min(f32 a, f32 b) {
     f32 r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
     return r;
 }
 
-/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139): without it the
-   min.s results of the first func_001946E0 call get other FPRs (95.2%). The pragma may stand
-   for a source spelling nobody has found. */
+/* Without the pragma the min.s results of the first func_001946E0 call get other registers. */
 #pragma push
 #pragma opt_dead_assignments off
 //@ func_001FE330 0x1fe330
@@ -1369,7 +1353,7 @@ static void func_001FE520(Obj70 *o) {
                     break;
                 }
             }
-            if (n > j) { /* "j < n" compares into v1, the original uses at */
+            if (n > j) { /* "j < n" compares into v1, not at */
                 break;
             }
         }

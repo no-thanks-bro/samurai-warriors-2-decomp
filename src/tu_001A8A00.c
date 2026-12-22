@@ -1,13 +1,8 @@
-/* tu_001A8A00: written from scratch as a staging file (batch 268). The file map's row
-   tu_001A8A00 (0x1A8A00-0x1A9210, 2 functions), right before src/tu_001A9210.c. Boundary:
-   docs/notes/batch268.md, "Unit boundary: tu_001A8A00".
-
-   A window frame of nine sprites (the twin of tu_001A9210.c's func_001A9920 /
-   func_001A9210, which is the next row): func_001A9110 takes nine sprite packets of texture
-   0x3EF4 (func_00105980, one after the other in the packet buffer), has func_001A8A00 fill
-   them (it is given the first one and writes the nine 0x50-byte packets in a row, each with
-   the texture 0x3F5D of the pack D_004E3078 - func_001A9210's code with this texture's UVs)
-   and sends them (func_00105A20). No data. */
+/* tu_001A8A00.c - 0x1A8A00-0x1A9210: a window frame of nine sprites (the twin of tu_001A9210.c's
+   func_001A9920 / func_001A9210): func_001A9110 takes nine sprite packets of texture 0x3EF4
+   (func_00105980, one after the other in the packet buffer), has func_001A8A00 fill them (it is
+   given the first one and writes the nine 0x50-byte packets in a row, each with the texture
+   0x3F5D of the pack D_004E3078) and sends them (func_00105A20). */
 
 #include "common.h"
 #include "types.h"          /* D_004E3070 / 3078, func_00107040, func_00105980 / 0x105A20, func_001A9110 */

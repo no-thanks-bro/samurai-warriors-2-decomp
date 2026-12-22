@@ -1,10 +1,6 @@
-/* tu_0024DFE0: written from scratch in staging (batch 242). The file map's rows tu_0024DFE0
-   (0x24DFE0-0x24E5C0) and tu_0024E5C0 (0x24E5C0-0x24E980) as one file (8 functions, no data
-   of its own); boundary: docs/notes/batch242.md, "Unit boundary". The next function,
-   0x24E980, is tu_0024EDC0.c's.
+/* tu_0024DFE0.c - 0x24DFE0-0x24E980: the item effects of a character.
 
-   Item effects of a character (the start functions are called from tu_00151020's
-   func_0015AEF0 with the item record t):
+   The start functions are called from tu_00151020.c's func_0015AEF0 with the item record t:
    - func_0024E240 turns the character into another one: a random living character outside
      the reserve slots (func_0024DFE0) whose kind lies in one of the ranges func_0024E100 is
      given (the order of the three tries by the item's level bits), or, while it is already
@@ -72,7 +68,7 @@ extern u32 D_005BD9C0[];            /* .bss [143] aura type bits per character (
 /* ---- functions of other units ---- */
 
 int func_00164F30(Chara *c, int k);                /* tu_00164810 (returns 0 / 1; its T165Ch view) */
-void func_00165450(Chara *c, int kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* tu_001652F0 (u32 params there; int kind = a caller's view: func_0024E240 loads it after the converted u8 arguments, batch 292) */
+void func_00165450(Chara *c, int kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
 void func_00165A90(Chara *c);                       /* tu_001652F0 */
 void func_0016B970(int i);                          /* tu_0016B970.c */
 

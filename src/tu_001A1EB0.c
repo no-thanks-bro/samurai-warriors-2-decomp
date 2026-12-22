@@ -1,30 +1,27 @@
-/* tu_001A1EB0: 0x1A1EB0-0x1A7980 (64 functions). Staging file (batch 148), written from scratch.
-   The game state D_004DEAB0 (0x452C bytes; types.h's GameState): its reset (func_001A4E30,
-   func_001A6F70), the battle / player resets (func_001A4F70, func_001A50E0), the per-player
-   counters, the officers carried into a battle (func_001A4800 / 4910 / 4990), the stat sums of
-   the characters and officers (func_001A5660 .. func_001A6070), the unlock bits
-   (func_001A60E0) and the save copies (func_001A5260 / 52A0 / 5570 / 5640).
+/* tu_001A1EB0.c - 0x1A1EB0-0x1A7980: the game state D_004DEAB0 (0x452C bytes; types.h's GameState):
+   its reset (func_001A4E30, func_001A6F70), the battle / player resets (func_001A4F70,
+   func_001A50E0), the per-player counters, the officers carried into a battle (func_001A4800 / 4910
+   / 4990), the stat sums of the characters and officers (func_001A5660 .. func_001A6070), the
+   unlock bits (func_001A60E0) and the save copies (func_001A5260 / 52A0 / 5570 / 5640).
 
-   This unit sees the game state through its own view T1AGs (`GS`, a cast of &D_004DEAB0;
-   offsets [V] from this unit's code). It differs from types.h's GameState where GameState is
-   coarser: the characters are 0x1A records of 0xEC from +4 (GameState.chara[0x24] starts 4
-   bytes earlier and runs over the officers), then 0x36 officer records of 0x2C at 0x17FC.
+   This unit sees the game state through its own view T1AGs (`GS`, a cast of &D_004DEAB0). It
+   differs from types.h's GameState where GameState is coarser: the characters are 0x1A records of
+   0xEC from +4 (GameState.chara[0x24] starts 4 bytes earlier and runs over the officers), then 0x36
+   officer records of 0x2C at 0x17FC.
 
-   Data of this unit (extern where not marked C):
-     .bss    0x4E02AA .. 0x4E2FE0  the game state D_004DEAB0 + 0x17FA .. + 0x4530 (types.h)
-     .data   0x3635B0 .. 0x363610  the five tables of func_001A1F20 (C, 0x3635B0 .. 0x363600: the
-                                   units.csv data column), D_00363600 of func_001A2C50 (extern)
-     .sdata  0x39BFE8 .. 0x39C080  (func_001A2C50)
-     .rodata 0x377BC0 .. 0x377D10  the jump tables of func_001A3880 (C, 0x377BC0 .. 0x377C00),
-                                   func_001A3FA0 (C, 0x377C00) and func_001A60E0 (C, 0x377C60);
-                                   the unit's range is 0x377BC0 .. 0x377CD0 (batch 152) */
+   Data of this unit:
+    .bss 0x4E02AA .. 0x4E2FE0: the game state D_004DEAB0 + 0x17FA .. + 0x4530 .data 0x3635B0 ..
+    0x363610: the five tables of func_001A1F20, D_00363600 of func_001A2C50 .sdata 0x39BFE8 ..
+    0x39C080 (func_001A2C50)
+    .rodata 0x377BC0 .. 0x377D10: the jump tables of func_001A3880, func_001A3FA0 and
+    func_001A60E0 */
 
 #include "common.h"
 #include "macros.h"         /* MIN / MAX */
-#include "types.h"          /* GcItem, GameState D_004DEAB0, D_004E2F70 .., D_004E5BE0, D_00378680, stg_cur, func_00118BC0, func_00118E30 */
+#include "types.h"
 #include "SeManager.h"      /* func_002446F0, func_00245070, func_00245A50 */
 #include "tu_0017BFE0.h"    /* func_0017C270 */
-#include "tu_001A1EB0.h"     /* the stat functions other units call (batch 241) */
+#include "tu_001A1EB0.h"     /* the stat functions */
 #include "sc_ubase.h"       /* D_004C7850, Unit88 */
 #include "tu_00250FD0.h"    /* func_002513E0 */
 
@@ -47,7 +44,7 @@ typedef struct {
     u8 sel;             /* 0xC0 */
     u8 bon[0x28];       /* 0xC1 a byte per item kind: count in bits 0..6, bit 7 = off */
     u8 fE9;             /* 0xE9 */
-    u8 fEA;             /* 0xEA set when the character is unlocked (0 for 6 and 12; func_001A60E0) */
+    u8 fEA;  /* 0xEA set when the character is unlocked (0 for 6 and 12; func_001A60E0) */
     u8 padEB;
 } T1AChr; /* 0xEC */
 
@@ -267,8 +264,7 @@ typedef struct {
 } T1ATbl;
 #define TBL ((T1ATbl *)D_00378680)
 
-/* the gauge of a side's battle entry: D_004E5BE0.e[side].data + 0x80 (the original's
-   pointer is to this block, offsets 0 / 2 / 4) */
+/* the gauge of a side's battle entry: D_004E5BE0.e[side].data + 0x80 */
 typedef struct {
     s16 max;            /* 0x80 */
     s16 hp;             /* 0x82 */
@@ -317,15 +313,18 @@ typedef enum { T1A_STG0 } T1AStg;
 /* ---- data ---- */
 
 extern u8 D_004E186E[];             /* types.h */
-extern u32 D_004E0BFC[];            /* = GS->f214C, a frame counter (stops at 0xCDFE5C4), read through its own symbol */
-extern u32 D_004E2F74[];            /* game-state words after D_004E2F70: bits to set / clear in it at the frame's end */
+/* = GS->f214C, a frame counter (stops at 0xCDFE5C4), read through its own symbol */
+extern u32 D_004E0BFC[];
+/* game-state words after D_004E2F70: bits to set / clear in it at the frame's end */
+extern u32 D_004E2F74[];
 extern u32 D_004E2F78[];
 extern T1AFx D_00583100;            /* .bss (tu_00151020.c: Big583100) */
-extern s16 D_004E2FCC[];            /* = GS->f451C .. f4522: the two sides' gauges kept by func_001A4460 */
+extern s16 D_004E2FCC[];  /* = GS->f451C .. f4522: the two sides' gauges kept by func_001A4460 */
 extern s16 D_004E2FCE[];
 extern s16 D_004E2FD0[];
 extern s16 D_004E2FD2[];
-extern s16 D_004E2FD4[];            /* = GS->f4524 (func_001A4F70 stores the tail words through their own symbols) */
+/* = GS->f4524 (func_001A4F70 stores the tail words through their own symbols) */
+extern s16 D_004E2FD4[];
 extern s16 D_004E2FD6[];            /* = GS->f4526 */
 extern u8 D_004E2FD9[];             /* = GS->f4529 */
 
@@ -364,7 +363,7 @@ static inline int t1a_on(u8 b) {
     return (b & 0x80) == 0;
 }
 
-/* the counter's reset (the original passes both addresses) */
+/* the counter's reset (both addresses are passed) */
 static inline void t1a_clr(int *s, u16 *t) {
     *s = -1;
     *t = 0;
@@ -630,9 +629,9 @@ void func_001A27E0(void) {
 }
 
 /* sorts the item's eight (kind, value) pairs: the key (10 - kind) * 100 + value, an insertion
-   sort from the top, then back into the item. Only the GcItem view with two arrays matches
-   (it->v[8 + i] gives other code, 17%); the key is a one-int struct (an int array: 92%), the held
-   key a long (the dsll32 / dsra32 pair), the array one longer than used (the 0x150 frame) */
+   sort from the top, then back into the item. The key is a one-int struct, the held key a long,
+   and the key array is one longer than used: all three are needed for the code and the frame
+   size */
 //@ func_001A2830 0x1a2830
 void func_001A2830(GcItem *it0) {
     T1AIt *it = (T1AIt *)it0;
@@ -656,15 +655,12 @@ void func_001A2830(GcItem *it0) {
     }
 }
 
-/* func_001A2C50: a random item for player p into the first free drop slot (owner 2): the GcItem's
- * id (chara * 4 + a grade drawn from the row D_00363600[GS->f44E4], plus one by luck), f1, n (+ one
- * by luck), then n' = min(n, a draw) kinds (0..9; from the fourth on, a run of equal kinds is
- * broken) with values (rand % (D_004E2F98 + 18) + D_004E2F98 + 4) / 2 capped at 20, sorted by
- * func_001A2830. Batch 153 reached 92.2% (the LCG macro, the luck inline, the sized view of
- * D_004E2F98: docs/notes/batch153.md); batch 155 matched it: the side as a T1ASide enum set by
- * if / else (an int becomes sltu), fresh counters n / c for the last two loops (c declared before
- * fl; a reused i is a later web and takes the lower register), and the draw + v sum through a u32
- * local with two definitions. */
+/* func_001A2C50: a random item for player p into the first free drop slot (owner 2): the
+ * GcItem's id (chara * 4 + a grade drawn from the row D_00363600[GS->f44E4], plus one by luck),
+ * f1, n (+ one by luck), then n' = min(n, a draw) kinds (0..9; from the fourth on, a run of
+ * equal kinds is broken) with values (rand % (D_004E2F98 + 18) + D_004E2F98 + 4) / 2 capped at
+ * 20, sorted by func_001A2830. The side is a T1ASide enum set by if / else (an int becomes
+ * sltu); the last two loops have counters n / c of their own, for the registers. */
 typedef struct { u8 v[8][2]; } T1AR16;
 typedef struct { u8 v[5]; } T1AR5;
 typedef struct { u8 v[8]; } T1AR8;
@@ -784,8 +780,8 @@ void func_001A2C50(int p) {
 
 /* the stage's item for player p: the stage index from the stage id (two sparse switches, the
    cases in body order - the compare chains run in reverse), the GcItem from TBL->itm[st] (kinds
-   >= 10 become 10 / 0), into the first free drop slot. skip / st set in the code, not the
-   declarations (st must be numbered first: skip gets a1, st a2) */
+   >= 10 become 10 / 0), into the first free drop slot. skip / st are set in the code, not in the
+   declarations, for their registers */
 //@ func_001A32C0 0x1a32c0
 void func_001A32C0(int p) {
     int st;
@@ -1265,8 +1261,7 @@ static int func_001A4250(int c) {
     return r;
 }
 
-/* f08 = v and f0C = max(f0C, f08), f08 read back (batch 148: keeps the original's v1 = 0
-   compare and its stray nop; with the parameter the compare is folded away) */
+/* f08 = v and f0C = max(f0C, f08), f08 read back (with the parameter the compare is folded away) */
 static inline void t1a_set08m(T1APl *q, u32 v) {
     q->f08 = v;
     if (q->f0C < q->f08) {
@@ -1276,9 +1271,8 @@ static inline void t1a_set08m(T1APl *q, u32 v) {
 
 /* the battle start by game mode (3 / 1: reset; 2: the endless mode's floor step, a reset every
    fifth floor; 0: the stage's unlocks through func_001A4250 first; others: return 0): the
-   players' counters and timers, then bits 4..29 of D_004E2F70 and the words after it.
-   g is one pointer reused for both gauges (two pointer locals put the second one's base in
-   t1, the original's is the later web in a3); n is the floor read once after the wrap */
+   players' counters and timers, then bits 4..29 of D_004E2F70 and the words after it. g is one
+   pointer reused for both gauges, for the registers; n is the floor read once after the wrap */
 //@ func_001A4460 0x1a4460
 int func_001A4460(void) {
     int ok = 0;
@@ -1524,7 +1518,7 @@ void func_001A4AD0(void) {
     D_004E2F74[0] = 0;
 }
 
-/* func_001A4E30: batch 285 (study 294 Part B) - the player stores in the natural order, the tail words through their own symbols */
+/* the player stores in the natural order, the tail words through their own symbols */
 //@ func_001A4E30 0x1a4e30
 void func_001A4E30(void) {
     func_00118BC0(&D_004DEAB0, 0x452C);
@@ -1563,7 +1557,7 @@ void func_001A4E30(void) {
 void func_001A4F60(void) {
 }
 
-/* func_001A4F70: batch 285 (study 294 Part B) - the six tail words each through its own symbol, not the GS view */
+/* the six tail words each through its own symbol, not the GS view */
 //@ func_001A4F70 0x1a4f70
 void func_001A4F70(void) {
     int i;
@@ -1886,7 +1880,7 @@ int func_001A60E0(int c) {
     }
     if (!(D_004DEAB0.flags[3] & 2)) {
         D_004DEAB0.flags[3] |= 2;
-        D_004DEAB0.chara[0x1A].pad0[2] = 1;     /* GS->chr[0x19].fEA (D_004E02AA) as a direct member */
+        D_004DEAB0.chara[0x1A].pad0[2] = 1;  /* GS->chr[0x19].fEA (D_004E02AA) as a direct member */
         if (D_004DEAB0.f2548[0x17][3] == 0) {
             if (D_004DEAB0.f2548[0x17][3] <= 0) {
                 D_004DEAB0.f2548[0x17][3] = 1;

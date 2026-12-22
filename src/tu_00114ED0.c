@@ -1,17 +1,12 @@
-/* tu_00114ED0: written from scratch as a staging file (batch 272), promoted in batch 265 (all
-   82 functions C since batch 313, func_00117000 and 30 others static). The file map's row
-   tu_00114ED0_gs_cdvd (0x114ED0-0x118010, 82 functions), between the libsdr island
-   sd_call_00111E38 / tu_001145F0 and tu_00118010_sound. Boundary: docs/notes/batch272.md,
-   "Unit boundary: tu_00114ED0".
-
-   The game's sound / CD service: the reverb and output set-up of libsdr, the volume ramps,
-   the CD stream request of the IOP sound driver (guarded by a semaphore), and the CD read
-   thread (sceCdRead requests queued for a thread that sleeps until woken). */
+/* tu_00114ED0.c - 0x114ED0-0x118010
+   The game's sound / CD service: the reverb and output set-up of libsdr, the volume ramps, the CD
+   stream request of the IOP sound driver (guarded by a semaphore), and the CD read thread
+   (sceCdRead requests queued for a thread that sleeps until woken). */
 
 #include "common.h"
 #include "types.h"          /* func_00120820 (sprintf), func_00120C98 (strcpy) */
-#include "tu_00114ED0.h"    /* this unit's functions other units call; SeBank (SeManager.h) */
-#include "tu_00118010.h"    /* func_00118160 / func_001181A0 (batch 265) */
+#include "tu_00114ED0.h"    /* SeBank (SeManager.h) */
+#include "tu_00118010.h"    /* func_00118160 / func_001181A0 */
 
 /* a 16-bit ramp: from -> to over n steps, i = the step */
 typedef struct {
@@ -236,8 +231,6 @@ typedef struct {
     int f58;                /* 0x58 */
 } T114MvCfg;
 
-/* SeBank, SeManager.c's SE bank record (0x24; this file reads spu and f04): include/SeManager.h */
-
 /* one sound library's slots (0x472280, 16 of them) */
 typedef struct {
     u8 n;                   /* 0x00 slots in use */
@@ -255,8 +248,8 @@ extern u16 D_0039C424;
 extern u16 D_0039C428;
 extern int D_0039C430;      /* the stream semaphore */
 extern int D_0039C434;
-/* set once by func_00115580, its only user (a function-local static in the original): const and with its
-   section named, MWCC moves the load above the register saves as it does for the static */
+/* set once by func_00115580: const and with its section named, MWCC moves the load above the
+   register saves, as it does for a function-local static */
 extern const int D_0039C438 __attribute__((section(".sbss")));
 extern u16 D_0039C43C;
 extern u16 D_0039C440;
@@ -387,8 +380,9 @@ typedef struct {
 } T114GParam; /* sceGsGParam */
 void func_00125978(short mode, short inter, short omode, short ffmode);    /* sceGsResetGraph */
 T114GParam *func_00125B08(void);                                          /* sceGsGetGParam */
-void func_00126508(T114DBuff *db, short psm, short w, short h, short ztest, short zpsm, short clear); /* sceGsSetDefDBuff */
-void func_00100DE0(T114DBuff *db);      /* tu_00100DE0 (there: sceGsDBuffDc *, the same disp[] at 0) */
+/* sceGsSetDefDBuff */
+void func_00126508(T114DBuff *db, short psm, short w, short h, short ztest, short zpsm, short clear);
+void func_00100DE0(T114DBuff *db);      /* sceGsDBuffDc *, the same disp[] at 0 */
 void FlushCache(int op);
 int func_00132120(void);    /* DI */
 int func_00132170(void);    /* EI */
@@ -404,7 +398,7 @@ int func_00126420(void *p);
         D_0039C470 = 0;                                         \
     }
 
-/* this unit, defined below (the ones other units call: include/tu_00114ED0.h) */
+/* ---- functions of this unit ---- */
 static void func_00114F20(u16 v);
 static u16 func_00114F60(T114Ramp *r);
 static u16 func_00114FC0(int v, u16 n);
@@ -434,11 +428,11 @@ static void func_00117B10(int i, int v);
 static void func_00117C70(int i, int v);
 static void func_00117F30(int a);
 static void func_00117F60(void);
-void func_001157B0(u16 n);     /* tu_0017BFE0.c: int - not in the header (batch 265) */
+void func_001157B0(u16 n);     /* tu_0017BFE0.c: int - not in the header */
 u16 func_001157F0(void);       /* tu_0017BFE0.c: int */
-int func_00115F80(T114Req *p); /* tu_00100840.c: void (T1008Req *) - not in the header (batch 265) */
-void func_00116100(void);     /* tu_00100840.c: int - not in the header (batch 265) */
-u16 func_00118000(u16 v);   /* SeManager.c: void (int) - not in the header (batch 265) */
+int func_00115F80(T114Req *p); /* tu_00100840.c: void (T1008Req *) - not in the header */
+void func_00116100(void);     /* tu_00100840.c: int - not in the header */
+u16 func_00118000(u16 v);   /* SeManager.c: void (int) - not in the header */
 void func_001168E0(void);
 
 
@@ -710,7 +704,7 @@ int func_00115580(void)
         while (!func_0011AC90(2)) {
         }
         func_001168E0();
-        /* declared const for the load above (a function-local static in the original) */
+        /* declared const for the load above */
         *(int *)&D_0039C438 = 1;
     }
     return 0;

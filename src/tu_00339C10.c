@@ -1,15 +1,10 @@
-/* tu_00339C10: written from scratch as a staging file (batch 264). The file map's row
-   tu_00339C10 (0x339C10-0x33A180, 2 functions). Boundary: docs/notes/batch264.md,
-   "Unit boundary: tu_00339C10".
-
-   The battle entries' routine of event mode 2 (tu_0020A1F0's func_0020CBF0 switches on
-   D_004E2DC8[0]: 0 / 1 tu_0033B5C0, 2 func_00339CF0, 3 tu_0033A180, 4 tu_0033A640, 5
-   tu_0033AAC0). The two sides each hold a 3 x 3 field of squares in D_004CA840 (.bss of the
-   sc_ctrl.c row; tu_00343F40's functions fill it): func_00339CF0 walks the entry to its
-   side's current square (the one its leader stands on at first) and, when that square is
-   taken, to a free neighbour (or a random free square); there it attacks (func_00339C10).
-
-   The entry view T339E is tu_0020A1F0.c's T20AE. No data of its own. */
+/* tu_00339C10.c - 0x339C10-0x33A180: the battle entries' routine of event mode 2 (func_0020CBF0
+   switches on D_004E2DC8[0]: 0 / 1 tu_0033B5C0.c, 2 func_00339CF0, 3 tu_0033A180.c, 4
+   tu_0033A640.c, 5 tu_0033AAC0.c). The two sides each hold a 3 x 3 field of squares in
+   D_004CA840 (.bss of sc_ctrl.c; tu_00343F40.c's functions fill it): func_00339CF0 walks the
+   entry to its side's current square (the one its leader stands on at first) and, when that
+   square is taken, to a free neighbour (or a random free square); there it attacks
+   (func_00339C10). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, D_00484350, func_00191510 */
@@ -68,7 +63,7 @@ void func_0020FB70(T339E *e, T339XZ *p);            /* tu_0020A1F0.c */
 void func_00278750(T339E *e, int k);                /* tu_00277F50.c (T20AE *) */
 int func_0011BAB0(int x);                           /* abs (im_manager.c) */
 
-/* ---- helpers (tu_0020A1F0.c's forms) ---- */
+/* ---- helpers ---- */
 
 /* the LCG of the scratchpad seed 0x15C */
 static inline u32 t339_rand(void) {
@@ -88,8 +83,8 @@ static inline void t339_state(T339E *e, u8 k) {
 /* attack: kinds 7, 9, 15 and 16 with attack 0 (20%) or 1, the others 0 (20%), 1 (50%) or 2 */
 //@ func_00339C10 0x339c10
 static void func_00339C10(T339E *e) {
-    /* the kind read first (its loads above the divu), kinds as a chain of == (a switch
-       compares 7 first; an if with c first-read gives the compare order 9, 7, 15..16) */
+    /* the kind read first (its loads above the divu), kinds as a chain of == (a switch compares
+       7 first) */
     u8 c = e->f68->f07;
     u32 r = t339_rand() % 100;
     int k;
@@ -141,7 +136,7 @@ void func_00339CF0(T339E *e) {
         side = 1;
     }
     /* the current square read and written as m->cur[side] (the compiler keeps its address
-       spilled; a pointer local p = &m->cur[side] swaps the operands of that addu: 99.7%) */
+       spilled; a pointer local p = &m->cur[side] swaps the operands of that addu) */
     cur = m->cur[side];
     if (cur == -1) {
         func_00191510(&xz, &D_00484350[side].f90);

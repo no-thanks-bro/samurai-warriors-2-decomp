@@ -1,37 +1,29 @@
-/* tu_001E2F60: 0x1E2F60-0x1EA370 (73 functions). Group A written in staging (batch 130),
-   merged in batch 129.
-   One source file with the three functions of the old file-map row tu_001EA080 (0x1EA080-0x1EA370):
-   func_001EA080 reads this file's .bss D_00582670 and calls func_001E3090, and the .data
-   tables D_00369090 / D_003690D0 that func_001EA2D0 / func_001EA320 dispatch through hold 21
-   functions of this file that nothing else calls (docs/notes/batch130.md, "Unit boundary").
-   Group A (the 47 functions under 0x200): 41 MATCH (42 with func_001E8B70, batch 10); all C
-   since batch 313.
-   The event scenes' objects: the command handlers of tu_001DEA00's event scripts (their
-   argument reader is func_001DE8F0), per event side (D_0039C5C0 = 0 / 1):
+/* tu_001E2F60.c - 0x1E2F60-0x1EA370: the event scenes' objects. The command handlers of
+   tu_001DEA00.c's event scripts (their argument reader is func_001DE8F0; func_001EA2D0 /
+   func_001EA320 dispatch through the .data tables D_00369090 / D_003690D0), per event side
+   (D_0039C5C0 = 0 / 1):
    - D_00582670[2] (E2Set): the side's models (f00[k], ModelInst2) with their per-model tables;
-   - D_0039C5D8[2]: four horse slots (E2Slot, 0x18: five ModelInst of HorseModel's
-     func_002F39B0, an id and a type);
+   - D_0039C5D8[2]: four horse slots (E2Slot, 0x18: five ModelInst of HorseModel's func_002F39B0, an
+     id and a type);
    - D_0039C5D0[2]: one 0x30 record (E2Obj30, a timer f14 / speed f18);
-   - D_00582630[3]: three links (E2Link, 0x10) of two objects (E2Obj, 0x30, func_001E37F0)
-     each, run by func_003498E0 / func_00349C10. */
+   - D_00582630[3]: three links (E2Link, 0x10) of two objects (E2Obj, 0x30, func_001E37F0) each, run
+     by func_003498E0 / func_00349C10. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* QVec, Unit88, Rec6C, Big4E5BE0 D_004E5BE0, D_004E2F70, D_0039C5C0, D_0039C640, D_00377170, func_00118BC0 */
+#include "types.h"
 #include "model.h"          /* ModelInst, ModelInst2, func_0014FD40 */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "vu0.h"
 #include "ev_config.h"      /* func_00216A80 / 0x216AB0 */
 #include "tu_00196E60.h"    /* func_00197370, func_001973E0 */
 #include "ModelManager.h"   /* D_00515060, func_001C5A30 / 0x1C5A80 / 0x1C5AD0 / 0x1C5B20 */
-#include "tu_001E2F60.h"    /* the unit's own functions other units call */
-#include "HorseModel.h"     /* func_002F3990 / 39B0 / 3AD0 / 3B40 (batch 163) */
+#include "tu_001E2F60.h"
+#include "HorseModel.h"     /* func_002F3990 / 39B0 / 3AD0 / 3B40 */
 
-typedef QVec Vec;  /* include/types.h */
+typedef QVec Vec;
 typedef struct Obj1E8 { u8 pad[0x10]; Vec f10; } Obj1E8;
-/* D_0039C640 (.sbss, struct Obj1E8 *): types.h (batch 60) */
 extern Vec D_00582660;       /* .bss */
-/* D_00377170 (.rodata vector): include/types.h */
 
 /* ---- types ---- */
 
@@ -51,7 +43,7 @@ typedef struct {
     u8 f50;             /* 0x50 condition mode: 0 = any bit, 1 = equal */
 } E2Scr;
 
-/* a ModelInst2's per-frame block (0xD0, tu_00147B30.c's T147Pk2): the two light matrices */
+/* a ModelInst2's per-frame block (0xD0): the two light matrices */
 typedef struct {
     u8 pad00[0x40];
     f32 l0[4][4];       /* 0x40 light directions */
@@ -221,8 +213,8 @@ extern E2Slot *D_0039C5D8[2];       /* .sbss */
 extern E2Obj30 *D_0039C5D0[2];      /* .sbss */
 extern u8 D_0039C5C8[4];            /* .sbss */
 extern E2Res D_0051F8A0[64];        /* .bss ModelManager.c's resources */
-/* the 0xD0 records at 0x4C45F4 (owner unknown, inside the camera block D_004C4130): two
-   lists of 0x20-byte entries each (func_001E67B0) */
+/* the 0xD0 records at 0x4C45F4 (inside the camera block D_004C4130): two lists of 0x20-byte entries
+   each (func_001E67B0) */
 typedef struct {
     u32 n0;             /* 0x00 */
     u8 *p0;             /* 0x04 */
@@ -232,7 +224,8 @@ typedef struct {
     u8 pad18[0xB8];
 } E2Rd0; /* 0xD0 */
 extern E2Rd0 D_004C45F4[];
-extern E2Ev D_00582340[];           /* .bss E2Ev [2] (tu_001DEA00), read through the cast view E2_EV (typed since batch 184: func_001E8BE0 reads it directly) */
+extern E2Ev D_00582340[];           /* .bss E2Ev [2] (tu_001DEA00.c), read through the cast view
+                                       E2_EV (func_001E8BE0 reads it directly) */
 extern int D_0058D678[];            /* .bss ev_config.c's D_0058D360.f318: the second event */
 extern u8 D_0058D683[];             /* .bss ev_config.c's D_0058D360.f323[side] */
 extern u8 D_0058D685[];             /* .bss ev_config.c's D_0058D360.f325: the side index */
@@ -245,7 +238,8 @@ extern E2Cmd D_003690D0[8];         /* .data */
 
 /* ---- functions of other units ---- */
 
-u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one argument (u8 kind / size: batch 259) */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one argument (u8 kind /
+                                                     size) */
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 u16 func_00216B70(int i);                           /* ev_config.c */
 void func_003498E0(E2Obj *o);                       /* tu_003498E0.c (T349Obj *) */
@@ -257,7 +251,7 @@ void func_0014F4B0(E2Mi *m, u8 c);               /* (tu_00147B30.c) */
 void func_0014F880(E2Mi *m, QVec *dir, QVec *n, QVec *pt, u8 *col);  /* tu_00147B30.c */
 void func_0014FE20(E2Mi *m);                        /* tu_00147B30 (a ModelInst) */
 void *func_0014FBE0(E2Mi *m, u8 k);               /* tu_00147B30.c: bone matrix k (Weapon.c has u8 k, not shared) */
-void func_0016F6D0(void *unused, void *m1, void *m2);  /* tu_0016E9E0.c (its own Mat type; no header yet) */
+void func_0016F6D0(void *unused, void *m1, void *m2);  /* tu_0016E9E0.c (its own Mat type) */
 void func_001FA780(void *g);                        /* SecretsScene.c: ground probe */
 QVec *func_002210F0(int a, u8 i);                   /* StgAmbient.c (there (int, int)) */
 QVec *func_002AF810(int k);                         /* tu_002AF810.c: &D_0038DB90[k] */
@@ -266,13 +260,12 @@ void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142
 void func_00147F60(E2O10 *o);                       /* tu_00147B30.c */
 void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30.c */
 void func_00149AF0(ModelInst2 *m);                  /* (tu_00147B30.c) */
-/* func_0014D930: model.h (batch 135) */
 ModelInst2 *func_001C5940(void);                    /* ModelManager.c */
 ModelInst2 *func_001C5990(void);                    /* ModelManager.c */
 ModelInst2 *func_001C59E0(void);                    /* ModelManager.c */
 ModelInst2 *func_001C5BC0(void);                    /* ModelManager.c */
 
-/* this file */
+/* ---- this unit ---- */
 void func_001E3580(E2Obj *o);
 static void func_001E44D0(u16 k, E2Tbl *t, u16 id, E2Mi *m, u8 j);
 static void func_001E4370(E2Tbl *t, u16 id, u8 j);
@@ -305,8 +298,8 @@ static inline int e2_valid(u16 k) {
     return k < r->n ? r->f00[k] != NULL : 0;
 }
 
-/* the same test with the table in its own local: the original's register order in
-   func_001E6F00 (f00 loaded into the lower register) */
+/* the same test with the table in its own local: f00 is loaded into the lower register
+   (func_001E6F00) */
 static inline int e2_valid2(u16 k) {
     E2Set *r = E2_SET;
     E2Mi **t;
@@ -361,14 +354,14 @@ static inline int e2_cond(E2Scr *s) {
     return e2_test(s, (u32 *)(s->f04 + off));
 }
 
-/* e2_valid / e2_tbl as macros (batch 133): with no pointer local, MWCC's global CSE reuses the
-   side record's address and the table pointer computed by a loop's test inside the body
-   (func_001EA080; the inlines' `E2Set *r` locals recompute them) */
+/* e2_valid / e2_tbl as macros: with no pointer local, the side record's address and the table
+   pointer computed by a loop's test are reused inside the body (func_001EA080; the inlines' `E2Set
+   *r` locals recompute them) */
 #define E2_VALID(k) ((k) < E2_SET->n ? E2_SET->f00[k] != NULL : 0)
 #define E2_TBL(k) (&E2_SET->f28[E2_SET->f1C[k]][k])
 
-/* entry e (= part i of model k's current table) is set; the `&&` with one `return 0` gives
-   the original's single zero block */
+/* entry e (= part i of model k's current table) is set; the `&&` with one `return 0` gives a single
+   zero block */
 static inline int e2_hase(u16 k, u16 i, E2TEnt *e) {
     if (E2_VALID(k) && i < E2_TBL(k)->n) {
         return e->f0 != NULL;
@@ -433,8 +426,8 @@ static inline void e2_mload(u16 k, u32 *p) {
     E2_SET->f10[k] = 0;
 }
 
-/* func_001E4C10's accessors: each takes the model index as a u16 parameter, so the index is
-   read (and re-masked) before the side's record - the original's load order */
+/* func_001E4C10's accessors: each takes the model index as a u16 parameter, so the index is read
+   (and masked again) before the side's record */
 static inline E2Mi *e2_mi(u16 k) {
     return E2_SET->f00[k];
 }
@@ -453,7 +446,7 @@ static inline void e2_evset(E2Ev *e, u16 k, u16 *pa, u16 *pb) {
     e->f134[k] = *pb;
 }
 
-/* GS packet writes through the scratchpad pointer SPR 0x158 (as src/StgTexture.c) */
+/* GS packet writes through the scratchpad pointer SPR 0x158 */
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
@@ -624,7 +617,7 @@ static void func_001E3290(E2Link *l, E2Obj *o) {
     }
 }
 
-/* a vector copied from its .data template member by member (guide section 6, "Template double copy") */
+/* a vector copied from its .data template member by member */
 typedef struct { f32 x, y, z, w; } E2V4u;
 typedef union { f32 a[4]; Vec q; E2V4u s; } E2VU;
 extern E2VU D_00369060;     /* .data */
@@ -933,11 +926,10 @@ static void func_001E4370(E2Tbl *t, u16 id, u8 j) {
     }
 }
 
-/* builds part table t of model k: func_001E4370, then for every entry with a model id an
-   instance of D_00515060[fE] (a ModelInst2 or a ModelInst from the event / normal pools) and
-   bit 1 of fF. MATCH since batch 231 (study 232): the two arms' instance pointers are declared
-   at the function head BEFORE the counter, the model pointer after it - as block-locals of the
-   arms they put the counter below the compiler's IV (guide section 6 "Register numbering"). */
+/* builds part table t of model k: func_001E4370, then for every entry with a model id an instance
+   of D_00515060[fE] (a ModelInst2 or a ModelInst from the event / normal pools) and bit 1 of fF.
+   The two arms' instance pointers are declared at the function head before the counter, the model
+   pointer after it: the order decides the registers. */
 static inline u8 e2_mdl_ok(Model *m) {
     return m->f8 != 0;
 }
@@ -1022,13 +1014,11 @@ static void func_001E4730(u16 k, u16 id, u16 a) {
     }
 }
 
-/* the lights of model m for this frame (block SPR 0x150): direction set 0 = D_00582660, 0, and
-   the direction from the side's E2Obj30 to v (zero without v or once the timer f14 has run out);
-   colour set 1 = ambience 5 of k, (0,0,0,1) and the colour p->f10 scaled by the fall-off with
-   the scratchpad camera distance and the remaining time (each part at most 255), ambience 4.
-   (batch 141: the copies are vu0CopyVector (`lq / sq $a2`); `0.0f > s ? 0.0f : s` and
-   `x > 255.0f ? 255.0f : x` keep the false value in the result register; the time factor in
-   t first, then `t * p->f24` as the argument) */
+/* the lights of model m for this frame (block SPR 0x150): direction set 0 = D_00582660, 0, and the
+   direction from the side's E2Obj30 to v (zero without v or once the timer f14 has run out); colour
+   set 1 = ambience 5 of k, (0,0,0,1) and the colour p->f10 scaled by the fall-off with the
+   scratchpad camera distance and the remaining time (each part at most 255), ambience 4. `0.0f > s
+   ? 0.0f : s` and `x > 255.0f ? 255.0f : x` keep the false value in the result register. */
 //@ func_001E4920 0x1E4920
 static void func_001E4920(E2Mi *m, QVec *v, int k) {
     E2Obj30 *p = D_0039C5D0[D_0039C5C0];
@@ -1298,10 +1288,9 @@ void func_001E6010(E2Scr *s) {
     }
 }
 
-/* command: model k (flag 2) loads the file entry after the first argument word that passes
-   the script's test - and so do its four linked models when E2_EV's bit k is set. The model
-   pointer as `MdlObj20 *` arithmetic (the index re-masked as the original); the link loop
-   reuses i (batch 141: a dedicated counter swaps its register with the offset's) */
+/* command: model k (flag 2) loads the file entry after the first argument word that passes the
+   script's test - and so do its four linked models when E2_EV's bit k is set. The model pointer is
+   `MdlObj20 *` arithmetic (the index masked again); the link loop reuses i for its register */
 //@ func_001E6080 0x1e6080
 void func_001E6080(E2Scr *s) {
     u16 k;
@@ -1376,7 +1365,7 @@ void func_001E6500(E2Scr *s) {
 
 /* entry j of model k's current part table gets a (f4) and f8 = 0 when its fC is set; only for
    a valid model with flag 2. Static: its two callers below keep temporaries across the call
-   (batch 141: the macros for the flag / valid tests and the entry, e2_tbl for the count) */
+   (the macros for the flag / valid tests and the entry, e2_tbl for the count) */
 //@ func_001E6640 0x1E6640
 static void func_001E6640(u16 k, int a, u16 j) {
     E2TEnt *e;
@@ -1428,8 +1417,8 @@ void func_001E67B0(E2Scr *s) {
     }
 }
 
-/* command: model k, entry v; with more than two arguments only when the script condition
-   holds (the empty then-block gives the original's `bnez / b` pair) */
+/* command: model k, entry v; with more than two arguments only when the script condition holds (the
+   empty then-block gives the `bnez / b` pair) */
 //@ func_001E6A60 0x1E6A60
 void func_001E6A60(E2Scr *s) {
     u16 k;
@@ -1538,7 +1527,7 @@ static inline int e2_valid3(u16 k) {
     E2Set *r = E2_SET;
     return r->n > k ? r->f00[k] != NULL : 0;
 }
-/* the bones up to lim of model mk at its time f10 (tu_001652F0.c's t165_pose) */
+/* the bones up to lim of model mk at its time f10 */
 static inline void e2_pose(E2MiB *m, u16 mk, u32 lim) {
     E2Bone *bones = e2_bones(m);
     f32 t = E2_SET->f10[mk];
@@ -1696,8 +1685,8 @@ static void func_001E73A0(u16 k, f32 t) {
     }
 }
 
-/* the packet through the scratchpad pointer (StgTexture.c's macros; the ALPHA_1 values written as
-   numbers: 0x800000004A = A 2, B 2, C 0, D 1, FIX 0x80) */
+/* the packet through the scratchpad pointer (the ALPHA_1 values written as numbers: 0x800000004A =
+   A 2, B 2, C 0, D 1, FIX 0x80) */
 //@ func_001E7A80 0x1E7A80
 static void func_001E7A80(void) {
     PKTDMA(0x10000003, 0);                  /* DMA cnt, 3 qwords */
@@ -1759,8 +1748,8 @@ static void func_001E7D00(u16 k, u8 c) {
 }
 
 /* for every part i of model k that is set, has bit 1 of fF and is a ModelInst2 (fC):
-   func_001E4920(part, NULL, a). The loop's guard and its end test are two spellings (batch
-   141): the guard through e2_tblr, the end test through the macro - each copy's operand order */
+   func_001E4920(part, NULL, a). The loop's guard goes through e2_tblr, the end test through the
+   macro: each keeps its own operand order */
 //@ func_001E8020 0x1E8020
 static void func_001E8020(u16 k, int a) {
     u16 i;
@@ -2028,12 +2017,11 @@ void func_001E9210(void *s) {
     func_001E3900();
 }
 
-/* func_001E9420 (batch 179): the side's animation clocks, once per frame. For every model k:
-   its motion time f10[k] += dt and its second clock f14[k] (read as f32) += dt / 2, each
-   stepped back when past the last frame (frame count - 1, unsigned), f14 cleared for f24 bit
-   0x20, the model's b4 set; then every part j of its current table with fF bit 1, fC and an
-   animation f4 steps its own time f8 the same way and sets its model's b4. Then
-   func_001E3170(dt). */
+/* The side's animation clocks, once per frame. For every model k: its motion time f10[k] += dt and
+   its second clock f14[k] (read as f32) += dt / 2, each stepped back when past the last frame
+   (frame count - 1, unsigned), f14 cleared for f24 bit 0x20, the model's b4 set; then every part j
+   of its current table with fF bit 1, fC and an animation f4 steps its own time f8 the same way and
+   sets its model's b4. Then func_001E3170(dt). */
 typedef struct {
     u8 pad[8];
     u32 f8;             /* 0x08 number of frames */
@@ -2076,7 +2064,7 @@ void func_001E9420(f32 dt) {
     for (k = 0; k < E2_SET->n; k++) {
         if (E2_VALID(k)) {
             if (e2_has04(k)) {
-                /* two statements: `t = x + dt` gives add.s with the operands swapped */
+                /* two statements: `t = x + dt` would swap the operands of the add.s */
                 t = E2_SET->f10[k];
                 t += dt;
                 if ((f32)(((E2M20 *)E2_SET->f04)[k].f0->f8 - 1) < t) {

@@ -1,17 +1,14 @@
-/* tu_00118670: written from scratch as a staging file (batch 274). The file map's row
-   tu_00118670 (0x118670-0x119208, 6 functions), between tu_00118310_dma_gs and the libcdvd
-   island libcdvd_00119208. Boundary: docs/notes/batch274.md, "Unit boundary: tu_00118670".
-
-   The game's memory helpers: a sort of 16-byte records by their first float (a quicksort with
-   its own stack, small ranges left to an insertion sort), a quadword clear, a byte fill, a
-   clear and a copy through a 4 KB bounce buffer on the stack.
+/* tu_00118670.c - 0x118670-0x119208
+   The game's memory helpers: a sort of 16-byte records by their first float (a quicksort with its
+   own stack, small ranges left to an insertion sort), a quadword clear, a byte fill, a clear and a
+   copy through a 4 KB bounce buffer on the stack.
 
    Data of this unit:
      .bss 0x472690-0x472740  the quicksort's two range stacks D_00472690 (the upper ends) /
-                             D_004726D0 (the lower ends) - kept as externs */
+                             D_004726D0 (the lower ends) */
 
 #include "common.h"
-#include "types.h"          /* func_00118920 / 8950 / 8BC0 / 8E30: the prototypes the callers use */
+#include "types.h"
 
 /* a 16-byte quadword */
 typedef int T118Q __attribute__((mode(TI)));

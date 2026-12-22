@@ -1,26 +1,22 @@
-/* tu_002C2160: written from scratch in staging (batch 188), a C unit since batch 189. The file
-   map's row 0x2C2160-0x2CDB80 (59 functions; .data 0x36CE90-0x36D100, .rodata
-   0x38E520-0x38E990, .bss 0x5C4D50-0x5C50F0; the C object holds .rodata 0x38E860-0x38E900,
-   the three jump tables and "%d", since batch 193, 0x38E860-0x38E978 with the jump tables of
-   func_002C5FC0 / func_002C69E0 since batch 215); boundary: docs/notes/batch188.md, "Unit boundary".
+/* tu_002C2160.c - 0x2C2160-0x2CDB80: the post-battle result pages of StatePostBattle.c (its draw
+   func_0022F5D0 and update func_0022DAF0 call them): the page set-ups (interpolator targets, the
+   counters of the number roll-ups), the page draws (pack images through cmnparts.c's func_001B1890,
+   GS sprites), the experience / level bars.
 
-   The post-battle result pages of StatePostBattle.c (its draw func_0022F5D0 and update
-   func_0022DAF0 call them): the page set-ups (interpolator store blasts, the counters of the
-   number roll-ups), the page draws (pack images through cmnparts.c's func_001B1890, GS
-   sprites), the experience / level bars. */
+   Data: .data 0x36CE90-0x36D100, .rodata 0x38E520-0x38E990, .bss 0x5C4D50-0x5C50F0. */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "types.h"          /* D_004DEAB0, D_004E2DC0, D_004E2F70, D_00378680, D_005C5418,
                                func_00105980 / 0x105A20 / 0x107040, D_004E3078 */
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "tu_0030B0B0.h"
 #include "cmnparts.h"       /* CpBuf, func_001B1890 / 0x1B15B0 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "SeManager.h"      /* func_00244890 */
-#include "tu_002C2160.h"    /* this unit's functions other units call (batch 189) */
-#include "tu_0030BFF0.h"    /* tu_0030BFF0's functions (batch 219) */
+#include "tu_002C2160.h"
+#include "tu_0030BFF0.h"    /* tu_0030BFF0's functions */
 
 /* ---- types ---- */
 
@@ -57,8 +53,7 @@ typedef struct {
 } T2C2Cnt;          /* 0x70 */
 
 /* .bss 0x5C4D50-0x5C50F0: the unit's work block (one struct; every label of the range is a
-   member, the original reaches the lerp array from D_005C4D80 and the blink objects by
-   address) */
+   member) */
 typedef struct {
     T2C2Blink b0;           /* 0x000 D_005C4D50 */
     T2C2Blink b1;           /* 0x018 D_005C4D68 */
@@ -137,7 +132,7 @@ typedef struct {
 } T2C2C;
 typedef struct {
     u8 pad0[0x24];
-    u32 f24;        /* 0x24 the start of a T2C2Lv (func_002C4DA0 / 0x2C4840; batch 193) */
+    u32 f24;        /* 0x24 the start of a T2C2Lv (func_002C4DA0 / 0x2C4840) */
     u32 f28;        /* 0x28 (= that record's f4, the total; u32: func_002C7350 compares it
                        unsigned) */
     u8 pad2C[0x50 - 0x2C];
@@ -199,9 +194,8 @@ typedef struct {
     int f8;
 } T2C2Pos;
 
-/* a .data template of nine words (u32 limits), copied to the stack as a whole: as a struct of
-   floats it gives the original's lwc1 / swc1 element copy (as u32 members: lw / sw; as an array:
-   lq / sq) */
+/* a .data template of nine words (u32 limits), copied to the stack as a whole: a struct of
+   floats is copied element by element with lwc1 / swc1 (u32 members: lw / sw; an array: lq / sq) */
 typedef struct {
     f32 a, b, c, d, e, f, g, h, k;
 } T2C2T9;
@@ -273,9 +267,10 @@ extern T2C2Pos D_003983F0[];    /* .rodata icon table (6 users) */
 extern u8 D_0036E218[][4];      /* .data colours of the level digits (another unit's) */
 extern T2C2T9 D_0036D070;       /* .data the eight limits of the two bar pages (+ one word) */
 extern T2C2T9 D_0036D0A0;
-extern const T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -); const: study 216 rule 1 (func_002C44C0 and func_002C4840 need it) */
-extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used; tu_002ED2E0.c) */
-extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
+extern const T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -); const: read before
+                                         the stores of func_002C44C0 and func_002C4840 */
+extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used) */
+extern char *D_0037F7F0[];      /* .rodata record names (another unit's) */
 extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_00315390, tu_0034D1E0 too) */
 extern T2C2Pos D_0036D010[];    /* .data the two list buttons of the item page */
 extern u8 D_0036D030[0x1C];     /* .data the background's two frame parts (func_00312670) */
@@ -290,23 +285,27 @@ extern u8 D_0038E550[];         /* 7 */
 extern u8 D_0038E558[];         /* 3 */
 extern u8 D_0038E560[];         /* 4 */
 extern u8 D_0038E568[];         /* 2 */
-extern char D_0038E978[];       /* .rodata "%s%s\n" (after the unit's C range 0x38E900) */
+extern char D_0038E978[];       /* .rodata "%s%s\n" */
 extern char D_0038E980[];       /* .rodata "%s%s" */
 extern T2C2Ctr D_0036CF10[];    /* .data the counter rows (0-7 func_002CA5A0, 8-11 func_002CAA70) */
 extern u64 D_004E3070[];        /* .bss texture pack handle (MiniMap.c) */
-extern int D_0036CE90[][4][2];  /* .data positions, 4 per page kind (func_002CD5D0; tu_002BBF00.c D_0036CBC0) */
+/* .data positions, 4 per page kind (func_002CD5D0; tu_002BBF00.c D_0036CBC0) */
+extern int D_0036CE90[][4][2];
 extern u8 D_0038E520[];         /* .rodata u8[7] tables by level / 3 (func_002CD5D0) */
 extern u8 D_0038E527[];
 extern u8 D_0038E52E[];
-/* the two players' characters before the battle (StatePostBattle.c SpoSnap, tu_002BBF00.c TbSnap) */
+/* the two players' characters before the battle (StatePostBattle.c SpoSnap, tu_002BBF00.c
+   TbSnap) */
 extern GameChara D_004E235C[];
 
-/* .rodata tables of the three pages func_002C5FC0 / 0x2C69E0 / 0x2C7350 (batch 216): the
-   number positions const (study 216's rule 1), the icon rows and their image ids */
+/* .rodata tables of the three pages func_002C5FC0 / 0x2C69E0 / 0x2C7350: the number positions
+   (const: their address comes before the stack argument stores), the icon rows and their image
+   ids */
 extern const int D_0038E5C0[][2];  /* func_002C5390's third icon loop: positions / image ids */
 extern int D_0038E600[];
 extern const int D_0038E5E0[][2];  /* func_002C5390's number positions */
-extern char *const D_003896E4[];   /* .rodata the dash string of an empty number (another unit's row) */
+/* .rodata the dash string of an empty number (another unit's row) */
+extern char *const D_003896E4[];
 extern const int D_0038E6B0[][2];
 extern int D_0038E6D0[][2];
 extern int D_0038E6F0[][2];
@@ -323,17 +322,16 @@ extern int D_0038E6A0[];
 
 /* ---- other units ---- */
 
-/* tu_0030BFF0.h (batch 219): func_0030C040 / 0x30C090 / 0x30C160 / 0x30C190 / 0x30E3D0, func_00310490 /
+/* tu_0030BFF0.h: func_0030C040 / 0x30C090 / 0x30C160 / 0x30C190 / 0x30E3D0, func_00310490 /
    0x310830 (T310Val *), func_003132F0 / 0x313350 / 0x313740 (TexInfo *), func_0031B090 */
 
-/* func_001AE8F0 (the three-part bar): types.h (batch 215) */
 
 void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);    /* tu_0030BFF0.c */
 void func_00316E10(void *pk, void *b, int x, int y, int w, int h, int z, void *e, int m,
                    int hide);                                              /* tu_0030BFF0.c */
 int func_001B4EF0(T2C2Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 void func_003126C0(CpBuf *b, int a, int c, int d, int e, int f, int g, int h, int i, int j,
-                   int k, u8 l, int m);     /* tu_003126C0 (asm; tu_002ED2E0.c) */
+                   int k, u8 l, int m);     /* tu_003126C0.c */
 void func_00312670(void *p);                /* tu_0030BFF0.c: a 0x1C-byte frame part */
 void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1);  /* tu_0030BFF0.c: colours */
 void func_00312F30(u64 *p, f32 u0, f32 v0, f32 u1, f32 v1);  /* ... texture rectangle */
@@ -342,15 +340,16 @@ void func_003142B0(int k, int j, int x, int y, int z, int w, int h, int a, int b
 void func_00314660(int v, int a, int x, int y, int z, int w, int h, int c, int b);
 void func_003149C0(T2C2Cnt *c, int a, int b, int n);
 int func_001A7980(int v);           /* tu_001A7980: number of digits */
-int func_00310630(u8 ch, u8 i);      /* tu_00310490 (asm; tu_002F9D10.c) */
-int func_003109D0(int id, int j);    /* tu_00310490 (asm; tu_002ED2E0.c) */
+int func_00310630(u8 ch, u8 i);      /* tu_00310490.c */
+int func_003109D0(int id, int j);    /* tu_00310490.c */
 void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);  /* tu_0030BFF0.c */
-void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);  /* u8 lv: as tu_00310490.c */
+/* u8 lv: as tu_00310490.c */
+void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
-void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page draws, asm */
-/* callees of func_002C5FC0 / 0x2C69E0 / 0x2C7350 (study 216) and func_002C5390 */
+void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page draws */
+/* callees of func_002C5FC0 / 0x2C69E0 / 0x2C7350 and func_002C5390 */
 void func_00314A80(int x, int y, int w, int b, int j, f32 t);   /* tu_00310490 */
 void func_00314810(int v, int a, int x, int y, int z, int w, int h, int alpha, int b);
 int func_003149E0(T2C2Cnt *c);
@@ -359,7 +358,8 @@ void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
 
 /* ---- this unit, defined later ---- */
 
-static int func_002C8EA0(void *a, CpBuf *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
+/* u8 v: the caller loads e->v last */
+static int func_002C8EA0(void *a, CpBuf *b, int c, int id, int f, int k, u8 v);
 static void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);
 static void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c);
 static void func_002C44C0(T2C2Lv *a, T2C2Lv *b);
@@ -400,7 +400,7 @@ static inline void t2c_to(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
-/* start and target the same (ScenePreBattle.c pb_put; batch 193) */
+/* start and target the same (ScenePreBattle.c pb_put) */
 static inline void t2c_put(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 {
     l->cur[0] = x;
@@ -430,13 +430,11 @@ static inline void t2c_put(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 /* a number clamped to seven digits (func_002C5FC0, func_002C5390) */
 #define T2C2_MAX7(v) ((v) > 9999999 ? 9999999 : (v))
 
-/* ======================================================================= functions ==== */
+/* functions */
 
-/* the page set-ups by k (batch 193; StatePostBattle.c calls it): W.f38C cleared, then per page
-   the interpolator commands (lerp 20-28 for page 1, 29 / 30 for pages 2 and 5-8; pages 6 and 7
-   are two equal cases, as in the original) or a set-up function. The unit's inlines in record
-   order matched at the first run; the jump table jtbl_0038E860 comes from C (rodata range
-   0x38E860-0x38E900, "%d" of func_002C3610 a C literal behind it) */
+/* the page set-ups by k (StatePostBattle.c calls it): W.f38C cleared, then per page the
+   interpolator commands (lerp 20-28 for page 1, 29 / 30 for pages 2 and 5-8; pages 6 and 7 are
+   two equal cases) or a set-up function */
 //@ func_002C2160 0x2c2160
 void func_002C2160(int k)
 {
@@ -542,7 +540,7 @@ void func_002C2810(CpBuf *pk, int page, int c, int k)
     func_00105A20(p, k);
 }
 
-/* func_002C2AA0 (tu_002C2160, 0x3A0) - MATCH, batch 288 (study): the parked file's best version with the first packet call's result named (`u64 g;` in the loop block; `g = func_00104B00(img, 0x1D00, k); p = func_00105980(func_00107000(g, func_00104E20(img, 0x3FFC, k)), 0);`): a named local passed straight to a call ranks among the declared locals, so it is numbered before ti and img / ti swap s5 / s4 (tools/regwhatif.py: swap r74 / r76; every declaration place of g matches). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants staging/fixes/tu_002C2160__func_002C2AA0.c */
+/* g, the first packet call's result, is a named local for the s-registers of img and ti */
 void func_0030C740(int x, int y, int w, int h, int z, int a);
 #define T2C2_ENT(b) ((CpEnt *)((u8 *)(b) + 0x10))
 
@@ -600,11 +598,11 @@ static void func_002C2F70(CpBuf *pk, int i, int x, int y, int z, int b, u8 a)
     func_001B1890(pk, i + 0x8E, x, y, z, -1, -1, a, b, 0);
 }
 
-/* the result pages' background (batch 189): a full-screen frame (func_003126C0), a 512 x 240
-   band that scrolls with the counter e (0.1 pixel a frame, wrapping at 512: two halves per row,
-   three rows, alpha fading at the top and the bottom), the character's name plate ch + 0x69 and
-   the two frame parts D_0036D030 / D_0036D04C. e is converted signed (StatePostBattle.c's
-   prototype says u32 for its argument order); h declared after t / i gets the lower register */
+/* the result pages' background: a full-screen frame (func_003126C0), a 512 x 240 band that
+   scrolls with the counter e (0.1 pixel a frame, wrapping at 512: two halves per row, three
+   rows, alpha fading at the top and the bottom), the character's name plate ch + 0x69 and the
+   two frame parts D_0036D030 / D_0036D04C. e is converted signed (StatePostBattle.c's prototype
+   says u32 for its argument order). h is declared after t / i for the lower register */
 //@ func_002C2FA0 0x2c2fa0
 void func_002C2FA0(CpBuf *pk, void *tim, int ch, int d, int e)
 {
@@ -694,7 +692,7 @@ static void func_002C35D0(u64 pk, void *tim, int x, int y, int w, int h, int b)
     func_00313350(tim, pk, x, y, 0, w, h, 0x80, b, 0);
 }
 
-/* item record it at x, y (batch 189): the window (sel: highlighted), its name (every fourth id
+/* item record it at x, y: the window (sel: highlighted), its name (every fourth id
    in the plain font), the number "%d" of D_0037A198, the icon, the kind plate, then the used
    (kind, value) slots in a 4 x 2 grid and empty ones up to it->f12. The name's id is an int
    local in the first arm only (the second reloads it->id after the font stores); the empty
@@ -768,7 +766,7 @@ static void func_002C3A90(CpBuf *pk, int i, s16 *r, int a, int c, int z)
     func_001B1890(pk, i, r[0], r[1], z, r[2], r[3], a, z, c);
 }
 
-/* global, not static: its caller func_002C5390 matches only so (batch 215) */
+/* global, not static: its caller func_002C5390 depends on it for its registers */
 //@ func_002C3AD0 0x2C3AD0
 void func_002C3AD0(void)
 {
@@ -799,7 +797,7 @@ static void func_002C3CA0(void)
     t2c_to(&W.lerp[3], 0xAA, 0x118, 0x48, 0x48, 0, 0x20);
 }
 
-/* the drawing of the W.f358 sequence (batch 189; only func_002C5390 calls it), f358 1:
+/* the drawing of the W.f358 sequence (only func_002C5390 calls it), f358 1:
    W.f381 counts the frames; a clear and image h + 0x5E (h = the count / 4, before the step)
    until 0xC, the interpolators 2 / 3 (image c + 2) and 0 / 1 (image 0x5A) from 8 on, at 0x2C
    W.f358 = 2 and image c + 2 at lerp[2]'s target (also every frame afterwards); the sounds
@@ -1130,12 +1128,9 @@ void func_002C5310(T2C2C *c)
    c->f4C before step 7, else func_00310490's), the money and the money won clamped to 9999999,
    then (c->f98 == 0) a dash in the four number places or the W.f340 roll-up (positions
    D_0038E5E0, the second as a float), the rank sequence func_002C3E80 from step 5, the money
-   counted into c->f50 at step 6, and the step switch (jump table jtbl_0038E900). Batch 215, 6
-   runs: the money as T2C2_MAX7(c->f74 + m) with `m = c->f78;` before each call (f78 loaded first,
-   f74 the first operand of the addu), the dash string through `char *const D_003896E4[]` (kept
-   in s1 across the loop), a separate counter j for the third icon loop, the step tests as
-   `> n` (slti $at), and func_002C3AD0 GLOBAL - with it static (MWCC then knows its registers)
-   case 4's `W.f340++` lands in a0 instead of v1 (99.6%). */
+   counted into c->f50 at step 6, and the step switch (jump table jtbl_0038E900). `m = c->f78;`
+   stands before each T2C2_MAX7 call so that f78 is loaded first; func_002C3AD0 must stay global
+   (static, it changes the registers of case 4). */
 //@ func_002C5390 0x2c5390
 void func_002C5390(CpBuf *b, int p, T2C2C *c)
 {
@@ -1354,15 +1349,12 @@ void func_002C5F30(T2C2E *e)
 }
 
 /* the overview page of player p (StatePostBattle.c calls it with W.f1C, W.p, &W.e): the
-   character's name and title, image 2, the icon loops on D_0038E6D0 / D_0038E6F0, the bar
-   values (func_00310490, func_002C4DA0 mode 1, func_002C44C0), four labels,
-   func_002CBBD0 with min(D_004E2FA8 + 1, 999), the four numbers of the W.f348 roll-up
-   (D_0038E6B0; the third clamped to 9999999) and the step switch on W.f348 (jump table
-   jtbl_0038E930; cases 4 / 5 share the tail). Written from scratch by study 216
-   (docs/notes/batch216.md) with its two forms: the number position table D_0038E6B0
-   `const` (its `lui` goes before the stack argument store) and the image id read volatile
-   in the icon loops' argument lists (a pin: no plain spelling found). e is a local view
-   T2C2E5. Applied in batch 215. */
+   character's name and title, image 2, the icon loops on D_0038E6D0 / D_0038E6F0, the bar values
+   (func_00310490, func_002C4DA0 mode 1, func_002C44C0), four labels, func_002CBBD0 with
+   min(D_004E2FA8 + 1, 999), the four numbers of the W.f348 roll-up (D_0038E6B0; the third
+   clamped to 9999999) and the step switch on W.f348 (jump table jtbl_0038E930; cases 4 / 5 share
+   the tail). The image id is read volatile in the icon loops' argument lists, for the
+   instruction order. */
 //@ func_002C5FC0 0x2c5fc0
 void func_002C5FC0(CpBuf *b, int p, T2C2E5 *e)
 {
@@ -1528,13 +1520,8 @@ void func_002C6960(T2C2D *d)
     W.f38C = 1;
 }
 
-/* the page of player p's own item (batch 201's parked draft, 98.7%; MATCH with study 216's
-   two forms, docs/notes/batch216.md, applied in batch 215): the number position table
-   D_0038E630 `const` (the `lui` of its rows before the stack argument store
-   `sd zero, 0(sp)` in the four else arms) and the image id of each icon loop read volatile
-   in the argument list (`*(volatile int *)&D_0038E7D0[i]`, the second loop
-   `((volatile int *)D_0038E7D0)[i + 2]`: t2 = 0x80 before `addiu a2, x, -2`; a pin, no
-   plain spelling found) */
+/* the page of player p's own item. The image id of each icon loop is read volatile in the
+   argument list, for the instruction order */
 //@ func_002C69E0 0x2c69e0
 void func_002C69E0(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
 {
@@ -1694,10 +1681,8 @@ void func_002C72D0(T2C2D *d)
     W.f38C = 1;
 }
 
-/* the experience page of player p (batch 193's parked draft, 99.0%; MATCH with study 216's
-   two forms, applied in batch 215): the number position table D_0038E670 `const` and the
-   image id of the two icon loops read volatile in the argument list (a pin, as
-   func_002C69E0); the third loop (D_0038E6A0, no -2) stays plain */
+/* the experience page of player p. The image id of the first two icon loops is read volatile in
+   the argument list, as in func_002C69E0 */
 //@ func_002C7350 0x2c7350
 void func_002C7350(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
 {
@@ -1886,11 +1871,10 @@ void func_002C7B50(void *a, CpBuf *b, CpBuf *c, u8 row, u8 pos, u8 f, int g, T2C
     func_001A8860(0x1E0, 0x4E, 0, 0x10, 0x106, 0x80, 8, 4, top, 0);
 }
 
-/* the description box of item id (< 0x28: an item with its name plate; 0x28..0x34: the
-   specials, two of them print a number of W.f36C into the text); a and b are not used. The
-   message index in a block-local int: in place, id + 0xD4 folds into the address. u8 lv (batch
-   215): passed on as the u8 of func_0031B090 / 0x31D170, so no andi here, and its caller
-   func_002C8EA0 passes its own u8 v without one. */
+/* the description box of item id (< 0x28: an item with its name plate; 0x28..0x34: the specials,
+   two of them print a number of W.f36C into the text); a and b are not used. The message index
+   in a block-local int: in place, id + 0xD4 folds into the address. lv is u8 like the parameters
+   it is passed to, so no andi is needed. */
 //@ func_002C7EC0 0x2C7EC0
 static void func_002C7EC0(int a, int b, int x, int y, int k, int id, u8 lv)
 {
@@ -1988,8 +1972,8 @@ static void func_002C8300(void)
     t2c_to(&W.lerp[16], 0x71, 0x104, 0x130, 0x60, 0x80, 5);
 }
 
-/* the other result page's slide-in (batch 189; only the asm func_002C2160 calls it): as
-   func_002C8960 with other positions, f34C / f350 / f354 cleared and W.f38C left alone */
+/* the other result page's slide-in (only func_002C2160 calls it): as func_002C8960 with other
+   positions, f34C / f350 / f354 cleared and W.f38C left alone */
 //@ func_002C8410 0x2c8410
 static void func_002C8410(void)
 {
@@ -2025,9 +2009,9 @@ static void func_002C8410(void)
     t2c_to(&W.lerp[15], 0x12B, 0xAF, 0x98, 0x2C, 0x80, 5);
 }
 
-/* a result page's slide-in (batch 189; StatePostBattle.c calls it): flags f37C-f37E cleared, f34C / f350 / f354 set,
-   the interpolators 4-15 (4-6 slide in from x -0x160, 7-9 from -0x200, 10-12 fade in in place,
-   13-15 move and fade in) */
+/* a result page's slide-in (StatePostBattle.c calls it): flags f37C-f37E cleared, f34C / f350 /
+   f354 set, the interpolators 4-15 (4-6 slide in from x -0x160, 7-9 from -0x200, 10-12 fade in
+   in place, 13-15 move and fade in) */
 //@ func_002C8960 0x2c8960
 void func_002C8960(void)
 {
@@ -2064,18 +2048,15 @@ void func_002C8960(void)
     W.f38C = 1;
 }
 
-/* the pick-up slide of row k (func_002C9C80 calls it; func_002C8960 / 0x2C8410 set it up, func_002C9C30
-   ends it): W.f34C[k] 1 steps the counter W.f37C[k] - the description box sliding in on
-   interpolator 4+k (func_002C7EC0), from step 10 the flash bar 7+k (image 0x65) with additive
-   alpha, re-aimed at steps 11 and 14, from 12 the image f+0x5C on 10+k, from 20 the image
-   f+0x66 and f+0x1E on 13+k; step 24 plays the sound, sets W.f34C[k] to 2 and (f == 0, W.f35C
-   == 0) starts func_002C8300. W.f34C[k] 2 draws the end positions. Returns 1 while sliding.
-   Batch 215, 3 runs: the interpolators as (&W.lerp[g])[k] (W.lerp[g + k] computes (g + k) * 0x14
-   and keeps &W in a register: 62.6%), the state pointer as (int *)&W.f34C + k (the cast keeps the
-   folded symbol D_005C509C; &(&W.f34C)[k] gives &W + 0x34C: 95.0%), and v u8 with u8 all the way
-   down (func_002C7EC0's lv and its callees' lv u8: with an int lv MWCC puts an andi at every use
-   of v and changes the s-register order; int v instead matches here but moves the caller
-   func_002C9C80's lbu of e->v). */
+/* the pick-up slide of row k (func_002C9C80 calls it; func_002C8960 / 0x2C8410 set it up,
+   func_002C9C30 ends it): W.f34C[k] 1 steps the counter W.f37C[k] - the description box sliding
+   in on interpolator 4+k (func_002C7EC0), from step 10 the flash bar 7+k (image 0x65) with
+   additive alpha, re-aimed at steps 11 and 14, from 12 the image f+0x5C on 10+k, from 20 the
+   image f+0x66 and f+0x1E on 13+k; step 24 plays the sound, sets W.f34C[k] to 2 and (f == 0,
+   W.f35C == 0) starts func_002C8300. W.f34C[k] 2 draws the end positions. Returns 1 while
+   sliding. The interpolators are (&W.lerp[g])[k] (W.lerp[g + k] computes (g + k) * 0x14), the
+   state pointer is (int *)&W.f34C + k (the cast keeps the symbol folded), and v is u8 like the
+   lv it is passed to. */
 #define T2C2_L(g) (&W.lerp[g])[k]
 /* the GS ALPHA_2 register through a packet of func_001051D0 */
 #define T2C2_ALPHA(pk, v) \
@@ -2213,10 +2194,10 @@ void func_002C9D70(void)
     W.b1.fC = 0;
 }
 
-/* the blinking new step of a counter row (batch 193; func_002CA5A0 / 0x2CAA70 call it): a frame
-   sprite of texture 0x3F7D, the step of kind 4 / 7 / 3 (func_0030C040 kind 1 / 0 / 3) drawn
-   normally and once more with alpha v, then tu_002BBF00.c func_002BF6C0's glow sprite (texture
-   0x3F7C) at x - 8, y + 0xB written out in the function (as an inline: 94.1%) */
+/* the blinking new step of a counter row (func_002CA5A0 / 0x2CAA70 call it): a frame sprite of
+   texture 0x3F7D, the step of kind 4 / 7 / 3 (func_0030C040 kind 1 / 0 / 3) drawn normally and
+   once more with alpha v, then tu_002BBF00.c func_002BF6C0's glow sprite (texture 0x3F7C) at x -
+   8, y + 0xB written out in the function */
 //@ func_002C9DE0 0x2c9de0
 static void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v)
 {
@@ -2299,13 +2280,13 @@ static void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v)
     func_00105310(q, k + 1);
 }
 
-/* the counters of a result page (batch 189; tu_002BBF00.c calls it with k = 0): r0 = the new
-   value, r1 = the old one against the limit tables D_0038E538 (11) / D_0038E548 (7); the row
-   set idx 0 or 4 of D_0036CF10 by r0 < 4. Filled marks (func_002D2660 / 0x2D2AC0) for each
-   limit r0 reached, then two counter rows: a counter step (func_0030C040) for each limit r1
-   reached, the blinking new step (func_002C9DE0 with W.b1's value) for each one only r0 reached,
-   and the row ends. Declaration order (v first, yo1 before xo1, yo2 before xo2) gives the
-   original's registers and the stack slots of the spilled v / xo2 / yo2 */
+/* the counters of a result page (tu_002BBF00.c calls it with k = 0): r0 = the new value, r1 =
+   the old one against the limit tables D_0038E538 (11) / D_0038E548 (7); the row set idx 0 or 4
+   of D_0036CF10 by r0 < 4. Filled marks (func_002D2660 / 0x2D2AC0) for each limit r0 reached,
+   then two counter rows: a counter step (func_0030C040) for each limit r1 reached, the blinking
+   new step (func_002C9DE0 with W.b1's value) for each one only r0 reached, and the row ends.
+   Declaration order (v first, yo1 before xo1, yo2 before xo2) sets the registers and the stack
+   slots of the spilled v / xo2 / yo2 */
 //@ func_002CA5A0 0x2ca5a0
 void func_002CA5A0(int k, u8 r0, u8 r1, int p)
 {
@@ -2380,10 +2361,10 @@ void func_002CA5A0(int k, u8 r0, u8 r1, int p)
     func_0030C040(p, 1, x + 0x16, D_0036CF10[idx + 3].y, 0, 0x80, k, 0x14, 0x14);
 }
 
-/* func_002CA5A0's twin for the other page (batch 189; tu_002BBF00.c and the asm func_002CD5D0
-   call it): the rows 8-11 of D_0036CF10, the limit tables D_0038E570 (7, int) / D_0038E590 (3)
-   / D_0038E5A0 (4 x 2, with the rows' dy). The last loop's y = row.y + row.dy as a statement in
-   front of it (written inside, MWCC makes it (j + 1) * dy and r1 is not spilled) */
+/* func_002CA5A0's twin for the other page (tu_002BBF00.c and func_002CD5D0 call it): the rows
+   8-11 of D_0036CF10, the limit tables D_0038E570 (7, int) / D_0038E590 (3) / D_0038E5A0 (4 x 2,
+   with the rows' dy). The last loop's y = row.y + row.dy as a statement in front of it (written
+   inside, it becomes (j + 1) * dy) */
 //@ func_002CAA70 0x2caa70
 void func_002CAA70(int k, u8 r0, u8 r1, int p)
 {
@@ -2460,12 +2441,10 @@ void func_002CAA70(int k, u8 r0, u8 r1, int p)
     func_0030C040(p, 1, x + 0x16, D_0036CF10[11].y, 0, 0x80, k, 0x14, 0x14);
 }
 
-/* func_002CAFD0: the third of the counter pages (batch 193; one compile run after
-   func_002CAA70's form): rows 12-15 of D_0036CF10, limit tables D_0038E550 (7) / D_0038E558 (3)
-   / D_0038E560 (4) / D_0038E568 (2, u8). The last loop's "half" arm draws the frame sprite by
-   hand: its y must be a variable t = row.y - 2 assigned after g[3] (SY(t) and SY(t + 0x18) - the
-   original does not fold (y - 2) + 0x18); written as SY(y - 2) / SY(y + 0x16) it is 94.2%,
-   with t assigned before the g call 85-90%, as an inline 60%. */
+/* func_002CAFD0: the third of the counter pages: rows 12-15 of D_0036CF10, limit tables
+   D_0038E550 (7) / D_0038E558 (3) / D_0038E560 (4) / D_0038E568 (2, u8). The last loop's "half"
+   arm draws the frame sprite by hand: its y is a variable t = row.y - 2 assigned after g[3], so
+   that (y - 2) + 0x18 is not folded. */
 //@ func_002CAFD0 0x2cafd0
 void func_002CAFD0(int k, u8 r0, u8 r1, int p)
 {
@@ -2755,12 +2734,11 @@ void func_002CC990(void)
     W.f38C = 1;
 }
 
-/* the drawing of the W.f360 sequence (batch 193; only func_002CD5D0 calls it), f360 1: W.f383
-   counts the frames; image 0x65 at lerp[17] (a clear before it) until 0x15, at frames 9 and 0xE
-   lerp[17] restarts from where it is (put + to: MWCC drops the six stores the to overwrites;
-   at + to loads r[] in another order, 91.8%), image 0x1F at lerp[18] from 0xF and at lerp[19]
-   from 0x10, at 0x1A W.f360 = 2 and sound 7; returns 1 while f360 is 1. f360 >= 2: image 0x1F
-   at lerp[18]'s target */
+/* the drawing of the W.f360 sequence (only func_002CD5D0 calls it), f360 1: W.f383 counts the
+   frames; image 0x65 at lerp[17] (a clear before it) until 0x15, at frames 9 and 0xE lerp[17]
+   restarts from where it is (put + to, for the order of the loads from r[]), image 0x1F at
+   lerp[18] from 0xF and at lerp[19] from 0x10, at 0x1A W.f360 = 2 and sound 7; returns 1 while
+   f360 is 1. f360 >= 2: image 0x1F at lerp[18]'s target */
 //@ func_002CC9B0 0x2cc9b0
 static int func_002CC9B0(CpBuf *pk, int k)
 {
@@ -2852,11 +2830,11 @@ static int func_002CC9B0(CpBuf *pk, int k)
     return 0;
 }
 
-/* the result line of func_002CD5D0 (batch 189): which of three conditions (f1 / f2 / f3) hold
-   for the two values a (new) and b (old) against the limit tables of the mode, then out =
-   message 0x20A followed by messages 0x20B / 0x20C / 0x20D of the held ones, one a line.
-   Mode 2 tests a against D_0038E570, not D_0038E550 (as the original does). The message
-   loaded into m before the format's ?: is what puts its lw ahead of the test */
+/* the result line of func_002CD5D0: which of three conditions (f1 / f2 / f3) hold for the two
+   values a (new) and b (old) against the limit tables of the mode, then out = message 0x20A
+   followed by messages 0x20B / 0x20C / 0x20D of the held ones, one a line. Mode 2 tests a
+   against D_0038E570, not D_0038E550. The message is loaded into m before the format's ?: so
+   that its lw comes ahead of the test */
 //@ func_002CD120 0x2cd120
 static u8 *func_002CD120(u8 a, u8 b, int mode, u8 *out)
 {
@@ -2976,13 +2954,12 @@ static u8 *func_002CD120(u8 a, u8 b, int mode, u8 *out)
     return out;
 }
 
-/* the rank page of player p (batch 189; tu_002BBF00.c func_002C0190's twin): the level / 3
-   (at most 6) before the battle (snapshot D_004E235C) and now, two sprites of texture 0x3F61
-   built in a loop and filled outside it (the second through the local pk: the original re-reads
-   g[0] after each store, not g[1]), the page of the character's kind (func_002CA5A0 / 0x2CAA70 /
-   0x2CAFD0), the four labels, func_00318C70 / 0x31A8D0, then func_002CC9B0(b, 0) and, once
-   (W.f368) while W.f360 == 2, the result line of func_002CD120 passed to func_001B5390 /
-   0x1B6660 (0 or 4 by p). The snapshot level is read through a cast
+/* the rank page of player p (tu_002BBF00.c func_002C0190's twin): the level / 3 (at most 6)
+   before the battle (snapshot D_004E235C) and now, two sprites of texture 0x3F61 built in a loop
+   and filled outside it (the second through the local pk), the page of the character's kind
+   (func_002CA5A0 / 0x2CAA70 / 0x2CAFD0), the four labels, func_00318C70 / 0x31A8D0, then
+   func_002CC9B0(b, 0) and, once (W.f368) while W.f360 == 2, the result line of func_002CD120
+   passed to func_001B5390 / 0x1B6660 (0 or 4 by p). The snapshot level is read through a cast
    view (D_004E235C[p].f28 folds the 0x28 into the symbol's lo) */
 //@ func_002CD5D0 0x2cd5d0
 void func_002CD5D0(void *a, void *b, int c, int k, int p, void *e)

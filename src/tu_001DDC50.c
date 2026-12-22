@@ -1,13 +1,12 @@
-/* tu_001DDC50: 0x1DDC50-0x1DE8B0 (11 functions). The battle's event side records: the two
-   records D_00581DA0[2] (one per event slot of ev_config.c: D_0058D674 = the first, D_0058D678
-   = the second, EV_NUM 0xB0 = none) are started / stepped / ended through tu_001DEA00's
-   functions with the side index set in D_0058D685 (u8) and D_0039C5C0; the battle-start
-   effect (D_00581C80) and its timer (D_0039C5A0..AC); the mode change at the end of a battle.
-   func_001DE880 is from batch 12; the rest from batch 123. */
+/* tu_001DDC50.c - 0x1DDC50-0x1DE8B0: the battle's event side records. The two records D_00581DA0[2]
+   (one per event slot of ev_config.c: D_0058D674 = the first, D_0058D678 = the second, EV_NUM 0xB0
+   = none) are started / stepped / ended through tu_001DEA00.c's functions with the side index set
+   in D_0058D685 (u8) and D_0039C5C0; the battle-start effect (D_00581C80) and its timer
+   (D_0039C5A0..AC); the mode change at the end of a battle. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* Mode39C894 D_0039C894, MODE_NONE, D_004E2F70, D_004E5BCE, D_0039C5C0, pad_trig, ready_4E5BCE, func_001BF590 / 0x343530 / 0x343660 */
+#include "types.h"
 #include "linkdata.h"       /* func_00102930 / 0x102960 */
 #include "effect.h"         /* func_001CEE10 / 0x1CF060 / 0x1D1F60 */
 #include "SeManager.h"      /* func_00244140 / 0x2445C0 / 0x2447C0 / 0x244890 / 0x244E70 / 0x245AD0 */
@@ -17,7 +16,7 @@
 #include "ev_config.h"      /* func_00216A80 .. func_002177A0 */
 #include "ObjAction.h"      /* func_002BB9E0 / 0x2BBB60 */
 #include "StateBattle.h"    /* func_001D9150 / 0x1DA950 */
-#include "tu_00342260.h"     /* func_00343530 / 0x343660 (batch 173) */
+#include "tu_00342260.h"     /* func_00343530 / 0x343660 */
 #include "tu_001DDC50.h"
 
 /* ---- types ---- */
@@ -33,7 +32,7 @@ typedef struct {
     u8 pad50[0x10];
 } TdcSide;
 
-/* an event's play list, D_00582340[k] (0x174; .bss of another unit, tu_001DEA00) */
+/* an event's play list, D_00582340[k] (0x174; .bss of tu_001DEA00.c) */
 typedef struct {
     u8 pad00[0x20];
     int f20;            /* 0x20 */
@@ -42,10 +41,9 @@ typedef struct {
     u8 pad68[0x174 - 0x68];
 } TdcEv;
 
-/* the battle-start effect record D_00581C80 (effect.c's FxN2 / Fx5765A0) as this unit sees it:
-   its flag word is written through the cast view TDC_FX - the store then makes the mode block
-   be read again afterwards, as in the original (func_001DE780; direct, MWCC loads the mode
-   words before the store) */
+/* the battle-start effect record D_00581C80 (effect.c's FxN2 / Fx5765A0) as this unit sees it: its
+   flag word is written through the cast view TDC_FX, so that the mode block is read again after the
+   store (func_001DE780) */
 typedef struct {
     u8 pad00[0x38];
     u32 f38;            /* 0x38 flags (8 = end) */
@@ -66,10 +64,6 @@ extern int D_0039C5A0;    /* gp-0x7950 */
 
 /* ---- functions of other units ---- */
 
-/* ev_config.h: func_00216A80 / AB0 / AE0 / B30 / DE0 / func_002177A0; SeManager.h:
-   func_00244140 / 0x244E70; ObjAction.h: func_002BB9E0 / BB60; MotionManager.h: func_00179BE0;
-   StgAmbient.h: func_002213B0 / 1860; StateBattle.h: func_001D9150 / 0x1DA950; types.h:
-   D_0039C5C0 (batch 123); tu_00342260.h: func_00343530 / 3660 (batch 173) */
 void func_001E11C0(TdcSide *s, TdcEv *e);   /* tu_001DEA00.c */
 void func_001E1210(TdcSide *s);             /* tu_001DEA00.c */
 void func_001E1290(TdcSide *s);             /* tu_001DEA00.c */
@@ -78,7 +72,7 @@ void func_001E1350(TdcSide *s);             /* tu_001DEA00.c */
 int func_001E13B0(TdcSide *s, f32 *dt);     /* tu_001DEA00.c */
 void func_001E1490(TdcSide *s, int k);      /* tu_001DEA00.c */
 
-/* this unit */
+/* ---- this unit ---- */
 static void func_001DE860(void);
 
 /* ---- helpers ---- */
@@ -155,7 +149,7 @@ void func_001DDC50(int a) {
 }
 
 /* the side record's f4C through a cast view: the 0x4C stays in the store (`sw 0x4C(v1)`);
-   `D_00581DA0[k].f4C` folds it into the %lo, a TdcSide pointer local moves the address
+   `D_00581DA0[k].f4C` folds it into the address, a TdcSide pointer local moves the address
    computation */
 //@ func_001DDD50 0x1ddd50
 static void func_001DDD50(void) {

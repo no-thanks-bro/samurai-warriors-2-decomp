@@ -1,8 +1,4 @@
-/* tu_001A1EB0.h - the game-state helpers of tu_001A1EB0.c that other C units call, with the
- * definitions' types (batch 241; tu_001A1EB0.c, ScenePreBattle.c, tu_0019D020.c and tu_0027C110.c include it).
- * ScenePreBattle.c had `void` copies of the first four (it ignores the results - same code),
- * tu_0019D020.c the same `int (int ch)` copies of all eight.
- */
+/* tu_001A1EB0.h - the game-state helpers of tu_001A1EB0.c that other units call. */
 #ifndef TU_001A1EB0_H
 #define TU_001A1EB0_H
 

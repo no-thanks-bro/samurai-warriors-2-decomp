@@ -1,13 +1,9 @@
-/* MovieTelop.c -- 0x1F0AA0-0x1F2180 (16 functions, 0x16E0 bytes).
-   Batch 5 decomp (harness), promoted into the real build in batch 7; functions tagged
-   "//@ name 0xADDR" for tools/mwcc_try.py.
-   Movie subtitles ("telop"): text blocks loaded from LINKDATA BNS 0x9D7 + n (mode 1) and
-   0xA1E + n (mode 2), "[text:ruby]" groups, two lines laid out centred at y 0x194.
-   Status: 16/16 MATCH (harness defaults, --data clean); func_001F1960 last (batch 313). func_001F0E30: batch 102's fix, applied in batch 103. func_001F11E0 / func_001F1D30: batch 7.
-   See docs/notes/batch5.md, docs/notes/batch7.md.
+/* MovieTelop.c - 0x1F0AA0-0x1F2180: the movie subtitles ("telop"): text blocks loaded from
+   LINKDATA BNS 0x9D7 + n (mode 1) and 0xA1E + n (mode 2), "[text:ruby]" groups, two lines laid out
+   centred at y 0x194.
 
    Data of this unit:
-     .rodata 0x37B340 "MovieTelop.c" (emitted by func_001F0D90 and func_001F1870, 1 copy; units.csv range)
+     .rodata 0x37B340 "MovieTelop.c" (func_001F0D90 and func_001F1870)
      .sbss   0x39C5E0 int mode, 0x39C5E4/E8/EC buffers -- extern
      .bss    0x582B70.. counters, 0x582B90 TelopLayout (to 0x582DC2), 0x582DD0..DDC reader
              state -- extern */
@@ -18,15 +14,12 @@
 #include "macros.h"
 #include "font.h"     /* func_001475B0 / func_00146630, D_0047C0B4 / C0 / C4 */
 
-/* Flags4E18F0 D_004E18F0 (f3 = bits 3-4, subtitle setting): include/types.h */
-
 typedef struct {
     void *f0;     /* 0x00 */
     int f4;       /* 0x04 */
     int f8;       /* 0x08 */
 } TelopText;
 
-/* text colour bytes D_0047C0C8 .. D_0047C0CB: font.h (batch 73) */
 
 extern int D_0039C5E0;      /* mode: 0 off, 1, 2, 3 */
 extern u8 *D_0039C5E4;      /* D_00582B70[0] entries of 0x238 bytes */
@@ -62,14 +55,13 @@ extern u32 D_00582DD0[];   /* line count */
 extern u32 D_00582DD4[];   /* next line (from 1) */
 extern int D_00582DD8[];
 extern int D_00582DDC[];
-/* the labels func_001F0E30's relocations use inside D_00582B90 (batch 102) */
+/* the labels func_001F0E30's relocations use inside D_00582B90 */
 extern u8 D_00582DC0[];
 extern u8 D_00582DC1[];
 extern int D_00582DA0[];
 extern int D_00582DA4[];
 #define TL ((TelopLayout *)D_0039C5E4)
 
-/* func_001471D0: font.h (batch 73) */
 
 static void func_001F0D90(int);
 static void func_001F0E10(void);
@@ -202,8 +194,7 @@ static void func_001F0E10(void)
     D_0039C5EC = NULL;
 }
 
-/* func_001F0E30: batch 102 (a named offset local ranks before the unnamed CSE value of the
-   base load; `line = 0` before the cnt pair) */
+/* The offset is a named local and `line = 0` comes before the cnt pair: this sets the registers. */
 //@ func_001F0E30 0x1F0E30
 static void func_001F0E30(void)
 {
@@ -443,7 +434,8 @@ static void func_001F1960(TelopLayout *L)
     }
     D_00582B74[0] += k;
     L->f210 = ((int *)((u8 *)D_0039C5E8 + D_00582B78[0]))[0];
-    /* the second read of each offset goes through the neighbour label: the original reads it again */
+    /* the second read of each offset goes through the neighbour label, so that it is loaded
+       again */
     L->f214 = ((int *)((u8 *)D_0039C5E8 + D_00582B74[1]))[1];
     L->x0 = ((int *)((u8 *)D_0039C5E8 + D_00582B7C[0]))[0];
     L->y0 = ((int *)((u8 *)D_0039C5E8 + D_00582B78[1]))[1];
@@ -535,7 +527,7 @@ static void func_001F1D30(u32 t)
                     break;
                 }
                 x = TL[n].x[i];
-                /* [V] the count is read from entry i, byte i (not entry n): written on the byte
+                /* the count is read from entry i, byte i (not entry n): written on the byte
                    pointer, as TL[i].cnt[i] the address operands come out swapped */
                 for (j = 0; j < (D_0039C5E4 + i * 0x238)[0x230 + i]; j++) {
                     func_001F0AA0((TelopText *)&TL[n].e[i][j], x, y, alpha, 1);

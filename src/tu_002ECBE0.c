@@ -1,21 +1,18 @@
-/* tu_002ECBE0: written from scratch in staging (batch 182), a C unit since batch 181. The file map's row
-   0x2ECBE0-0x2ED2E0 (6 functions); boundary: docs/notes/batch182.md, "Unit boundary".
+/* tu_002ECBE0.c - 0x2ECBE0-0x2ED2E0: a pool of 48 trails (D_005CFB10, 0x110 each): every trail
+   keeps the last n (1..16) positions of a moving matrix (its translation row at 0x30) in a ring
+   buffer. effect.c and tu_00257480.c use it: func_002ECBE0 clears the pool, func_002ECC40 takes a
+   free trail (returns its index, 0x30 = none), func_002ECD50 gives it back, func_002ECDB0 adds the
+   current position when the matrix moved at least 1.0, func_002ECEE0 / func_002ED0E0 write one
+   packet per segment (effect.c's VU1 programs through func_001D30C0 / 30F0 and func_001D3300 /
+   3330).
 
-   A pool of 48 trails (D_005CFB10, 0x110 each): every trail keeps the last n (1..16)
-   positions of a moving matrix (its translation row at 0x30) in a ring buffer. effect.c and
-   tu_00257480.c use it: func_002ECBE0 clears the pool, func_002ECC40 takes a free trail
-   (returns its index, 0x30 = none), func_002ECD50 gives it back, func_002ECDB0 adds the
-   current position when the matrix moved at least 1.0, func_002ECEE0 / func_002ED0E0 write
-   one packet per segment (effect.c's VU1 programs through func_001D30C0 / 30F0 and
-   func_001D3300 / 3330).
-
-   Data: the unit's .sbss (0x39C754-0x39C75C) and .bss (0x5CFB10-0x5D2E10) stay extern. */
+   Data: .sbss 0x39C754-0x39C75C, .bss 0x5CFB10-0x5D2E10. */
 
 #include "common.h"
 #include "macros.h"         /* MIN / MAX */
 #include "types.h"          /* QVec, func_00118BC0 */
 #include "vu0.h"
-#include "tu_002ECBE0.h"    /* this unit's functions (batch 181) */
+#include "tu_002ECBE0.h"
 
 /* ---- types ---- */
 
@@ -94,9 +91,9 @@ void func_002ECD50(u32 idx) {
     }
 }
 
-/* the copy's source is spelt through an integer, `(u32)m + 0x30`: the original computes
-   m + 0x30 a second time instead of keeping the first one (two pointer spellings are merged
-   by MWCC); `n > fill + 1 ? ...` puts fill + 1 / n in a0 / v1 (MIN gave them swapped) */
+/* the copy's source is spelt through an integer, `(u32)m + 0x30`, so that it is computed a
+   second time (two pointer spellings are merged); `n > fill + 1 ? ...` instead of MIN for the
+   registers of fill + 1 / n */
 //@ func_002ECDB0 0x2ecdb0
 void func_002ECDB0(u32 idx, void *m) {
     T2ECTrail *t;
@@ -123,10 +120,10 @@ static inline u32 *t2ec_w2(u32 *p, u32 a, u32 b) {
 }
 
 /* The two draw functions (twins: K = 3 or 16, effect.c's two VU1 kick pairs): one packet per
-   segment of the ring, newest first - DMA cnt + VIF UNPACK of three qwords {f, f / n / K, ?,
-   f} (the fading width), the point, (older - newer) / K; f drops by f / n per segment.
-   Declaration order i, a, b sets their registers (s4 / s3 / s2); the (int) of the u8 ring
-   size keeps the conversion signed (cvt.s.w without the unsigned fix-up). */
+   segment of the ring, newest first - DMA cnt + VIF UNPACK of three qwords {f, f / n / K, ?, f}
+   (the fading width), the point, (older - newer) / K; f drops by f / n per segment.i, a, b are
+   declared in this order for their registers; the (int) of the u8 ring size keeps the conversion
+   signed (cvt.s.w without the unsigned fix-up). */
 #define T2EC_DRAW(NAME, K, KICK, END)                                       \
 u32 *NAME(u32 *p, void *v, u32 idx, f32 f) {                                \
     T2ECTrail *t;                                                           \

@@ -1,6 +1,4 @@
-/* tu_001D34B0: written from scratch as a staging file (batch 264). The file map's row
-   tu_001D34B0 (0x1D34B0-0x1D5280, 8 functions), between src/effect.c and the row tu_001D5280.
-   Boundary: docs/notes/batch264.md, "Unit boundary: tu_001D34B0".
+/* tu_001D34B0.c - 0x1D34B0-0x1D5280: damage and knock-down of the characters.
 
    Battle helpers of the characters (Chara, 0x630), like tu_001D5740.c: each takes a character
    and works on its battle entry D_004E5BE0.e[o->f178] (types.h Obj4F5940, 0xC0; here the view
@@ -8,10 +6,10 @@
    gauge drain of a kind-4 attacker); func_001D36F0: the entry is knocked down;
    func_001D5000 / 5150 / 5210: the entry's states 3 / 4 / 5 (stunned, down, ...);
    func_001D51D0 / 51F0: stop / start the character's effect 2 / 7 (tu_00258A10.c).
-   func_001D37B0 (0x1850 bytes): the damage of a hit, life, knock-down, effects.
+   func_001D37B0: the damage of a hit, life, knock-down, effects.
 
    The callers: tu_00151020.c (func_00153420, func_00153B50, func_00156190, func_00156AF0),
-   tu_00167600.c (func_00169C30), tu_001F2180.c, tu_00277F50.c. No data of its own. */
+   tu_00167600.c (func_00169C30), tu_001F2180.c, tu_00277F50.c. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Unit88, QVec, D_004E5BE0, D_004E2F70 */
@@ -157,8 +155,8 @@ void func_001D36F0(Chara *c) {
     }
 }
 
-/* p's hit on o: the damage, the life of o's entry and its officer's, the knock-down, the musou of both,
-   the effects and counters */
+/* p's hit on o: the damage, the life of o's entry and its officer's, the knock-down, the musou
+   of both, the effects and counters */
 struct MotSet { u8 pad0[0x1C]; u8 f1C; /* 0x1C character id */ };
 f32 func_0016BBE0(Chara *o);
 int func_0016B680(Chara *o, f32 v);
@@ -201,8 +199,9 @@ static inline void t1d3_life(T1D3Life *l, s16 n) {
 typedef struct { u8 pad0[0x4384]; u8 b0 : 1; } T1D3Gr;
 typedef struct { u8 b[0x48]; } T1D348;
 static inline int t1d3_shr(int a, int b) { return a * b / 10; }
-/* p's hit on the life of the entry e: takes *dmg off it (or off the hits left of a kind-0x3A character) and
-   returns 1 when it kills; an entry that may not die keeps 1, and *dmg becomes what was really taken */
+/* p's hit on the life of the entry e: takes *dmg off it (or off the hits left of a kind-0x3A
+   character) and returns 1 when it kills; an entry that may not die keeps 1, and *dmg becomes
+   what was really taken */
 static inline int t1d3_hit(T1D3E *e, Chara *o, Chara *p, T1D3Mot *m, int h, s16 *dmg) {
     T1D3Life *l;
     int kill;

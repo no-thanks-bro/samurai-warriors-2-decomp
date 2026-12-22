@@ -1,6 +1,6 @@
-/* tu_002ECBE0 (C since batch 181): the pool of 48 trails (D_005CFB10) - the functions effect.c and
-   tu_00257480.c call, with the definitions' types (the index is compared unsigned; `v` is the
-   caller's view record, effect.c's FxView / Fx50). */
+/* tu_002ECBE0.h - the pool of 48 trails (D_005CFB10; tu_002ECBE0.c): the functions other units
+   call. The index is compared unsigned; `v` is the caller's view record (effect.c's FxView /
+   Fx50). */
 #ifndef TU_002ECBE0_H
 #define TU_002ECBE0_H
 

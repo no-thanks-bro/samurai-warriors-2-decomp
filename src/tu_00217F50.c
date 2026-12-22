@@ -1,12 +1,11 @@
-/* tu_00217F50: written from scratch as a staging file (batch 336). The file map's row
-   0x217F50-0x218550 (2 functions, both match). Called from effect.c.
+/* tu_00217F50.c - 0x217F50-0x218550: a VU1 pass of the stage, called from effect.c.
 
-   A VU1 pass of the stage: seven strips around a point func_00342260 gives, sized and coloured
-   by the stage row k = D_0039C644 (0-4). func_00217F50 fills the packets once, func_002181C0
-   sends them per frame when the camera sees the point.
+   Seven strips around a point func_00342260 gives, sized and coloured by the stage row k =
+   D_0039C644 (0-4). func_00217F50 fills the packets once, func_002181C0 sends them per frame when
+   the camera sees the point.
 
-   Data: the tables D_00369490 / D_003696C0 / D_00369750 (.data 0x369490-0x3697E0, read only
-   here) and the packets D_0058D690-0x58DBA0 (.bss) stay extern. */
+   Data: the tables D_00369490 / D_003696C0 / D_00369750 (.data 0x369490-0x3697E0) and the packets
+   D_0058D690-0x58DBA0 (.bss) are externs. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -73,8 +72,8 @@ void func_002181C0(void);
 
 /* set-up at the stage's start: the packet head, the two pass headers and the seven strips of
    the stage's row. The strip loop has a counter of its own (with one counter for both loops the
-   registers rotate: 39.9%). s1 / t1 / a / b are floats written as words through their address:
-   the read-back is what sign-extends the constant 1.0f. */
+   registers rotate). s1 / t1 / a / b are floats written as words through their address: the
+   read-back is what sign-extends the constant 1.0f. */
 //@ func_00217F50 0x217F50
 void func_00217F50(void)
 {

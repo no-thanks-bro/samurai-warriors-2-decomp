@@ -1,16 +1,13 @@
-/* tu_00217CC0: written from scratch in staging (batch 270). The file map's row
-   0x217CC0-0x217F50 (2 functions, no data).
-   The 2D elements' draw: func_00217CC0 sends the GS register pair that turns texturing on
-   (the twin of tu_002179F0.c's func_00217C60, which sends 0x3000D), func_00217D00 draws one
-   element (tu_002179F0.c's O217, tu_0025CDA0.c's T25CEl) as a textured strip of four
-   vertices from an image part (tu_0025CDA0.c's T25CImg): texture coordinates lo / hi as raw
-   float bits, the corners at the element's position plus the part's offsets, through vftoi4
-   (12.4 fixed point) to GS XYZ around 0x7000 / 0x7900 (y halved: field rendering).
-   The only C caller is tu_0025CDA0.c; boundary: docs/notes/batch270.md, "Unit boundary". */
+/* tu_00217CC0.c - 0x217CC0-0x217F50: the 2D elements' draw. func_00217CC0 sends the GS register
+   pair that turns texturing on (tu_002179F0.c's func_00217C60 sends 0x3000D), func_00217D00 draws
+   one element (tu_002179F0.c's O217) as a textured strip of four vertices from an image part
+   (tu_0025CDA0.c's T25CImg): texture coordinates lo / hi as raw float bits, the corners at the
+   element's position plus the part's offsets, through vftoi4 (12.4 fixed point) to GS XYZ around
+   0x7000 / 0x7900 (y halved: field rendering). No data. */
 #include "common.h"
 #include "types.h"          /* QVec, func_001051D0 / func_00105490 / func_00105C70 */
 #include "macros.h"         /* SCE_GS_SET_XYZ */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "vu0.h"            /* vu0FTOI4Vector */
 
 /* ---- types ---- */

@@ -1,17 +1,13 @@
-/* tu_0024DAA0: written from scratch in staging (batch 242). The file map's row tu_0024DAA0
-   (0x24DAA0-0x24DFE0, 3 functions) with its .data 0x36C370-0x36C390 (the time table of
-   func_0024DB00, kept extern under its labels); boundary: docs/notes/batch242.md, "Unit
-   boundary". The next function, 0x24DFE0, is tu_0024DFE0.c's.
+/* tu_0024DAA0.c - 0x24DAA0-0x24DFE0: item effects of a character (called from tu_00151020.c's
+   func_0015AEF0 with the item record t):
+   - func_0024DAA0 / func_0024DAD0: the status bits b19E_0 / b19E_1 for 600 frames (c->f15E; the
+     second one also keeps the item's byte 0x19 in c->f1BF);
+   - func_0024DB00: a random player buff by the item's level bits (0x20 / 0x10 / none: the tiers of
+     rand % 100), its time from D_0036C370[level] (seconds), the flag bits 2 / 4 / 0x10 in the
+     player's word 0x1C of GameState.pl[side] and the longest time in 0x24 / 0x28 / 0x30
+     (ItemModel.c's IM_TIMER), the item name (func_002513E0) and, for a player side, func_00352BB0.
 
-   Item effects of a character (called from tu_00151020's func_0015AEF0 with the item
-   record t):
-   - func_0024DAA0 / func_0024DAD0: the status bits b19E_0 / b19E_1 for 600 frames (c->f15E;
-     the second one also keeps the item's byte 0x19 in c->f1BF);
-   - func_0024DB00: a random player buff by the item's level bits (0x20 / 0x10 / none: the
-     tiers of rand % 100), its time from D_0036C370[level] (seconds), the flag bits 2 / 4 /
-     0x10 in the player's word 0x1C of GameState.pl[side] and the longest time in 0x24 /
-     0x28 / 0x30 (ItemModel.c's IM_TIMER), the item name (func_002513E0) and, for a player
-     side, func_00352BB0. */
+   Data: .data 0x36C370-0x36C390, the time table of func_0024DB00. */
 
 #include "common.h"
 #include "types.h"          /* Chara, D_004DEAB0 */
@@ -79,7 +75,8 @@ void func_0024DAD0(Chara *c, T24DBItem *t) {
 
 /* a buff's time in frames, D_0036C370 is in seconds */
 #define T24DB_FRAMES(LV, K) (60.0f * D_0036C370[LV][K] / 60.0f)
-/* one buff: its flag bit in WORD, its time TM = max(TM, V); V is computed before the flag is written */
+/* one buff: its flag bit in WORD, its time TM = max(TM, V); V is computed before the flag is
+   written */
 #define T24DB_BUFF(WORD, TM, FLAG, V) \
     { \
         const int v = V; \

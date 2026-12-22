@@ -1,19 +1,13 @@
-/* tu_002B8110: written from scratch in staging (batch 240). The file map's rows tu_002B8110
-   (0x2B8110-0x2B85C0), tu_002B85C0 (0x2B85C0-0x2B8870) and tu_002B8870 (0x2B8870-0x2B8AF0)
-   as one file (10 functions, no data); boundary: docs/notes/batch240.md, "Unit boundary"
-   (func_002B8640 calls func_002B82D0 / 0x2B8410 / 0x2B8450).
+/* tu_002B8110.c - 0x2B8110-0x2B8AF0: the officers' fight routine of character kind 17.
 
-   The officers' fight routine of character kind 17 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T2B81E = tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_002B87F0, which switches on the
-   distance class e->f7C as the other kind files do; its func_0020ABD0 starts the charge
-   func_002B8450(e, 1) and its func_0020CFF0 calls the kind's target search func_002B8870
-   (the enemy entry with the lowest life within the range r whose map cell is at most 3
-   steps away). The charge first tries the item use of func_002B8110 (only when no item of
+   It works on the battle entries of D_004E5BE0.e[] (types.h Obj4F5940; here the view T2B81E =
+   tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE): tu_0020ABD0's func_0020C430 calls the dispatcher
+   func_002B87F0, which switches on the distance class e->f7C as the other kind files do; its
+   func_0020ABD0 starts the charge func_002B8450(e, 1) and its func_0020CFF0 calls the kind's target
+   search func_002B8870 (the enemy entry with the lowest life within the range r whose map cell is
+   at most 3 steps away). The charge first tries the item use of func_002B8110 (only when no item of
    kind 5 lies on the field, D_005A2450, and the player's life is under half). Kind 7
-   (tu_00241190.c) calls func_002B82D0 / 0x2B8410 / 0x2B8450 / 0x2B8730 too.
-
-   No data of its own; everything is game state owned elsewhere. */
+   (tu_00241190.c) calls func_002B82D0 / 0x2B8410 / 0x2B8450 / 0x2B8730 too. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88, UnitCell, D_004E5BE0, func_00191510 */
@@ -65,7 +59,7 @@ typedef struct T2B81E {
 
 #define T2B81_E(k) ((T2B81E *)&D_004E5BE0.e[k])
 
-extern T2B81E D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a splat label) */
+extern T2B81E D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a label of its own) */
 
 /* an item on the field (ItemModel.c's ImItem, D_005A2450[16], 0x1A0) */
 typedef struct {

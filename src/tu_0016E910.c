@@ -1,11 +1,6 @@
-/* tu_0016E910: written from scratch as a staging file (batch 266). The file map's row
-   tu_0016E910 (0x16E910-0x16E9E0, 1 function), between src/Weapon.c (0x16BDA0-0x16E910) and
-   src/tu_0016E9E0.c. Boundary: docs/notes/batch266.md, "Unit boundary: tu_0016E910".
-
-   Start the trail of a blade record (Weapon.c WpRec): two points on the x axis from the blade's
-   start point, length scaled by the record's f64 and widened by f.
-
-   Data used: none of its own. */
+/* tu_0016E910.c - 0x16E910-0x16E9E0: starts the trail of a blade record (Weapon.c WpRec): two
+   points on the x axis from the blade's start point, length scaled by the record's f64 and
+   widened by f. */
 
 #include "common.h"
 #include "types.h"
@@ -13,7 +8,7 @@
 
 /* ---- types ---- */
 
-typedef struct T16ETrail T16ETrail;    /* the trail object (tu_00210B60, asm) */
+typedef struct T16ETrail T16ETrail;    /* the trail object (tu_00210B60.c) */
 
 /* a blade record (Weapon.c WpRec, 0xB0) */
 typedef struct {

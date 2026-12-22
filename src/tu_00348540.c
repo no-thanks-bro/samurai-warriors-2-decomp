@@ -1,21 +1,18 @@
-/* tu_00348540: written from scratch in staging (batch 178, harness only). The file map's row
-   0x348540-0x3498E0 (11 functions); boundary: docs/notes/batch178.md, "Unit boundary".
+/* tu_00348540.c - 0x348540-0x3498E0
+   The third effect system of the stage's weather layer (tu_00342260.c starts it with byte 2 of its
+   stage table D_0036F370): 120 drops per player in front of the camera (rain), drawn by the VU1
+   microprogram D_0035C3A0 as six quads each (D_0036FC60). func_003488E0 starts it (a drop block of
+   0x1E00 and a packet block of 2 x 0x1680 per player), func_003489A0 ends it, func_00348A30 steps
+   it, func_00349590 draws one side.
 
-   The third effect system of the stage's weather layer (tu_00342260.c starts it with byte 2
-   of its stage table D_0036F370): 120 drops per player in front of the camera (rain), drawn
-   by the VU1 microprogram D_0035C3A0 as six quads each (D_0036FC60). func_003488E0 starts it
-   (a drop block of 0x1E00 and a packet block of 2 x 0x1680 per player), func_003489A0 ends
-   it, func_00348A30 steps it, func_00349590 draws one side.
-
-   Data: the unit's .data (0x36FBE0-0x36FCC0) and .sbss (0x39C820-0x39C840; batch 179: the
-   file map's row ended at 0x39C844, but D_0039C840 is tu_0034B300's) stay extern. */
+   Data: .data 0x36FBE0-0x36FCC0, .sbss 0x39C820-0x39C840. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, D_00377170 */
 #include "linkdata.h"       /* func_00102D80 / func_00102E90 */
-#include "tu_00342260.h"    /* func_003433F0 (batch 179) */
-#include "tu_00348540.h"    /* this unit's functions other units call (batch 179) */
+#include "tu_00342260.h"    /* func_003433F0 */
+#include "tu_00348540.h"
 #include "vu0.h"
 
 /* ---- types ---- */
@@ -64,25 +61,23 @@ typedef struct {
 extern QVec D_0036FBE0[4];      /* .data the quad's corners */
 extern QVec D_0036FC20[4];      /* .data the quad's texture corners */
 extern QVec D_0036FC60[6];      /* .data six quad offsets */
-extern u32 D_0039C820[2];       /* .sbss per side: 0..120, +1 while func_00190910(camera target) holds, else -4 (u32: sltiu) */
+extern u32 D_0039C820[2];       /* .sbss per side: 0..120, +1 while func_00190910(camera target)
+                                   holds, else -4 */
 extern T348Pt *D_0039C828[2];   /* .sbss per side: the drops */
 extern T348Pkt *D_0039C830[2];  /* .sbss per side: the packets (two per side, by frame) */
-extern u64 D_00368BA0[];        /* .data (in effect.c's .data row) TEX0 of the drop */
+extern u64 D_00368BA0[];        /* .data TEX0 of the drop */
 extern u8 D_0035C3A0[];         /* the VU1 microprogram */
 extern T348Cam *D_0058D380[];   /* .bss ev_config.c's camera pointer (tu_001DEA00.c) */
-extern f32 D_004C42F4[];        /* .bss camera 0's eye.y (D_004C4130[0] + 0x1C4; the asm's label,
-                                   used by the parked func_00348540) */
+extern f32 D_004C42F4[];        /* .bss camera 0's eye.y (D_004C4130[0] + 0x1C4) */
 
 /* ---- callees ---- */
 
-int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
+int func_00190910(void *pos, int mask);
 QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
-/* func_003433F0: tu_00342260.h (batch 179) */
 
 /* ---- this unit ---- */
 
 void func_00348540(T348Pt *p, T348Pkt *k);
-/* func_003488E0 / 89A0 / 8A30 / 9590: include/tu_00348540.h */
 
 /* DMA packet write pointer at SPR 0x158 (as StgTexture.c / MotionManager.c) */
 #define PKT_SP SPR(u32 *, 0x158)
@@ -106,8 +101,9 @@ static inline void t348_dma(u32 w0, u32 w1) {
 
 #define T348_CAM ((T348Cam *)D_0039C4C0)
 
-/* the drops of one side in front of camera 0, and its two packets (func_003488E0) */
-/* func_00348540 (tu_00348540, 0x3A0) - MATCH, batch 288 (study): the parked file's best version with a u32 local r that holds two rolls - the d.x roll (`r = t348_rand() % 0xFFFF; e->d.x = (20.0f / 65535.0f) * r;`) and the 0xF4 roll in its own statement before the scale (`r = t348_rand() % 0xF4; vu0ScaleVector(&t, &e->d, 4.5f * r);`): with two definitions r is not substituted back into the argument, so the hoisted 0xF4 is numbered (and hoisted) before &t (tools/regwhatif.py: r110 after r115). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00348540.c --variants staging/fixes/tu_00348540__func_00348540.c */
+/* the drops of one side in front of camera 0, and its two packets (func_003488E0). r holds two
+   rolls: a local with two definitions is not substituted into the scale's argument, which sets the
+   order of the hoisted constants. */
 //@ func_00348540 0x348540
 void func_00348540(T348Pt *p, T348Pkt *k) {
     int i;
@@ -115,7 +111,7 @@ void func_00348540(T348Pt *p, T348Pkt *k) {
     int n;          /* the inner loop's locals at the head, n first ... */
     T348Ent *q;
     T348Pt *f;
-    int j;          /* ... and the outer counter last (study 232) */
+    int j;          /* the outer counter is declared last */
     QVec t;
     u32 r;
     for (e = p, i = 0; i < 120; i++, e++) {
@@ -190,14 +186,13 @@ void func_003489A0(void) {
 }
 
 /* step by t (the twin of tu_00346AD0.c's func_00347600): per side with drops, the camera, the
-   counter D_0039C820[side] (up to 120 while func_00190910 holds for the camera's target, else
-   down by 4) sets the alpha limit `a`; the ground height as there; each drop falls along its
-   direction (x / z half again), wraps around the 1000-unit square in front of the camera
-   (x / z of its position: f30 = 0), respawns at its head once b.y passes f38 + 1000 (f30 = 0;
-   else f30 += t), and gets its alpha
-   f34 from its age f30 and its distance to the ground, clamped to [0, a].
-   (batch 179: `int s;` declared before `T348Pt *p;` for their s-registers; the clamps as
-   `x = (x > k) ? k : x` - the store before the test and again at the join) */
+   counter D_0039C820[side] (up to 120 while func_00190910 holds for the camera's target, else down
+   by 4) sets the alpha limit `a`; the ground height as there; each drop falls along its direction
+   (x / z half again), wraps around the 1000-unit square in front of the camera (x / z of its
+   position: f30 = 0), respawns at its head once b.y passes f38 + 1000 (f30 = 0; else f30 += t), and
+   gets its alpha f34 from its age f30 and its distance to the ground, clamped to [0, a]. `int s;`
+   is declared before `T348Pt *p;` for their registers; the clamps as `x = (x > k) ? k : x` store
+   before the test and again at the join */
 //@ func_00348A30 0x348A30
 void func_00348A30(f32 t) {
     QVec w;

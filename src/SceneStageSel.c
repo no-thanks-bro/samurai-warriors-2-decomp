@@ -1,45 +1,34 @@
-/* SceneStageSel.c -- 0x2B03C0-0x2B6E30 (38 functions, 0x6A70 bytes).
-   Written in staging by batch 66 (harness only), promoted in batch 69: the stage select
-   (tu_00278E50 calls the set-up / step / draw entry points). One work block D_005C1D30 (SsWork:
-   the parts pack, 22 interpolators, the phase / cursor bytes, a group list and a stage list),
-   the stage info table D_004C7844, the game state D_004DEAB0 (per-stage records at 0x2150, item
-   records at 0x254A). Functions in address order; a function still in asm is an INCLUDE_ASM line.
-   Notes: docs/notes/batch66.md, batch69.md, batch73.md, batch320.md.
-
-   Status: 38 of 38 functions MATCH (func_002B5960 last, batch 313). Batch 73 added the large func_002B0730 (0x420),
-   func_002B0B50 (0x600), func_002B49C0 (0x470) and the phase switch func_002B5D10 (0xDC0).
-   func_002B4460 (0x560) matched in
-   batch 77 from batch 76's fix; the VU0 func_002B1360 (0x9A0) in batch 85.
-   The VU0 functions func_002B1D00 (0x1290) and func_002B2F90 (0x14D0), the rings of the group and
-   the stage pictures, in batch 309 from study 320's fix files. Static: the functions only this unit
-   calls (the C callers of func_002B0670, func_002B06D0 and func_002B5B30 keep argument / temp
-   registers across the calls). No pragmas.
+/* SceneStageSel.c - 0x2B03C0-0x2B6E30: the stage select (tu_00278E50.c calls the set-up / step /
+   draw entry points). One work block D_005C1D30 (SsWork: the parts pack, 22 interpolators, the
+   phase / cursor bytes, a group list and a stage list), the stage info table D_004C7844, the game
+   state D_004DEAB0 (per-stage records at 0x2150, item records at 0x254A).
+   Static: the functions only this unit calls (the callers of func_002B0670, func_002B06D0 and
+   func_002B5B30 keep argument / temp registers across the calls).
 
    Data:
-     .bss    0x5C1D30-0x5C1F20 D_005C1D30 (SsWork); D_005C1EF4 / D_005C1EF5 also read by the asm
-             tu_00278E50
+     .bss    0x5C1D30-0x5C1F20 D_005C1D30 (SsWork); D_005C1EF4 / D_005C1EF5 are also read by
+             tu_00278E50.c
      .sbss   0x39C718 D_0039C718 (u8)
-     .rodata 0x38DD60-0x38DDA0 from C (config/units.csv, batch 73): "%d" (func_002B49C0) and the
-             jump table of func_002B5D10. Externs: D_0038DC10 / D_0038DD1C (the path and the
-             places of the picture rings), 0x38DC50-0x38DCF0 the position tables of
-             func_002B1150, D_0038DCF0 (stage ids, also func_002B4460), "SceneStageSel.c"
-             D_0038DDA0 (its last byte is the folded label D_0038DDAF of ObjAction.c, so no C
-             literal) */
+     .rodata 0x38DD60-0x38DDA0 from C: "%d" (func_002B49C0) and the jump table of func_002B5D10.
+             Externs: D_0038DC10 / D_0038DD1C (the path and the places of the picture rings),
+             0x38DC50-0x38DCF0 the position tables of func_002B1150, D_0038DCF0 (stage ids),
+             "SceneStageSel.c" D_0038DDA0 (its last byte is also the label D_0038DDAF of
+             ObjAction.c) */
 
 #include "common.h"
 #include "macros.h"
 #include "types.h"
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1460 .. func_001B1AF0 */
-#include "font.h"         /* the draw state D_0047C0A4 .. D_0047C0B0 (batch 73) */
+#include "font.h"         /* the draw state D_0047C0A4 .. D_0047C0B0 */
 #include "SceneTitle.h"   /* func_002A6F90 */
-#include "SceneCharaSel.h" /* func_002ABF20, D_005C1B04 (batch 73) */
+#include "SceneCharaSel.h" /* func_002ABF20, D_005C1B04 */
 #include "SceneStageSel.h"
-#include "vu0.h"          /* vu0Micro00 (func_002B1360, batch 85) */
+#include "vu0.h"          /* vu0Micro00 (func_002B1360) */
 
 /* ---- types ---- */
 
-/* interpolator of Bullet.c's func_001B4EF0: SceneTitle.h's StLerp (batch 73: func_002B5D10 also
+/* interpolator of Bullet.c's func_001B4EF0: SceneTitle.h's StLerp (func_002B5D10 also
    sets the title object's, D_005C1830.lerp; SceneMugenSel.c's MsLerp is the same typedef) */
 typedef StLerp SsLerp;
 
@@ -86,14 +75,13 @@ typedef struct {
 /* a rectangle x, y, w, h copied by value (func_002B49C0) */
 typedef struct { s16 v[4]; } SsRect;
 
-/* the parts pack and its entry table, kept in a local struct (func_002B1360: the original
-   stores both to the stack and never reads them back) */
+/* the parts pack and its entry table, kept in a local struct (func_002B1360: both are stored to
+   the stack and never read back) */
 typedef struct { CpBuf *b; CpEnt *e; } SsPk;
 
 /* ---- data ---- */
 
 extern u8 D_0039C718;           /* .sbss the group to start on (func_002B4FB0) */
-/* D_004E5723: types.h (batch 71) */
 extern s16 D_0038DC50[][2];     /* .rodata x, y per group (func_002B1150) */
 extern s16 D_0038DCB0[];        /* .rodata x, y of special cases */
 extern s16 D_0038DCB4[];
@@ -111,17 +99,14 @@ extern s16 D_0038DCE0[];
 extern s16 D_0038DCE4[];
 extern u8 D_0038DCF0[];         /* .rodata 0x28 stage ids (func_002B5B30) */
 extern char D_0038DDA0[];       /* .rodata "SceneStageSel.c" */
-/* .rodata "%d" (0x38DD60, func_002B49C0) and func_002B5D10's jump table (0x38DD70) come from C:
-   config/units.csv range 0x38DD60-0x38DDA0 (batch 73) */
+/* .rodata "%d" (0x38DD60, func_002B49C0) and func_002B5D10's jump table (0x38DD70) come from the
+   C */
 extern char *const D_00398210;  /* .rodata the time format (another unit's; func_002B49C0) */
 extern u8 *const D_00389110;    /* .rodata message pointer (another unit's; func_002B5D10) */
-/* D_004E18C8 (ShopBits flag byte, func_002B5D10): types.h (batch 73) */
 
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(SsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-/* func_0030B380 (text, asm): types.h (batch 73) */
-/* func_0030C130: types.h; func_002ABF20, D_005C1B04: SceneCharaSel.h (batch 73) */
 
 /* ---- functions of this unit ---- */
 
@@ -213,8 +198,8 @@ static void func_002B0410(int i, s16 *r, s16 *uv, int a, int c, int b)
     func_001B18F0(W.buf, i, r[0], r[1], 0, r[2], r[3], uv[0], uv[1], uv[2], uv[3], a, b, c);
 }
 
-/* the floats before c / b (batch 73, as func_002B04E0): the same code here, and the caller
-   func_002B0B50 evaluates its arguments in this order (t0 = b lands in the jal delay slot) */
+/* the floats before c / b: the callers evaluate their arguments in this order (b lands in the
+   jal delay slot) */
 //@ func_002B0480 0x2b0480
 static void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
@@ -227,8 +212,8 @@ static void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
     func_001B1460(W.buf, i, pos, a, b, c, sx, sy);
 }
 
-/* the floats before c / b (batch 73): the same code here, and the caller func_002B4460
-   evaluates its arguments in this order (t1 = b lands in the jal delay slot) */
+/* the floats before c / b: the callers evaluate their arguments in this order (b lands in the
+   jal delay slot) */
 //@ func_002B04E0 0x2b04e0
 static void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
@@ -241,8 +226,7 @@ static void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, i
     func_001B1970(W.buf, i, j, pos, a, b, c, sx, sy);
 }
 
-/* the floats before c / b (batch 85): the same code here, and the caller func_002B1360 sets
-   f13 early and t0 = b last (func_002B1D00 / func_002B2F90 call it the same way) */
+/* the floats before c / b: the callers set f13 early and t0 = b last */
 //@ func_002B0550 0x2b0550
 static void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 {
@@ -287,8 +271,8 @@ static int func_002B0670(int st)
     } else if (D_004E2DC0[0] == 3) {
         st = 0x55;
     }
-    /* through a record pointer (or a cast of the table); the plain D_004C7844[0][st].f04
-       multiplies in other registers (batch 69) */
+    /* through a record pointer (or a cast of the table): the plain D_004C7844[0][st].f04
+       multiplies in other registers */
     r = &D_004C7844[0][st];
     return r->f04;
 }
@@ -517,12 +501,11 @@ static void func_002B1150(int c, int k, int *x, int *y)
     }
 }
 
-/* func_002B1360 (0x9A0, VU0; batch 85): the map panel - its size scaled by the phase's timer
-   (in / out), a GS clear, the map picture (image 0xF5 of the pack, a TEST / ALPHA pair around
-   it), the frame, the stage markers of the list (phase 2), the cursor with a pulsing alpha
-   (112 + 16 sin(pi * rand % 60 / 60), vu0Micro00). One float local for the scale and the
-   random phase (the original keeps both in f20); `w->n > i` for the loop's `slt at`; the
-   pack pointer and entry table as a local struct (two dead stack stores in the original) */
+/* func_002B1360: the map panel - its size scaled by the phase's timer (in / out), a GS clear,
+   the map picture (image 0xF5 of the pack, a TEST / ALPHA pair around it), the frame, the stage
+   markers of the list (phase 2), the cursor with a pulsing alpha (112 + 16 sin(pi * rand % 60 /
+   60), vu0Micro00). One float local for the scale and the random phase (both in f20); `w->n > i`
+   for the loop's `slt at` */
 /* GS screen coordinates (ScenePreBattle.c PB_SY / PB_X / PB_Y) */
 #define SS_SY(y) ((y) * 640 / 480 * 448 / 512)
 #define SS_X(v) ((v) * 16 + 0x7000)
@@ -677,7 +660,8 @@ typedef struct {
 extern const SsPt D_0038DC10[]; /* .rodata the path: four cubic Bezier segments, closed */
 void func_00118670(int n, SsKey *a);    /* tu_00118670: sorts by the key */
 
-/* the point as ints; the NULL tests stay in the code for the caller's locals (SceneTitle.c st_out) */
+/* the point as ints; the NULL tests stay in the code for the caller's locals (SceneTitle.c
+   st_out) */
 static inline void ss_out(int *x, int *y, QVec *o)
 {
     if (x != NULL) {
@@ -1070,9 +1054,9 @@ static inline Info64 *ss_inf(int st)
     return &D_004C7844[0][st];
 }
 
-/* the stage list panel of phase 4 (scroll, frames, entries, stars, message).
-   `int d = W.top; d = W.cur - d;` (and the same in the first loop): two definitions keep the
-   top load first and d in its register (batch 76 scheduling rule, guide section 6) */
+/* the stage list panel of phase 4 (scroll, frames, entries, stars, message). `int d = W.top; d =
+   W.cur - d;` (and the same in the first loop): two definitions keep the top load first and d in
+   its register */
 //@ func_002B4460 0x2b4460
 static void func_002B4460(void)
 {
@@ -1090,7 +1074,7 @@ static void func_002B4460(void)
 
     {
         int d = W.top;
-    
+
         d = W.cur - d;
         while (d < 0) {
             w->top--;
@@ -1172,7 +1156,7 @@ static void func_002B4460(void)
     }
     {
         int j = i + 0x1DC;
-    
+
         func_001475B0(D_00388EC0[j], buf, r[2] - 0x20, NULL, NULL);
     }
     func_00146630(buf, r[0] + 0x10, r[1] + 0x24, 4, NULL);
@@ -1680,12 +1664,10 @@ static u8 func_002B5C50(void)
     return w->gn;
 }
 
-/* the phase switch: sets up the 22 interpolators (and the title object's) for phase k. A store
-   blast of constants, written per case in the order of each record's LAST store - and in case
-   1's "to" block before the func_001B1AF0 call in the order of the last NONZERO store: the
-   `sh $zero` stores all float down to the call (tools/case_stores.py --nonzero; batch 73). Case
-   0 (reset) falls into case 1 (opening). The phase byte is re-read after its store (volatile),
-   as in SceneMugenSel.c's func_00326250 */
+/* the phase switch: sets up the 22 interpolators (and the title object's) for phase k. The
+   constants are written per case in the order of each record's last store. Case 0 (reset) falls
+   into case 1 (opening). The phase byte is re-read after its store (volatile), as in
+   SceneMugenSel.c's func_00326250 */
 #define L(k) (&w->lerp[k])
 //@ func_002B5D10 0x2b5d10
 void func_002B5D10(int k)

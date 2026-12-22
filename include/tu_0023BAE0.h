@@ -1,7 +1,6 @@
-/* tu_0023BAE0.h - the scenario message window of tu_0023BAE0.c (batch 253; written from
-   scratch in batch 258) that sc_ctrl.c, tu_00245B90.c and tu_00343F40.c call. The message
-   block D_004C90A0 has no shared type yet (each caller keeps its own view), so
-   func_0023BC70 (it takes the block) is not here: its callers keep local prototypes. */
+/* tu_0023BAE0.h - the scenario message window of tu_0023BAE0.c. The message block D_004C90A0 has
+   no shared type (each caller keeps its own view), so func_0023BC70, which takes the block, is
+   not here: its callers keep local prototypes. */
 #ifndef TU_0023BAE0_H
 #define TU_0023BAE0_H
 

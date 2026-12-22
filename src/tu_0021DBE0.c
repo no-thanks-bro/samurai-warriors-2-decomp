@@ -1,32 +1,22 @@
-/* tu_0021DBE0 -- 0x21DBE0-0x21E350 (7 functions). Staging file of batch 94, promoted in batch 95.
-   ONE unit, not the file map's two (tu_0021DBE0 0x21DBE0-0x21DFD0 + tu_0021DFD0
-   0x21DFD0-0x21E350): the file map's split there had no evidence ("next to functions with
-   no bonding evidence"), and the two halves are one module on the same data - the stage's
-   cell pairs (StageHdr f10, f55 of them, 4 bytes apart: [0] = index of an f50 record,
-   [1] = the record's f17 or 0xFF, [2] / [3] = a sub-cell position), with the same cell
-   helpers (docs/notes/batch94.md "Unit boundary").
-   func_0021DBE0 (called by Field.c's set-up) fills [1..3]; the other six look pairs up:
-   by cell (func_0021E060), the nearest one to a cell by func_0018F9E0's distance, also among
-   the pairs whose [1] is k (func_0021E130 / func_0021E230, wrapped by func_0021DFD0 /
-   func_0021E010 with the unit's .sbss query blocks D_0039C618 / D_0039C620).
-   Uses the stage header D_0039C4E8 (types.h), the direction tables D_003772E0 / D_00377300
-   (Field.h) and the scratchpad random seed.
-   The types and the two cell inlines are Field.c's, in Field.h since the promotion (batch 95).
-   Notes: docs/notes/batch94.md, batch95.md. */
+/* tu_0021DBE0.c - 0x21DBE0-0x21E350
+   The stage's cell pairs (StageHdr f10, f55 of them, 4 bytes apart: [0] = index of an f50 record,
+   [1] = the record's f17 or 0xFF, [2] / [3] = a sub-cell position). func_0021DBE0 (called by
+   Field.c's set-up) fills [1..3]; the other six look pairs up: by cell (func_0021E060), the nearest
+   one to a cell by func_0018F9E0's distance, also among the pairs whose [1] is k (func_0021E130 /
+   func_0021E230, wrapped by func_0021DFD0 / func_0021E010 with the unit's .sbss query blocks
+   D_0039C618 / D_0039C620). Uses the stage header D_0039C4E8 (types.h), the direction tables
+   D_003772E0 / D_00377300 (Field.h) and the scratchpad random seed. */
 
 #include "common.h"
 #include "types.h"
 #include "macros.h"         /* SPR */
-#include "Field.h"          /* D_003772E0, D_00377300, FldQ / FldInfo / FldCell, fld_cell / fld_rec,
-                               func_0018F9E0 */
+#include "Field.h"
 #include "tu_0021DBE0.h"    /* func_0021E060 */
 
 /* ---- types ---- */
 
-/* FldQ, FldInfo, FldCell and the inlines fld_cell / fld_rec: Field.h (batch 95) */
 
-/* a direction counter that keeps its constant-init loop guard (guide §6 "Loop pragmas as
-   plain C"; Field.c's FldJ) */
+/* a direction counter that keeps its constant-init loop guard */
 typedef enum { PAIR_K0 } PairK;
 
 /* ---- data ---- */
@@ -37,7 +27,7 @@ extern FldQ D_0039C620;             /* .sbss query of func_0021E010 */
 int func_0021E130(StageHdr *h, FldQ *q);
 int func_0021E230(StageHdr *h, FldQ *q, u8 k);
 
-/* the game's LCG on the scratchpad seed (0x7000015C), upper 16 bits (= sc_ctrl.c's) */
+/* the game's LCG on the scratchpad seed (0x7000015C), upper 16 bits */
 static inline u32 pair_rand(void)
 {
     u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;

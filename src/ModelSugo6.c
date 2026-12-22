@@ -1,34 +1,25 @@
-/* ModelSugo6.c -- 0x2E6190-0x2E9440 (57 functions, 0x32B0 bytes): the board-game
-   (sugoroku) mode's model objects. Written from scratch in staging/ModelSugo6.c (batches 41
-   and 43, harness only) and promoted into the build in batch 46. Notes:
-   docs/notes/batch41.md, batch43.md, batch46.md; func_002E9140 matched by the select study
-   (docs/notes/select_study.md), applied in batch 55.
+/* ModelSugo6.c - 0x2E6190-0x2E9440
+   The board-game (sugoroku) mode's model objects.
 
-   func_002E7080 matched in batch 77 from batch 76's fix; func_002E64B0 (batch 102's fix),
-   func_002E6690 and func_002E67E0 matched in batch 103 (a chain of same-unit static callees:
-   each caller keeps a value in a register across its call). func_002E6990 (the
-   last asm function, VU0 inline asm) matched in batch 257: all 57 are C. Parked: none.
-
-   Data the C emits (.rodata, units.csv range 0x38F080-0x38F0C0): jtbl 0x38F080 (0x30,
-   func_002E76F0) and "ModelSugo6.c" 0x38F0B0 (0xD, func_002E8A90). Data of this unit used
-   through externs:
-     .rodata 0x38EFF0 u8[21][2]   D_0038EFF0, per model type: (model file index, texture
-                                  index) (func_002E8B20, func_002E9140)
-     .rodata 0x38C9F0             D_0038C9F0, another unit's square tables (func_002E72F0)
-     .rodata 0x38F020 f32[8][3]   D_0038F020, board positions {x, z, facing} (func_002E8570 only)
+   Data:
+     .rodata 0x38F080 (0x30)      jump table of func_002E76F0
+             0x38F0B0 (0xD)       "ModelSugo6.c", used by func_002E8A90
+             0x38EFF0 u8[21][2]   D_0038EFF0, per model type: (model file index, texture index)
+                                  (func_002E8B20, func_002E9140)
+             0x38C9F0             D_0038C9F0, another unit's square tables (func_002E72F0)
+             0x38F020 f32[8][3]   D_0038F020, board positions {x, z, facing} (func_002E8570)
      .data   0x36D730..0x36D7B0   light tables for func_00149960 / func_0014FF00
-     .data   0x36D7C0 u8[][4][4]  D_0036D7C0 (func_002E6F10)
-     .data   0x36D7F8 SgXZ[7]     D_0036D7F8, x/z pairs (func_002E7080)
+             0x36D7C0 u8[][4][4]  D_0036D7C0 (func_002E6F10)
+             0x36D7F8 SgXZ[7]     D_0036D7F8, x/z pairs (func_002E7080)
      .bss    0x5C5C30 SgBlk       D_005C5C30 (0x1F0): object pointer tables, model table,
-                                  texture state (splat labels D_005C5C38 / C48 / D88 / DB8 /
-                                  DBC / DC0 / E14 / E18 / E1C are its members)
-     .bss    0x5C127A..0x5C127F   D_005C127A / 7E / 7F bytes (turn order, turn, board size)
-     .bss    0x5BE140             D_005BE140, the board-game state block (asm units) */
+                                  texture state
+             0x5C127A..0x5C127F   D_005C127A / 7E / 7F bytes (turn order, turn, board size)
+             0x5BE140             D_005BE140, the board-game state block */
 
 #include "common.h"
 #include "linkdata.h"
 #include "macros.h"
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "model.h"
 #include "types.h"
 #include "vu0.h"
@@ -37,7 +28,7 @@
 #include "MotionManager.h" /* func_0017AD60 */
 #include "SceneTitle.h"    /* func_002A8900, func_002A8980, func_002A8A20 */
 #include "sugoroku.h"      /* SgPl / SgGame, D_005BE140 */
-#include "ModelSugo6.h"    /* this unit's functions other units call (batch 67; func_002E9140 was a forward declaration here) */
+#include "ModelSugo6.h"
 
 /* object with one model instance, 0x1E0 bytes (func_002E6370) */
 typedef struct {
@@ -60,7 +51,7 @@ typedef struct {
     QVec f2F0;      /* 0x2F0 */
 } SgObjC;
 
-/* object set up by the next unit (func_002EC250), 0x2A0 bytes (func_002E7BC0) */
+/* object set up by func_002EC250, 0x2A0 bytes (func_002E7BC0) */
 typedef struct {
     u8 pad00[0x50];
     QVec f50;          /* 0x050 copied from f280 (func_002E7ED0) */
@@ -121,7 +112,6 @@ typedef struct {
     f32 z;
 } SgXZ;
 
-/* SgPl / SgGame, D_005BE140 / SG_GAME: include/sugoroku.h */
 /* (the byte at 0x2F0A + 6 * i = owner of board square i, read by func_002E9140) */
 
 extern SgBlk D_005C5C30;
@@ -143,7 +133,7 @@ extern u8 D_005C127A[];          /* .bss u8[4]: player order (?) */
 extern u8 D_005C127E[];          /* .bss byte: current turn index into D_005C127A (?) */
 static void func_002E9060(void);
 void func_002E9350(void);
-#define PKT_SP SPR(u32 *, 0x158)       /* scratchpad GS packet pointer (as Bullet.c) */
+#define PKT_SP SPR(u32 *, 0x158)       /* scratchpad GS packet pointer */
 #define PKT32(v) (*PKT_SP++ = (v))
 static void func_002E7D30(SgObjB *p, f32 t);
 static void func_002E9080(int k, u8 c);
@@ -152,7 +142,7 @@ void func_002EC600(SgObjB *p);
 void func_002EC9A0(SgObjB *p);
 
 /* abs.s with a matching constraint: `mov.s f0, f12; abs.s f0, f0` while x stays live, in place
-   (`abs.s f12, f12`) once it is dead (0x2E64B0, 0x2E6540) */
+   (`abs.s f12, f12`) once it is dead */
 static inline f32 fabsf_m(f32 x) {
     f32 r;
     __asm__ __volatile__("abs.s %0, %0" : "=f"(r) : "0"(x));
@@ -252,8 +242,7 @@ static void func_002E6460(int i) {
     D_005C5C30.a[i] = 0;
 }
 
-/* func_002E64B0: static - only func_002E6690 / func_002E6990 call it, and 0x2E6690 keeps f3
-   across the call (batch 102 fix: the last compare returned as a value). */
+/* static: func_002E6690 keeps f3 across the call; the last compare is returned as a value. */
 //@ func_002E64B0 0x2E64B0
 static int func_002E64B0(f32 a) {
     f32 t;
@@ -268,8 +257,7 @@ static int func_002E64B0(f32 a) {
     return 0.0017453294f > 3.1415927f - t;
 }
 
-/* static: only func_002E67E0 calls it. Parameter order (f32 *p, f32 a) - both orders
-   compile to the same code here, the caller needs the pointer first (batch 103). */
+/* static. The pointer is the first parameter: func_002E67E0 needs it evaluated first. */
 //@ func_002E6540 0x2E6540
 static int func_002E6540(f32 *p, f32 a) {
     f32 d = 0.7853982f - fabsf_m(a);
@@ -291,10 +279,9 @@ static int func_002E6540(f32 *p, f32 a) {
     return 0;
 }
 
-/* func_002E6690: static (only func_002E67E0 calls it); it keeps f3 (the argument) live
-   across `jal func_002E64B0`, which needs that callee as a static C function above it
-   (batch 103: matched at the first run once 0x2E64B0 was static; one if / else-if chain
-   with a result variable, the early-return form adds a branch per arm). */
+/* static; keeps f3 (the argument) live across the call of func_002E64B0, which must be a static
+   function above it. One if / else-if chain with a result variable: early returns add a branch per
+   arm. */
 //@ func_002E6690 0x2E6690
 static f32 func_002E6690(f32 a) {
     f32 r;
@@ -315,11 +302,8 @@ static f32 func_002E6690(f32 a) {
     }
     return r;
 }
-/* func_002E67E0: keeps its argument in a1 across the calls of func_002E6540 and
-   func_002E6690, so both are static C above it; static, its only caller is func_002E6990.
-   Its last miss (the first lwc1 read p through a0, the original through the a1 copy) was
-   func_002E6540's parameter order: `(f32 *p, f32 a)` - the pointer argument is evaluated
-   first, so a0 is overwritten before the float load (batch 103). */
+/* static; keeps its argument in a1 across the calls of func_002E6540 and func_002E6690, which must
+   be static functions above it. */
 //@ func_002E67E0 0x2E67E0
 static void func_002E67E0(SgObjA *p) {
     if (!func_002E6540(&p->f190.x, p->f1C0.x)) {
@@ -335,14 +319,12 @@ static void func_002E67E0(SgObjA *p) {
     }
     p->f190.z = wrap_h(p->f190.z);
 }
-/* one physics step of object a[i] (caller func_002E8D30): saves the position in f1A0, moves it by
-   the velocity f180, turns the angles f1C0 by f190 (wrap_h), rebuilds the matrix from them
-   (vu0Micro50 times a unit matrix, Sony's vu0MulMatrix loop - the asm's "handwritten" addi
-   lines); while f1D0 is set, a bounce off the floor (-50, with damping and func_002E67E0) and
-   off the walls (+-300 / -600), friction 0.98 and gravity +5, and f1D0 cleared once the
-   angles are square (func_002E64B0) and it moved less than 0.01. Batch 257: MATCH at the
-   first run - `m` declared before `d` (d at sp+0x10), the compares as `!(c <= v)` / `c < v`.
-   Global: static changes func_002E8D30's code (94.8%). */
+/* one physics step of object a[i]: saves the position in f1A0, moves it by the velocity f180, turns
+   the angles f1C0 by f190 (wrap_h), rebuilds the matrix from them (vu0Micro50 times a unit matrix,
+   Sony's vu0MulMatrix loop); while f1D0 is set, a bounce off the floor (-50, with damping and
+   func_002E67E0) and off the walls (+-300 / -600), friction 0.98 and gravity +5, and f1D0 cleared
+   once the angles are square (func_002E64B0) and it moved less than 0.01. `m` is declared before
+   `d` for the stack order. Not static: that changes func_002E8D30's code. */
 //@ func_002E6990 0x2e6990
 void func_002E6990(int i) {
     SgObjA *p = D_005C5C30.a[i];
@@ -424,9 +406,9 @@ int func_002E6F10(int i) {
     return 0;
 }
 
-/* x / z of table entry k into the object's f1C0. x is read through a volatile pointer (the
-   original loads it first; batch 76 scheduling rule, guide section 6); the table is sized
-   (an incomplete array lets the first store move above the z load) */
+/* x / z of table entry k into the object's f1C0. x is read through a volatile pointer so that it
+   is loaded first; the table is sized (an incomplete array lets the first store move above the z
+   load) */
 extern SgXZ D_0036D7F8[7];
 //@ func_002E7080 0x2E7080
 void func_002E7080(int i, int k) {
@@ -472,7 +454,6 @@ void func_002E7280(int i, int id, QVec *ofs) {
     func_002E6330(&v, id);
 }
 
-/* D_0038C9F0 (square tables): types.h (batch 77) */
 //@ func_002E72F0 0x2E72F0
 #pragma push
 #pragma opt_rebuildconditionals off
@@ -744,10 +725,10 @@ static void func_002E7CE0(int i) {
     D_005C5C30.b[i] = 0;
 }
 
-/* the next unit's (tu_002EC250, asm) motion channels of an SgObjB: func_002ECA60 / ECAB0 /
-   ECB00 return the k-th 0x20-byte record of a table found through p->f78; its f0 points to a
-   header whose f8 is the frame count; ECAA0 / ECAF0 / ECB40 read the frame (0x88 ...),
-   ECB50 / ECBC0 / ECBD0 set record + frame, ECB60 / ECB90 = channel active */
+/* the motion channels of an SgObjB (tu_002EC250): func_002ECA60 / ECAB0 / ECB00 return the k-th
+   0x20-byte record of a table found through p->f78; its f0 points to a header whose f8 is the frame
+   count; ECAA0 / ECAF0 / ECB40 read the frame (0x88 ...), ECB50 / ECBC0 / ECBD0 set record + frame,
+   ECB60 / ECB90 = channel active */
 typedef struct {
     u8 pad0[8];
     u32 f8;         /* 0x08 frame count */
@@ -944,7 +925,7 @@ static void func_002E8500(void) {
     D_005C5C30.e = 0;
 }
 
-/* .rodata 0x38F020, 8 board positions {x, z, facing}; only func_002E8570 reads it */
+/* .rodata 0x38F020, 8 board positions {x, z, facing} */
 extern f32 D_0038F020[8][3];
 
 //@ func_002E8570 0x2E8570
@@ -1202,10 +1183,8 @@ static void func_002E9080(int k, u8 c) {
     b->texc = c;
 }
 
-/* the board's square count (D_005C127F == 1: the small board, 0x50 squares). The enum-typed
-   target keeps the select below as branches with 8-aligned labels (`b J; li 0x50; nop; L:
-   li 0x39; nop; J:`) where an int is rebuilt into a conditional expression (select study,
-   docs/notes/select_study.md; batch 55) */
+/* the board's square count (D_005C127F == 1: the small board, 0x50 squares). The enum type keeps
+   the select below as branches; an int is turned into a conditional expression */
 typedef enum { SG_SQ_LARGE = 0x39, SG_SQ_SMALL = 0x50 } SgSqCount;
 static inline int sg_sq_count(void) {
     SgSqCount n;

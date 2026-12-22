@@ -7,16 +7,14 @@
 
 #define EV_NUM 0xB0     /* number of event slots */
 
-/* Loaded per-event block (LINKDATA BNS 0x892 + i): starts with the number of
- * sub-entries [V]. */
+/* Loaded per-event block (LINKDATA BNS 0x892 + i): starts with the number of sub-entries. */
 typedef struct {
     u32 num;
     u32 ofs[1];     /* [num]: byte offset of sub-entry i from the block start */
 } EvData;
 
-/* 0x58D360 (.bss, 0x330 bytes, cleared as a whole by func_00216D40): the unit's
- * state. Global: D_0058D674 (cur) is also read by tu_001DDC50 (func_001DDF60).
- * Offsets [V], meaning [I]. */
+/* 0x58D360 (.bss, 0x330 bytes, cleared as a whole by func_00216D40): the unit's state. D_0058D674
+   (cur) is also read by tu_001DDC50.c (func_001DDF60). */
 typedef struct {
     u8 pad000[0x20];        /* 0x000 */
     void *f020;             /* 0x020 D_0058D380 (= D_00581E90) */
@@ -37,19 +35,17 @@ typedef struct {
 } EvConfig;
 extern EvConfig D_0058D360;
 
-/* Address of data[i]. The original folds the member offset into %lo(D_0058D384):
- * "&D_0058D360.data[i]" does not (it adds 0x24 afterwards), this cast does [V]. */
+/* Address of data[i]. The cast folds the member offset into %lo(D_0058D384); "&D_0058D360.data[i]"
+   adds it afterwards. */
 #define EV_SLOT(i) (&((EvData **)D_0058D360.data)[i])
 
 extern u8 D_00581E90[];
 extern u16 D_003693C0[];        /* .data, indexed by event 0x20..0x40 */
 extern u8 D_00369450[];         /* .data, 0x1C entries */
 extern u8 D_00369470[];         /* .data, 0x1C entries */
-/* D_0039C5C0 (.sbss, outside this unit: 0 = use cur/f320, 1 = f318/f321): types.h (batch 123) */
 extern u32 D_0039C610;
 extern u32 D_0039C614;
-/* D_0039C890 (.bss, absolute; just before the mode block): types.h (batch 60) */
-/* Mode39C894 D_0039C894 (the mode block right after it): include/types.h */
+/* D_0039C890 (.bss, absolute; just before the mode block): types.h */
 
 extern void func_001DE600(void);
 
@@ -67,18 +63,14 @@ static u32 func_00216860(u32 n, u32 *bits);
 static void func_00216890(u32 *bits);
 static void func_002173F0(int i, int wait, int alt);
 static void func_00217500(u32 i);
-/* func_00217670: ev_config.h (batch 245) */
 static void func_00217570(void);
 void func_00217640(u32 i);
 static void func_00217710(u32 size);
-/* func_00217750: ev_config.h (batch 60) */
-/* func_002177A0: ev_config.h (batch 123) */
 static void func_00217860(void);
 static EvData *func_002178D0(int idx, int wait);
-/* func_00217980, func_00216C50: ev_config.h (batch 245) */
 
-/* static: callers here rely on it keeping $a0 (MWCC knows the register use of
- * static functions defined earlier in the file and does not reload $a0) */
+/* static: the callers rely on it keeping $a0 (MWCC knows the register use of static functions
+   defined earlier in the file and does not reload $a0) */
 //@ func_002167F0 0x2167f0
 static int func_002167F0(int i) {
     return i == 0x1C || i == 0x24;
@@ -155,9 +147,9 @@ static void func_002169C0(void) {
     }
 }
 
-/* House style for booleans in this file: "int r = 0; if (c) r = 1; return r;" with r
- * declared first. Declared after another local (or inside an inline function that takes
- * the value as a parameter) MWCC if-converts it into slti/xori. */
+/* Booleans in this file: "int r = 0; if (c) r = 1; return r;" with r declared first. Declared after
+   another local (or inside an inline function that takes the value as a parameter) MWCC if-converts
+   it into slti/xori. */
 
 //@ func_00216A10 0x216a10
 static int func_00216A10(int i, int flag) {
@@ -421,7 +413,7 @@ void func_00217230(void) {
 
 //@ func_00217320 0x217320
 void *func_00217320(void) {
-    EvData *d = NULL;   /* one d for both branches: the original sets it once, up front */
+    EvData *d = NULL;   /* one d for both branches, set once, up front */
     if (D_0039C5C0 == 0) {
         if (D_0058D360.cur < EV_NUM) {
             d = D_0058D360.data[D_0058D360.cur];

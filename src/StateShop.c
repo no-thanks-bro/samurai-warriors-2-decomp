@@ -1,34 +1,16 @@
-/* StateShop.c -- 0x2DD390-0x2E6190 (43 functions, 0x8E00 bytes).
-   The shop state (buying items with the money word D_004E0BF8, two players). Written from
-   scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
-   (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+/* StateShop.c - 0x2DD390-0x2E6190: the shop state (buying items with the money word D_004E0BF8, two
+   players).
 
-   Status: 43 of 43 functions MATCH; no parked file left.
-   The game state D_004DEAB0: GS = the GameState cast view (an access through a pointer), SGS =
-   this unit's ShopGs view, and direct members of types.h GameState where the original needs an
-   access to the object itself (0x2E04D0's record copy; types.h, batch 79).
-   `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers,
-   func_002E18F0 / func_002E3720, keep registers across the call; the asm callers link to the
-   local symbols), func_002DE5C0 (batch 69) and func_002DE520 (batch 71: func_002DFF40 keeps
-   t0 across it). No pragmas.
-   Globals called from outside: the two state tables in .rodata 0x3743B8 / 0x374668 (asm data)
-   and func_002E60D0 (StatePostBattle, tu_00278E50).
+   The game state D_004DEAB0: GS = the GameState cast view (an access through a pointer), SGS = this
+   unit's ShopGs view, and direct members of types.h GameState where the access must be to the
+   object itself. func_002E18D0 / func_002E3700 (the 12-byte copies), func_002DE5C0 and
+   func_002DE520 are static: their callers keep registers across the calls.
 
-   Data the C emits (config/units.csv rodata 0x38ECE0-0x38EFF0 since batch 101, was 0x38ED10-;
-   jtbl_0038ECE0 is func_002DD770's 10-word table; batch 65): the jump tables
-   jtbl_0038ED10 (func_002DE4C0, 10 words), jtbl_0038ED40 (func_002DE5C0, 17 words),
-   jtbl_0038ED90 (func_002DE620, 17 words), "StateShop.c" (0x38EF28, func_002E5200),
-   jtbl_0038EF40 (func_002E57C0, 17 words), jtbl_0038EF90 / jtbl_0038EFC0 (func_002E5BD0's second /
-   first switch, 10 words each - MWCC puts the later switch's table first); since batch 71 also
-   jtbl_0038EDE0 / jtbl_0038EE50 (func_002DFF40's second / first switch, 26 words each), and
-   since batch 93 jtbl_0038EEC0 (func_002E2980, 26 words; it migrated into the INCLUDE_ASM file
-   while the function was asm).
-   Data used through externs:
-     .bss  0x5C5430-0x5C5C30  D_005C5430, the unit's work block (ShopWork, 0x800); every splat
-                              label 0x5C5434 .. 0x5C5C28 is one of its members
-     .sbss 0x39C748 / 74C / 74D  D_0039C748 (int), D_0039C74C (u8 sub-state), D_0039C74D (u8)
-     .rodata 0x38EC50 / 70 / A0  tables of func_002DD4F0 (only user, kept extern)
-     .rodata D_00378680       the game's big constant table (item / chara records) */
+   Data:
+    .rodata 0x38EC50 / 70 / A0: tables of func_002DD4F0; 0x38ECE0-0x38EFF0: the jump tables and
+      "StateShop.c"
+    .bss 0x5C5430-0x5C5C30: D_005C5430, the unit's work block (ShopWork, 0x800)
+    .sbss 0x39C748 / 74C / 74D: D_0039C748 (int), D_0039C74C (u8 sub-state), D_0039C74D (u8) */
 
 #include "common.h"
 #include "macros.h"
@@ -40,18 +22,17 @@
 #include "BriefingCmnParts.h" /* func_0031DD50 */
 #include "SceneMugenSel.h" /* func_00326250, func_00326E30 / 0x326EE0 / 0x326FC0 / 0x3270C0 */
 #include "cmnparts.h"     /* func_001B2840 */
-#include "StateShop.h"     /* func_002E60D0 (checked against its header) */
+#include "StateShop.h"     /* func_002E60D0 */
 #include "ScenePreBattle.h" /* func_002DA280 */
 #include "SceneStageSel.h"  /* func_002B6C40 */
-#include "sc_ctrl.h"       /* func_00183090 (batch 71) */
-#include "SceneCharaSel.h"  /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680 (batch 73) */
-#include "tu_002ED2E0.h"    /* the shop's screens func_002ED2E0 .. func_002F3540 (batch 171) */
-#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213) */
+#include "sc_ctrl.h"       /* func_00183090 */
+#include "SceneCharaSel.h"  /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680 */
+#include "tu_002ED2E0.h"    /* the shop's screens func_002ED2E0 .. func_002F3540 */
+#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *) */
 
 /* ---- types ---- */
 
-/* one of the 8 19-byte records at GameChara + 0x2C (copied whole, byte loop): types.h GcItem
-   (batch 79; was this unit's own struct with `f0` for the id) */
+/* one of the 8 19-byte records at GameChara + 0x2C (copied whole, byte loop): types.h GcItem */
 typedef GcItem ShopRec19;
 
 /* GameChara (0xEC) seen by the shop */
@@ -81,11 +62,9 @@ typedef struct {
 #define GS  ((GameState *)&D_004DEAB0)
 #define SGS ((ShopGs *)&D_004DEAB0)
 
-/* flag byte 0x4E18C9 (ShopBits: types.h since batch 73). func_002E35F0 reads two bits through a
-   cast, `((ShopBits *)X)->b4`: each bit gets its own hoisted `lbu`; `X[0].b4` / `X->b4` load the
-   byte once and add an `andi 0xFF` per bit */
-
-/* the pads at 0x43FA00 (Pad68 D_0043FA00[]) and padn_ok / padn_trig / padn_rep: types.h */
+/* flag byte 0x4E18C9 (types.h ShopBits). func_002E35F0 reads two bits through a cast,
+   `((ShopBits *)X)->b4`: each bit gets its own hoisted `lbu`; `X[0].b4` / `X->b4` load the byte
+   once and add an `andi 0xFF` per bit */
 
 /* item slot of a player's grid (D.item[p][4][5]) */
 typedef struct {
@@ -172,9 +151,8 @@ typedef struct {
     int f7CC;                   /* 0x7CC D_005C5BFC */
     int f7D0[8];                /* 0x7D0 D_005C5C00 .. the marks of the a620 list (func_002E3ED0) */
     int f7F0[3];                /* 0x7F0 D_005C5C20 .. D_005C5C28 the marks of the a62C list
-                                   (func_002E2310; batch 75). func_002E3ED0's remove loop shifts
-                                   THIS array up to f7F0[7] (0x80C, past the block): the game's
-                                   copy of func_002E2310's loop, not a second 8-entry array */
+                                   (func_002E2310). func_002E3ED0's remove loop shifts THIS array up
+                                   to f7F0[7] (0x80C, past the block), not a second 8-entry array */
     u8 pad7FC[4];
 } ShopWork;
 extern ShopWork D_005C5430;
@@ -231,8 +209,8 @@ typedef struct {
 } ShopGsOff;
 #define SGSO ((ShopGsOff *)&D_004DEAB0)
 
-/* the unit's enum type for loop counters that keep their constant-init guard (guide §6 "Loop
-   pragmas as plain C", rule (A)): func_002E2980's main loop */
+/* the unit's enum type for loop counters that keep their constant-init guard: func_002E2980's
+   main loop */
 typedef enum { SH_SP0, SH_SPN = 0x36 } ShopSp;
 
 /* byte 0x2B of a stage info record (types.h Info64 has it in pad9) */
@@ -243,19 +221,15 @@ typedef enum { SH_SP0, SH_SPN = 0x36 } ShopSp;
 extern int D_0039C748;          /* .sbss */
 extern u8 D_0039C74C;           /* .sbss sub-state (0x2DE4C0's switch) */
 extern u8 D_0039C74D;           /* .sbss */
-/* D_00378680 (the big .rodata table), D_004E0BF8 (money), D_004E18C5, D_005EC5D8: types.h */
 extern u8 D_0038EC50[];         /* .rodata u8[20] */
 extern u8 D_0038EC70[];         /* .rodata u8[34] */
 extern ShopRange D_0038ECA0[];  /* .rodata */
 extern u8 D_004E189E[];         /* bit array (bought list 2) */
 extern u8 D_004E18A5[];         /* bit array (bought list 1) */
 extern u8 D_004E18BA[];         /* = SGS->l2E0A */
-/* D_004E18C2 (= SGS->l2E12): types.h (batch 141) */
 extern ShopBits D_004E18C9[];
 extern int D_005D3004[];        /* (tu_002ED2E0) */
-/* D_005EC594 / 596 / 598 / 59C: types.h (batch 141) */
 extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
-/* D_004E18C8 (flag byte before D_004E18C9, bit 0: first visit): types.h (batch 73) */
 extern u8 D_004E0BF4[];         /* flag bytes before the money D_004E0BF8 (func_002E4DE0) */
 extern u8 D_004E0BF5[];
 extern char *const D_00389304;  /* .rodata string pointers (func_002E5BD0's help lines) */
@@ -278,22 +252,16 @@ extern char *const D_00389154;
 extern char *const D_00389168;  /* (func_002E1BE0) */
 extern char *const D_00389170;
 extern char *const D_00389160;  /* (func_002E3ED0) */
-extern u8 D_004E18C6[];         /* .bss: 1 = mark every new item (func_002E2980; 2 in func_002E0BD0) */
+extern u8 D_004E18C6[];  /* .bss: 1 = mark every new item (func_002E2980; 2 in func_002E0BD0) */
 
 /* ---- functions ---- */
 
-/* other units (SceneTitle.c's func_002A6910 .. func_002A6F30: SceneTitle.h; SeManager.c's
-   func_00244080 / func_002445C0: SeManager.h; func_0030C0C0 / func_0030C100: types.h;
-   func_0031DD50: BriefingCmnParts.h) */
 void func_001A2830(ShopRec19 *r);
-/* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680: SceneCharaSel.h (batch 73) */
-/* the shop's screens func_002ED2E0 .. func_002F3540: tu_002ED2E0.h (batch 171; its record
-   types are incomplete tags there, the calls cast ShopItem / ShopEnt / ShopRec) */
-/* (batch 71) func_002E3A40's callees: tu_001B5390.c, tu_0030B0B0.c (the list cursor; m is
-   u8: with an int parameter the u8 local is masked again at the call) */
+/* func_002E3A40's callees: tu_001B5390.c, tu_0030B0B0.c (the list cursor; m is u8: with an int
+   parameter the u8 local is masked again at the call) */
 void func_001B69A0(int u);
 
-/* this unit, still asm */
+/* this unit */
 static void func_002DEA60(int p);
 static void func_002DF380(int p);
 static void func_002DF5C0(int p);
@@ -306,8 +274,6 @@ static void func_002E18F0(void);
 static void func_002E3720(void);
 static int func_002E3A40(int p);
 static int func_002E3ED0(int p);
-/* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
-/* func_002E60D0: StateShop.h (batch 77) */
 
 /* scratchpad LCG (0x7000015C) */
 static inline u32 shop_rand(void) {
@@ -315,7 +281,7 @@ static inline u32 shop_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* a roll below n (0 when n is 0; MotionManager.c's form; above its first user, func_002DEA60) */
+/* a roll below n (0 when n is 0) */
 static inline u32 shop_roll(u32 n)
 {
     if (n != 0) {
@@ -324,7 +290,6 @@ static inline u32 shop_roll(u32 n)
     return 0;
 }
 
-/* padn_ok / padn_trig / padn_rep (the pads at 0x43FA00 by index): types.h (batch 60) */
 
 /* 1 when f is one of the two busy states of an E3090 record (func_002E1BE0 / 0x2E3A40;
    branches: `return f == 2 || f == 7;` gives set-on instructions) */
@@ -431,7 +396,7 @@ static void func_002DD750(void) {
 }
 
 /* ---- func_002DD770: the floor menu (SceneMugenSel) and the character choice (SceneCharaSel)
-   of the shop's sub-states D_0039C74C 0-9 (batch 101) ---- */
+   of the shop's sub-states D_0039C74C 0-9 ---- */
 
 /* SceneMugenSel's work block D_005EC680 (MsWork) as the shop's floor menu reads it */
 typedef struct {
@@ -449,13 +414,11 @@ extern u8 D_005C1CDA[];
 extern u8 D_005C1CDB[];
 extern u8 D_005C1CDC[];
 extern u8 D_005C1CF7[];
-/* D_00398E00 (floor-group prices): types.h (batch 101) */
 extern char *const D_00389708;  /* .rodata string pointers (func_002DD770's messages) */
 extern char *const D_0038970C;
 extern char *const D_00389710;
 extern char *const D_00389714;
 extern char *const D_00389718;
-/* func_00325920 .. func_00327010: SceneMugenSel.h; func_002AD520 .. func_002AF4B0: SceneCharaSel.h (batch 101) */
 #define SH_SND(k, b) func_00244890((k), (b), 0x2CDC, 0x2CDC, 0x1000)
 /* types.h's ready_4E5BCE() with the byte read twice: its `u8 x` copy gets an `andi 0xFF` where
    the second test (case 8) reuses the first test's register */
@@ -749,8 +712,7 @@ static void func_002DE4C0(void) {
     }
 }
 
-/* static (batch 71): func_002DFF40 keeps t0 across the call (and func_002E2980, C since batch
-   93, keeps t1..t6 across it) */
+/* static: func_002DFF40 keeps t0 across the call and func_002E2980 t1..t6 */
 //@ func_002DE520 0x2DE520
 static int func_002DE520(int c, int *out) {
     u8 *t = D_00378680 + c * 14 + 0x1400;
@@ -775,8 +737,7 @@ static int func_002DE520(int c, int *out) {
 }
 
 //@ func_002DE5C0 0x2DE5C0
-/* static: it never writes v0, so a caller's temp before the call avoids v0 (0x2E49C0;
-   batch 69) - the other C callers match either way */
+/* static: it never writes v0, so a caller's temp before the call avoids v0 (0x2E49C0) */
 static void func_002DE5C0(int m) {
     D.f774 = D.f76C;
     switch (m) {
@@ -929,16 +890,13 @@ static void func_002DEA30(ShopItem *a, ShopItem *b) {
     a->fC = b->fC;
 }
 
-/* func_002DEA60 (batch 90 -> 184 -> 185): player p's buy grid D.item[p][4][5] - all 0x28, the
-   three special items 9 / 0x13 / 0x25 when their flag bit is set and the character's count byte
-   fC5[id] is 3, then each item id whose row T8->r[i].f0 < 4 and count < 3 inserted by (count + 1,
-   id) (a 25% roll for kinds that do not fit the character, a random slot dropped when the row is
-   full); the rows' counts into D.f7A0[p][], the "new" marks. What it took: enum counters for the
-   two loops that keep their constant-init guard (ShopId i, ShopRow r; batch 90), the full-row
-   branch with `k = cnt[row]` in an else (batch 184), and (batch 185) the item's f8 read into a
-   block local for the equality test, `int c = ...f8; if (c == SHOP_CNT(i) + 1 && ...)` - with the
-   member in the compare the `bne` operands came out swapped (99.8%; guide §6 "Compare of two
-   loaded bytes with swapped `bne` operands"). */
+/* func_002DEA60: player p's buy grid D.item[p][4][5] - all 0x28, the three special items 9 /
+   0x13 / 0x25 when their flag bit is set and the character's count byte fC5[id] is 3, then each
+   item id whose row T8->r[i].f0 < 4 and count < 3 inserted by (count + 1, id) (a 25% roll for
+   kinds that do not fit the character, a random slot dropped when the row is full); the rows'
+   counts into D.f7A0[p][], the "new" marks. The enum counters (ShopId i, ShopRow r) keep their
+   loops' constant-init guards; the item's f8 is read into a block local for the operand order of
+   the `bne`. */
 typedef struct { u8 f0; u8 f1; u8 pad2[6]; } ShopDef8;
 typedef struct { u8 pad[0x1B9C]; ShopDef8 r[1]; } ShopTbl8;
 #define T8 ((ShopTbl8 *)D_00378680)
@@ -1013,7 +971,7 @@ static void func_002DEA60(int p)
                 }
                 {
                     int c = D.item[p][row][k - 1].f8;
-                
+
                     if (c == SHOP_CNT(i) + 1 && i > D.item[p][row][k - 1].id) {
                         break;
                     }
@@ -1054,7 +1012,7 @@ static void func_002DEA60(int p)
     } else {
         u8 sum = 0;
         u8 sel;
-        
+
         for (j = 0; j < 4; j++) {
             sum += D.f7A0[p][j];
         }
@@ -1066,7 +1024,7 @@ static void func_002DEA60(int p)
         for (j = 0, sum = 0; j < 4; j++) {
             for (k = 0; k < D.f7A0[p][j]; k++, sum++) {
                 ShopItem *it = &D.item[p][j][k];
-        
+
                 if ((it->id == 9 && it->f8 == 4) || (it->id == 0x13 && it->f8 == 4) || (it->id == 0x25 && it->f8 == 4)) {
                     it->fC = 0;
                 } else if (sum == sel) {
@@ -1292,9 +1250,9 @@ static void func_002DFEB0(int p) {
     }
 }
 
-/* the category of an item index j (0..25; 6 and 12 = 0x18, none). A macro on the caller's t:
-   as an inline its own t takes the lower s-register (the loop's t / j swapped). `case 0: t =
-   0;` keeps the original's separate case-0 block (`case 0: break;` merges it into the join) */
+/* the category of an item index j (0..25; 6 and 12 = 0x18, none). A macro on the caller's t: an
+   inline's own t takes the lower s-register. `case 0: t = 0;` keeps a separate case-0 block
+   (`case 0: break;` merges it into the join) */
 #define SHOP_CAT(t, j)                                                          \
     t = 0;                                                                      \
     switch (j) {                                                                \
@@ -1328,8 +1286,7 @@ static void func_002DFEB0(int p) {
 
 /* record r, slot k (a value >= 10 = not yet set): a random digit (at most three of each in
    v[0..9]) into v[k], and a level from the best rank of item id's category (id 12 / 6: of all
-   categories) into v[k + 8]. Declaration order best, c, t, j first (24 orders tried: the
-   s-registers of best / c / t / j) */
+   categories) into v[k + 8]. best, c, t, j are declared first, for their s-registers */
 //@ func_002DFF40 0x2DFF40
 static void func_002DFF40(ShopRec19 *r, u8 k, int id)
 {
@@ -1394,19 +1351,16 @@ static void func_002E03D0(int p, u8 k) {
     func_002DFD20(p);
 }
 
-/* a whole record copy with both addresses' member offsets added last (MWCC's byte loop) */
+/* a whole record copy with both addresses' member offsets added last */
 static inline void shop_cp(ShopRec19 *d, ShopRec19 *s) {
     *d = *s;
 }
 
-/* state 9, the record list of player D.f780 (batch 79). u == 1 / s == 4: a new value rolled
-   into record D.rec[f780][f7B4] (func_002DFF40) is copied back into the character's list - the
-   destination a DIRECT member of D_004DEAB0 (types.h GameChara.r[]: the store kills nothing,
-   f780 / f7B4 are not reloaded for `f18 = 0`; through SGS-> 91.0%), the character id read first
-   through a volatile pointer (batch 76's rule: its chain is issued first) - then the price paid
-   through `GS->money` (a store through the cast view: f780 is reloaded for the call after it, as
-   in the original; `D_004E0BF8[0] =` keeps it in a register, 95.5%). The pads through pad_trig /
-   pad_rep and pad1_trig / pad1_rep inside the p arms, declaration order k, trig, rep, u, s */
+/* state 9, the record list of player D.f780. u == 1 / s == 4: a new value rolled into record
+   D.rec[f780][f7B4] (func_002DFF40) is copied back into the character's list, then the price is
+   paid. The list is a direct member of D_004DEAB0 (its store does not force f780 / f7B4 to be
+   reloaded), the money goes through `GS->` (its store does), and the character id is read
+   through a volatile pointer so that its load comes first */
 //@ func_002E04D0 0x2E04D0
 static void func_002E04D0(int p)
 {
@@ -1494,9 +1448,8 @@ static void func_002E04D0(int p)
         }
     }
 }
-/* func_002E0BD0 (batch 97, from batch 96's fix file): i declared after m (batch 96's register
-   numbering rule: the later-declared real variable gets the lower register) and
-   `for (k = 0, s2 = 0; ...)` for the last daddu. */
+/* func_002E0BD0: i declared after m (the later variable gets the lower register) and `for (k =
+   0, s2 = 0; ...)` for the last daddu. */
 typedef struct { u8 f0; u8 f1; } ShopDef2;
 typedef struct { u8 pad[0x1D06]; ShopDef2 r[1]; } ShopTbl2;
 #define T2 ((ShopTbl2 *)D_00378680)
@@ -1580,7 +1533,7 @@ static void func_002E0BD0(void)
             }
         }
     }
-    
+
     for (k = 0, n = 0; k < 3; k++) {
         for (m = 0; m < cnt[k]; m++) {
             e[n++].id = list[k][m];
@@ -1876,14 +1829,11 @@ static void func_002E2110(int p) {
 }
 
 /* state 15, the second sell list (a62C / n62F with the marks f7F0[3] and their count f7B7;
-   func_002E3ED0's sibling; batch 79). u == 1 / s == 4 removes the entry under the cursor (moves
-   the mark bits 6 / 7 of the game list D_004E18C2 down, shifts list and marks, 0x10 at the end),
-   s == 5 / pad 0x10 clear the marks; otherwise 0x40 toggles the mark (message D_0038917C with the
-   item name), 0x20 back, rep 0x1000 / 0x4000 the cursor. The mark bytes through a plain
-   `u8 *l = D_004E18C2;` and block-local pointers `&l[f]` / `&l[f - 1]` (the -1 not folded); the
-   shift loop's or with a TWO-DEFINITION local `v` (batch 76's rule: v first takes a62C[i + 1],
-   then the or - the original's operand order and registers; every single-definition spelling
-   gives a62C's register to the result, 98.3%) */
+   func_002E3ED0's sibling). u == 1 / s == 4 removes the entry under the cursor (moves the mark
+   bits 6 / 7 of the game list D_004E18C2 down, shifts list and marks, 0x10 at the end), s == 5 /
+   pad 0x10 clear the marks; otherwise 0x40 toggles the mark (message D_0038917C with the item
+   name), 0x20 back, rep 0x1000 / 0x4000 the cursor. The shift loop's local `v` is set twice
+   (first a62C[i + 1], then the or) for the operand order and registers */
 //@ func_002E2310 0x2E2310
 static void func_002E2310(int p)
 {
@@ -2003,18 +1953,15 @@ static void func_002E2310(int p)
     }
 }
 
-/* func_002E2980 (batch 93): builds the second sale list D.e2E0[] / D.n7AB from the 0x36 records
-   TDEF->r[i] whose level is below 5 and at most (sum of the 26 characters' levels + 4 * the 54
-   officers' levels) / 40, that are not in D.a620[0..7] and - when f2 is set and the character
-   D_004E2DF0 is not 12 / 6 - whose f2 is the 0x2B byte of one of the stages func_002DE520 lists
-   for that character; up to 3 per row in list[row][] sorted by level (a random slot replaced
-   when the row is full); then the specials 0x34 / 0x35 (flag bits of D_004E18C9 / D_004E18C8),
-   the rows in order, the "new" marks f8 and D.f7C4 / D.f7C0.
-   What it needed (guide §6 "StateShop (batch 93)"): the arrays declared cnt, list, buf (stack
-   order buf, list, cnt); the character sum through `((ShopHead *)&D_004DEAB0.chara[k])->f28`;
-   the stage-id loop on the reused k; dedicated block locals (f, q) for each of the three D.a620
-   searches, `f = 0;` before `for (q = 0; ...)`; `a = 0;` before the switch and `case 0: a = 0;`;
-   `list[row][cnt[row]] = id; cnt[row]++;` for the specials. */
+/* func_002E2980: builds the second sale list D.e2E0[] / D.n7AB from the 0x36 records TDEF->r[i]
+   whose level is below 5 and at most (sum of the 26 characters' levels + 4 * the 54 officers'
+   levels) / 40, that are not in D.a620[0..7] and - when f2 is set and the character D_004E2DF0 is
+   not 12 / 6 - whose f2 is the 0x2B byte of one of the stages func_002DE520 lists for that
+   character; up to 3 per row in list[row][] sorted by level (a random slot replaced when the row is
+   full); then the specials 0x34 / 0x35 (flag bits of D_004E18C9 / D_004E18C8), the rows in order,
+   the "new" marks f8 and D.f7C4 / D.f7C0.
+   The arrays are declared cnt, list, buf for the stack order; the stage-id loop reuses k, and each
+   of the three D.a620 searches has its own block locals f, q. */
 //@ func_002E2980 0x2e2980
 static void func_002E2980(void)
 {
@@ -2395,12 +2342,11 @@ static int func_002E3A40(int p)
     return func_0030B810(k, &D.f7B2, &D.f7B3, m, D.n7AB);
 }
 
-/* the sell list (state 14) on a620 / n628 with the marks f7D0[] and their count f7B7: with u
-   == 1 and s == 4 the entry under the cursor is sold (removed from the list and the game's
-   item list), s == 5 / pad 0x10 clear the marks; otherwise 0x40 toggles the mark, 0x20 back,
-   rep 0x1000 / 0x4000 move the cursor (return 1). The 0x10 arm has no own `return 0;`: as the
-   first arm into the final return block it takes that block's delay-slot fill, and the later
-   `b` stay unfilled, as in the original (with its own return the 0x40 arm took the fill) */
+/* the sell list (state 14) on a620 / n628 with the marks f7D0[] and their count f7B7: with u ==
+   1 and s == 4 the entry under the cursor is sold (removed from the list and the game's item
+   list), s == 5 / pad 0x10 clear the marks; otherwise 0x40 toggles the mark, 0x20 back, rep
+   0x1000 / 0x4000 move the cursor (return 1). The 0x10 arm has no `return 0;` of its own: it
+   then takes the delay-slot fill of the final return block */
 //@ func_002E3ED0 0x2E3ED0
 static int func_002E3ED0(int p)
 {
@@ -2438,7 +2384,7 @@ static int func_002E3ED0(int p)
             } else if (v == D_004E2E88[0]) {
                 func_001A4910(1);
             }
-            /* the original shifts the OTHER list's marks f7F0[] here (see ShopWork) */
+            /* the game shifts the OTHER list's marks f7F0[] here (see ShopWork) */
             for (i = D.f7B4; i < D.n628 - 1; i++) {
                 SGS->l2E0A[i] = D.a620[i + 1];
                 D.f7F0[i] = D.f7F0[i + 1];

@@ -1,24 +1,20 @@
-/* tu_00100240: written from scratch as a staging file (batch 234). The first part of the
-   file map's row tu_00100240 (0x100240-0x100DE0): 0x100240-0x100840, 6 functions. The rest
-   of the row (0x100840-0x100DE0, the CD read queue) is staging/tu_00100840.c - boundary:
-   docs/notes/batch234.md, "Unit boundary: tu_00100240 / tu_00100840".
-
+/* tu_00100240.c - 0x100240-0x100840
    The game's mode loop. main (tu_001029F0) calls func_00100570, which sets everything up
-   (func_00100260: the mode block, the first mode's entry, every system's init), then runs
-   one mode after the other until the quit flag is set: each mode is an entry of the table
-   D_00374300 (28 entries of 0x24 bytes: id, init, exit, step, draw, ...), copied to the
-   current entry D_0039C8A4 whenever the mode block's `cur` changes (func_001004D0).
+   (func_00100260: the mode block, the first mode's entry, every system's init), then runs one mode
+   after the other until the quit flag is set: each mode is an entry of the table D_00374300 (28
+   entries of 0x24 bytes: id, init, exit, step, draw, ...), copied to the current entry D_0039C8A4
+   whenever the mode block's `cur` changes (func_001004D0).
 
    Data used:
-     .rodata 0x374300-0x3746F0  D_00374300, the mode table (function pointers) - extern
+     .rodata 0x374300-0x3746F0  D_00374300, the mode table (function pointers)
      .bss    0x39C880-0x39C8C8  the frame time D_0039C880, the result D_0039C884, the quit
                                 flag D_0039C888, the skip-step flag D_0039C88C, D_0039C890,
                                 the mode block D_0039C894 (types.h), the current entry
-                                D_0039C8A4 - extern
-     .sbss   0x39C40C / 0x39C410 two flags of tu_00103060_pad_multitap (reset request) */
+                                D_0039C8A4
+     .sbss   0x39C40C / 0x39C410 two flags of tu_00103060.c (reset request) */
 
 #include "common.h"
-#include "types.h"          /* Mode39C894 D_0039C894, D_0039C890; func_00103810 / func_00103FE0 / func_00104050 (tu_00103060.h, batch 243) */
+#include "types.h"
 
 /* ---- types ---- */
 
@@ -35,7 +31,7 @@ typedef struct {
     void (*reset)(void);    /* 0x20 soft reset, or NULL */
 } T100Mode; /* 0x24 */
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u8 D_00374300[];             /* .rodata T100Mode[28] */
 #define T100_TBL ((T100Mode *)D_00374300)
@@ -46,8 +42,8 @@ extern int D_0039C888[];            /* .bss quit */
 extern int D_0039C88C[];            /* .bss step without the mode's step function */
 extern T100Mode D_0039C8A4;         /* .bss the current mode's entry */
 
-extern int D_0039C40C;              /* .sbss (tu_00103060_pad_multitap) */
-extern int D_0039C410;              /* .sbss (tu_00103060_pad_multitap) */
+extern int D_0039C40C;              /* .sbss (tu_00103060) */
+extern int D_0039C410;              /* .sbss (tu_00103060) */
 
 extern void _root(void);            /* crt0; _root + 0x10 is an empty function (`jr ra`) */
 

@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* ---- s05: 0x191540, 4 args, store through 4th */
+/* store through the fourth argument */
 //@ func_00191540 0x191540
 int func_00191540(int a, int b, int c, int *d) {
     *d = 1;

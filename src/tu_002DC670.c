@@ -1,16 +1,12 @@
-/* tu_002DC670: written from scratch as a staging file (batch 254). The file map's row
-   tu_002DC670 (0x2DC670-0x2DD390, 8 functions), the last row before StateShop.c. Boundary:
-   docs/notes/batch254.md, "Unit boundary: tu_002DC670".
-
+/* tu_002DC670.c - 0x2DC670-0x2DD390
    Two subjects: the battle camera's record (func_002DC670 / DC680 / DC6A0 / DCC20, called by
-   tu_00151020.c, tu_00161620.c, tu_001D34B0 and tu_00300360) and the hit reaction of a
-   character (func_002DCC40 picks the reaction kind / level 0x17E / 0x17F from the action;
-   func_002DCFC0 applies the attacker's to the one hit (MotionManager.c); func_002DD150 counts
-   the stun 0x15C and 0x172 down (tu_001652F0); func_002DD350 (tu_00151020.c)).
+   tu_00151020.c, tu_00161620.c, tu_001D34B0 and tu_00300360) and the hit reaction of a character
+   (func_002DCC40 picks the reaction kind / level 0x17E / 0x17F from the action; func_002DCFC0
+   applies the attacker's to the one hit (MotionManager.c); func_002DD150 counts the stun 0x15C and
+   0x172 down (tu_001652F0); func_002DD350 (tu_00151020.c)).
 
-   Data: .rodata 0x38EC20-0x38EC50: D_0038EC20 (the unit z vector, func_002DC6A0) and
-   jtbl_0038EC30 (func_002DCFC0's switch). Both from C since batch 251 (D_0038EC20 defined
-   below, the jump table is the compiler's): the unit's .rodata column is the whole row. */
+   Data: .rodata 0x38EC20-0x38EC50: D_0038EC20 (the unit z vector, func_002DC6A0) and the jump table
+   of func_002DCFC0. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Act, QVec, D_004E5BE0, D_004E2F70, D_0039C4A8, D_0039C4F0 */
@@ -20,7 +16,7 @@
 #include "tu_00258A10.h"    /* func_0025CD50 */
 #include "tu_002E9440.h"    /* func_002EB0E0 */
 #include "tu_002DBD20.h"    /* func_002DBDE0 */
-#include "tu_002DC670.h"    /* this unit's functions other units call */
+#include "tu_002DC670.h"
 
 /* ---- types ---- */
 
@@ -70,8 +66,8 @@ typedef struct {
     QVec f30;           /* 0x30 */
 } T2DERay; /* 0x40 */
 
-/* the attack record: types.h's Atk (f19 the reaction kind it causes, 1..5, 6 = held; f1C flags,
-   0x200 = the attacker's own reaction; f28 flags, 0x4000 / 0x8000 = the level from f14 / f15) */
+/* the attack record (f19 the reaction kind it causes, 1..5, 6 = held; f1C flags, 0x200 = the
+   attacker's own reaction; f28 flags, 0x4000 / 0x8000 = the level from f14 / f15) */
 typedef Atk T2DEAtk;
 
 /* the levels block of a character's entry (at 0x98 of T2DEEnt) */
@@ -106,23 +102,24 @@ typedef struct {
     u8 d[0x48];
 } T2DE48;
 
-/* the effect parameter records (0x48) at D_0039C4F0 + 0x10 (tu_00151020.c's Rec48 / FXT / fx) */
+/* the effect parameter records (0x48) at D_0039C4F0 + 0x10 */
 #define T2DE_FXT ((T2DE48 *)((u8 *)D_0039C4F0 + 0x10))
 inline T2DE48 *t2de_fx(T2DE48 *t, int i) {
     return &t[i];
 }
 
 /* ---- data ---- */
-const QVec D_0038EC20 = { 0.0f, 0.0f, 1.0f, 0.0f };    /* .rodata 0x38EC20 (batch 251: from C) */
+const QVec D_0038EC20 = { 0.0f, 0.0f, 1.0f, 0.0f };    /* .rodata 0x38EC20 (from C) */
 
 /* ---- other units ---- */
 void func_0017A840(T2DEShake *p, int a);            /* MotionManager.c */
-void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);   /* Bullet.c (as tu_00151020.c, tu_001D5740.c, tu_00212E40.c, tu_0024D360.c) */
+/* Bullet.c (as tu_00151020.c, tu_001D5740.c, tu_00212E40.c, tu_0024D360.c) */
+void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);
 void func_001536F0(Chara *o);                       /* tu_00151020.c */
 void func_001FB4C0(T2DERay *r);                     /* StgTexture.c */
 int func_00277F50(Chara *o);                        /* tu_00277F50 */
 
-/* LCG on the scratchpad word 0x7000015C (tu_00151020.c's rand_sp) */
+/* LCG on the scratchpad word 0x7000015C */
 inline u32 rand_sp(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -248,8 +245,8 @@ static inline s16 t2de_lv1(u8 v) {
     return (v > 1) ? v : 1;
 }
 
-/* the default kind as a u8 through an int (batch 255: gives the original's `andi 0xFF` before the
-   two stores of the case "k && func_00277F50(c)"; a plain `def` / cast / `& 0xFF` does not) */
+/* the default kind as a u8 through an int (masked before the two stores of the case "k &&
+   func_00277F50(c)"; a cast or `& 0xFF` does not do that) */
 static inline u8 t2de_u8(int v) {
     return v;
 }

@@ -1,13 +1,11 @@
-/* ItemModel.c -- 0x254C10-0x257480 (19 functions, 0x2870 bytes). Staging file (batch 92).
-   The items that lie on the battlefield (food, musou items, power-ups ...): 16 item slots
-   D_005A2450[16] (ImItem, 0x1A0: a model instance whose matrix row 3 is the position, the
-   ground point and normal for the shadow, a 3600-frame timer, the kind and the alpha), the
-   23 item models D_005A3E50[] (LINKDATA 1/0x392, texture 1/0x393), one glow effect per slot
-   D_005A42A0[16] (effect.c records), the per-frame turn D_005A2210 (a 2-degree rotation) and
+/* ItemModel.c - 0x254C10-0x257480. The items that lie on the battlefield (food, musou items,
+   power-ups ...): 16 item slots D_005A2450[16] (ImItem, 0x1A0: a model instance whose matrix row 3
+   is the position, the ground point and normal for the shadow, a 3600-frame timer, the kind and the
+   alpha), the 23 item models D_005A3E50[] (LINKDATA 1/0x392, texture 1/0x393), one glow effect per
+   slot D_005A42A0[16] (effect.c records), the per-frame turn D_005A2210 (a 2-degree rotation) and
    the save records D_005A2250[16] (ImSave, written by func_00257370 through the save table
-   D_0039A270, read back by func_00254E80). func_002561A0 applies an item to the character
-   that picked it up (life / musou / attack ... per kind).
-   Notes: docs/notes/batch92.md. */
+   D_0039A270, read back by func_00254E80). func_002561A0 applies an item to the character that
+   picked it up (life / musou / attack ... per kind). */
 
 #include "common.h"
 #include "types.h"
@@ -18,10 +16,10 @@
 #include "effect.h"         /* func_001CE720 */
 #include "vu0.h"
 #include "tu_00258A10.h"     /* func_0025C710 / 0x25C780 */
-#include "tu_002E9440.h"     /* func_002EB0E0 (batch 155) */
-#include "tu_00250FD0.h"     /* func_002513E0 (batch 167) */
-#include "tu_00343F40.h"     /* func_00346390 (batch 173) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "tu_002E9440.h"     /* func_002EB0E0 */
+#include "tu_00250FD0.h"     /* func_002513E0 */
+#include "tu_00343F40.h"     /* func_00346390 */
+#include "tu_003524F0.h"    /* func_003525B0 */
 
 /* ---- types ---- */
 
@@ -104,8 +102,8 @@ typedef struct {
 } ImGs;
 #define IM_GS ((ImGs *)&D_004DEAB0)
 
-/* the player of a unit: 0 / 1 = player 1 / 2, 2 = none. Enum-typed in func_002561A0: the
-   constants are not propagated into the pl[] index (batch 90 idiom) */
+/* the player of a unit: 0 / 1 = player 1 / 2, 2 = none. Enum-typed in func_002561A0: the constants
+   are not propagated into the pl[] index */
 enum ImSide { IM_P0, IM_P1, IM_P2 };
 
 /* the camera D_0039C4C0 points at (types.h Rec240, StateBattle.c's BtlCam) */
@@ -122,7 +120,7 @@ typedef struct {
 } ImCam;
 #define IM_CAM ((ImCam *)D_0039C4C0)
 
-/* ---- data of this unit (all extern) ---- */
+/* ---- data of this unit ---- */
 extern u16 D_0036C570[];        /* .data effect id per item kind */
 extern f32 D_0036C5A0[3][4];    /* .data light directions (row 0 = the camera's view direction) */
 extern f32 D_0036C5D0[3][4];    /* .data light colours */
@@ -143,7 +141,6 @@ extern ImFx *D_005A42A0[16];    /* .bss glow effect per item slot */
 
 /* ---- other units ---- */
 void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground probe */
-/* func_00150010: model.h (batch 251) */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */
 void func_001A2C50(int p);                  /* tu_001A1EB0 */
@@ -156,7 +153,6 @@ extern u8 D_004CA8CD[];         /* .bss byte counter (lui-addressed) */
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 
-/* this unit, defined later */
 void func_00254FD0(ImItem *p, int i);
 static ImItem *func_00255C90(int k, QVec *pos, QVec *n, f32 y);
 void func_002561A0(int k, Chara *c);
@@ -364,8 +360,8 @@ void func_00255420(f32 dt) {
             vu0FTOI4Vector(PKT_SP, &D_00484300);
             PKT_SP += 4;
             if (7000.0f < z) {
-                /* fade out between 7000 and 10000 (a new variable: f2 / f1 as in the original;
-                   the test is written x > alpha, MIN(alpha, x) leaves alpha unmasked) */
+                /* fade out between 7000 and 10000 (a new variable keeps f2 and f1 apart; the test
+                   is written x > alpha, MIN(alpha, x) leaves alpha unmasked) */
                 f32 a = 1.0f - (z - 7000.0f) / 3000.0f;
                 p->inst.f164 = (u8)(128.0f * a) > p->alpha ? p->alpha : (u8)(128.0f * a);
                 if (D_005A42A0[i] != NULL) {
@@ -505,10 +501,9 @@ void func_00255E90(int k, QVec *pos) {
     }
 }
 
-/* The adds of func_00255F20 / func_00256010: the new value is formed through the pointer
-   taken before the flag test; the clamp and store go through an inline that takes the
-   record and forms +0x80 itself (its first read is folded into 0x80(rec) / 0x86(rec), the
-   rest goes through a second rec + 0x80). */
+/* The adds of func_00255F20 / func_00256010: the new value is formed through the pointer taken
+   before the flag test; the clamp and store go through an inline that takes the record and forms
+   +0x80 itself, so that its first read is folded into 0x80(rec) / 0x86(rec). */
 static inline void im_set82(Obj4F5940 *r, s16 n) {
     ImE80 *s = (ImE80 *)(r->data + 0x80);
     s->f2 = MAX(MIN(s->f0, n), 0);

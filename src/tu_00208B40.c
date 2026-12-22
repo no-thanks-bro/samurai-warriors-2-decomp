@@ -1,14 +1,9 @@
-/* tu_00208B40: written from scratch in staging (batch 236). The file map's row
-   0x208B40-0x208D40 (2 functions); boundary: docs/notes/batch236.md, "Unit boundary".
-
-   The stage objects' id and record tables (the ones tu_002081B0.c reads): func_00208B50
-   (tu_00196E60's func_00197A10) clears SPR 0x1C0..0x1CF, points SPR 0x1C0 at the id table
-   and SPR 0x1C4 at the record offsets of the record file (a count word, then one offset
-   per record, made pointers here; SPR 0x1C8 = the count), then snaps each part's angle to
-   0, pi / 2, -pi / 2 or pi and stores which (the turn byte f8; 4 = none) - an angle of 0
-   also sets bit 1 of the kind. func_00208B40 (tu_00196E60's func_00197980) is empty.
-
-   No data of its own. */
+/* tu_00208B40.c - 0x208B40-0x208D40: the stage objects' id and record tables (the ones
+   tu_002081B0.c reads): func_00208B50 clears SPR 0x1C0..0x1CF, points SPR 0x1C0 at the id table
+   and SPR 0x1C4 at the record offsets of the record file (a count word, then one offset per
+   record, made pointers here; SPR 0x1C8 = the count), then snaps each part's angle to 0, pi / 2,
+   -pi / 2 or pi and stores which (the turn byte f8; 4 = none) - an angle of 0 also sets bit 1 of
+   the kind. func_00208B40 is empty. No data of its own. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */

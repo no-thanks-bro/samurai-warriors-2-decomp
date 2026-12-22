@@ -1,15 +1,8 @@
-/* tu_00240CE0: written from scratch in batch 158 (staging), a C unit since batch 157.
-   The file map's row 0x240CE0-0x241190 (8 functions); boundary: docs/notes/batch158.md, "Unit boundary"
-   (the next row tu_00241190 stays a row of its own).
-
-   The officers' fight routine of character kind 1 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T240E = tu_002413E0.c's T241E, tu_0020A1F0.c's T20AE):
-   tu_0020A1F0's func_0020C430 calls func_002410F0 for kind 1, which switches on the
-   distance class e->f7C (0..3) as the kinds of tu_002413E0 do. Its helpers are shared with
-   other files: func_00240D20 (tu_002B75C0), func_00240DC0 (tu_0020A1F0's func_0020EC00,
-   tu_002B75C0), func_00240E20 (the reach test; tu_002B75C0, tu_002F75C0).
-
-   No data of its own; everything is game state owned elsewhere. */
+/* tu_00240CE0.c - 0x240CE0-0x241190: the officers' fight routine of character kind 1 (the battle
+   entries of D_004E5BE0.e[], types.h Obj4F5940; here the view T240E): func_0020C430 calls
+   func_002410F0 for kind 1, which switches on the distance class e->f7C (0..3) as the kinds of
+   tu_002413E0.c do. Three helpers are shared with other files: func_00240D20, func_00240DC0 and
+   func_00240E20 (the reach test). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Act, Unit88, D_004E2F94 */
@@ -73,9 +66,9 @@ static void func_00240F30(T240E *e);
 static void func_002410B0(T240E *e);
 void func_002410F0(T240E *e);
 
-/* ---- helpers (tu_002413E0.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form */
+/* the game's LCG on the scratchpad seed */
 static inline u32 t240_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -101,7 +94,7 @@ static inline void t240_state(T240E *e, u8 k) {
     e->f7D = k;
 }
 
-/* the character id of its motion set, 0x3E without one (StateBattle.c's form) */
+/* the character id of its motion set, 0x3E without one */
 static inline u8 t240_id(Chara *c) {
     return c->f110 ? ((T240Mot *)c->f110)->f1C : 0x3E;
 }
@@ -145,10 +138,8 @@ int func_00240E20(T240E *e) {
 
 //@ func_00240EB0 0x240eb0
 static void func_00240EB0(T240E *e) {
-    /* the word read first (before the seed): a volatile read as its own statement pins it
-       (guide §6 "Scheduling order of independent chains"); the plain incomplete-array read
-       is scheduled after the seed store, a cast view of the game state (GS->f44E4) reads it
-       first but colours the roll's registers differently (67.7%) */
+    /* the word read first (before the seed): a volatile read as its own statement pins it; a
+       plain read is scheduled after the seed store */
     int n = *(volatile int *)D_004E2F94 + 11;
     if (t240_chance(n * 3)) {
         func_00240D20(e);
@@ -172,7 +163,7 @@ static void func_00240F30(T240E *e) {
         return;
     }
     /* the materialised `||` (`xori; sltiu; bnez` - `a || b` gives `beq`): an assignment, then
-       `if (!z) z = ...` (batch 119's lead); the id is read again for the second test */
+       `if (!z) z = ...`; the id is read again for the second test */
     k = t240_id(c);
     z = k == 0x2C;
     if (!z) {

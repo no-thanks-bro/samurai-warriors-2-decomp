@@ -1,13 +1,8 @@
-/* tu_001A1CA0: written from scratch as a staging file (batch 268). The file map's row
-   tu_001A1CA0 (0x1A1CA0-0x1A1EB0, 2 functions), right before src/tu_001A1EB0.c (after the
-   asm rows tu_001A0380 and tu_001A0B20). Boundary: docs/notes/batch268.md, "Unit boundary:
-   tu_001A1CA0".
-
-   A player's target officer (the game state's player record + 0x34, -1 = none):
-   func_001A1CA0 makes the officer of battle entry k player pl's target when the entry still
-   has at least 80% of its strength and the player's character lacks one of the officer's
-   three required item levels; func_001A1E00 adds n to the player's count (+ 0x3A) when entry
-   k is that target. Nothing happens in the modes D_004E2F70 & 0x1C. No data. */
+/* tu_001A1CA0.c - 0x1A1CA0-0x1A1EB0: a player's target officer (the game state's player record +
+   0x34, -1 = none): func_001A1CA0 makes the officer of battle entry k player pl's target when
+   the entry still has at least 80% of its strength and the player's character lacks one of the
+   officer's three required item levels; func_001A1E00 adds n to the player's count (+ 0x3A) when
+   entry k is that target. Nothing happens in the modes D_004E2F70 & 0x1C. No data. */
 
 #include "common.h"
 #include "types.h"          /* GameState D_004DEAB0, Big4E5BE0 D_004E5BE0, D_004E2F70 */
@@ -55,12 +50,8 @@ typedef struct {
 
 /* ---- this unit ---- */
 
-/* func_001A1CA0 (0x160) - MATCH, batch 290 Part A (study; put in by batch 267): the chara
-   index read into the reused parameter k (dead after e = T1A1_E(k)) right before the test,
-   and the byte addressed in place as ((u8 (*)[0xEC])((u8 *)&D_004DEAB0 + kind))[k][0xC5] -
-   the load is numbered before base + kind, as tools/regwhatif.py asked. A two-definition
-   local b, a fresh chara local or the read in an inline give 92.0-98.9%
-   (docs/notes/batch290.md). */
+/* the chara index is read into the reused parameter k right before the test, and the byte is
+   addressed in place: its load then comes before base + kind */
 typedef struct { s16 max; s16 pad; s16 cur; } T1A1Hp;
 
 //@ func_001A1CA0 0x1a1ca0

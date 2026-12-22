@@ -1,10 +1,6 @@
-/* tu_00223410: written from scratch as a staging file (batch 270). The file map's row
-   tu_00223410 (0x223410-0x223470, 2 functions), between src/im_main.c and
-   src/im_manager.c. Boundary: docs/notes/batch270.md, "Unit boundary: tu_00223410".
-
-   func_00223410 runs the im_manager object's draw step (func_00229370) on the game's one
-   instance D_00597AB0 (the object im_main.c works on); func_00223430 stops the two looping
-   sounds (im_manager.c's func_0022AAF0) and plays sound 5. No data. */
+/* tu_00223410.c - 0x223410-0x223470: func_00223410 runs the im_manager object's draw step
+   (func_00229370) on the game's one instance D_00597AB0 (the object im_main.c works on);
+   func_00223430 stops the two looping sounds (im_manager.c's func_0022AAF0) and plays sound 5. */
 
 #include "common.h"
 #include "SeManager.h"      /* func_00244890 */

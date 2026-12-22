@@ -1,19 +1,16 @@
-/* tu_00234E40 -- 0x234E40-0x236970 (18 functions). Staging file (batch 100).
-   Full-screen flash / fade effects and their GS packets, called from effect.c and the hit
-   effect units:
+/* tu_00234E40.c - 0x234E40-0x236970: full-screen flash / fade effects and their GS packets, called
+   from effect.c and the hit effect units:
    - two effect records D_00598E20[2] (SfRec, 0x160): alloc func_00234F80, free / repeat
-     func_00235000, start func_002350A0 from a row of the .data table D_00369FD0[0x1F] (SfTbl,
-     0x40; colour, growth, times, texture id), step func_00235320 (the rectangle grows, the
-     alpha fades in the buffer of the other frame), init func_002359A0, start by id
-     func_00235B70 (tu_00257480 and four more units), step all func_00235C00, is id running
-     func_00235E10;
-   - the draw func_00235C60 (effect.c): the screen tint quad D_00598CA0 / D_00598D60 (SfQuad,
-     0x60, two per buffer) with its pulsing alpha D_0039C68C (func_00235670, mode D_0039C108 1 /
-     2; set by func_00236940 / func_00236950), then per active record a texture set-up
-     func_00235E60 and eight 64-pixel scissor strips func_00235530;
+     func_00235000, start func_002350A0 from a row of the .data table D_00369FD0[0x1F] (SfTbl, 0x40;
+     colour, growth, times, texture id), step func_00235320 (the rectangle grows, the alpha fades in
+     the buffer of the other frame), init func_002359A0, start by id func_00235B70, step all
+     func_00235C00, is id running func_00235E10;
+   - the draw func_00235C60: the screen tint quad D_00598CA0 / D_00598D60 (SfQuad, 0x60, two per
+     buffer) with its pulsing alpha D_0039C68C (func_00235670, mode D_0039C108 1 / 2; set by
+     func_00236940 / func_00236950), then per active record a texture set-up func_00235E60 and eight
+     64-pixel scissor strips func_00235530;
    - packet builders for effect.c's func_001D02B0: func_00235E60 (with func_00234E40 /
-     func_00234EC0, the FRAME / XYOFFSET blocks), func_00236320, func_00236560.
-   Notes: docs/notes/batch100.md. */
+     func_00234EC0, the FRAME / XYOFFSET blocks), func_00236320, func_00236560. */
 
 #include "common.h"
 #include "types.h"          /* D_004E2F70, func_00118BC0 */
@@ -81,7 +78,7 @@ typedef struct {
     int xyz1[4];        /* 0x50 */
 } SfQuad;               /* 0x60 */
 
-/* ---- data (all of it this unit's own) ---- */
+/* ---- data ---- */
 
 extern SfTbl D_00369FD0[];          /* .data 0x369FD0-0x36A790: 0x1F rows */
 extern u8 D_0036A790[];             /* .data 0x36A790: 2 qwords, DMA ref of func_00235C60 */
@@ -100,7 +97,6 @@ extern SfRec D_00598E20[];          /* .bss [2] */
 extern u64 D_003689F0[];            /* .data TEX0 per texture id (effect.c) */
 extern int D_0039C3F0;              /* .sbss tu_00100DE0_gs_dma: odd field */
 extern int D_0039C568;              /* .sbss (effect.c) */
-/* func_00106D10 (log2 of n rounded up): types.h (batch 173) */
 
 /* ---- packet steps (each return advances the pointer by its own add) ---- */
 
@@ -303,9 +299,8 @@ static u32 *func_00235530(u32 *p, SfRec *r) {
     return p;
 }
 
-/* the screen tint: alpha D_0039C68C moves towards 48, the quad grows with it.
-   The angle add as its own statement; the volatile read gives the reload of D_0039C68C after
-   the clamp; the upper bound is the game-style MIN `(48 > x) ? x : 48` */
+/* the screen tint: alpha D_0039C68C moves towards 48, the quad grows with it. The angle add is its
+   own statement; the volatile read loads D_0039C68C again after the clamp */
 //@ func_00235670 0x235670
 static u32 *func_00235670(u32 *p) {
     SfQuad *s;
@@ -372,8 +367,8 @@ static u32 *func_00235670(u32 *p) {
         (q).xyz1[2] = 0; \
         (q).xyz1[3] = 0
 
-/* init (effect.c). The quad loops index the arrays: one pointer variable reused for both
-   loops is a later web numbered after i's and swaps the third loop's counter / IV (t1 / t2) */
+/* init (effect.c). The quad loops index the arrays: one pointer variable for both loops would swap
+   the third loop's counter and pointer registers */
 //@ func_002359A0 0x2359A0
 void func_002359A0(void) {
     u32 i;
@@ -495,10 +490,10 @@ int func_00235E10(int id) {
     return on;
 }
 
-/* texture set-up for the work frame: FRAME 512 x 128, TEX0 / RGBAQ / PRIM, four 64-pixel
-   strips copied, then texture tex (D_003689F0; 0x6F = none) and its blend; a is not used.
-   ST block: S / T through address-taken f32 locals (GPR zero copies, frame +0x10); every block
-   ends in its own `p = (u32 *)(q + n)` (a `p += n` folds into the next step's add) */
+/* texture set-up for the work frame: FRAME 512 x 128, TEX0 / RGBAQ / PRIM, four 64-pixel strips
+   copied, then texture tex (D_003689F0; 0x6F = none) and its blend; a is not used. S / T go through
+   address-taken f32 locals; every block ends in its own `p = (u32 *)(q + n)` (a `p += n` folds into
+   the next step's add) */
 //@ func_00235E60 0x235e60
 u32 *func_00235E60(u32 *p, int a, int tex) {
     u64 *q;
@@ -706,8 +701,8 @@ u32 *func_00236560(u32 *p, int id) {
     p[2] = 0x11000000;
     p[3] = 0x50000002;
     if (D_004C45A0.b0) {
-        /* the plain macro: the y1 term (it holds the division) is evaluated first and kept
-           across the func_00100F80 call, `or x1, y1` (a temporary for y1 swaps the or) */
+        /* the plain macro: the y1 term (it holds the division) is evaluated first and kept across
+           the func_00100F80 call; a temporary for y1 would swap the operands of the or */
         if (D_0039C568 == 0) {
             q = (u64 *)(p + 4);
             q[0] = 0x1000000000008001;

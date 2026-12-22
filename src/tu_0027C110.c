@@ -1,42 +1,24 @@
-/* tu_0027C110: 0x27C110-0x2889A0 (97 functions).
-   Group A (the run of 60 accessors 0x2876C0-0x288170 and 12 small functions) was written in
-   staging/tu_0027C110.c (batch 140, docs/notes/batch140.md) and merged here in batch 139
-   (with func_00287BF0, C since an early batch, on the flag struct T27Turn); eight event steps
-   followed in batch 139 (80 of 97 C).
-   Batch 241: func_00286110 (the end of the game) C (83 of 97); func_00288190 (99.6%) and
-   func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
-   D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
-   Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
-   func_0027DF30 C; Part C: func_0027CBB0 C. Batch 299 Part B: func_00287030 C; Part C:
-   func_00281420 C. Batch 301 Part A: func_00281FD0 C; Part C: func_00280520 and
-   func_00280960 C; Part D: func_00284FB0 and func_00285670 C (func_00288190 the last one
-   parked). Batch 307 Part E: func_00288190 C (study 318 Part F) - all 97 functions are C.
+/* tu_0027C110.c - 0x27C110-0x2889A0: the board-game (sugoroku) square events. func_00286D40 runs
+   the event state machine, its steps return the next state; func_00285EF0 dispatches on the square
+   kind (D_005BE12E) to the per-kind events (0x280FB0, 0x281420, 0x281E80 ...), each a small state
+   machine on the step byte D_005BE130 that returns 7 (running) or 8 (done). The accessors at the
+   end read / write three sets of flag bits (9 + 8 + 8) of the turn block D_005C127A through the
+   .data tables D_0036CA30 .. D_0036CAF0 (getters / setters by index), and look up message pointers
+   (D_00396420) through two .rodata tables.
 
-   The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
-   its steps return the next state; func_00285EF0 dispatches on the square kind
-   (D_005BE12E) to the per-kind events (0x280FB0, 0x281420, 0x281E80 ...), each a small
-   state machine on the step byte D_005BE130 that returns 7 (running) or 8 (done). The
-   accessors at the end read / write three sets of flag bits (9 + 8 + 8) of the turn block
-   D_005C127A through the .data tables D_0036CA30 .. D_0036CAF0 (getters / setters by index),
-   and look up message pointers (D_00396420) through two .rodata tables.
-
-   Data of this unit (extern but the first):
-     .data   0x36C9B0..0x36CA30  the templates of func_0027C110's / func_0027DF30's local tables
-     .bss    0x5BE120..0x5BE13F  the event state bytes D_005BE120 .. D_005BE13C (lui-addressed:
-                                 incomplete arrays; D_005BE128 / 12C / 131 ... are read by
-                                 tu_00329680 / tu_00337D30 / tu_0033BE60 too)
-     .bss    0x5C127A            the turn block (PartsSugo6.c's SgTurn, ModelSugo6.c's u8[]
-                                 labels), here T27Turn with the flag bits at 0x5C1284..0x5C1287
-     .data   0x36CA30..0x36CB10  the getter / setter tables (function addresses of this unit)
-     .rodata 0x38C320            jtbl of func_00281420; 0x38C340 the one of func_00281FD0
-     .rodata 0x38C3A0 / 0x38C3D0 / 0x38C3F0 jtbls of func_00285EF0 / func_00286110 /
-                                 func_00286D40 (all from C since batch 241)
-     .rodata 0x38C430 / 0x38C980 the message index tables (u16 pairs) */
+   Data:
+   .data   0x36C9B0..0x36CA30  the templates of func_0027C110's / func_0027DF30's local tables
+           0x36CA30..0x36CB10  the getter / setter tables
+   .bss    0x5BE120..0x5BE13F  the event state bytes D_005BE120 .. D_005BE13C
+           0x5C127A            the turn block, here T27Turn with the flag bits at 0x5C1284..0x5C1287
+   .rodata 0x38C320..0x38C430  the jump tables of func_00281420, func_00281FD0, func_00285EF0,
+                               func_00286110 and func_00286D40
+           0x38C430 / 0x38C980 the message index tables (u16 pairs) */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* D_0039C894, D_004E5BCE + ready_4E5BCE, D_0043FA00 + padn_trig, func_001BF220, func_001BF590 */
-#include "tu_0027C110.h"  /* batch 257 */
+#include "types.h"
+#include "tu_0027C110.h"
 #include "sugoroku.h"       /* D_005BE140, SgBits */
 #include "saveload.h"       /* func_00323100 */
 #include "SeManager.h"      /* func_00244890, func_00244500 */
@@ -51,9 +33,9 @@
 
 /* ---- types ---- */
 
-/* the turn block at .bss 0x5C127A (PartsSugo6.c's SgTurn; ModelSugo6.c reads ord / turn /
-   size as the labels D_005C127A / 7E / 7F). Over 8 bytes: lui-addressed. The flag bits are
-   read and written one at a time by the accessors 0x2876C0-0x288000 (sets a, b, c) */
+/* the turn block at .bss 0x5C127A (PartsSugo6.c's SgTurn; ModelSugo6.c reads ord / turn / size as
+   the labels D_005C127A / 7E / 7F). The flag bits are read and written one at a time by the
+   accessors 0x2876C0-0x288000 (sets a, b, c) */
 typedef struct {
     u8 ord[4];          /* 0x00 D_005C127A: player of turn slot k */
     u8 turn;            /* 0x04 D_005C127E: current turn slot */
@@ -259,9 +241,9 @@ void func_0033BE60(void);                   /* tu_0033BE60.c */
 int func_002E6F10(int i);                   /* ModelSugo6.c */
 void func_002E8770(void);                   /* ModelSugo6.c */
 void func_002E9350(void);                   /* ModelSugo6.c */
-int func_00332030(int sq, int j);           /* tu_00329680, asm */
-int func_0033EB00(void);                    /* tu_0033BE60, asm */
-void func_0029C020(void);                   /* PartsSugo6.c, asm */
+int func_00332030(int sq, int j);           /* tu_00329680.c */
+int func_0033EB00(void);                    /* tu_0033BE60.c */
+void func_0029C020(void);                   /* PartsSugo6.c */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
 int func_0028A960(int j);                   /* tu_00289F90: the special events' chance tests */
@@ -269,17 +251,17 @@ int func_0028AAB0(int j);
 int func_0028AC00(int j);
 void func_0027C110(int a0);
 void func_0019F230(int c, int n, int x);    /* tu_0019E2E0.c: int, a u8 level there */
-int func_0033CF50(int j, int sq);           /* tu_0033BE60, asm */
-int func_0033D4B0(int j);                   /* tu_0033BE60, asm */
+int func_0033CF50(int j, int sq);           /* tu_0033BE60.c */
+int func_0033D4B0(int j);                   /* tu_0033BE60.c */
 int func_0033D100(int j, int sq, int k);    /* tu_0033BE60.c */
 
 /* the flag accessors (0x2876C0-0x288000): a getter (0x20) and a setter (0x30) per bit */
 #define T27_GET(fn, f) int fn(void) { return D_005C127A.f != 0; }
 #define T27_SET(fn, f) void fn(int on) { D_005C127A.f = on ? 1 : 0; }
 
-/* the pad buttons of player j: 0 for a computer player (func_00285C70). The u8 parameter
-   and the int square getter below keep the player index in its first register and make the
-   caller compute the player record's address a second time, as the original does */
+/* the pad buttons of player j: 0 for a computer player (func_00285C70). The u8 parameter and the
+   int square getter below keep the player index in its first register and make the caller compute
+   the player record's address a second time */
 static inline int t27_trig(u8 j) {
     if (!SG_GAME->pl[j].f24.b1) {
         return 0;
@@ -332,8 +314,7 @@ static inline T27Cell *t27_cell(int sq) {
     return (T27Cell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
 
-/* the same with the board size as a parameter, int and u32 square (tu_00329680.c's t329_cells /
-   t329_cellsu; func_0027FCE0) */
+/* the same with the board size as a parameter, int and u32 square (func_0027FCE0) */
 static inline T27Cell *t27_cells(int s, int sq) {
     if (s == 1) {
         return (T27Cell *)(D_0038C9F0 + sq * 14);
@@ -356,13 +337,13 @@ typedef struct {
     u8 f3;              /* 0x2F0B level */
 } T27SqAt;
 
-/* the game's MIN / MAX (guide §6: MIN is `a > b ? b : a`) */
+/* the game's MIN / MAX (MIN is `a > b ? b : a`) */
 #define T27_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define T27_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define T27_CLAMP(v) T27_MAX(T27_MIN((v), 99999), -99999)
 #define T27_MONEY(k) ((int)T27_GAME->pl[k].f00)
 
-/* scratchpad LCG (0x7000015C) and a roll below n (tu_00289490.c's t289_rand / t289_roll) */
+/* scratchpad LCG (0x7000015C) and a roll below n */
 static inline u32 t27_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -374,10 +355,10 @@ static inline u32 t27_roll(u32 n) {
     return 0;
 }
 
-/* the home squares in D_0038C9F0 (another unit's square tables): 3 bytes per player kind at
-   0x77E, the square on the big board and on the small one. Through this cast view the 0x77E
-   stays in the load's displacement, as in the original (func_002845C0; the plain index
-   `D_0038C9F0[k * 3 + 0x77E]` folds it into the address) */
+/* the home squares in D_0038C9F0 (another unit's square tables): 3 bytes per player kind at 0x77E,
+   the square on the big board and on the small one. Through this cast view the 0x77E stays in the
+   load's displacement (func_002845C0; the plain index `D_0038C9F0[k * 3 + 0x77E]` folds it into the
+   address) */
 typedef struct {
     u8 big;
     u8 small;
@@ -460,7 +441,7 @@ static inline int t27_btne(T27E j) {
     return t27_padbtn(T27_GAME->pl[j].f04);
 }
 /* t27_cells / t27_cellsu with the step to the big board's table (80 cells) added to the pointer:
-   one value less in the caller's colouring; x is read with the int square, z with the u32 one */
+   one value less for the caller's registers; x is read with the int square, z with the u32 one */
 static inline T27Cell *t27_cellp(int s, int sq) {
     T27Cell *c;
     if (s == 1) {
@@ -580,8 +561,8 @@ void func_0027C110(int a0) {
 extern u8 D_005C181A[];             /* .bss, the work block + 0x58A: the first die's steps */
 extern u8 D_005C181B[0x10];         /* .bss, the work block + 0x58B: the second die's steps */
 void func_002E7280(int i, int id, QVec *ofs);   /* ModelSugo6.c */
-/* the pads, read through a pointer: each test loads the address again (PartsSugo6.c's psp_ok).
-   Four inlines deep the compiler stops expanding, so func_0027CBB0 tests the player itself */
+/* the pads, read through a pointer: each test loads the address again. Four inlines deep the
+   compiler stops expanding, so func_0027CBB0 tests the player itself */
 #define T27_PAD ((Pad68 *)(u8 *)D_0043FA00)
 static inline int t27_on(int k) {
     if (!(T27_PAD[k].f64 & 1)) {
@@ -1230,14 +1211,14 @@ static int func_0027F780(int sq, int j, int a2) {
 }
 
 
-/* buying a square: step 0 moves the camera to the square func_0033D4B0(j) picks and offers it
-   if j owns it and it is not j's home (kinds 1 and 2), else plays the "no" sound; step 1 is the
-   yes / no box (b4); yes adds the price to j's money (clamped), lowers the price by 0.8 per level
-   (f3) and leaves the square in *out. Batch 245 (11 runs): t27_cells / t27_cellsu as in
-   tu_00329680.c, the square through the cast view T27SqAt (s * 6 in the register, 0x2F08 in the
-   displacement, kept over the store to the player record), the int counter against a u32 bound
-   (the loop stays rolled, guide: signedness conversion) and the price written through a pointer
-   local */
+/* buying a square: step 0 moves the camera to the square func_0033D4B0(j) picks and offers it if j
+   owns it and it is not j's home (kinds 1 and 2), else plays the "no" sound; step 1 is the yes / no
+   box (b4); yes adds the price to j's money (clamped), lowers the price by 0.8 per level (f3) and
+   leaves the square in *out.
+
+   The square is read through the cast view T27SqAt (s * 6 in the register, 0x2F08 in the
+   displacement), the int counter runs against a u32 bound (the loop stays rolled) and the price is
+   written through a pointer local. */
 //@ func_0027FCE0 0x27fce0
 int func_0027FCE0(int j, int *out, int a2)
 {
@@ -1503,10 +1484,7 @@ int func_00280960(int sq, int j, int a2) {
     return 0;
 }
 
-/* Matched with an optimizer pragma (batch 139, tools/pragma_variants.py): without it the
-   else arm of the home-square load ends without the original's `nop` (97.9%; ModelSugo6.c's
-   sibling func_002E72F0 is under the same pragma). It may stand for a source spelling
-   nobody has found. */
+/* The optimizer pragma keeps the `nop` at the end of the else arm of the home-square load. */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_00280D60 0x280d60
@@ -2197,11 +2175,9 @@ static int func_00283810(int sq, int j, int a2) {
     return func_00281FD0(sq, j, a2);
 }
 
-/* func_00283830 (batch 292 Part B, applied in batch 269 Part C): the b1 / b3 bit of D_005C1287
-   cleared at the head of steps 3 and 0x18 is written as a byte offset of the board block it
-   lies in, ((SgBits *)(D_005BE140 + 0x3147))->b1 = 0; (D_005C1287 = D_005BE140 + 0x3147) - the
-   store and the money load T27_GAME->pl[j].f00 are then one object, so MWCC keeps the store
-   above the load (idioms.md "A store (or load) of a separate label inside a big block"). */
+/* In steps 3 and 0x18 the b1 / b3 bit of D_005C1287 is cleared through a byte offset of the board
+   block it lies in, ((SgBits *)(D_005BE140 + 0x3147))->b1 = 0: the store and the money load
+   T27_GAME->pl[j].f00 are then one object, so the store stays above the load. */
 
 /* a message step: the piece colour, message m, 3 s, the message box on */
 #define T27_MSG1(m)                                                         \
@@ -2398,8 +2374,8 @@ static int func_002845C0(int sq, int j) {
     return 7;
 }
 
-/* types.h's padn_ok / padn_trig with a (u32) index: the loops over the five pads recompute
-   k * 0x68 per iteration as the original does (a plain index walks a pointer IV) */
+/* types.h's padn_ok / padn_trig with a (u32) index: the loops over the five pads recompute k * 0x68
+   per iteration (a plain index walks a pointer) */
 static inline int t27_padok(int k) {
     Pad68 *pd = &D_0043FA00[(u32)k];
     if (pd->f64 & 1) {
@@ -2506,8 +2482,8 @@ static int func_00284BE0(void) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             D_005C127A.f07++;
             if (D_005C127A.f07 < func_00288170(D_005C127A.f08)) {
-                /* the two bytes through their own labels: the original reads f07 again after
-                   func_00288170 (through the struct, MWCC keeps the compare's s0) */
+                /* the two bytes through their own labels: f07 is read again after func_00288170
+                   (through the struct the compare's value would be kept) */
                 func_00120C98(D_005C1610, func_00288110(D_005C1282[0], D_005C1281[0]));
                 D_005BE126[0] = 0x168;
             } else {
@@ -2801,13 +2777,12 @@ static int func_00286000(void) {
     return 8;
 }
 
-/* the end of the game (state D_005BE12C): 0 the first human player in rank order gets
-   message 9 + place; 1 after the timer, button 0x40: unless flag 0x40 of D_004E0BF4, a single
-   human player who won unlocks character 6 (message D_003964A4); 3 the prize: the human
-   players' money by place (100 / 75 / 50 / 25 %) divided by the game length, at least 1, added
-   to the money (at most 9999999); 5 the next message; 6 / 7 the save. Batch 241 (4 runs):
-   `!= 0` on the b1 test of the rank loop (a plain test gives `sltu / xori / bnez`), the pad
-   loop with its own counter k declared before trig (trig takes the lower register) */
+/* the end of the game (state D_005BE12C): 0 the first human player in rank order gets message 9 +
+   place; 1 after the timer, button 0x40: unless flag 0x40 of D_004E0BF4, a single human player who
+   won unlocks character 6 (message D_003964A4); 3 the prize: the human players' money by place (100
+   / 75 / 50 / 25 %) divided by the game length, at least 1, added to the money (at most 9999999); 5
+   the next message; 6 / 7 the save. The pad loop has its own counter k, declared before trig for
+   its register */
 //@ func_00286110 0x286110
 static int func_00286110(void) {
     int rank[4];
@@ -3116,7 +3091,7 @@ static void func_00286FF0(void) {
 }
 
 /* the board's square count (size 1: 80 squares). The enum-typed local keeps the select as
-   branches (ModelSugo6.c's sg_sq_count) */
+   branches */
 typedef enum { T27_SQ_LARGE = 57, T27_SQ_SMALL = 80 } T27SqCount;
 static inline int t27_sq_count(void) {
     T27SqCount n;

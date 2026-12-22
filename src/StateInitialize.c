@@ -1,16 +1,12 @@
-/* StateInitialize.c -- 0x161110-0x161620 (8 functions, 0x510 bytes).
-   Pilot decomp (docs/notes/pilot1.md), promoted to src/. Functions are tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 8/8 MATCH with the harness defaults (b210, -O4,p no-tailcall no_branch_likely,
-   -str readonly, -flag divbyzerocheck: config/compiler.txt).
+/* StateInitialize.c - 0x161110-0x161620: the start-up state: shows the logo for a time, then
+   requests mode 1.
 
    Data owned by this unit:
-     .rodata 0x376E60 (0x12, align 16)  "StateInitialize.c" -- emitted by func_00161110
-     .sbss   0x39C47C u8  D_0039C47C  (logo timer)        only used in this unit -> static?
-             0x39C480 u8  D_0039C480  (fade-out started)  only used in this unit
+     .rodata 0x376E60  "StateInitialize.c" (func_00161110)
+     .sbss   0x39C47C u8  D_0039C47C  (logo timer)
+             0x39C480 u8  D_0039C480  (fade-out started)
              0x39C488 u64 D_0039C488  (texture/packet handle from func_001077F0)
-             0x39C490 int D_0039C490  (sub-state 0..4)
-     All four still match when defined here as statics. Note the original spacing (u8 at
-     47C and 480) is wider than MWCC's own section alignment for u8 (1). */
+             0x39C490 int D_0039C490  (sub-state 0..4) */
 
 #include "common.h"
 #include "linkdata.h"
@@ -21,11 +17,8 @@
 #include "StateConfig.h"
 
 /* ---- externs ---- */
-/* func_0031FD10, func_0031FDF0, func_00322530: saveload.h */
-/* func_001EAC80: StateConfig.h */
 extern int func_00323280(void);
 
-/* Pad43FA4C D_0043FA4C: include/types.h */
 
 /* .sbss of this unit */
 extern u8 D_0039C47C;
@@ -44,9 +37,6 @@ static void func_00161110(void) {
     func_001BF590(1, 6, 2);
 }
 
-/* pad_ok() / pad_trig(): include/types.h */
-
-/* ready_4E5BCE(): include/types.h */
 
 //@ func_001611A0 0x1611A0
 static int func_001611A0(void) {

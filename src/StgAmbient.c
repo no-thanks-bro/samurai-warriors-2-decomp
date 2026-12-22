@@ -1,16 +1,11 @@
-/* StgAmbient.c -- 0x21E350-0x221B50 (24 functions, 0x3800 bytes; the one-function row tu_00221AA0,
-   the fog colour packet func_00221AA0, joined as its tail in batch 255). Written as a staging file
-   (batch 88), promoted in batch 89.
-   The stage ambience: the LINKDATA file D_0039C640 (one per stage, six in game mode 3) holds a
-   light direction, a default parameter set and two alternative sets (AmbSet: six vectors) and
-   three sub-sets (AmbSub: four vectors). 30 parameter slots, each with six vectors
-   D_0058EF30[k][i] (the current value), D_0058FA70[k][i] (the step towards a target),
-   D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step rate
-   D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
-   and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
-   All functions in C (func_0021F9B0 last, batch 313).
-   Notes: docs/notes/batch88.md, docs/notes/batch93.md (func_0021FE00), docs/notes/batch307.md
-   (func_0021EB30). */
+/* StgAmbient.c - 0x21E350-0x221B50: the stage ambience. The LINKDATA file D_0039C640 (one per
+   stage, six in game mode 3) holds a light direction, a default parameter set and two alternative
+   sets (AmbSet: six vectors) and three sub-sets (AmbSub: four vectors). 30 parameter slots, each
+   with six vectors D_0058EF30[k][i] (the current value), D_0058FA70[k][i] (the step towards a
+   target), D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step
+   rate D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
+   and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float). func_00221AA0
+   builds the fog colour packet. */
 
 #include "common.h"
 #include "types.h"
@@ -19,13 +14,12 @@
 #include "effect.h"         /* func_001CEB30 */
 #include "SecretsScene.h"   /* func_001FA700 */
 #include "vu0.h"
-#include "StgAmbient.h"     /* what other units use of this unit (batch 89) */
-#include "tu_00342260.h"    /* func_00343660 (batch 173) */
+#include "StgAmbient.h"
+#include "tu_00342260.h"    /* func_00343660 */
 #include "tu_002E9440.h"    /* func_002E9E20 */
-#include "tu_00346AD0.h"    /* func_00346AD0 / 6AE0 / 7440 (batch 179) */
+#include "tu_00346AD0.h"    /* func_00346AD0 / 6AE0 / 7440 */
 
-/* ---- the ambience file (types.h: `extern struct Obj1E8 *D_0039C640;`, tu_001E2F60.c reads
-   f10 through its own one-member definition) ---- */
+/* ---- the ambience file ---- */
 typedef struct {
     int mode;           /* 0x00 2 / 3: special sets (D_004E2FB4, D_0039C66C) */
     u8 pad04[0xC];
@@ -65,12 +59,12 @@ typedef struct {
     int f[5];
 } AmbFx2;               /* 0x14 */
 
-/* the type of a slot counter whose loop the original does not reduce: an enum-typed counter
-   keeps the loop's constant-init guard, recomputes every access it indexes and is never
-   unrolled (guide §6 "Loop pragmas as plain C (batch 90)"; func_0021E350, func_00220860) */
+/* the type of a slot counter whose loop the compiler must not reduce: an enum-typed counter keeps
+   the loop's constant-init guard, recomputes every access it indexes and is never unrolled
+   (func_0021E350, func_00220860) */
 typedef enum { AMB_SLOT0, AMB_SLOTS = 30 } AmbSlot;
 
-/* ---- data of this unit (all extern: .data / .sdata / .sbss / .bss) ---- */
+/* ---- data of this unit ---- */
 extern int D_00369930[];        /* .data effect ids per slot 1..9 (0x17E = none) */
 extern u32 D_00369960[];        /* .data effect flags per slot (index 0 unused) */
 extern u32 D_00369964[];        /* .data effect flags per slot 1..9 */
@@ -87,14 +81,12 @@ extern QVec D_00369B80;         /* .data (func_0021FE00 writes it) */
 extern int D_00369A70[];        /* .data effect id per stage variant */
 extern f32 D_0039C0DC;          /* .sdata */
 extern f32 D_0039C0E0;          /* .sdata */
-/* D_0039C0E8 (.sdata): StgAmbient.h */
 
 extern int D_0039C628;          /* .sbss */
 extern f32 D_0039C62C;          /* .sbss */
 extern int D_0039C630;          /* .sbss */
 extern int D_0039C634;          /* .sbss */
 extern f32 D_0039C638;          /* .sbss */
-/* D_0039C644 (.sbss, the stage variant): StgAmbient.h */
 extern int D_0039C658;          /* .sbss */
 extern int D_0039C65C;          /* .sbss */
 extern int D_0039C660[2];       /* .sbss per camera */
@@ -128,24 +120,21 @@ extern int D_0058D678[];        /* .bss ev_config.c: second event (0xB0 = none) 
 extern int D_004E2FB4[];        /* game state word: the current set's mode */
 
 /* ---- other units ---- */
-QVec *func_001DF460(int c);                 /* tu_001DEA00, asm */
-int func_00190910(void *pos, int mask);     /* tu_00190780, asm */
+QVec *func_001DF460(int c);                 /* tu_001DEA00.c */
+int func_00190910(void *pos, int mask);     /* tu_00190780.c */
 void func_001CF670(AmbFx *p);               /* effect.c */
-/* func_00346AD0 / 6AE0 / 7440: tu_00346AD0.h (batch 179) */
-/* func_00343660: tu_00342260.h (batch 173; types.h before) */
-f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
+f32 func_00136F08(f32 a);                   /* a sine */
 
 /* ---- this unit ---- */
-static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);   /* only callers: this unit */
+static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);
 static void func_0021EB30(int s, Chara *c); /* c = &D_00484350[s] in a1 (func_0021FE00) */
 static void func_0021F550(void);
 static void func_00220860(int k);
 
 /* ---- functions ---- */
 
-/* the loop keeps its constant-init guard, recomputes &D_005905B0[i] (no IV) and the lui in
-   every iteration: the counter is an AmbSlot (batch 90; it replaced the ObjAction trio of
-   pragmas) */
+/* the loop keeps its constant-init guard and recomputes &D_005905B0[i] in every iteration: the
+   counter is an AmbSlot */
 //@ func_0021E350 0x21E350
 static void func_0021E350(void) {
     AmbFile *o = D_0039C640;
@@ -165,8 +154,8 @@ static void func_0021E350(void) {
     }
 }
 
-/* the six vectors of a set into slot i, in the original's order 0, 1, 2, 4, 5, 3 (a #define: in
-   a large function a vu0.h helper inside an inline is called, not inlined) */
+/* the six vectors of a set into slot i, in the order 0, 1, 2, 4, 5, 3 (a #define: in a large
+   function a vu0.h helper inside an inline is called, not inlined) */
 #define AMB_COPY6(i, v)                                 \
     do {                                                \
         vu0CopyVector(&D_0058EF30[0][i], &(v)[0]);      \
@@ -179,8 +168,7 @@ static void func_0021E350(void) {
 
 /* sets slot i from set s (and sub-set b for slots 10..29; the default set where s is not used),
    adding the file's offset when add; then publishes the slot (D_0058E3F0) and its colour bytes.
-   static: its only callers are this unit's, and func_00221290 (defined below) matches only with
-   a static C callee above it (v0 is not written here) */
+   static: it does not write v0, and func_00221290 depends on that. */
 //@ func_0021E410 0x21e410
 static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add) {
     u32 k;
@@ -282,10 +270,10 @@ static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add) {
     D_0058E370[i][1] = (int)(128.0f * D_0058F4D0[i].y);
     D_0058E370[i][2] = (int)(128.0f * D_0058F4D0[i].z);
     D_0058E370[i][3] = (int)(128.0f * D_0058F4D0[i].w);
-    D_005905B0[i] = 0;      /* after the colour bytes (before them: 93.4%) */
+    D_005905B0[i] = 0;      /* after the colour bytes: the order decides the schedule */
 }
 
-/* EE min.s / max.s through one-instruction inline asm (as fx_min / fx_max in effect.c) */
+/* EE min.s / max.s through one-instruction inline asm */
 static inline f32 amb_min(f32 a, f32 b) {
     f32 r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -297,9 +285,9 @@ static inline f32 amb_max(f32 a, f32 b) {
     return r;
 }
 
-/* scratchpad LCG (0x7000015C, as shop_rand in StateShop.c) and a roll below 0xFFFF: the two
-   nested inlines build the 0xFFFF divisor before the seed is read, as the original does (the
-   modulo written in the caller builds it after the multiplier) */
+/* scratchpad LCG (0x7000015C) and a roll below 0xFFFF: the two nested inlines build the 0xFFFF
+   divisor before the seed is read (the modulo written in the caller builds it after the
+   multiplier) */
 static inline u32 amb_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -321,12 +309,13 @@ typedef struct {
 } AmbCam;
 /* the game mode word read again after stg_cur(): a second symbol for D_004E2DC0 */
 #define AMB_MODE (D_004DEAB0.f4310)
-/* w[k] of player c (k a constant), the member offset folded into the symbol: %lo(D_0058E1B0 + 0x1C) + c * 0x2C;
-   D_0058E1CC is splat's label of the same word (the second symbol keeps the two addresses apart) */
+/* w[k] of player c (k a constant), the member offset folded into the symbol: %lo(D_0058E1B0 + 0x1C)
+   + c * 0x2C; D_0058E1CC is a second symbol for the same word, which keeps the two addresses
+   apart */
 extern AmbFx *D_0058E1CC[];
 #define AMB_W(c, k) (((AmbFxSet *)&D_0058E1B0[0].w[k])[c].w[0])
 #define AMB_W7(c) AMB_W(c, 7)
-/* the camera's view distance (written out twice in the original: the tails are not merged) */
+/* the camera's view distance (written out twice: the tails are not merged) */
 #define AMB_CAM(cam, r)                             \
     do {                                            \
         (cam)->f238 = (r);                          \
@@ -353,14 +342,13 @@ static inline f32 amb_far(u32 t) {
     return r;
 }
 /* chara k is in the battle; the pointer local keeps the record's address in a register
-   (`addiu %lo(D); lb 0x198`, not folded; batch 307) */
+   (`addiu %lo(D); lb 0x198`, not folded) */
 static inline int amb_present(int k) {
     Chara *c = &D_00484350[k];
     return c->b198_1;
 }
 
-/* a vector copied from a .data template: lq / sq, then every word twice (guide section 6,
-   "Template double copy") */
+/* a vector copied from a .data template: lq / sq, then every word twice */
 typedef struct {
     f32 x, y, z, w;
 } AmbV4;
@@ -376,14 +364,14 @@ extern AmbVU D_00369B90;        /* .data (0, 0, 100, 1) */
    second player, two rolls of 2 in 100) starts effect 0x127 with sound 0x60B and func_0021FE00's
    fade-in, D_0058E0E0 = its direction; effect 0x111 (w[10]) runs while D_0058E1A0 of the chara's
    slot is set. Then the position + light direction, and the camera distance: a step towards the
-   stage's value while the slot 7 effect is on, back towards 1.0 while it is off (batch 307) */
+   stage's value while the slot 7 effect is on, back towards 1.0 while it is off */
 static void func_0021EB30(int s, Chara *c) {
     int id;
     AmbSlot i;
     u32 fl;
     QVec *p;
     int bit;
-    bit = 0x100;        /* a local: the original keeps it in s6 from the entry on */
+    bit = 0x100;        /* a local: it stays in s6 from the entry on */
     if (s == 0) {
         fl = 0x40;
     } else {
@@ -721,9 +709,9 @@ void func_0021F9B0(void) {
     }
 }
 
-/* the camera sub-set toggle of slot 10 / 20 when its blend ends: the index m is an AmbSlot (an
-   int m, every if / else or ternary spelling, is if-converted to `xori; sltu`; the enum keeps the
-   original's branches), and the block as an inline function gives the dead nop before it */
+/* the camera sub-set toggle of slot 10 / 20 when its blend ends: the index m is an AmbSlot (an int
+   m is if-converted to `xori; sltu`; the enum keeps the branches), and the block as an inline
+   function gives the empty delay slot before it */
 static inline void amb_toggle(AmbSlot i) {
     AmbSlot m;
     if (i == 10) {
@@ -739,14 +727,15 @@ static inline void amb_toggle(AmbSlot i) {
     }
 }
 
-/* the per-frame update (StateBattle.c): the fade-in level v (f21, read again in the slot loop
-   even when this frame did not set it), two phases (D_0039C638, D_0039C62C, both wrapped into
-   -pi..pi; the second with a random rate D_0039C0DC in 4..16 restarted at every zero crossing),
-   the 30 slots (step, colour bytes, end of a blend; the published copies D_0058E3F0), then the
-   two players' matrix copies. Batch 93, 12 runs (docs/notes/batch93.md): the operand read in an
-   earlier statement takes the higher f-register, so each phase's old value and D_0039C0DC are
-   read into a local first (a = ..., g = ...); `b = c + a` as its own statement keeps the step
-   constant ahead of wrap_h's pi; func_0021EB30 takes the Chara pointer as its 2nd argument */
+/* the per-frame update (StateBattle.c): the fade-in level v (f21, read again in the slot loop even
+   when this frame did not set it), two phases (D_0039C638, D_0039C62C, both wrapped into -pi..pi;
+   the second with a random rate D_0039C0DC in 4..16 restarted at every zero crossing), the 30 slots
+   (step, colour bytes, end of a blend; the published copies D_0058E3F0), then the two players'
+   matrix copies.
+
+   The operand read in an earlier statement takes the higher f-register, so each phase's old value
+   and D_0039C0DC are read into a local first (a = ..., g = ...); `b = c + a` as its own statement
+   keeps the step constant ahead of wrap_h's pi. */
 //@ func_0021FE00 0x21FE00
 void func_0021FE00(void) {
     AmbSlot i;
@@ -871,8 +860,7 @@ void func_002207E0(void) {
 }
 
 /* select set k: the slot counter is an AmbSlot (its loop keeps the guard and recomputes i*4 /
-   i*16), the rest is compiled normally, which gives the set address in the original's order (m
-   read through o->set[k] first) - batch 90; before, 97.9% with two pragmas */
+   i*16); m is read through o->set[k] before the set address is formed */
 //@ func_00220860 0x220860
 static void func_00220860(int k) {
     AmbFile *o = D_0039C640;
@@ -1027,9 +1015,9 @@ void func_00220F70(int a) {
 }
 
 /* slot map of slots 0..9 for the camera (0: D_00369B10, 1: D_00369B40; none with the flag 0x100000,
-   for camera 2, or when that camera's sub-set is 3 = off). The early return for camera 2 gives
-   the original's `bne; b join` shape (an if / else-if gives `beq`); the flag test belongs in here:
-   outside, the branch ends at the inline's empty exit block and its delay slot stays a nop. */
+   for camera 2, or when that camera's sub-set is 3 = off). The early return for camera 2 gives the
+   `bne; b join` shape (an if / else-if gives `beq`); the flag test belongs in here: outside, the
+   branch ends at the inline's empty exit block and its delay slot stays a nop. */
 static inline int amb_slot(int b) {
     if (!(D_004E2F70[0] & 0x100000)) {
         int c = D_0039C650;
@@ -1195,10 +1183,9 @@ void func_002213B0(int c, int sel) {
 #pragma pop
 
 /* effect slots 1..9 of player c around its position (a chara, or func_001DF460's point when sel):
-   the index of D_00369930 is recomputed through its (int) conversion (batch 90; it replaced
-   opt_strength_reduction off), f / w are the source's own pointers; the
-   jal result through its own block local and the f / w / pos set-up in the for-init give the
-   original's s-registers */
+   the index of D_00369930 is recomputed through its (int) conversion; f / w are pointers of their
+   own, the call result has its own block local and f / w / pos are set in the for-init: this
+   decides the s-registers */
 //@ func_00221860 0x221860
 void func_00221860(int c, int sel) {
     u32 j;
@@ -1252,7 +1239,7 @@ void func_00221860(int c, int sel) {
     }
 }
 
-/* the packet's word groups (tu_00221B50.c's t221_w4 / t221_w2 form) */
+/* the packet's word groups */
 static inline u32 *sa_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
     p[0] = a;
     p[1] = b;
@@ -1266,8 +1253,8 @@ static inline u32 *sa_d2(u32 *p, u64 a, u64 b) {
     return p + 4;
 }
 /* the fog colour packet of slot 7 (func_002211D0(7, 0)) at the scratchpad's packet pointer: the
-   word groups through inlines that return the advanced pointer keep the original's chain of
-   three `addiu 0x10` with the stores on the base (batch 259; written out, 81.0%) */
+   word groups go through inlines that return the advanced pointer, which keeps a chain of three
+   `addiu 0x10` with the stores on the base */
 //@ func_00221AA0 0x221aa0
 void func_00221AA0(void) {
     u32 *p = SPR(u32 *, 0x158);

@@ -1,29 +1,19 @@
-/* tu_0034B300: written from scratch as a staging file (batch 278). The file map's rows
-   tu_0034B300 (0x34B300-0x34CB00, 8 functions) and tu_0034CB00 (0x34CB00-0x34D1E0, 2
-   functions) as one file (0x34B300-0x34D1E0): they share the camera block D_005F3BB0
-   (types.h SpbCam) and the view object D_005F3C70 (types.h SpbObj, MotionManager's MmCam).
-   Boundary: docs/notes/batch278.md, "Unit boundary: tu_0034B300".
-
-   The pre-battle camera (StatePreBattle.c and tu_0023C8C0.c call it): func_0034BED0 sets the
-   view object up from the stage tables (D_00399xxx), func_0034BE10 / func_0034BB30 store the
-   start / goal direction of the turn record SpbCam.f50 (T34BRot: a direction, its length
-   and elevation, the turn angle about the vertical), func_0034B300 steps one turn,
-   func_0034C150 picks the step count, func_0034CB00 steps the pan (SpbCam fA0..fB4 into the
+/* tu_0034B300.c - 0x34B300-0x34D1E0: the pre-battle camera (StatePreBattle.c and tu_0023C8C0.c call
+   it), on the camera block D_005F3BB0 (types.h SpbCam) and the view object D_005F3C70 (types.h
+   SpbObj): func_0034BED0 sets the view object up from the stage tables (D_00399xxx), func_0034BE10
+   / func_0034BB30 store the start / goal direction of the turn record SpbCam.f50 (T34BRot: a
+   direction, its length and elevation, the turn angle about the vertical), func_0034B300 steps one
+   turn, func_0034C150 picks the step count, func_0034CB00 steps the pan (SpbCam fA0..fB4 into the
    object's f200 / f204), func_0034C130 builds the view matrices.
 
-   Data: none from C. The stage tables D_00399710 / 0x399860 / 0x3999B0 / 0x399B00 /
-   0x399C50 / 0x399DA0 / 0x399EA0 (.rodata, the file map's row tu_0034CB00 0x399714-0x399F50)
-   are types.h externs (StatePreBattle.c, tu_0023C8C0.c read them too); the .data row
-   0x36FCC0-0x36FD00 belongs to func_0034B680; .bss / .sbss extern.
-
-   MWCC's runtime calls: (double) conversions and compares call fptodp (the game's
-   func_00124CC8, libc) and _dpfle (the game's func_00143B50, staging/tu_00143B50.c) -
-   func_0034C150 compares a float as a double. */
+   Data: the .rodata stage tables D_00399710 / 0x399860 / 0x3999B0 / 0x399B00 / 0x399C50 / 0x399DA0
+   / 0x399EA0 (0x399714-0x399F50; StatePreBattle.c and tu_0023C8C0.c read them too), .data
+   0x36FCC0-0x36FD00 (func_0034B680). */
 
 #include "common.h"
-#include "types.h"          /* QVec, SpbCam D_005F3BB0, SpbObj D_005F3C70, D_0039C4C0, the stage tables */
+#include "types.h"  /* QVec, SpbCam D_005F3BB0, SpbObj D_005F3C70, D_0039C4C0, the stage tables */
 #include "macros.h"         /* MAX */
-#include "vu0.h"            /* vu0ScaleVector, vu0DistanceXZ, vu0Micro30, vu0OuterProduct, vu0Normalize, vu0ApplyMatrix, vu0AddVector */
+#include "vu0.h"
 #include "MotionManager.h"  /* MmCam, func_00179EC0, func_0017A1F0 */
 #include "tu_002DBD20.h"    /* func_002DBE10 */
 
@@ -49,8 +39,7 @@ typedef struct {
     u8 pad4C[4];
 } T34BRot; /* 0x50 */
 
-/* the matrix template of func_0034B680 (guide's "shape B": a 4-aligned vector union and the
-   matrix of its rows; ScenePreBattle.c's PbMB) */
+/* the matrix template of func_0034B680: a 4-aligned vector union and the matrix of its rows */
 typedef struct { f32 x, y, z, w; } T34BV4u;
 typedef union { f32 v[4]; T34BV4u a; T34BV4u b; } T34BVec;
 typedef union {
@@ -72,20 +61,20 @@ typedef struct {
 
 /* ---- data ---- */
 
-/* members of D_005F3BB0 / D_005F3C70 that types.h's SpbCam / SpbObj views leave out, as
-   their splat labels (a cast of the record folds no %lo: func_0034C150 needs the label) */
+/* members of D_005F3BB0 / D_005F3C70 that types.h's SpbCam / SpbObj views leave out, under their
+   own labels (a cast of the record folds no %lo) */
 extern u32 D_005F3C40[];            /* SpbCam + 0x90 = the turn record's f40 */
 extern u32 D_005F3C3C[];            /* SpbCam + 0x8C = f3C (func_0034C1E0) */
 extern u32 D_005F3C44[];            /* SpbCam + 0x94 = f44 */
 extern u32 D_005F3C48[];            /* SpbCam + 0x98 = f48 */
 extern f32 D_005F3C30[];            /* SpbCam + 0x80 = dang */
 extern T34BMat D_0036FCC0;          /* .data the unit matrix (func_0034B680) */
-extern void *D_0039C840;            /* .sbss the camera pointer before func_0034BED0 (StatePreBattle.c) */
+extern void *D_0039C840;  /* .sbss the camera pointer before func_0034BED0 (StatePreBattle.c) */
 
 
 /* ---- this unit ---- */
 
-/* abs.s (volatile: a plain asm is scheduled after the next constant; StgTexture.c fabsf_ee) */
+/* abs.s (volatile: a plain asm is scheduled after the next constant) */
 static inline f32 t34b_fabs(f32 x)
 {
     f32 r;
@@ -156,8 +145,7 @@ static int func_0034B300(T34BRot *r, QVec *out)
 static int func_0034B680(T34BRot *r, QVec *out)
 {
     T34BMat m = D_0036FCC0;
-    /* an unused vector whose address is taken keeps the original's 0x10 frame slot under m
-       (frame 0x50; any unused local without it is dropped) */
+    /* an unused vector whose address is taken keeps a 0x10 frame slot under m */
     QVec v;
     QVec *p = &v;
     f32 len;
@@ -409,9 +397,10 @@ int func_0034CB00(void)
     return r;
 }
 
-int func_0011BAB0(int x);           /* abs (owner asm; StateBattle.c) */
+int func_0011BAB0(int x);           /* abs */
 
-typedef struct { u8 b[4]; u8 rx; u8 ry; u8 pad6[0x62]; } T34BRd; /* 0x68: a pad record seen from its rd (+4) */
+/* 0x68: a pad record seen from its rd (+4) */
+typedef struct { u8 b[4]; u8 rx; u8 ry; u8 pad6[0x62]; } T34BRd;
 /* the pads, read through a pointer (MotionManager.c's MMP_PAD) */
 #define T34B_PAD ((Pad68 *)(u8 *)D_0043FA00)
 /* is pad k read? */

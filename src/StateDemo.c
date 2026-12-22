@@ -1,41 +1,27 @@
-/* StateDemo.c -- 0x1C5F00-0x1C6780 (11 functions, 0x880 bytes).
-   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 11/11 MATCH with the harness defaults. Variables stay extern (the .data table
-   0x364A80 could be defined here; checked in staging, not enabled).
+/* StateDemo.c - 0x1C5F00-0x1C6780: the demo state.
 
-   Data owned by this unit:
-     .rodata 0x377E70 (0xC, align 8)   "StateDemo.c" -- emitted by func_001C5F40
-             0x377E80 (0x68, align 16) jump table of func_001C6010 (26 cases)
-     .data   0x364A80 DemoPair[19]     D_00364A80 {a, b} pairs picked at random; 0x1A = none;
-                                       0x98 bytes, pad to 0x364B20
-     .sbss   0x39C510 void *  D_0039C510  loaded LINKDATA BNS 10
-             0x39C514 u8      D_0039C514  demo index 0..2 (cycled by func_001C64E0)
-             0x39C515 u8      D_0039C515  sub-state 0..2
-             0x39C516 u8      D_0039C516  "demo was played" flag
-             0x39C517 u8      D_0039C517
-             (all referenced only inside this unit -> static candidates)
-   Not owned: D_0039C894 (mode block, include/types.h), D_004E5BCE, D_004E18F0,
-              D_004DEAB0 (big game state), D_004E2F70 ... */
+   Data:
+   .rodata 0x377E70  "StateDemo.c" (func_001C5F40)
+           0x377E80  jump table of func_001C6010 (26 cases)
+   .data   0x364A80  DemoPair[19] D_00364A80, {a, b} pairs picked at random; 0x1A = none
+   .sbss   0x39C510  void *, loaded LINKDATA BNS 10
+           0x39C514  u8, demo index 0..2 (cycled by func_001C64E0)
+           0x39C515  u8, sub-state 0..2
+           0x39C516  u8, "demo was played" flag
+           0x39C517  u8 */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "SceneTitle.h"   /* func_002A6DE0 */
 #include "StateBattle.h"  /* func_001DABD0 */
-#include "StateDemo.h"    /* this unit's functions other units call (batch 67) */
-#include "SceneLoading.h" /* func_00355010 (batch 75) */
+#include "StateDemo.h"
+#include "SceneLoading.h" /* func_00355010 */
 
-/* MODE_NONE: include/types.h */
-
-/* Flags4E18F0 D_004E18F0 (bit 1): include/types.h */
-
-/* func_0015FFF0: types.h (batch 60) */
 extern void func_001B13D0(void *, int, int, int, int, int, int, int, int);
 
-/* the 0x4E2Dxx..0x4E2Fxx words below are lui-addressed (inside the 0x4DEAB0 block), so they
-   are declared as incomplete arrays */
-/* big game-state block at 0x4DEAB0 (GameState, D_004DEAB0), the unit block D_004E5BE0,
-   the stage info table D_004C7844 (Info64) and D_004E2DC0/DC8/DDC/FA8: include/types.h */
+/* the 0x4E2Dxx..0x4E2Fxx words below lie inside the 0x4DEAB0 block; as incomplete arrays their
+   addresses are formed with lui */
 
 typedef struct {
     int a; /* 0x00 */
@@ -52,15 +38,8 @@ typedef struct {
     StageInfo st[0x20]; /* +0x1400 */
 } StageTbl;
 
-/* func_001A4910: types.h (batch 71); func_0019E2E0: types.h, func_00355010: SceneLoading.h (batch 75) */
-/* func_001A6FD0: types.h (batch 77) */
-/* func_001DABD0: StateBattle.h (batch 60) */
-/* func_001F6240(Unit88 *, int): types.h (batch 113; the calls cast their blocks) */
-
 extern DemoPair D_00364A80[19]; /* .data */
-/* D_00378680: types.h `u8 []` (batch 60), seen here through a StageTbl cast */
 extern u8 D_004E5C68[];
-
 
 extern void *D_0039C510;
 extern u8 D_0039C514;
@@ -225,8 +204,6 @@ static void func_001C64E0(void) {
     D_0039C514 = (D_0039C514 + 1) % 3; /* written first although stored second */
     D_0039C516 = 1;
 }
-
-/* ready_4E5BCE(): include/types.h */
 
 //@ func_001C6510 0x1C6510
 static int func_001C6510(void) {

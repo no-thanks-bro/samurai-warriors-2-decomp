@@ -1,7 +1,5 @@
 /* tu_0019D020.h - unit names, titles, stage names and stat bonuses (tu_0019D020.c,
- * 0x19D020-0x19E2E0 = the file map's rows tu_0019D020 + tu_0019D310; batch 238, promoted in
- * batch 237): the functions other C units call, with the definitions' types.
- * include/types.h includes this header (five of these were declared there before).
+ * 0x19D020-0x19E2E0). types.h includes this header.
  */
 #ifndef TU_0019D020_H
 #define TU_0019D020_H
@@ -23,6 +21,6 @@ u8 func_0019D550(int i, int k);                 /* an officer's best stat bonus 
 s16 func_0019D650(int c, int k);                /* a character's stat bonus of kind k */
 int func_0019D730(int pl, int amt);             /* add a pick-up's money / points:
                                                    returns the new total */
-void func_0019DA50(int a, int b);               /* asm */
+void func_0019DA50(int a, int b);
 
 #endif

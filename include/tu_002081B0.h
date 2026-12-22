@@ -1,9 +1,8 @@
-/* tu_002081B0 (C since batch 181): the stage objects' id tests and part records - the functions
-   other C units call, with the definitions' types. func_002081B0 / 81D0 / 81F0 / 82B0 are in
-   types.h (with the guard T_2081B0_U16 for a caller that passes a u16 id). include/tu_00212E40.h
-   declares func_00208310 / func_00208340 as `int (T212Ent *e, u8 v)`: tu_00211C00.c and
-   tu_00212E40.c compare the result unmasked (a u8 return breaks six of their functions,
-   batch 181), so a file that includes tu_00212E40.h does not include this one. */
+/* tu_002081B0.h - the stage objects' id tests and part records (tu_002081B0.c): the functions
+   other units call. func_002081B0 / 81D0 / 81F0 / 82B0 are in types.h (with the guard
+   T_2081B0_U16 for a caller that passes a u16 id). include/tu_00212E40.h declares func_00208310
+   / func_00208340 as `int (T212Ent *e, u8 v)`, because its users compare the result unmasked: a
+   file that includes tu_00212E40.h does not include this one. */
 #ifndef TU_002081B0_H
 #define TU_002081B0_H
 

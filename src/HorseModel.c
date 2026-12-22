@@ -1,19 +1,14 @@
-/* HorseModel.c -- 0x2F3750-0x2F3C20 (9 functions, 0x4D0 bytes).
-   Pilot decomp (docs/notes/pilot1.md), promoted to src/; functions tagged for tools/mwcc_try.py.
-   The tail 0x2F3AD0-0x2F3C20 (4 functions, the file map's row tu_002F3AD0) joined in batch 163
-   (docs/notes/batch160.md "Unit boundary") and decompiled in the same batch: all 9 match.
+/* HorseModel.c - 0x2F3750-0x2F3C20
+   The horses' models and model instances: load, set up, move and free.
 
    Data owned by this unit:
-     .rodata 0x38F580 (0xD, align 8)  "HorseModel.c" -- emitted by func_002F3750 (two uses, one copy)
+     .rodata 0x38F580 (0xD, align 8)  "HorseModel.c", used by func_002F3750
      .data   0x36D950 u8[16]          D_0036D950, read by func_002F3990
              0x36D960 u8[16][5]       D_0036D960, model index per (horse type, part); >=17 = none
              0x36D9B0 u16[17]         D_0036D9B0, LINKDATA BNS entry per model; pad to 0x36D9E0
      .bss    0x5D3010 ModelInst[150] (0xD7A0), 0x5E07B0 Model[17] (0x330),
-             0x5E0AE0 HorseShared (0xA0, the model resource object of model.h) -- contiguous
-             up to 0x5E0B80, each align 16 (batch 163: 0x5E0B80.. is tu_002F3C20's D_005E0B80;
-             the block was taken as 0x4060 bytes while the map gave HorseModel.c up to 0x5E4B40).
-             MWCC emits these three .bss sections in REVERSE declaration order.
-   Not owned: D_0039C500 / D_0039C508 (u64, .sbss of ModelManager.c: include/ModelManager.h). */
+             0x5E0AE0 HorseShared (0xA0, the model resource object of model.h), each align 16.
+             MWCC emits these three .bss sections in REVERSE declaration order. */
 
 #include "common.h"
 #include "linkdata.h"
@@ -25,7 +20,6 @@
 #define NUM_HORSE_MODELS 17
 #define NUM_HORSE_INSTS 150
 
-/* Model / ModelInst and their functions: include/model.h */
 
 typedef struct {
     u8 data[0xA0];
@@ -54,7 +48,8 @@ void func_002F3750(void) {
     for (i = 0; i < NUM_HORSE_MODELS; i++, m++) {
         func_00148500(m);
         p = func_001026A0(1, D_0036D9B0[i], 0, 1, 0, 0, "HorseModel.c", 116);
-        /* The range test is written out; "i >= 14 && i <= 16" and a switch both compile differently. */
+        /* The range test is written out; "i >= 14 && i <= 16" and a switch both compile
+           differently. */
         if (i == 9 || (u32)(i - 14) < 3) {
             func_001486C0(p, m, D_0039C508);
         } else {
@@ -89,7 +84,7 @@ void func_002F3920(void) {
     }
 }
 
-/* int, not u8: func_002F3B80 passes the result on without an andi (the same lbu either way) */
+/* int, not u8: func_002F3B80 passes the result on without an andi */
 //@ func_002F3990 0x2F3990
 int func_002F3990(int i) {
     return D_0036D950[i];
@@ -130,7 +125,7 @@ void func_002F39B0(int type, ModelInst **out) {
     }
 }
 
-/* frees the five instances of a set from func_002F39B0 (tu_001E2F60.c, tu_002EC250.c) */
+/* frees the five instances of a set from func_002F39B0 */
 //@ func_002F3AD0 0x2F3AD0
 void func_002F3AD0(ModelInst **m) {
     int i;
@@ -149,7 +144,7 @@ void func_002F3B40(void *o, int k) {
     func_00148440(&D_005E0AE0, k);
 }
 
-/* the same for a character's object, with the frame of its horse type (MotionManager.c) */
+/* the same for a character's object, with the frame of its horse type */
 //@ func_002F3B80 0x2F3B80
 void func_002F3B80(Chara *c) {
     func_002F3B40(c->f130, func_002F3990(c->f180));

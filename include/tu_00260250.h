@@ -1,5 +1,4 @@
-/* tu_00260250.h - tu_00260250.c functions other C units use (batch 301). The types are the
-   definitions'. */
+/* tu_00260250.h - functions of tu_00260250.c. */
 #ifndef TU_00260250_H
 #define TU_00260250_H
 

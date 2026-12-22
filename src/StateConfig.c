@@ -1,17 +1,13 @@
-/* StateConfig.c -- 0x1EA370-0x1EE660 (34 functions, 0x42F0 bytes).
-   Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. No VU0 functions.
-   Status: 34/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
-   staging/ in batch 23; batch 42: +1, func_001EC600; batch 307: +1, func_001EB700;
-   batch 311: the last two, func_001EA8C0 and func_001EAAB0, docs/notes/batch322.md Part F).
-   Options screen: copies the settings bytes after D_004E18F0 and the two pad set-ups in the
+/* StateConfig.c - 0x1EA370-0x1EE660
+   The options screen: copies the settings bytes after D_004E18F0 and the two pad set-ups in the
    game state to work copies (D_00582950 block, .bss) and back.
-   func_001EA430 must stay static (func_001EC170 relies on its clobber set, batch 19).
+   func_001EA430 must stay static (func_001EC170 relies on the registers it leaves alone).
 
-   Data of this unit: .bss all extern (0x582950-0x582A40). .rodata the C emits (all of
-   0x37AFC0-0x37B110): jump tables 0x37AFC0 (0x1C, func_001EA580), 0x37AFE0 (0x3C,
-   func_001EADA0), "StateConfig.c" 0x37B020 (0xE, func_001EDC90), 0x37B030 (0x38,
-   func_001EDDC0), 0x37B070 (0x18) / 0x37B090 (0x38) / 0x37B0D0 (0x38, func_001EE000). */
+   Data of this unit:
+     .rodata jump tables 0x37AFC0 (0x1C, func_001EA580), 0x37AFE0 (0x3C, func_001EADA0),
+             "StateConfig.c" 0x37B020 (0xE, func_001EDC90), jump tables 0x37B030 (0x38,
+             func_001EDDC0), 0x37B070 (0x18) / 0x37B090 (0x38) / 0x37B0D0 (0x38, func_001EE000)
+     .bss    0x582950-0x582A40 the work block */
 
 #include "common.h"
 #include "linkdata.h"
@@ -22,9 +18,9 @@
 #include "StateConfig.h"     /* CfgOpt, PadW */
 #include "tu_002F9D10.h"     /* func_002F9D10, the options-screen windows */
 #include "SceneTitle.h"   /* func_002A6F90 */
-#include "tu_003524F0.h"    /* func_00352660 (batch 229; was in types.h) */
+#include "tu_003524F0.h"
 
-/* settings bytes after D_004E18F0 (Flags4E18F0, types.h) [V offsets, I meanings] */
+/* settings bytes after D_004E18F0 (Flags4E18F0, types.h) */
 typedef struct {
     u8 lang : 2;        /* bits 0-1 */
     u8 rest : 6;
@@ -32,7 +28,6 @@ typedef struct {
 extern Bits4E18F1 D_004E18F1[];
 extern u8 D_004E18DC[];
 
-/* option work copy CfgOpt (func_001EA370 fills it from the settings): StateConfig.h */
 
 /* pad set-up of player pl in the game state: 0x12-byte records at D_004DEAB0 + 0x2E1C */
 typedef struct {
@@ -49,7 +44,6 @@ typedef struct {
     u8 head[0x2E1C];
     PadRec pad[2];      /* 0x2E1C */
 } GsPad;
-/* work copy of one pad set-up PadW: StateConfig.h */
 extern int D_003690F0[8];   /* .data: byte offsets into PadRec.key */
 #define GSPAD(pl) (((GsPad *)&D_004DEAB0)->pad[pl])
 
@@ -60,12 +54,12 @@ typedef struct {
     u8 pad29[0xEC - 0x29];
 } GChara28; /* 0xEC */
 #define GCHARA(ch) (((GChara28 *)&D_004DEAB0)[ch])
-/* D_00378680 (.rodata table; 0x20-byte chara rows at +0x1550): types.h (batch 60) */
+/* D_00378680 (.rodata table; 0x20-byte chara rows at +0x1550): types.h */
 
-/* the work block at 0x582950, declared as ONE object: func_001EC600 reloads its words after
-   a variable-index store into w->key[] (same object) and reads the player word through a
-   second symbol (reread study R1 / R2, batch 42). The other functions still reach the
-   CfgOpt at 0x00 as (CfgOpt *)&D_00582950 and the pieces through their own labels. */
+/* the work block at 0x582950, declared as ONE object: func_001EC600 reloads its words after a
+   variable-index store into w->key[] (same object) and reads the player word through a second
+   symbol. The other functions reach the CfgOpt at 0x00 as (CfgOpt *)&D_00582950 and the pieces
+   through their own labels. */
 typedef struct {
     int f0, f4, f8, fC;     /* 0x00 = CfgOpt */
     u8 f10, f11, f12, f13;
@@ -108,10 +102,8 @@ extern u8 D_00582A31[];     /* tens digit kept while D_00582A33 = 0xFF (func_001
 extern u8 D_00582A33[];
 extern u8 D_00582A34[];
 extern u8 D_00582A35[];
-/* D_005EC5D8 (.bss word before SaveLoad D_005EC5E0): types.h (batch 60) */
 
 void func_00318330(void *p);
-/* func_002F9D10: tu_002F9D10.h */
 static void func_001EADA0(int);
 static void func_001EB250(void);
 static void func_001EB700(void);
@@ -121,16 +113,10 @@ static void func_001EC600(void);
 static void func_001ECC80(void);
 static void func_001ED550(void);
 void func_001A6730(int);
-/* func_001B5390, func_001B6640, func_00120820, Ent128 / E3090(), D_0043FBEC + pad1_ok /
-   pad1_trig / pad1_rep, func_00106170 / 00106210 / 001062E0: types.h; saveload.c functions:
-   saveload.h (batch 23) */
-extern char *const D_003890C4[];            /* .rodata string pointer (3 users, all here) */
+extern char *const D_003890C4[];            /* .rodata string pointer */
 
-/* func_0030C0C0 / func_0030C100: types.h (batch 60) */
 static void func_001EA8C0(int pl, PadW *w);
 static int func_001EAAB0(int pl, PadW *w);
-/* func_001EAC80: StateConfig.h */
-/* func_00352660: tu_003524F0.h (batch 229) */
 extern int D_005F4200[];    /* .bss (saveload.c: u8[]) */
 
 //@ func_001EA370 0x1ea370
@@ -273,7 +259,7 @@ typedef struct {
     u8 rest : 4;
 } PadBits;
 
-/* the pads at 0x43FA00: types.h Pad68 D_0043FA00[] (batch 60) */
+/* the pads at 0x43FA00: types.h Pad68 D_0043FA00[] */
 typedef Pad68 PadPort; /* 0x68 */
 
 inline int padp_ok(PadPort *p) {
@@ -915,9 +901,9 @@ static void func_001EC170(void)
 
 void func_001A6CF0(int);
 
-/* key config: the player word is tested as D_00582A14 but passed as the block member (two
-   symbols: fresh load); the swap reads b2D / b35 as block members after the variable-index
-   store w->key[i] (same object: reload). Matched in batch 42 (reread study). */
+/* key config: the player word is tested as D_00582A14 but passed as the block member (two symbols:
+   it is loaded again); the swap reads b2D / b35 as block members after the variable-index store
+   w->key[i] (same object: reload). */
 //@ func_001EC600 0x1ec600
 static void func_001EC600(void)
 {
@@ -1042,7 +1028,7 @@ static void func_001EC600(void)
     }
 }
 
-/* func_0017C250 (current BGM id [I]): tu_0017BFE0.h */
+/* func_0017C250 (current BGM id): tu_0017BFE0.h */
 
 //@ func_001ECC80 0x1ecc80
 static void func_001ECC80(void)
@@ -1482,7 +1468,7 @@ static void func_001EDFF0(void)
 {
 }
 
-/* func_001EE000 (draw): callees and the .rodata string pointers it passes to func_001AD6D0 */
+/* the .rodata string pointers func_001EE000 (draw) passes to func_001AD6D0 */
 extern char *const D_00389334[];
 extern char *const D_003893A4[];
 extern char *const D_003893A8[];
@@ -1495,8 +1481,6 @@ extern char *const D_00389450[];
 extern char *const D_00389454[];
 extern char *const D_00389458[];
 extern char *const D_0038945C[];
-/* (the windows func_002FABC0 ... func_002FF940: tu_002F9D10.h; types.h: func_001AD6D0;
-   SceneTitle.h: func_002A6F90) */
 
 //@ func_001EE000 0x1ee000
 static void func_001EE000(void)

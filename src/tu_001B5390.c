@@ -1,29 +1,24 @@
-/* tu_001B5390: written from scratch in staging (batch 192, harness only). The file map's row
-   0x1B5390-0x1BF8E0 (44 functions); boundary: docs/notes/batch192.md, "Unit boundary -
-   tu_001B5390".
+/* tu_001B5390.c - 0x1B5390-0x1BF8E0: the message windows and the screen fade.
 
-   The message windows and the screen fade: five window slots (0 / 1 the two players' message
-   boxes, 2 a centred box, 3 the help line, 4 the side box), each a record W.e[i] (position,
-   size, the laid-out text, margins, a state byte with its timer) and one GS packet buffer per
-   slot and frame (W.a .. W.d, double-buffered on the scratchpad index SPR 0x150); slots 2..4
-   have a sub-record whose byte 1 picks the draw (func_001BEFC0). func_001BF890 is the frame
-   step: pad input / state machine (func_001B6D10), the option list D_004E5BD0
-   (func_001BF3A0), the window draws (func_001BEFC0) and the fade D_004E5BCC (func_001BF630).
+   Five window slots (0 / 1 the two players' message boxes, 2 a centred box, 3 the help line, 4 the
+   side box), each a record W.e[i] (position, size, the laid-out text, margins, a state byte with
+   its timer) and one GS packet buffer per slot and frame (W.a .. W.d, double-buffered on the
+   scratchpad index SPR 0x150); slots 2..4 have a sub-record whose byte 1 picks the draw
+   (func_001BEFC0). func_001BF890 is the frame step: pad input / state machine (func_001B6D10), the
+   option list D_004E5BD0 (func_001BF3A0), the window draws (func_001BEFC0) and the fade D_004E5BCC
+   (func_001BF630).
 
-   All 44 functions in C (func_001BF3A0 last, batch 313).
-
-   Data: .rodata 0x377D50-0x377DD0 (the four jump tables of func_001BBBA0, batch 309).
-   The .bss is the extern `T1B5Work D_004E3090` (0x4E3090-0x4E5BCC: it starts at 0x4E3090,
-   not at the file map's 0x4E3390 - notes) and D_004E5BCC (the fade), D_004E5BD0 (the option
-   list), D_004E5BD8 (a layout flag). */
+   Data: .rodata 0x377D50-0x377DD0 (the four jump tables of func_001BBBA0).
+   The .bss is the extern `T1B5Work D_004E3090` (0x4E3090-0x4E5BCC) and D_004E5BCC (the fade),
+   D_004E5BD0 (the option list), D_004E5BD8 (a layout flag). */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_RGBAQ / UV / XYZ */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
-#include "types.h"          /* Pad68 D_0043FA00 + padn_trig / padn_rep, D_004E2F70, D_004E5BCC / 5BCE + ready_4E5BCE, D_0058DBA0, D_0058DE23, func_00120C98, func_00105A20 / 51D0 / 5510 / 55B0 / 5310 / 7040, func_001BF220; D_004E3090 (struct T1B5Work, completed below) and func_001BF590 (batch 191) */
+#include "tu_00104290.h"  /* the packet functions */
+#include "types.h"
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_001475B0, func_00146630, func_001471D0 */
 #include "SeManager.h"      /* func_00244890 */
-#include "vu0.h"            /* vu0CopyVector, vu0FTOI4Vector (func_001B70C0, batch 223) */
+#include "vu0.h"            /* vu0CopyVector, vu0FTOI4Vector (func_001B70C0) */
 
 /* ---- types ---- */
 
@@ -160,11 +155,11 @@ typedef struct T1B5Work {
     T1B5Ent e[5];       /* 0x2574 */
     u8 fade[4];         /* 0x2B3C D_004E5BCC (T1B5Fade; the unit keeps its own label for it) */
     u8 msg[8];          /* 0x2B40 D_004E5BD0 (T1B5Msg; the same) */
-    u8 flag;            /* 0x2B48 D_004E5BD8 the layout flag (batch 208: read as W.flag, a
+    u8 flag;            /* 0x2B48 D_004E5BD8 the layout flag (read as W.flag, a
                            member's load is killed by pointer stores - func_001BB4A0 /
                            func_001B6660; the other functions keep D_004E5BD8[0]) */
     u8 pad2B49[7];
-} T1B5Work;             /* 0x2B50 (to the end of the unit's .bss row 0x4E5BE0) */
+} T1B5Work;             /* 0x2B50 (to the end of the unit's .bss, 0x4E5BE0) */
 extern T1B5Work D_004E3090;
 #define W D_004E3090
 
@@ -229,8 +224,7 @@ typedef struct {
 } T1B5Mn;
 
 /* font.c's FontRec / FontCtx / FontState, the parts the font callbacks read (func_001B70C0,
-   func_001B97C0, func_001BA1F0, func_001BDA90; batch 193, the types of the parked
-   func_001B70C0 moved here in batch 209) */
+   func_001B97C0, func_001BA1F0, func_001BDA90) */
 typedef struct {
     u64 tex;            /* 0x00 texture handle */
     u64 clut;           /* 0x08 second handle (-1 = none) */
@@ -279,9 +273,8 @@ void func_001AA7E0(T1B5Quad *q, int x, int y, int z, int w, int h, int a);  /* t
 void func_001A9DE0(u64 *p, int x, int y, int z, int w, int h, int a, int f);  /* tu_001A9210 */
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g); /* tu_001A9210 */
 int func_0019CEC0(int a, int b, f32 sc);        /* the width of a name (SceneTitle.c) */
-/* cmnparts.c (cmnparts.h has them with CpObj * and u16 c; func_001AFF60's two f32 scales sit
-   after alpha, as in cmnparts.h since batch 215 - only their place in the list sets the
-   scheduling of the argument set-up in func_001BE520, the registers are the same) */
+/* cmnparts.c. func_001AFF60's two f32 scales sit after alpha: their place in the list sets the
+   scheduling of the argument set-up in func_001BE520 */
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
                   u32 *out);
 void func_001AF1F0(void *o, int c, int sel);
@@ -296,7 +289,7 @@ void func_001B5750(int i, int x, int y, int z);
 void func_001B5780(int i, int w, int h);
 void func_001B57B0(int i, int t, int b, int l, int r);
 static void func_001B57F0(int i);
-void func_001AEAF0(void *o, int a, int b, int c, int d, int e, int f, int g, int h); /* cmnparts.h (CpObj *) */
+void func_001AEAF0(void *o, int a, int b, int c, int d, int e, int f, int g, int h);
 static void func_001B5C00(int i);
 static void func_001B5D90(T1B5Win *a);
 static void func_001B5E40(T1B5Pk3 *b);
@@ -352,8 +345,8 @@ static inline T1B5Sub *t1b5_sub(int i) {
     return s;
 }
 
-/* the font texture (cmnparts.c func_001B0B10 has the same test as if / else if; here an inline
-   returning from each arm: each arm ends `b join; ld; nop`) */
+/* the font texture (as in cmnparts.c func_001B0B10), an inline returning from each arm: each arm
+   ends `b join; ld; nop` */
 static inline u64 t1b5_ftex(void) {
     int n = D_00361E98[0] * D_00361E9A[0];
     u64 t = D_00361E78[0];
@@ -622,7 +615,7 @@ static void func_001B5D90(T1B5Win *a) {
 
 //@ func_001B5E40 0x1b5e40
 static void func_001B5E40(T1B5Pk3 *b) {
-    T1B5Quad *q;        /* declared before k: b / k / the IV get s3 / s1 / s0 (97.2% the other way) */
+    T1B5Quad *q;        /* declared before k: b / k / the IV get s3 / s1 / s0 */
     int k;
     func_001056F0(b->strip[0]);
     b->strip[0][3] = SCE_GS_SET_RGBAQ(0xC1, 0xBA, 0xB0, 0x80, 0x3F800000);
@@ -747,9 +740,9 @@ void func_001B6640(int i) {
     func_001B6660(i, 0);
 }
 
-/* Opens window i. Batch 207 (study 208's fix, was parked at 93.3%): the layout flag as the
-   member W.flag keeps slot 3's `e->time = 0` above the flag's load (a pointer store may
-   alias a member of the symbol it points into; the incomplete array D_004E5BD8 never). */
+/* Opens window i. The layout flag as the member W.flag keeps slot 3's `e->time = 0` above the
+   flag's load (a pointer store may alias a member of the symbol it points into, the incomplete
+   array D_004E5BD8 never). */
 static inline f32 t1b5_fmax(f32 a, f32 b) {
     f32 r;
     __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -863,8 +856,8 @@ void func_001B69A0(int i) {
     e->st = 7;
 }
 
-/* types.h padn_trig with a (u32) index: the second pad index is computed again, not CSE'd
-   with padn_rep's (as t27_padok / t27_padtrig, guide "A loop over the five pads") */
+/* types.h padn_trig with a (u32) index: the second pad index is computed again, not shared with
+   padn_rep's */
 static inline int t1b5_okw(int k) {
     Pad68 *pd = &D_0043FA00[(u32)k];
     if (pd->f64 & 1) {
@@ -1055,13 +1048,9 @@ static inline u64 t1b5_gtex(T1B5FRec *rec, u32 code, u32 n) {
 
 /* The font callback of the help line (func_001BEED0 sets D_0047C0A0.cb = func_001B70C0): one
    glyph sprite as font.c's mode 0, the two XYZ words through VU0 (t1b5_scr: a copy, + (1792, yo),
-   z = 65534 - z, vftoi4, z >>= 4; halved y when D_0039C3C8 == 1). Parked at 94.1% in batches
-   193 / 207 (an s-register rotation); matched by study 224's declaration orders, both needed
-   together (docs/notes/batch224.md, member 1): the initialised declarations c, code, rec and fs
-   LAST, and u declared before v. Applied in batch 223. */
+   z = 65534 - z, vftoi4, z >>= 4; halved y when D_0039C3C8 == 1). For the registers the initialised
+   declarations c, code, rec and fs come last, and u is declared before v. */
 extern int D_0039C3C8;
-/* T1B5FRec / T1B5Rgba / T1B5FCtx / T1B5FSt, t1b5_gtex and T1B5_GLYPH_UV are in the unit
-   since batch 209 (func_001BA1F0 uses them) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T1B5IVec;
 static inline u64 t1b5_scr(QVec *s, f32 yo) {
     T1B5IVec i;
@@ -1320,11 +1309,9 @@ static void func_001B8CB0(T1B5Ent *e, int i) {
 /* func_001B97C0: the font callback of the windows of slots 0 / 1 (func_001BABD0 sets it): the
    glyph as a four-vertex strip (func_00105C70 / func_00105D10, colour col[0] at every vertex,
    the four UV corners), by e->st the top edge sliding in from the right (2: x + 640 * time /
-   10), out to the left and down (7: r = 1 - time / 5, x - 640 * r clamped at -w, the top y +
-   h * r) or plain (4) - the bottom edge stays at x, y + h; nothing drawn in any other state.
-   func_001BA1F0's form (u32 u / v, `else return;`) at the first compile (92.0%); then three
-   orders: case 2 time / 10 first, y before x; case 4 x before y; case 7 the clamp as a
-   ternary and c->h in a local read before c->y (the original loads h, then y). Batch 209. */
+   10), out to the left and down (7: r = 1 - time / 5, x - 640 * r clamped at -w, the top y + h *
+   r) or plain (4) - the bottom edge stays at x, y + h; nothing drawn in any other state. The
+   order of the statements in each case matters. */
 //@ func_001B97C0 0x1b97c0
 void func_001B97C0(void *cp, void *s)
 {
@@ -1389,15 +1376,12 @@ void func_001B97C0(void *cp, void *s)
     func_00105D10(p, c->pri);
 }
 
-/* func_001BA1F0: the font callback of slot 2's pop-up (func_001BAF20 sets it for st 2 / 7 /
-   4; c->f00 is the window entry): the glyph as func_001B70C0, then by e->st the opening (2:
-   r = time / 20, growing, alpha 128 * (1 - r)), the closing (7: r = time / 10) or the plain
-   sprite (4); nothing drawn in any other state. The y offset subtracts c->w, not c->h, in
-   the original. Three forms decided it (92.9% at the first compile, 3 template runs): u / v
-   as u32 declared u first (the UV words zero-extend: dsrl32); the default arm `else return;`
-   with one call after the chain (the original's two `b` to a shared jal); alpha in a local
-   assigned after h (inside the RGBAQ macro the colour bytes and the float constants swap
-   registers). Batch 209. */
+/* func_001BA1F0: the font callback of slot 2's pop-up (func_001BAF20 sets it for st 2 / 7 / 4;
+   c->f00 is the window entry): the glyph as func_001B70C0, then by e->st the opening (2: r =
+   time / 20, growing, alpha 128 * (1 - r)), the closing (7: r = time / 10) or the plain sprite
+   (4); nothing drawn in any other state. The y offset subtracts c->w, not c->h. Alpha goes
+   through a local assigned after h (inside the RGBAQ macro the colour bytes and the float
+   constants swap registers). */
 //@ func_001BA1F0 0x1ba1f0
 void func_001BA1F0(void *cp, void *s)
 {
@@ -1509,12 +1493,12 @@ static void func_001BABD0(T1B5Ent *e, int i) {
     }
 }
 
-/* the draw of slot 2 in the pop-up style (func_001BABD0's sibling; batch 193): the box grows
+/* the draw of slot 2 in the pop-up style (func_001BABD0's sibling): the box grows
    in from 96 % alpha while opening (st 1 / 2), shrinks out (st 7 / 8), and in st 4 a second box
-   (q2) swells out from it over 20 frames (s->f2). `s->f2 = 0` is the LAST statement of the
-   opening case (it kills e->w / e->h for the join, which reloads them: first: 86%); in every
-   case w, h, a in that order (the order of the temps' registers; perm of 216). The time is
-   converted as a u32 (the sign-test form of cvt.s.w). */
+   (q2) swells out from it over 20 frames (s->f2). `s->f2 = 0` is the last statement of the opening
+   case (it kills e->w / e->h for the join, which reloads them); in every case w, h, a in that order
+   (the order of the temps' registers). The time is converted as a u32 (the sign-test form of
+   cvt.s.w). */
 //@ func_001BAF20 0x1baf20
 static void func_001BAF20(T1B5Ent *e, int i) {
     T1B5Sub *s = t1b5_sub(i);
@@ -1600,15 +1584,11 @@ static void func_001BAF20(T1B5Ent *e, int i) {
     }
 }
 
-/* the arrow of slot 2's pop-up (batch 193): func_001BAF20, then one sprite in quad 3 of q1
-   (moved up 0x14 when the text has a line break), and in st 4 a second one in q2[3] over the
-   swelling box. Three forms decided it (first run 76.6%): the sub-record switch written out
-   with s declared before pk (t1b5_sub()'s own local is numbered after pk: a2 / a3 swapped);
-   the screen y as T1B5_SY(...) in each word, no local (`SY(h) + SY(y)` / `SY(y) + SY(0x14)`);
-   and both reads of the layout flag as the member W.flag (batch 207, study 208's fix; batch
-   193 had a volatile view for the second read) - the original reloads it after the q1
-   stores: a member's load is killed by pointer stores, the incomplete array is not.
-   (T1B5_SY is defined above func_001B70C0 since batch 209.) */
+/* the arrow of slot 2's pop-up: func_001BAF20, then one sprite in quad 3 of q1 (moved up 0x14
+   when the text has a line break), and in st 4 a second one in q2[3] over the swelling box. The
+   sub-record switch is written out with s declared before pk (else a2 / a3 swap). Both reads of
+   the layout flag go through the member W.flag: it is reloaded after the q1 stores (a member's
+   load is killed by pointer stores, the incomplete array's is not). */
 //@ func_001BB4A0 0x1bb4a0
 static void func_001BB4A0(T1B5Ent *e, int i) {
     int nl;
@@ -1710,8 +1690,7 @@ static void func_001BB4A0(T1B5Ent *e, int i) {
 }
 
 extern u8 *D_00361E88[];            /* .data font 1's glyph widths (cmnparts.h) */
-/* cmnparts.c; the two f32 scales stand before out (the order of the argument set-up), as in
-   func_001AFF60 */
+/* cmnparts.c; the two f32 scales stand before out (the order of the argument set-up) */
 int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, int e, u32 *out);
 
 /* a map object D_0058DBA0[2] (MiniMap.c's MnMap), the part read here */
@@ -2018,9 +1997,8 @@ static void func_001BBBA0(T1B5Ent *e, int i) {
    D_0047C0A0[0]): the glyph strip of func_001B97C0, drawn plain in st 2 once
    lines - time reaches c->n (the character count shown so far; unsigned compare), in st 4..6
    (one unsigned range test), and in st 7 squeezed toward the bottom (r = time / 5: the top at
-   y + h * (1 - r), the bottom h * r below it); nothing in any other state. func_001B97C0's
-   form matched at the first compile with r computed before c->x is read (12 versions: the
-   range as `(u32)(e->st - 4) < 3`, the count test as `... < (u32)c->n` then return). Batch 209. */
+   y + h * (1 - r), the bottom h * r below it); nothing in any other state. r is computed before
+   c->x is read. */
 //@ func_001BDA90 0x1bda90
 void func_001BDA90(void *cp, void *s)
 {
@@ -2084,12 +2062,9 @@ void func_001BDA90(void *cp, void *s)
    (func_001A9DE0, f: st 1 grows over 10 frames, st 8 shrinks over 5; from the right edge when
    f5CC is set), the packet, the two portraits (the cmnparts objects of the sub-record, glyph
    f5C8 / f5CA, bit 15 = none) and in st 2 / 7 / 4 the text with func_001BDA90 as the font
-   callback. Batch 207, first draft 73.9%; four forms decided it: the hide loops with their own
-   counter from n and a quad pointer (`q = &pk->c[k]`, 88.1% -> 96.3%); the second x through a
-   u32 local (`uw = func_0019CEC0(..); p.x = 438.0f - uw`, the constant loaded before the
-   conversion); func_001AFF60 declared with the two f32 scales after alpha (the prototype above;
-   their place only moves the scheduling of the argument set-up, 98.2%); and the font
-   state saved in the order col, the four colours, mode, B8 = 5 (a 1260-order sweep). */
+   callback. The hide loops have their own counter from n and a quad pointer; the second x goes
+   through a u32 local (the constant is loaded before the conversion); the font state is saved in
+   the order col, the four colours, mode, B8 = 5. */
 //@ func_001BE520 0x1be520
 static void func_001BE520(T1B5Ent *e, int i) {
     T1B5Sub4 *s;

@@ -1,25 +1,19 @@
-/* tu_003498E0: written from scratch in staging (batch 186, harness only; promoted in batch 187). The file map's row
-   tu_003498E0 (0x3498E0-0x34A6A0, 3 functions); boundary: docs/notes/batch186.md,
-   "Unit boundary - tu_003498E0".
+/* tu_003498E0.c - 0x3498E0-0x34A6A0: a rope / streamer of tu_001E2F60.c's link objects (its E2Obj,
+   0x30: a gravity vector, two point arrays and a constraint length).
+   - func_003498E0: one Verlet step (move every point by its last motion plus gravity, then f24
+     passes of the distance constraint between neighbours, the object's own hook first) and which
+     side of the camera the rope hangs (f2C).
+   - func_00349C10: draws the rope as a GS strip.
+   - func_0034A040: lays two ropes' points out along a Hermite curve between two matrices.
 
-   A rope / streamer of tu_001E2F60.c's link objects (its E2Obj, 0x30: a gravity vector,
-   two point arrays and a constraint length) - only tu_001E2F60's func_001E3900 /
-   func_001E3970 / func_001E5D60 call these:
-   - func_003498E0: one Verlet step (move every point by its last motion plus gravity, then
-     f24 passes of the distance constraint between neighbours, the object's own hook first)
-     and which side of the camera the rope hangs (f2C).
-   - func_00349C10: draws the rope as a GS strip (C since batch 223).
-   - func_0034A040: lays two ropes' points out along a Hermite curve between two matrices
-     (C since batch 223).
-
-   Data: .rodata D_003996B0 / D_003996D0 (the strip's two corner offsets, func_00349C10) and
-   D_003996F0 / D_00399700 (the two ropes' ends in m1, func_0034A040) are read through externs
-   (asm data, no range). */
+   Data:
+   .rodata D_003996B0 / D_003996D0  the strip's two corner offsets (func_00349C10)
+           D_003996F0 / D_00399700  the two ropes' ends in m1 (func_0034A040) */
 
 #include "common.h"
 #include "types.h"          /* QVec, D_0039C4C0, func_00118950 */
 #include "macros.h"         /* SPR */
-#include "vu0.h"            /* vu0SubVector, vu0AddVector, vu0CopyVector, vu0Distance, vu0Normalize, vu0ScaleVector, vu0Micro30 */
+#include "vu0.h"
 
 /* ---- types ---- */
 
@@ -42,7 +36,7 @@ typedef struct {
     QVec r[4];
 } T349Mat;
 
-/* ---- data (.rodata 0x3996B0-0x399710, from C since batch 225) ---- */
+/* ---- data (.rodata 0x3996B0-0x399710) ---- */
 
 /* the strip's corner offsets (f2C set; func_00349C10) */
 const QVec D_003996B0[2] = { { 0.0f, 0.0f, 0.0f, 1.0f }, { 1.5f, 1.5f, 0.0f, 1.0f } };
@@ -104,8 +98,7 @@ void func_003498E0(T349Obj *o) {
 /* the rope as a GS strip: transpose the camera matrix, a VIF / GIF header, then per point a clip
    test (a point outside |x|, |y|, |z| <= w fills the rest of the packet with func_00118950 and
    ends) and two vertices (the corner offsets D_003996B0 / D_003996D0 by f2C) through cam + 0x100,
-   divided by w, FTOI4. Parked at 97.4% in batches 186 / 187 (the GIF tag's two registers);
-   matched in batch 223 (the tag below). */
+   divided by w, FTOI4 */
 /* DMA packet write pointer at SPR 0x158 (as tu_00348540.c) */
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
@@ -186,8 +179,7 @@ void func_00349C10(T349Obj *o) {
     PKT32((o->f1C * 4 + 1) | 0x51000000);
     {
         /* the GIF tag (NLOOP 2n, EOP, PRE, PRIM 0x4C, NREG 2: RGBAQ, XYZ2) as a u64 local with two
-           definitions (batch 223: o->f1C then takes t0 and the packet pointer a2, as the
-           original; an inline 97.4%, the tag in one expression 92.5%) */
+           definitions: o->f1C then takes t0 and the packet pointer a2 */
         u64 *q;
         u64 v = o->f1C * 2;
         v |= 0x2026400000008000;
@@ -222,10 +214,8 @@ void func_00349C10(T349Obj *o) {
 }
 
 /* two ropes along a Hermite curve from m0's translation to a point of m1 */
-/* Parked at 98.3% in batches 186 / 187 (s / ds of the second loop in swapped FPRs); matched by
-   study 224 (docs/notes/batch224.md, member 9): in the FIRST loop `s = 0.0f;` before `ds = ...;`
-   and the loop's init only `i = 0` - both are later webs in the second loop, numbered in the
-   order of their first webs. Applied in batch 223. */
+/* In the first loop `s = 0.0f;` stands before `ds = ...;` and the loop's init is only `i = 0`: the
+   order of s and ds there decides their registers in the second loop. */
 #define T34A_MAX0(x) (0.0f > (x) ? 0.0f : (x))
 
 //@ func_0034A040 0x34a040

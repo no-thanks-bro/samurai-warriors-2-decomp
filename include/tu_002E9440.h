@@ -1,7 +1,6 @@
-/* tu_002E9440: the 3D sound-effect layer above SeManager.c (batch 154 / 155).
-   The functions other C units call, with the definitions' types. A sound object is a u32
-   index (0..0x106). func_002EACD0 (sound at a position) stays in types.h. Not here:
-   func_002EA130 (SeManager.c's parked func_00245190 passes a `long` and its own SeEnt16 *). */
+/* tu_002E9440.h - the 3D sound-effect layer above SeManager.c (tu_002E9440.c). A sound object is
+   a u32 index (0..0x106). func_002EACD0 (sound at a position) is in types.h. Not here:
+   func_002EA130 (func_00245190 passes a `long` and its own SeEnt16 *). */
 #ifndef TU_002E9440_H
 #define TU_002E9440_H
 

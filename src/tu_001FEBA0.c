@@ -1,31 +1,26 @@
-/* tu_001FEBA0: written from scratch as a staging file (batch 204), promoted in batch 205.
-   The file map's row 0x1FEBA0-0x204B00 (16 functions); .rodata 0x37BB40-0x37BB80 (the two
-   jump tables of func_00204350) comes from this C object; .bss 0x583100-0x583570 (the HUD
-   block D_00583100 and D_00583498 / D_005834C4 / D_005834C8) and .data 0x369130-0x369150
-   stay extern; boundary: docs/notes/batch204.md, "Unit boundary".
+/* tu_001FEBA0.c - 0x1FEBA0-0x204B00
+   The battle HUD's frame set-up and draw. Each of the two frames has a packet buffer of 0xDDD0
+   bytes (T1FEBuf, func_00102D80(0x10, 0xDDD0) in func_00204350; D_00583100.buf[k], the one being
+   built = D_005833E0[SPR 0x150]); other units write their parts of it (tu_00250FD0 the markers at
+   0x0000, tu_00268030 at 0x8010, tu_00260250 one part per player at 0x83D0 / 0x9010), this unit the
+   caption sprites at 0x9C50 (func_00202100), the score / gauge sprites from 0x9CF0 on and the frame
+   at 0xD4B0..0xDDD0. func_00204350 sets everything up at the start of a battle, func_00204730 frees
+   the buffers, func_00204A20 builds the frame (func_00204790) and sends it (func_00105040).
 
-   The battle HUD's frame set-up and draw. Each of the two frames has a packet buffer of
-   0xDDD0 bytes (T1FEBuf, func_00102D80(0x10, 0xDDD0) in func_00204350; D_00583100.buf[k],
-   the one being built = D_005833E0[SPR 0x150]); other units write their parts of it
-   (tu_00250FD0 the markers at 0x0000, tu_00268030 at 0x8010, tu_00260250 one part per
-   player at 0x83D0 / 0x9010), this unit the caption sprites at 0x9C50 (func_00202100), the
-   score / gauge sprites from 0x9CF0 on and the frame at 0xD4B0..0xDDD0. func_00204350
-   sets everything up at the start of a battle, func_00204730 frees the buffers,
-   func_00204A20 builds the frame (func_00204790) and sends it (func_00105040).
-   All data is extern. */
+   Data:
+     .rodata 0x37BB40-0x37BB80    the two jump tables of func_00204350
+     .bss    0x583100-0x583570    the HUD block D_00583100 and D_00583498 / 4C4 / 4C8
+     .data   0x369130-0x369150 */
 
 #include "common.h"
-#include "types.h"          /* Chara D_00484350, Big4E5BE0 D_004E5BE0, D_004E2F70, D_004E2DC0,
-                               D_004E2DC8, D_004E2DF0, func_001051D0, func_00105310,
-                               func_00107040 */
+#include "types.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "linkdata.h"       /* func_00102D80, func_00102E90 */
 #include "cmnparts.h"       /* CpObj, func_001AF930, func_001B2CE0 */
-#include "vu0.h"            /* vu0CopyVector, vu0FTOI4Vector, vu0Micro70, vu0ApplyMatrix (func_001FF360) */
+#include "vu0.h"
 #include "font.h"           /* D_0047C0A4 .., func_00146630, func_001471D0 */
-#include "tu_00250FD0.h"    /* func_00252270, func_002525D0, func_00253700, func_00253AD0,
-                               func_00254940, func_00254AB0 */
+#include "tu_00250FD0.h"
 
 /* ---- types ---- */
 
@@ -120,7 +115,7 @@ typedef struct {
     int f00;            /* 0x00 frames left (60) */
     int base[3];        /* 0x04 the counts at the last reset */
     int cur[3];         /* 0x10 the counts now */
-    u8 f1C;             /* 0x1C which count moved 5% (1..3), 0 = none */
+    u8 f1C;             /* 0x1C which count moved by a twentieth (1..3), 0 = none */
 } T1FEScore;
 
 /* D_00583498 (inside the HUD block at +0x398; cleared by func_001FEBA0) */
@@ -217,7 +212,7 @@ void func_002645E0(void *p, int k);             /* tu_00260250.c */
 void func_00264A70(void *p, T1FEE *e);          /* tu_00260250 */
 void func_00265BD0(void *p, int k);             /* tu_00260250.c */
 void func_00267350(void *p, T1FEE *e);          /* tu_00260250 */
-void func_00268130(void *p, CpObj *o);          /* tu_00268030 (C since batch 215) */
+void func_00268130(void *p, CpObj *o);
 void func_00268A00(void);                       /* tu_00268030.c */
 void func_002691D0(int k);                      /* tu_002691D0.c */
 void func_002696A0(int k);                      /* tu_002691D0 */
@@ -262,13 +257,11 @@ void func_00204A20(void);
 
 /* ---- functions ---- */
 
-/* func_001FEBA0: clears D_00583498 and sets up the frame's own sprites in both buffers: the
-   two ALPHA blocks fDDB0 / fDD20, the strip fDD40 (image 0x3F2B), the nine sprites fDA50[j]
-   (image 0x3F0B for j < 7, else 0x3EEE) with two half-transparent sprites fD4B0[j][m] over each
-   (alpha 0x40 - 0x20 * m), the vertices written and cleared, then the UV words of j = 0..6.
-   Match (batch 205, 7 runs): `const` pointers for both globals, the locals declared b, m, t,
-   r, q, j and the head's 9-loop counting with j (a later web of j: the buffer loop's j then
-   takes s3 below the compiler's IVs); every other spelling was right at the first compile. */
+/* clears D_00583498 and sets up the frame's own sprites in both buffers: the two ALPHA blocks fDDB0
+   / fDD20, the strip fDD40 (image 0x3F2B), the nine sprites fDA50[j] (image 0x3F0B for j < 7, else
+   0x3EEE) with two half-transparent sprites fD4B0[j][m] over each (alpha 0x40 - 0x20 * m), the
+   vertices written and cleared, then the UV words of j = 0..6. `const` pointers for both globals,
+   and the locals in this declaration order, set the registers. */
 //@ func_001FEBA0 0x1feba0
 static void func_001FEBA0(void) {
     T1FESt *const s = &D_00583498;
@@ -618,16 +611,13 @@ static void func_001FF360(void) {
     }
 }
 
-/* func_00201470 (a, lv, b2, c2): the start of the big number (sound 7; s->f28 = lv + 1, c2 != 0,
-   b2 != 0, a; s->f00 = 200 frames): sprites 0..6 get random places (x in -100..99, a negative
-   one turned into 448 - x; y the same with 384), 7 and 8 (the digits) theirs from .data, at y
-   -92; then in both buffers the strip is cleared, sprites 0..6 (0x22 x 0x34) and the two shadows
-   over each (grey 0x80 - 0x30 * m) placed, the tens (or the only) digit in 7 and the ones in 8
-   (hidden below 10); digit d at u = d % 5 * 40 + 200, v = d / 5 * 48 (0x28 x 0x30 texels), the
-   sprite 0x118 x 0x186. Batch 207, first draft 88.5%: the digit's u / v written in both arms of
-   the tens test (the original has them twice); the head stores in the order f28[0], f28[1],
-   f28[3], f28[2], f00 (perm sweep, 97.9%); b declared before i (the outer counter then takes
-   t8, b t9). */
+/* the start of the big number (sound 7; s->f28 = lv + 1, c2 != 0, b2 != 0, a; s->f00 = 200 frames):
+   sprites 0..6 get random places (x in -100..99, a negative one turned into 448 - x; y the same
+   with 384), 7 and 8 (the digits) theirs from .data, at y -92; then in both buffers the strip is
+   cleared, sprites 0..6 (0x22 x 0x34) and the two shadows over each (grey 0x80 - 0x30 * m) placed,
+   the tens (or the only) digit in 7 and the ones in 8 (hidden below 10); digit d at u = d % 5 * 40
+   + 200, v = d / 5 * 48 (0x28 x 0x30 texels), the sprite 0x118 x 0x186. The digit's u / v are
+   written in both arms of the tens test; b is declared before i for the registers. */
 //@ func_00201470 0x201470
 void func_00201470(u8 a, u8 lv, int b2, int c2) {
     T1FESt *const s = &D_00583498;
@@ -835,13 +825,12 @@ static void func_00202100(void) {
     q->uv1 = SCE_GS_SET_UV(0x488, 0x688);
 }
 
-/* func_00202440: player k's score panel at screen (x, y) (x = y = -1: set up but hidden):
-   resets the score counters D_005834C8 (as func_00203690(1)), then in both frame buffers the
-   three frame parts (image 0x3F22) and the two rows of three count sprites (0x3EF7; colours
-   by row position n: blue, red, yellow), each row followed by its ALPHA block. The y of each
-   row is scaled by 7 / 6 (1.1666666f) first. Match (batch 205, 3 runs): the locals declared
-   h, i, hide, y0, y1, q, q2, n, t (i before hide puts hide in the lower stack slot, n after
-   q2 gives n s4); the colour by a switch (an if chain: 92%). */
+/* player k's score panel at screen (x, y) (x = y = -1: set up but hidden): resets the score
+   counters D_005834C8 (as func_00203690(1)), then in both frame buffers the three frame parts
+   (image 0x3F22) and the two rows of three count sprites (0x3EF7; colours by row position n: blue,
+   red, yellow), each row followed by its ALPHA block. The y of each row is scaled by 7 / 6
+   (1.1666666f) first. The declaration order sets the registers and stack slots; the colour comes
+   from a switch (an if chain compiles differently). */
 //@ func_00202440 0x202440
 static void func_00202440(int k, int x, int y) {
     T1FEScore *const s = &D_005834C8;
@@ -1063,8 +1052,8 @@ static void func_00202CA0(int k, int x, int y) {
 }
 
 /* the score counters D_005834C8: with reset, f00 = 60 and the current and the base counts = the
-   game-state counts D_004E2F88[0..2]; else the current counts are refreshed and a count that
-   rose by 5% of its base sets f00 = 60 and f1C = k + 1 (checked 2, 1, 0; each check stores the
+   game-state counts D_004E2F88[0..2]; else the current counts are refreshed and a count that rose
+   by a twentieth of its base sets f00 = 60 and f1C = k + 1 (checked 2, 1, 0; each check stores the
    count again) */
 //@ func_00203690 0x203690
 void func_00203690(int reset) {
@@ -1104,12 +1093,11 @@ void func_00203690(int reset) {
     s->cur[0] = T1FE_CNTV(0);
 }
 
-/* func_00203970: resets player k's gauge (state zeroed, f10 = 1) and sets up its five sprites
-   in both frame buffers - the frame's left / middle / right part (image 0x3F22) and two fill
-   bars (0x3F24) - at y 200, or 100 / 292 by player with two players (D_004E2F70 bit 1); the
-   vertices are written and cleared again (the draw fills them in). Match: the gauge pointer
-   from the global, declared before the HUD's const pointer (the other order puts k * 5 in
-   v1); the y scale written inline in every vertex (a local moves it out of the loop). */
+/* resets player k's gauge (state zeroed, f10 = 1) and sets up its five sprites in both frame
+   buffers - the frame's left / middle / right part (image 0x3F22) and two fill bars (0x3F24) - at y
+   200, or 100 / 292 by player with two players (D_004E2F70 bit 1); the vertices are written and
+   cleared again (the draw fills them in). The gauge pointer is declared before the HUD's const
+   pointer; the y scale is written inline in every vertex (a local moves it out of the loop). */
 //@ func_00203970 0x203970
 void func_00203970(int k) {
     T1FEGauge *g = &D_00583100.g[k];
@@ -1173,16 +1161,14 @@ void func_00203970(int k) {
     }
 }
 
-/* func_00203E20: player k's gauge each frame (while f0C is set): f00 counts the frames, the
-   fill grows in over 15 frames (f = min(1, f00 / 15), min.s through t1fe_min); the split of
-   the two bars follows the difference d = f04 - f08 (12 + d and 12 - d, clamped to 0..24, kept
-   in f0D / f0E; the right bar is f0D * 8 pixels, the left one the rest of 200, both scaled by
-   f); a bar that grew, or any bar while the fill grows, blinks in side colour 7 on
-   every other random draw, else it has its side colour (f10 / f0F, D_00377CD0). Writes the
-   vertices func_00203970 cleared, in the buffer of the frame being built (SPR 0x150). Match:
-   12 - d through a local (written in the MIN it moves a register), and the optimizer pragma
-   below (without it the gauge, buffer and y take other saved registers, 93.7%; batch 204
-   sweep - may stand for a source spelling nobody has found). */
+/* player k's gauge each frame (while f0C is set): f00 counts the frames, the fill grows in over 15
+   frames (f = min(1, f00 / 15), min.s through t1fe_min); the split of the two bars follows the
+   difference d = f04 - f08 (12 + d and 12 - d, clamped to 0..24, kept in f0D / f0E; the right bar
+   is f0D * 8 pixels, the left one the rest of 200, both scaled by f); a bar that grew, or any bar
+   while the fill grows, blinks in side colour 7 on every other random draw, else it has its side
+   colour (f10 / f0F, D_00377CD0). Writes the vertices func_00203970 cleared, in the buffer of the
+   frame being built (SPR 0x150). 12 - d goes through a local (written in the MIN it moves a
+   register); without the pragma below the gauge, buffer and y take other saved registers. */
 //@ func_00203E20 0x203E20
 #pragma push
 #pragma opt_rebuildconditionals off

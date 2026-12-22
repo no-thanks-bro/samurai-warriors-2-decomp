@@ -1,5 +1,4 @@
-/* tu_002F3C20.h - the stage-part effects (src/tu_002F3C20.c, batch 160 / 163): the functions
-   other C units call (effect.c, tu_0024EDC0.c, tu_00300360.c, tu_00332E20.c). */
+/* tu_002F3C20.h - the stage-part effects (tu_002F3C20.c). */
 #ifndef TU_002F3C20_H
 #define TU_002F3C20_H
 

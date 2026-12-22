@@ -1,23 +1,11 @@
-/* tu_0031EF00.c -- 0x31EF00-0x31FBB0 (9 functions), the file map's row tu_0031EF00, one
-   source file of its own (the evidence is in docs/notes/batch246.md, "Unit boundary:
-   tu_0031EF00"). Written from scratch as a staging file in batch 246, promoted in batch 245.
-   Status: 9/9 MATCH (func_0031F0A0 in batch 245, func_0031F7A0 in batch 247, func_0031F300 in
-   batch 303, study 314 Part E). All functions global for now (the main session's
-   decision; func_0031F290 / func_0031F640 have only func_0031FB00 as caller).
+/* tu_0031EF00.c - 0x31EF00-0x31FBB0: the special battle objects: the battle entries (D_004E5BE0.e)
+   whose sc_ubase record is 0x239, 0x23A or 0x23B (gates / a battering ram; the record index is
+   `e->f68 - D_004C7850[0]`). tu_0020A1F0.c calls func_0031FB00 (the per-frame step, flag 0x400000)
+   and func_0031F7A0; tu_001BF8E0.c calls func_0031F930 (placing one). func_0031EF00 turns the
+   object's character toward an angle by at most 0.75 degrees a frame; func_0031F5B0 picks the
+   object-action id (0x21 / 0x22) by the stage word D_004E2DDC and the unit's cell row.
 
-   The special battle objects: the battle entries (D_004E5BE0.e, tu_0020A1F0.c's T20AE)
-   whose sc_ubase record is 0x239, 0x23A or 0x23B (gates / a battering ram - [I]; the record
-   index is `e->f68 - D_004C7850[0]`). tu_0020A1F0.c calls func_0031FB00 (the per-frame step,
-   flag 0x400000) and func_0031F7A0; tu_001BF8E0.c calls func_0031F930 (placing one).
-   func_0031EF00 turns the object's character toward an angle by at most 0.75 degrees a
-   frame; func_0031F5B0 picks the object-action id (0x21 / 0x22) by the stage word
-   D_004E2DDC and the unit's cell row.
-
-   Data used: .rodata D_00398BC0 (10 x / z float pairs, func_0031F0A0 only, 0x398BC0-
-   0x398C10; the row's only data, the jump table before it is tu_0031DDD0's) - extern, still
-   in the asm data (the rodata column is empty; with func_0031F0A0 C the C object could
-   provide it only by defining the table), SPR 0xC0 (a zero vector), SPR 0x15C (the random
-   seed), sc_ctrl.c's direction floats D_003772D0[0..3] (func_0031F300 / func_0031F7A0). */
+   Data: .rodata 0x398BC0-0x398C10, D_00398BC0 (10 x / z float pairs, func_0031F0A0). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Unit88, D_004E2DC0 / 2DDC / 2FA8, D_004E5BE0 */
@@ -110,10 +98,10 @@ void func_001914E0(void *out, void *pos);   /* tu_00190780.c: an area-local x / 
 
 extern TefE D_004F5940[];       /* .bss = D_004E5BE0.e (types.h Obj4F5940) */
 extern f32 D_003772D0[];        /* .rodata: sc_ctrl.c's direction floats */
-extern const TefPt D_00398BC0[10];  /* .rodata 0x398BC0-0x398C10, asm data */
+extern const TefPt D_00398BC0[10];  /* .rodata 0x398BC0-0x398C10 */
 
-/* this file's asm functions */
-void func_0031F0A0(TefE *e);                /* the 0x23B object's step (C since batch 245, below func_0031FB00's callees) */
+/* this file */
+void func_0031F0A0(TefE *e);                /* the 0x23B object's step */
 int func_0031F300(TefE *e);                 /* moves toward the unit's goal, 1 = arrived */
 
 /* abs.s (volatile: the next constant's lui stays after it) */
@@ -170,12 +158,11 @@ static inline u32 tef_rand(void)
     return (x >> 16) & 0xFFFF;
 }
 
-/* the 0x23B object's step: while its character stands still, once flag 0x10000 (asks the
-   unit, f84 bit 1); then on the unit's flag 0x40000 sound 0x219 and the effect of
-   func_00303D30 (D_0039C4F0 + 0xB50) from a random point of D_00398BC0 (x and z of two random
-   records) toward the character, the unit's f79 into the effect, 0xB4 frames of rest.
-   The first random value is held in a local over the second one (the original computes both
-   seeds before the stack store); batch 245, 4 runs */
+/* the 0x23B object's step: while its character stands still, once flag 0x10000 (asks the unit,
+   f84 bit 1); then on the unit's flag 0x40000 sound 0x219 and the effect of func_00303D30
+   (D_0039C4F0 + 0xB50) from a random point of D_00398BC0 (x and z of two random records) toward
+   the character, the unit's f79 into the effect, 0xB4 frames of rest. The first random value is
+   held in a local over the second one, so both seeds are computed before the stack store */
 //@ func_0031F0A0 0x31F0A0
 void func_0031F0A0(TefE *e) {
     Chara *c;
@@ -339,12 +326,11 @@ void func_0031F640(TefE *e) {
     }
 }
 
-/* the objects' step while their entry walks (tu_0020A1F0.c): arrived (func_0020F9B0) - the
-   0x239 object moves on (func_0031F300), the 0x23A / 0x23B ones turn to a fixed direction, and
-   the step flag 0x400000 is set when done; else the character turns toward the walk point
-   (atan2 of the x / z difference; flag 0x100000 off when it stands on it). The point as a
-   pointer local before the call (a1 before the jal, as the original; `&e->f30` in the call
-   put it in the delay slot) */
+/* the objects' step while their entry walks (tu_0020A1F0.c): arrived (func_0020F9B0) - the 0x239
+   object moves on (func_0031F300), the 0x23A / 0x23B ones turn to a fixed direction, and the
+   step flag 0x400000 is set when done; else the character turns toward the walk point (atan2 of
+   the x / z difference; flag 0x100000 off when it stands on it). The point is a pointer local
+   set before the call (`&e->f30` in the call would land in the delay slot) */
 //@ func_0031F7A0 0x31F7A0
 void func_0031F7A0(TefE *e) {
     Chara *c = e->f14;

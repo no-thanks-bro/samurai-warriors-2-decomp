@@ -4,14 +4,11 @@
 #
 # Contents: GNU binutils for MIPS (Debian's 2.44, mips-linux-gnu-*, which fully
 # supports R5900/EE incl. MMI and VU0 macro instructions), decompals' PS2
-# binutils fork (mips-ps2-decompals-*), splat, spimdisasm, rabbitizer,
-# asm-differ, m2c, objdiff-cli, wibo, ninja, make, host gcc/cpp (for helper
-# tools and m2c context preprocessing) and i386 runtime libs (for the 32-bit
-# Linux builds of the original compilers that will be added later).
+# binutils fork (mips-ps2-decompals-*), splat, spimdisasm, rabbitizer, asm-differ, m2c,
+# objdiff-cli, wibo, ninja, make, host gcc/cpp and i386 runtime libs.
 #
-# NO target compiler is baked in. Compilers are dropped into the repo's
-# tools/bin/compilers/<name>/ (gitignored) and reached at /work/tools/bin/...
-# from inside the container; see docs/toolchain.md.
+# No target compiler is included: tools/fetch_compilers.sh puts it into tools/compilers/
+# (git-ignored), which the container sees through the mounted repo.
 #
 # Build:  tools/dk.sh --build      (or: tools/dk.ps1 --build)
 
@@ -87,7 +84,7 @@ RUN mkdir -p /opt/tools/bin \
  && rm /tmp/ps2binutils.tar.gz \
  && mips-ps2-decompals-as --version >/dev/null
 
-# --- mwccgap: INCLUDE_ASM for MWCC (docs/decomp_guide.md, docs/build.md) -------
+# --- mwccgap: INCLUDE_ASM for MWCC (docs/build.md) -------
 # Official repo only, pinned commit. Pure Python, no extra dependencies.
 ARG MWCCGAP_REPO=https://github.com/mkst/mwccgap.git
 ARG MWCCGAP_COMMIT=147598b36b198f267e80adbe04dd5804d070dbb3

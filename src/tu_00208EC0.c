@@ -1,19 +1,16 @@
-/* tu_00208EC0: written from scratch in staging (batch 236). The file map's row
-   0x208EC0-0x209B20 (7 functions; .data row 0x369150-0x369160, .rodata row
-   0x37BC00-0x37BC30); boundary: docs/notes/batch236.md, "Unit boundary".
+/* tu_00208EC0.c - 0x208EC0-0x209B20: the stage's VU1 draw passes.
 
-   The stage's VU1 draw passes (packets at SPR 0x158, the same shapes as tu_00204B00.c's
-   func_002066F0): the fog / clip vectors (func_00208EC0 from ambience slot 7's alpha and the
-   side's fade D_0039C648, func_00208F90 from the draw mode's near / far tables
-   D_0037BC00 / D_0037BC18), the ground pass (func_00209000: one DMA ref per block of the
-   ground model), the ground cells (func_002090C0 / func_002093D0, Stage.c's func_00194DE0:
-   one 0x70-byte VU1 record per visible cell), the sky pass (func_002096E0) and the far
-   pass (func_00209910). The callers are Stage.c's func_00196040 / 6080 / 6100, which also
-   call tu_00209B20's GS register packets; func_00208F90 is also called by effect.c and
+   The packets go to SPR 0x158 (the same shapes as tu_00204B00.c's func_002066F0): the fog / clip
+   vectors (func_00208EC0 from ambience slot 7's alpha and the side's fade D_0039C648, func_00208F90
+   from the draw mode's near / far tables D_0037BC00 / D_0037BC18), the ground pass (func_00209000:
+   one DMA ref per block of the ground model), the ground cells (func_002090C0 / func_002093D0,
+   Stage.c's func_00194DE0: one 0x70-byte VU1 record per visible cell), the sky pass (func_002096E0)
+   and the far pass (func_00209910). The callers are Stage.c's func_00196040 / 6080 / 6100, which
+   also call tu_00209B20's GS register packets; func_00208F90 is also called by effect.c and
    tu_00204B00.c.
 
    Data: .data D_00369150 (the sky pass's colour vector {500, 1, 500, 1 / 255}), .rodata
-   D_0037BC00 / D_0037BC18 (six floats each) are read only here; kept extern. */
+   D_0037BC00 / D_0037BC18 (six floats each) are externs. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -47,8 +44,7 @@ typedef struct {
     T208EEnt *f3C;      /* 0x3C entries */
 } T208EMdl;
 
-/* the sky pass's colour vector: its .data template is copied as this union (guide section 6,
-   template double copy; batch 68) */
+/* the sky pass's colour vector: its .data initialiser is copied as this union (a double copy) */
 typedef struct { f32 x, y, z, w; } T208EV4u;
 typedef union { f32 a[4]; QVec q; T208EV4u s; } T208EVU;
 

@@ -1,13 +1,9 @@
-/* tu_00243DB0: the file map's row 0x243DB0-0x243FC0 (2 functions), a small C unit of its own
-   since batch 157 (the C was drafted in batch 158, docs/notes/batch158.md "What remains").
-
-   The officers' fight routine of character kind 4 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T243DE = tu_002413E0.c's T241E): tu_0020A1F0's
-   func_0020C430 calls the dispatcher func_00243F20, which switches on the distance class
-   e->f7C (0..3) as the other kind files do. The twin of tu_00241190 (kind 7) with the
-   helpers of the row tu_002B8AF0 (func_002B8BA0 / 8C40 / 8DF0) and no stage test.
-
-   No data of its own. */
+/* tu_00243DB0.c - 0x243DB0-0x243FC0
+   The officers' fight routine of character kind 4 (the battle entries of D_004E5BE0.e[], types.h
+   Obj4F5940; here the view T243DE = tu_002413E0.c's T241E): tu_0020A1F0's func_0020C430 calls the
+   dispatcher func_00243F20, which switches on the distance class e->f7C (0..3) as the other kind
+   files do. The twin of tu_00241190 (kind 7) with the helpers of tu_002B8AF0.c (func_002B8BA0 /
+   8C40 / 8DF0) and no stage test. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88 */
@@ -60,7 +56,7 @@ void func_00243F20(T243DE *e);
 
 /* ---- helpers (tu_002413E0.c's forms) ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form */
+/* the game's LCG on the scratchpad seed (read back as in tu_002413E0.c) */
 static inline u32 t243d_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;

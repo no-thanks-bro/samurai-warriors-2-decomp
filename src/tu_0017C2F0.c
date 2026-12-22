@@ -1,20 +1,16 @@
-/* tu_0017C2F0: written from scratch as a staging file (batch 260). The file map's row
-   tu_0017C2F0 runs 0x17C2F0-0x17CF00; the function ends at 0x17CEA0 and the rest is the
-   quad-tree file (staging/tu_0017CEA0.c), so this row is 0x17C2F0-0x17CEA0 with its jump
-   table jtbl_003771C0 (.rodata 0x3771C0-0x377220). Boundary: docs/notes/batch260.md,
-   "Unit boundary: tu_0017C2F0".
+/* tu_0017C2F0.c - 0x17C2F0-0x17CEA0: the stage-clear tune of StatePostBattle.c's result pages:
+   for character b (0..0x17), the stage c and the clear kind a (0..3) func_0017C2F0 picks one of
+   the 0x4E tunes and plays it (func_0017BD10); no entry: nothing.
 
-   func_0017C2F0 (StatePostBattle.c's result pages, func_0022C6A0): the stage-clear tune.
-   For character b (0..0x17), the stage c and the clear kind a (0..3) it picks one of the
-   0x4E tunes and plays it (func_0017BD10, tu_0017B170); no entry: nothing. */
+   Data of this unit: the jump table jtbl_003771C0 (.rodata 0x3771C0-0x377220). */
 
 #include "common.h"
 #include "types.h"          /* func_0017BD10 */
 
 /* ---- this unit ---- */
 
-/* func_0017C2F0: a switch on the character with an else-if chain on the stage and the clear
-   kind per case, in the jump table's order (written out from the asm by a script, batch 260) */
+/* a switch on the character with an else-if chain on the stage and the clear kind per case, in
+   the jump table's order */
 //@ func_0017C2F0 0x17c2f0
 void func_0017C2F0(int a, int b, int c)
 {

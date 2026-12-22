@@ -1,26 +1,18 @@
-/* tu_001F5F00: written from scratch in staging (batch 182, harness only), promoted in batch 184.
-   The file map's row 0x1F5F00-0x1F6F20 (11 functions); boundary: docs/notes/batch182.md, "Unit
-   boundary".
+/* tu_001F5F00.c - 0x1F5F00-0x1F6F20: more setters of the battle-map units (types.h Unit88,
+   D_004E5BE0.unit[0x184]; here mostly the view T1F5U, as tu_001F2180.c's T1F2U) that sc_ctrl.c's
+   script and tu_001DB650.c call: the kind (func_001F5F00), the side (func_001F5FA0;
+   func_001F61B0 moves a whole side), the move kind with its goal (func_001F6240), the map-cell
+   mark (func_001F63F0), stop / restart (func_001F64D0 / func_001F6470), percentage changes of
+   the attack / defence / troops (func_001F6660 / func_001F6560 / func_001F6760) and a percentage
+   change of the troops (func_001F6A10: the unit's own, or with flag 0x20000 those of its
+   officer's entry D_004E5BE0.e[f14] and of that entry's list).
 
-   func_001F5F00 / func_001F5FA0 are defined on types.h's Unit88 and its prototypes (batch 184:
-   Unit88 got the members f78 / f7F). A Unit88 * parameter copied into a T1F5U * local, or read
-   through a `((T1F5U *)arg)` macro, swaps the registers of the unit and the value (48.8% /
-   65.9%); the direct members match. The other setters still read the slot through T1F5U.
-
-   More setters of the battle-map units (types.h Unit88, D_004E5BE0.unit[0x184]; here the
-   view T1F5U, as tu_001F2180.c's T1F2U) that sc_ctrl.c's script and tu_001DB650.c call: the
-   kind (func_001F5F00), the side (func_001F5FA0; func_001F61B0 moves a whole side), the move
-   kind with its goal (func_001F6240), the map-cell mark (func_001F63F0), stop / restart
-   (func_001F64D0 / func_001F6470), percentage changes of the attack / defence / troops
-   (func_001F6660 / func_001F6560 / func_001F6760) and a percentage change of the troops
-   (func_001F6A10: the unit's own, or with flag 0x20000 those of its officer's entry
-   D_004E5BE0.e[f14] and of that entry's list).
-
-   No data of its own; everything is extern. */
+   func_001F5F00 / func_001F5FA0 use Unit88 directly: a Unit88 * parameter copied into a T1F5U *
+   local swaps the registers of the unit and the value. */
 
 #include "common.h"
 #include "macros.h"         /* MIN, MAX */
-#include "types.h"          /* Unit88, UnitCell, Big4E5BE0 D_004E5BE0, D_004CA8C0, D_004E2FAC, func_001F5F00 / 5FA0 / 6240 / 6470 / 64D0 / 6560 / 6660 / 6760 / 6A10 */
+#include "types.h"
 #include "tu_001F2180.h"    /* func_001F4880 */
 #include "tu_0021DBE0.h"    /* func_0021E060 */
 
@@ -230,7 +222,7 @@ void func_001F6240(Unit88 *arg, int a) {
     UnitCell b;
     u->f7B = a;
     /* two switches (an if `== 4 || == 3` becomes one range test); the compare chain runs in
-       reverse source order, so `case 3:` comes first for the original's test of 4 first */
+       reverse source order: with `case 3:` first, 4 is tested first */
     switch ((u8)a) {
     case 3:
     case 4:
@@ -334,8 +326,8 @@ void func_001F6660(Unit88 *arg, int a) {
     u->f54 = MAX(MIN(1000, v), 1);
 }
 
-/* the new value in an int local, cast to s16 at each use: an s16 local is kept in a register,
-   while the original redoes the sign extension from the int at the second use */
+/* the new value in an int local, cast to s16 at each use: the sign extension is made again at
+   the second use (an s16 local is kept in a register) */
 //@ func_001F6760 0x1f6760
 void func_001F6760(Unit88 *arg, int a) {
     T1F5U *u = (T1F5U *)arg;

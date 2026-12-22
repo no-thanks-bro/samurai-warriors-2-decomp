@@ -1,25 +1,25 @@
-/* tu_00346AD0: written from scratch in staging (batch 178, harness only). The file map's row
-   0x346AD0-0x348540 (13 functions); boundary: docs/notes/batch178.md, "Unit boundary".
+/* tu_00346AD0.c - 0x346AD0-0x348540: the second effect system of the stage's weather layer
+   (tu_00342260.c switches it on with byte 1 of its stage table D_0036F370; 2 = off): 100 falling
+   particles per player (snow), kind D_0039C2F8 (0 or 1) picks the size, speed and the area.
+   func_00346ED0 starts it (kind, eight random fall directions D_005F3400, a particle block of
+   0x12C0 and a packet block of 2 x 0x660 per player), func_00347570 ends it, func_00347600 steps it
+   (wrap around the camera, respawn above the ground; D_0039C7F8[side] = the camera is under a
+   roof), func_00348050 draws it (the work frame of tu_00342260.c, the VU1 microprogram D_0035BCA0,
+   one packet per tile of the area). func_00346AD0 / 6AE0 read / set the "on" flag D_0039C2FC;
+   func_00347440 restarts every particle's fade counter.
 
-   The second effect system of the stage's weather layer (tu_00342260.c switches it on with
-   byte 1 of its stage table D_0036F370; 2 = off): 100 falling particles per player (snow),
-   kind D_0039C2F8 (0 or 1) picks the size, speed and the area. func_00346ED0 starts it (kind,
-   eight random fall directions D_005F3400, a particle block of 0x12C0 and a packet block of
-   2 x 0x660 per player), func_00347570 ends it, func_00347600 steps it (wrap around the camera,
-   respawn above the ground; D_0039C7F8[side] = the camera is under a roof), func_00348050
-   draws it (the work frame of tu_00342260, the VU1 microprogram D_0035BCA0, one packet per
-   tile of the area). func_00346AD0 / 6AE0 (StgAmbient.c) read / set the "on" flag
-   D_0039C2FC; func_00347440 (StgAmbient.c) restarts every particle's fade counter.
-
-   Data: the unit's .data (0x36FA90-0x36FBE0), .sdata (0x39C2F8-0x39C30C), .sbss
-   (0x39C7F8-0x39C820) and .bss (0x5F3400-0x5F3480) stay extern. */
+   Data:
+   .data  0x36FA90-0x36FBE0
+   .sdata 0x39C2F8-0x39C30C
+   .sbss  0x39C7F8-0x39C820
+   .bss   0x5F3400-0x5F3480 */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* QVec, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, func_00191510, func_00106D10 */
+#include "types.h"
 #include "linkdata.h"       /* func_00102D80 / func_00102E90 */
-#include "tu_00342260.h"    /* func_00343150 / 31D0 / 3290 / 33F0 (batch 179) */
-#include "tu_00346AD0.h"    /* this unit's functions other units call (batch 179) */
+#include "tu_00342260.h"    /* func_00343150 / 31D0 / 3290 / 33F0 */
+#include "tu_00346AD0.h"
 #include "vu0.h"
 
 /* ---- types ---- */
@@ -96,20 +96,17 @@ extern T346Pt *D_0039C800[2];   /* .sbss per side: the particles */
 extern T346Pkt *D_0039C810[2];  /* .sbss per side: the packets (two per side, by frame) */
 extern QVec *D_0039C818;        /* .sbss the tile offsets in use */
 extern QVec D_005F3400[8];      /* .bss the fall directions */
-extern T346Cam *D_0058D380[];   /* .bss ev_config.c's camera pointer (tu_001DEA00.c) */
+extern T346Cam *D_0058D380[];   /* .bss ev_config.c's camera pointer */
 extern u8 D_0035BCA0[];         /* the VU1 microprogram */
 
 /* ---- callees ---- */
 
 void func_001FB4C0(T346Ray *r);                 /* StgTexture.c */
-int func_0018C5C0(void *p);                     /* tu_0018C480 (asm; sc_ubase.c) */
-int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
+int func_0018C5C0(void *p);                     /* tu_0018C480.c */
+int func_00190910(void *pos, int mask);         /* tu_00190780.c */
 QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
-/* func_00343150 / 31D0 / 3290 / 33F0: tu_00342260.h (batch 179) */
 
 /* ---- this unit ---- */
-
-/* func_00346AD0 / 6AE0 / 6ED0 / 7440 / 7570 / 7600 / 8050: include/tu_00346AD0.h */
 
 /* DMA packet write pointer at SPR 0x158 (as StgTexture.c / MotionManager.c) */
 #define PKT_SP SPR(u32 *, 0x158)
@@ -136,7 +133,7 @@ void func_00346AE0(int on) {
 }
 
 /* the particles of one side around the camera, and its two packets (func_00346ED0) */
-/* func_00346AF0 (tu_00346AD0, 0x3E0) - MATCH, batch 288 Part C (study): the parked best with the first loop written for (e = p, i = 0; ...) (the copies in the original order) and the second loop counting with its own int l (declared after j), for (e = p, l = 0; l < 100; l++, e++) vu0CopyVector(&q->v[l], &e->b); - with i reused there its later web was numbered after e, swapping t5 / t6 (tools/regwhatif.py: number i r56 before e r55). l anywhere after i and e in the declarations matches; a second pointer f instead (i reused) does not. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00346AD0.c --variants staging/fixes/tu_00346AD0__func_00346AF0.c */
+/* The second loop counts with its own int l (with i reused there, i and e would swap registers). */
 //@ func_00346AF0 0x346af0
 static void func_00346AF0(T346Pt *p, T346Pkt *k, int kind, f32 r) {
     int i;
@@ -182,9 +179,9 @@ static void func_00346AF0(T346Pt *p, T346Pkt *k, int kind, f32 r) {
 
 /* Starts the snow with kind k: the eight fall directions D_005F3400 (random in the kind's x / z
    ranges, y = 100, normalised; kind 1: the first four turned by 40 degrees, the last four rolled
-   again from kind 0's ranges + 20), then per side the particle and packet blocks and their
-   set-up. The two `if (0)` blocks: MWCC removes them late, which leaves their loops without
-   label padding as in the original; what stood in them is unknown (batch 309). */
+   again from kind 0's ranges + 20), then per side the particle and packet blocks and their set-up.
+   The two `if (0)` blocks are removed late by the compiler, which leaves their loops without label
+   padding. */
 //@ func_00346ED0 0x346ed0
 void func_00346ED0(int k) {
     T346Mat m;
@@ -278,14 +275,13 @@ void func_00347570(void) {
 }
 
 /* step by t: per side with particles, the camera (D_004E2F70 & 0x100000: ev_config's camera
-   D_0058D380), the roof flag D_0039C7F8[side] (a ray from the camera's target along its view,
-   then the two func_00190910 tests), the ground height (with the 0x100000 flag func_001DF460's,
-   else the ground under the eye); each particle falls along its direction D_005F3400[i % 8], wraps
-   around the square of side `range` in front of the camera, and respawns at its head once b.y
-   passes f20 + 1200 (the fade counter: down to -2 under a roof, up to f28 with the 0x100000
-   flag, else = f28).
-   (batch 179: the four bounds as locals before the loop - their registers; the vectors declared
-   w, d, v, r for the frame layout; `p->f28 > p->f2C`, `p->f2C > -2` for the load order) */
+   D_0058D380), the roof flag D_0039C7F8[side] (a ray from the camera's target along its view, then
+   the two func_00190910 tests), the ground height (with the 0x100000 flag func_001DF460's, else the
+   ground under the eye); each particle falls along its direction D_005F3400[i % 8], wraps around
+   the square of side `range` in front of the camera, and respawns at its head once b.y passes f20 +
+   1200 (the fade counter: down to -2 under a roof, up to f28 with the 0x100000 flag, else = f28).
+   The four bounds are locals set before the loop, for their registers; the vectors are declared w,
+   d, v, r for the frame layout. */
 //@ func_00347600 0x347600
 void func_00347600(f32 t) {
     QVec w;

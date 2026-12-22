@@ -1,10 +1,6 @@
-/* tu_00190780: written from scratch in staging (batch 248). The file map's rows tu_00190780,
-   tu_00190C90, tu_00190F10 and tu_00191160 (0x190780-0x191540, 23 functions) as one file:
-   every function works on the current Field object (types.h StageHdr through D_0039C4E8)
-   and its 32 x 32 cell grid (Field.h fld_cell), and the evidence says this is Field.c's tail
-   (docs/notes/batch248.md, "Unit boundary"). The next function, 0x191540, is
-   tu_00191540.c's (Field.c's timer callback).
-
+/* tu_00190780.c - 0x190780-0x191540
+   The current Field object (types.h StageHdr through D_0039C4E8) and its 32 x 32 cell grid
+   (Field.h fld_cell):
    - func_00190780 .. func_00190B60: cell tests (in the grid, flag bits f10, bytes f14[k]) and
      the rectangle setters of those bits / bytes; func_001907E0 calls fn(cell, arg) for every
      f50 record's cell;
@@ -151,7 +147,7 @@ void func_00190B60(u8 *a, u8 *b, u8 k, int bits, int on) {
     }
 }
 
-/* the unit's enum (a loop counter of this type keeps its constant-init guard) */
+/* a loop counter of this type keeps its constant-init guard */
 typedef enum { T190_K0 } T190K;
 
 //@ func_00190C90 0x190c90

@@ -1,19 +1,14 @@
-/* tu_002DB8E0: written from scratch as a staging file (batch 254). The file map's row
-   tu_002DB8E0 (0x2DB8E0-0x2DBD20, 6 functions). Boundary: docs/notes/batch254.md, "Unit
-   boundary: tu_002DB8E0".
-
-   The springs of the battle camera (tu_00161620.c calls the three wrappers): a damped spring
-   that pulls a point towards a rest distance from another one, for a vector (func_002DB8E0),
-   a value (func_002DBA40) and an angle wrapped into -pi..pi (func_002DBAB0); the wrappers
-   func_002DBC30 / func_002DBC80 / func_002DBCD0 call them with the camera's constants
-   (stiffness 4, damping 0.25, rest length 0, the step dt / the time scale).
-
-   Data: none. */
+/* tu_002DB8E0.c - 0x2DB8E0-0x2DBD20: the springs of the battle camera (tu_00161620.c calls the
+   three wrappers): a damped spring that pulls a point towards a rest distance from another one,
+   for a vector (func_002DB8E0), a value (func_002DBA40) and an angle wrapped into -pi..pi
+   (func_002DBAB0); the wrappers func_002DBC30 / func_002DBC80 / func_002DBCD0 call them with the
+   camera's constants (stiffness 4, damping 0.25, rest length 0, the step dt / the time scale).
+   No data. */
 
 #include "common.h"
 #include "types.h"          /* QVec */
 #include "vu0.h"
-#include "tu_002DB8E0.h"    /* this unit's wrappers other units call */
+#include "tu_002DB8E0.h"    /* the wrappers */
 
 /* ---- functions ---- */
 
@@ -61,8 +56,8 @@ static f32 func_002DBA40(f32 a, f32 b, f32 c, f32 t, f32 k, f32 d, f32 len) {
     return a + t * (diff * f) / dist;
 }
 
-/* an angle difference wrapped into -pi..pi (func_002DBAB0: an inline, not wrap_h - the
-   register numbers of its values need the inline's copy) */
+/* an angle difference wrapped into -pi..pi (an inline of its own instead of wrap_h, for the
+   registers) */
 static inline f32 t2db_wrap(f32 a) {
     if (a > 3.1415927f) {
         a -= 6.2831855f;

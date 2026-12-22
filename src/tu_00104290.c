@@ -1,36 +1,25 @@
-/* tu_00104290: written from scratch as a staging file (batch 250). The file map's rows
-   tu_00104290, tu_00104560, tu_00104F90 and tu_00105100 (0x104290-0x106300, 5 + 14 + 3 + 35
-   = 57 functions) are ONE source file: the callers in the last row keep values in $a3 / $t1
-   across their calls of func_001044B0 (first row), which MWCC only does for a static callee
-   compiled earlier in the same file (callers of the global func_00105BE0 / func_00105EE0 save
-   across them in $s0 instead) - so the object runs at least from 0x1044B0 to 0x106080, and
-   the rows between belong to it. Boundary: docs/notes/batch250.md, "Unit boundary:
-   tu_00104290".
-
-   The DMA packet library: the packet buffer D_0043FC10 (two halves of 0x18000 bytes, SPR 0x150
-   = the half being filled, D_0046FC10 = the bytes used in it; func_00104290 and the inline
-   t104_get take memory from it), the ordering table D_0046FC14 (ten layers; t104_link puts a
-   REF of a packet at the end of layer k + 1, func_00106300 sends them at the frame start), the
-   immediate path through the write pointer SPR 0x158 (t104_ref: a REF tag, FLUSHA, DIRECT),
-   the context-2 set-up packets (func_00104320 .. func_001044B0), the texture / CLUT uploads
-   of a TIM2 picture (func_00104950 / func_00104BD0 / func_00104E20, sent through the table or
-   at once), and the GIF tag / primitive headers of the 2D drawing (func_00105190 ..
+/* tu_00104290.c - 0x104290-0x106300: the DMA packet library. The packet buffer D_0043FC10 (two
+   halves of 0x18000 bytes, SPR 0x150 = the half being filled, D_0046FC10 = the bytes used in it;
+   func_00104290 and the inline t104_get take memory from it), the ordering table D_0046FC14 (ten
+   layers; t104_link puts a REF of a packet at the end of layer k + 1, func_00106300 sends them at
+   the frame start), the immediate path through the write pointer SPR 0x158 (t104_ref: a REF tag,
+   FLUSHA, DIRECT), the context-2 set-up packets (func_00104320 .. func_001044B0), the texture /
+   CLUT uploads of a TIM2 picture (func_00104950 / func_00104BD0 / func_00104E20, sent through the
+   table or at once), and the GIF tag / primitive headers of the 2D drawing (func_00105190 ..
    func_00106210).
 
-   Data used (all extern):
-     .bss    0x43FC10-0x46FC10  D_0043FC10, the packet buffer (2 x 0x18000)
-             0x46FC10-0x46FC18  D_0046FC10 (bytes used), D_0046FC14 (the ordering table) -
-                                one struct (as tu_00106300.c's T106Fill)
-   No .rodata, .data or .sdata. */
+   Data:
+   .bss 0x43FC10-0x46FC10  D_0043FC10, the packet buffer (2 x 0x18000)
+        0x46FC10-0x46FC18  D_0046FC10 (bytes used), D_0046FC14 (the ordering table) */
 
 #include "common.h"
 #include "macros.h"     /* SPR, SCE_GS_SET_XYZ / RGBAQ */
 #include "tu_00104290.h" /* the packet records, D_0043FC10 / D_0046FC10 */
-#include "types.h"      /* TexInfo, func_001072C0, func_00107000, and this file's functions other units call */
+#include "types.h"      /* TexInfo, func_001072C0, func_00107000 */
 
 /* ---- types ---- */
 
-/* a TIM2 picture header (func_001072C0): types.h's TexInfo (batch 249) */
+/* a TIM2 picture header (func_001072C0): types.h's TexInfo */
 typedef TexInfo T104Tim;
 
 /* an upload packet (0x88 of the 0x90 bytes func_001045A0 takes) */
@@ -47,8 +36,6 @@ typedef struct {
     u32 qwc;                /* 0x84 its size in qwords */
 } T104Up;
 
-/* T104Node / T104Ot / T104Fill: include/tu_00104290.h */
-
 /* the EOP bit of a GIF tag (byte 1, bit 7) */
 typedef struct {
     u8 b0;
@@ -58,14 +45,11 @@ typedef struct {
 
 /* ---- data (all extern) ---- */
 
-/* D_0043FC10 (the packet buffer) / D_0046FC10 (used / the ordering table): include/tu_00104290.h */
-
 /* ---- prototypes ---- */
 
-/* func_001072C0 (tu_00106C80): types.h */
 int func_00107240(T104Tim *t);                                  /* tu_00106C80: its GS psm */
 int func_00106D50(int psm, int w);                              /* tu_00106C10_gs: buffer width */
-u64 func_00107080(int dbp, int psm, int a, int b, int w, int h); /* tu_00106E30: the TEX0 word */
+u64 func_00107080(int dbp, int psm, int a, int b, int w, int h); /* tu_00106C80.c: the TEX0 word */
 u64 func_00107000(u64 a, u64 b);                                /* tu_00106E30: a's TBP / TBW / PSM / TW / TH, b's CLUT part */
 
 void func_00105190(u64 *p);
@@ -78,8 +62,6 @@ void func_00105490(u64 *p);
 #define T104_SP SPR(u32 *, 0x158)
 #define T104_PKT32(v) (*T104_SP++ = (v))
 
-/* t104_get (size bytes of the packet buffer): include/tu_00104290.h */
-
 /* a REF of qwc qwords at addr, at the end of layer k + 1 (9 at most) */
 static inline void t104_link(void *addr, int k, u32 qwc) {
     T104Node *n = t104_get(0x10);
@@ -89,7 +71,7 @@ static inline void t104_link(void *addr, int k, u32 qwc) {
     n->next = NULL;
     n->addr = (u32)addr;
     n->qwc = qwc;
-    j = (k + 1 > 9) ? 9 : k + 1;    /* `if (j >= 10) j = 9` gives slti into v1, not $at */
+    j = (k + 1 > 9) ? 9 : k + 1;    /* `if (j >= 10) j = 9` would put the slti in $at */
     e = &D_0046FC10.ot[j];
     last = e->prev;
     n->next = (T104Node *)e;
@@ -291,7 +273,7 @@ static u64 func_00104950(T104Up *p, void *tim, int dbp, int tw, int x, int y) {
         size = w * h;
         break;
     default:
-        size = w * h * -4;          /* the asm has negu, sll 2 */
+        size = w * h * -4;          /* negu, then sll 2 */
         break;
     }
     func_00104560(p);
@@ -383,7 +365,7 @@ u64 func_00104DB0(void *tim, int i, int cbp) {
 //@ func_00104E20 0x104e20
 u64 func_00104E20(void *tim, int cbp, int k) {
     T104Tim *t = func_001072C0(tim);
-    int i, h, size, c, w;           /* this order gives the original's registers */
+    int i, h, size, c, w;           /* this order decides the registers */
     u8 *clut;
     int step, n;
     T104Up *p;

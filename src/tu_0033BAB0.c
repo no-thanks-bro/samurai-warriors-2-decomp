@@ -1,17 +1,11 @@
-/* tu_0033BAB0: written from scratch in staging (batch 186, harness only; promoted in batch 187). The file map's row
-   0x33BAB0-0x33BE60 (5 functions); boundary: docs/notes/batch186.md, "Unit boundary -
-   tu_0033BAB0".
-
-   The officers' fight routine of one character kind (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T33BE = tu_0020A1F0.c's T20AE, tu_00241190.c's T2411E):
-   tu_0020A1F0's func_0020C430 calls the dispatcher func_0033BDC0, which switches on the
-   distance class e->f7C (0..3) as the other kind files do (tu_00241190.c's func_00241300 is
-   its twin). The kind's own steps: func_0033BAB0 (state 2: attack, or a fallback),
-   func_0033BB40 (class 0: chances from the kind's table), func_0033BC40 (class 1: stop and
-   face the target), func_0033BCA0 (class 2 / 3: stop, and chase the target unless it is
-   ahead within 45 degrees).
-
-   No data of its own. */
+/* tu_0033BAB0.c - 0x33BAB0-0x33BE60
+   The officers' fight routine of one character kind (the battle entries of D_004E5BE0.e[], types.h
+   Obj4F5940; here the view T33BE = tu_0020A1F0.c's T20AE, tu_00241190.c's T2411E): tu_0020A1F0's
+   func_0020C430 calls the dispatcher func_0033BDC0, which switches on the distance class e->f7C
+   (0..3) as the other kind files do (tu_00241190.c's func_00241300 is its twin). The kind's own
+   steps: func_0033BAB0 (state 2: attack, or a fallback), func_0033BB40 (class 0: chances from the
+   kind's table), func_0033BC40 (class 1: stop and face the target), func_0033BCA0 (class 2 / 3:
+   stop, and chase the target unless it is ahead within 45 degrees). */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88 */
@@ -46,19 +40,19 @@ typedef struct T33BE {
     u32 fBC;            /* 0xBC flags (bits 6..18 a field, cleared with the state) */
 } T33BE; /* 0xC0 */
 
-/* tu_0020A1F0.c's boolean enum: a test stored in it is materialised before the branch */
+/* a boolean: a test stored in it is materialised before the branch */
 typedef enum { T33B_FALSE, T33B_TRUE } T33BBool;
 
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T33BE *e);                        /* tu_001F6F20.c (T1F6E *) */
-void func_0020D840(T33BE *e, int k);                /* tu_0020A1F0.c (T20AE *), parked */
+void func_0020D840(T33BE *e, int k);
 void func_0020D890(T33BE *e);                       /* tu_0020A1F0.c (T20AE *) */
 void func_0020D9B0(T33BE *e, u32 m);                /* tu_0020A1F0.c (T20AE *) */
 void func_0020EC00(T33BE *e);                       /* tu_0020A1F0.c (T20AE *) */
 void func_00242A10(T33BE *e, u16 t);                /* tu_002413E0.c (T241E *) */
 int func_002436B0(T33BE *e);                        /* tu_002413E0.c (T241E *) */
-int func_0024A700(Chara *c);                        /* tu_0024A2C0 (asm; tu_002413E0.c) */
+int func_0024A700(Chara *c);
 
 /* ---- this unit ---- */
 

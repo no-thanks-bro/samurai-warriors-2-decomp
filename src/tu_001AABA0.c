@@ -1,17 +1,9 @@
-/* tu_001AABA0 (0x1AABA0-0x1AD1A0, 26 functions): written from scratch in batch 183
-   (staging), promoted in batch 184. The file map's old rows tu_001AABA0 (0x1AABA0-0x1ACA90,
-   22 functions), tu_001ACA90 (0x1ACA90-0x1ACD60, 2) and tu_001ACD60 (0x1ACD60-0x1AD1A0, 2)
-   are one family and one file (joined in batch 184); boundary: docs/notes/batch183.md,
-   "Unit boundary - tu_001AABA0".
-
-   The button icons of the font's message text (font.c func_001463B0 picks one by the
-   control code): each draws one sprite of the common texture pack D_004E3070 (cmnparts.c
-   CpTex.h[0]) - texture id, texel rectangle, position x / y (y scaled 640/480 * 448/512 and
-   divided by the SPR 0x154 word, as cmnparts.c func_001B0E20), depth z, alpha a, size
-   w x h, GS argument pri. Twelve pairs of a packet filler and a wrapper, then two
-   functions that do both in one body.
-
-   Data: none of its own. D_004E3070 is cmnparts.c's .bss (extern, as MiniMap.c has it). */
+/* tu_001AABA0.c - 0x1AABA0-0x1AD1A0: the button icons of the font's message text (font.c
+   func_001463B0 picks one by the control code): each draws one sprite of the common texture pack
+   D_004E3070 (cmnparts.c CpTex.h[0]) - texture id, texel rectangle, position x / y (y scaled
+   640/480 * 448/512 and divided by the SPR 0x154 word), depth z, alpha a, size w x h, GS
+   argument pri. Twelve pairs of a packet filler and a wrapper, then two functions that do both
+   in one body. No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* func_00105980, func_00105A20, func_00107040 */
@@ -190,9 +182,9 @@ void func_001ACCA0(int x, int y, int z, int a, int pri, u32 w, u32 h)
     T1AA_DRAW(func_001ACA90, 0x3EFB);
 }
 
-/* the last two do the wrapper's and the filler's work in one body (no texture word).
-   The parameters are u32 as the header has them (font.c's caller needs that type, batch 184);
-   the sprite math divides signed, so the body works on int copies (same code). */
+/* the last two do the wrapper's and the filler's work in one body (no texture word). The
+   parameters are u32 as in the header; the sprite math divides signed, so the body works on int
+   copies. */
 //@ func_001ACD60 0x1acd60
 void func_001ACD60(int x, int y, int z, int a, int pri, u32 uw, u32 uh)
 {

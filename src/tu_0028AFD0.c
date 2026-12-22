@@ -1,16 +1,13 @@
-/* tu_0028AFD0: written from scratch as a staging file (batch 336). The file map's row
-   0x28AFD0-0x28CC60 (2 functions). No data of its own from C; it is the likely owner of the
-   .bss block 0x5BE144-0x5C1294 (extern here).
+/* tu_0028AFD0.c - 0x28AFD0-0x28CC60: start and end of a board game (sugoroku).
 
-   Board game (sugoroku): the game block D_005BE140. Its first 0x2E48 bytes are a copy of the
-   first 0x2E48 bytes of the game state D_004DEAB0 (what the save holds), kept while the board
-   game uses the game state for its own battles. func_0028AFD0 sets a game up, func_0028C210
-   is the way back. Both functions match (batch 336).
+   The first 0x2E48 bytes of the game block D_005BE140 are a copy of the first 0x2E48 bytes of the
+   game state D_004DEAB0 (what the save holds), kept while the board game uses the game state for
+   its own battles. func_0028AFD0 sets a game up, func_0028C210 is the way back.
 
    Not included on purpose: types.h (its D_004DEAB0 is a GameState) and sugoroku.h (its
-   D_005BE140 is a u8 array). The copy matches only as an assignment between two OBJECTS of the
-   struct type below: MWCC then copies member by member (every array a loop, every bit field on
-   its own) and folds each member's offset into %lo; through a cast it is one block copy. */
+   D_005BE140 is a u8 array). The copy is an assignment between two objects of the struct type
+   below: MWCC then copies member by member (every array a loop, every bit field on its own) and
+   folds each member's offset into %lo; through a cast it is one block copy. */
 
 #include "common.h"
 #include "tu_0028AFD0.h"
@@ -177,9 +174,9 @@ static inline T28FCell *t28f_cell(int sq) {
     return (T28FCell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
 
-/* player j's pad keys back to the default: the body of func_0028AF20, the function just before
-   this unit. The loop goes through a cast (the address is base + j * 0x30, made once per
-   player), the single stores are direct. */
+/* player j's pad keys back to the default: the body of func_0028AF20 (tu_00289F90.c). The loop
+   goes through a cast (the address is base + j * 0x30, made once per player), the single stores
+   are direct. */
 static inline void t28f_keys(int j) {
     int k;
     for (k = 0; k < 16; k++) {

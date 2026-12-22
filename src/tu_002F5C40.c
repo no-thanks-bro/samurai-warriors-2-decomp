@@ -1,26 +1,19 @@
-/* tu_002F5C40: written from scratch in batch 158 (staging), a C unit since batch 157.
-   The file map's row 0x2F5C40-0x2F75C0 (21 functions); boundary: docs/notes/batch158.md, "Unit boundary".
-
-   The officers' fight routines of the character kinds 8 to 11 (the battle entries of
-   D_004E5BE0.e[], types.h Obj4F5940; here the view T2F5E = tu_002413E0.c's T241E,
-   tu_0020A1F0.c's T20AE): tu_0020A1F0's func_0020C430 picks a routine by the kind
-   e->f68->f1C - kind 8 func_002F6B50, kind 9 func_002F7520, kind 10 func_002F5DA0, kind 11
-   func_002F7010 - and each routine switches on the distance class e->f7C (0..3), as the kinds
-   of tu_002413E0 do. The four kinds share this file's helpers: the musou-or-heal test
-   func_002F6680 (with the life chance func_002F6430), the step away / around the target
-   func_002F5E40, the attack starts func_002F63A0 / func_002F7210 (combo lengths
+/* tu_002F5C40.c - 0x2F5C40-0x2F75C0: the officers' fight routines of the character kinds 8 to 11
+   (the battle entries of D_004E5BE0.e[], types.h Obj4F5940; here the view T2F5E): func_0020C430
+   picks a routine by the kind e->f68->f1C - kind 8 func_002F6B50, kind 9 func_002F7520, kind 10
+   func_002F5DA0, kind 11 func_002F7010 - and each routine switches on the distance class e->f7C
+   (0..3), as the kinds of tu_002413E0.c do. The four kinds share this file's helpers: the
+   musou-or-heal test func_002F6680 (with the life chance func_002F6430), the step away / around the
+   target func_002F5E40, the attack starts func_002F63A0 / func_002F7210 (combo lengths
    func_002F5FF0 / func_002F6170 / func_002F70B0), the far-class routines func_002F6AC0 /
-   func_002F6AE0 (with the item use func_002F6540). They call tu_002413E0's shared helpers
-   (func_00242860, func_00242E20, func_00242FC0, func_00242A10, func_00242CB0, func_00243530)
-   and tu_0020A1F0's entry actions.
+   func_002F6AE0 (with the item use func_002F6540).
 
-   Data: only the .rodata table D_0038F900 (int [4][4], read by func_002F6540; the file map's
-   row 0x38F900-0x38F940), kept extern; everything else is game state owned elsewhere. */
+   Data: .rodata 0x38F900-0x38F940, the table D_0038F900 (int [4][4], read by func_002F6540). */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Act, D_004E2F70, D_004E18C5 */
 #include "macros.h"         /* SPR, MIN, MAX */
-#include "vu0.h"            /* vu0SubVector / vu0ScaleVector / vu0OuterProduct / vu0DistanceXZ / vu0Distance2XZ */
+#include "vu0.h"
 #include "tu_00258A10.h"    /* func_0025C020 */
 
 /* ---- types ---- */
@@ -77,7 +70,7 @@ typedef struct T2F5E {
 /* the unit's boolean (tu_002413E0.c's T241Bool): a test stored in it is materialised */
 typedef enum { T2F5_FALSE, T2F5_TRUE } T2F5Bool;
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern const int D_0038F900[][4];   /* .rodata: per D_004E18C5 the item thresholds */
 
@@ -123,10 +116,10 @@ void func_002F7210(T2F5E *e, int b);
 static void func_002F72A0(T2F5E *e);
 void func_002F7520(T2F5E *e);
 
-/* ---- helpers (tu_002413E0.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form: the result is read back
-   from the seed, so a second roll starts from the stored value in a register */
+/* the game's LCG on the scratchpad seed: the result is read back from the seed, so a second roll
+   starts from the stored value in a register */
 static inline u32 t2f5_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -300,8 +293,8 @@ void func_002F6170(T2F5E *e, int n) {
 static int func_002F62F0(T2F5E *e) {
     T2F5Bool has;
     u32 n;
-    /* one shared `return 0` (nested ifs), and the halving in its own u32 statement (`srl`
-       before the seed is read; `p[7] >> 1` inline is `sra`) */
+    /* one shared `return 0` (nested ifs); the halving in its own u32 statement (`srl` before the
+       seed is read; `p[7] >> 1` inline is `sra`) */
     if (e->f14->m.f30->f18 & 8) {
         has = e->f08->f0C != NULL;
         if (!has) {
@@ -517,8 +510,7 @@ static void func_002F6BF0(T2F5E *e, u8 *p) {
     u32 r;
     int c;
     t2f5_state(e, 2);
-    /* both rolls before the select; `r == 0` gives the original's `bnez` (`r ?` / `!r ?`
-       give `beqz`) */
+    /* both rolls before the select; `r == 0` gives the `bnez` (`r ?` / `!r ?` give `beqz`) */
     r = t2f5_rand() & 1;
     c = t2f5_chance(p[1]);
     func_00278750(e, r == 0 ? c + 0x15 : c + 0x17);

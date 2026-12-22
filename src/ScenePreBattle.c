@@ -1,45 +1,31 @@
-/* ScenePreBattle.c -- 0x2CDB80-0x2DB8E0 (51 functions, 0xDD60 bytes).
-   Written harness-only in staging (batches 61, 62), promoted into the build in batch 63: the
-   pre-battle briefing scene's drawing (interpolated panels through Bullet.c's func_001B4EF0, the
-   font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
-   docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
+/* ScenePreBattle.c - 0x2CDB80-0x2DB8E0: the pre-battle briefing scene's drawing (interpolated
+   panels through Bullet.c's func_001B4EF0, the font.c text state D_0047C0A4.., GS sprites) and its
+   file loading (func_002CF960). func_002D2CF0 is static: 0x2D7320 / 0x2D78C0 keep an argument
+   register across the call.
 
-   Status: all 51 functions MATCH.
-   In batch 81 every C function was global except func_002D2CF0
-   (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
-   register across the call); outside callers: StatePreBattle (asm) for most
-   (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
-   0x2D6F20 / 0x2DA280 / 0x2DA820, and the C func_002C0490 -> func_002DA990), tu_0023C8C0 (0x2CF860,
-   0x2DB870), tu_002C2160 / tu_00315390 (0x2D2660 / 2890 / 2AC0), StateShop / tu_002F9D10
-   (0x2DA280). No pragmas.
-
-   Data from C (batch 81): .rodata 0x38EB40-0x38EBA0 = jtbl_0038EB40 (func_002D2CF0's switch).
-   Data used through externs (everything else):
-     .bss  0x5C50F0-0x5C5430  D_005C50F0, the unit's work block (PbWork, 0x340)
-     .rodata 0x38E990..0x38EC20 (this unit's): D_0038E990 / 997 / 99E (u8 tables),
-             "ScenePreBattle.c" D_0038E9B0, "%d" D_0038EC10, "%s" D_0038EC18 - kept extern
-             (the strings are shared with asm functions of the unit); the int tables
-             D_0038E9D0 / D_0038EB00 of func_002D2CF0, D_0038EBA0 / D_0038EBC0 of 0x2D7320
-     .rodata of other units: D_003983F0 (icon table), D_0037F7F0 / D_003819D0 / D_00397810
-             (string tables), D_00381AA0.. (string pointers), D_00378680
-     .sdata D_0039C1A8 (int[2] template), D_0039C1B0 (u8[3] template)
-     .data  D_0036D100.. (tables / templates of this unit's .data row) */
+   Data:
+    .rodata 0x38E990-0x38EC20: the u8 tables D_0038E990 / 997 / 99E, the strings D_0038E9B0 /
+      D_0038EC10 / D_0038EC18, the int tables D_0038E9D0 / D_0038EB00 / D_0038EBA0 / D_0038EBC0,
+      jtbl_0038EB40 (func_002D2CF0's switch)
+    .bss 0x5C50F0-0x5C5430: D_005C50F0, the unit's work block (PbWork, 0x340)
+    .sdata D_0039C1A8 (int[2] template), D_0039C1B0 (u8[3] template)
+    .data D_0036D100..: tables and templates */
 
 #include "common.h"
 #include "macros.h"
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "types.h"
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "tu_0030B0B0.h"
 #include "vu0.h"
 #include "linkdata.h"     /* func_00102E90 */
-#include "cmnparts.h"     /* CpBuf / CpObj, func_001AEA40 / 0x1AF930 / 0x1B0250 / 0x1B1890 / 0x1B2AA0 */
+#include "cmnparts.h"
 #include "sc_ubase.h"     /* UBaseRec, D_004C7850 */
 #include "font.h"         /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "ScenePreBattle.h"
-#include "tu_00204B00.h"   /* func_00205BD0 / 0x205D80 / 0x205DC0 (batch 167) */
-#include "tu_0030BFF0.h"   /* func_0030C160 / 0x30C190, func_0031B090 (batch 219) */
-#include "tu_001A1EB0.h"   /* func_001A5660 .. 0x1A5900 (batch 241) */
+#include "tu_00204B00.h"   /* func_00205BD0 / 0x205D80 / 0x205DC0 */
+#include "tu_0030BFF0.h"   /* func_0030C160 / 0x30C190, func_0031B090 */
+#include "tu_001A1EB0.h"   /* func_001A5660 .. 0x1A5900 */
 
 /* ---- types ---- */
 
@@ -60,14 +46,14 @@ typedef struct {
                                the IV is the block base, +0x118 at each use) */
     PbLerp lerp2[14];       /* 0x1F4 .. 0x5C53FC */
     u8 f30C[0x18];          /* 0x30C D_005C53FC blink object (func_0030C1B0) */
-    volatile u32 cnt;       /* 0x324 D_005C5414 frame counter (the original re-reads it for
-                               the increment: volatile) */
+    volatile u32 cnt;       /* 0x324 D_005C5414 frame counter (volatile: read again for the
+                               increment) */
     int f328;               /* 0x328 D_005C5418 */
     u8 pad32C;
     u8 f32D;                /* 0x32D D_005C541D */
     u8 pad32E[2];
-    int done;               /* 0x330 D_005C5420 all interpolators finished (tu_002BBF00.c:
-                               extern int D_005C5420[4]) */
+    int done;               /* 0x330 D_005C5420 all interpolators finished (also read by
+                               tu_002BBF00.c) */
     int f334;               /* 0x334 D_005C5424 */
     u8 pad338[8];
 } PbWork;
@@ -76,8 +62,8 @@ extern PbWork D_005C50F0;
 /* interpolator k of the block (0..38, a constant) */
 #define PL(k) ((k) < 14 ? &W.lerp[k] : (k) < 25 ? &W.list[(k) - 14] : &W.lerp2[(k) - 25])
 
-/* one of the 8 records of a character's list at GameChara + 0x2C (0x13 bytes, copied by value:
-   MWCC's byte loop; id > 0x7E ends the list) */
+/* one of the 8 records of a character's list at GameChara + 0x2C (0x13 bytes, copied by value;
+   id > 0x7E ends the list) */
 typedef struct {
     u8 id;          /* 0x00 */
     u8 f1[0x12];
@@ -110,10 +96,9 @@ typedef struct {
     GsPlayer pl[2];             /* 0x4340 */
     PbMine f43D0[2];            /* 0x43D0 */
     u8 pad43E0[0x44D8 - 0x43E0];
-    int f44D8[3];               /* 0x44D8 a value per unit kind, D_004E2F84 of them set (func_002D0070;
-                                   sc_ctrl.c func_00182B70 sums them) */
+    int f44D8[3];               /* 0x44D8 a value per unit kind, D_004E2F84 of them set */
     u8 pad44E4[0x4508 - 0x44E4];
-    u8 f4508[3];                /* 0x4508 per unit kind (PbUnit.f79): set = left out (func_002CEF70) */
+    u8 f4508[3];  /* 0x4508 per unit kind (PbUnit.f79): set = left out (func_002CEF70) */
 } PbGs;
 #define PGS ((PbGs *)&D_004DEAB0)
 
@@ -174,13 +159,13 @@ typedef struct {
     u8 pad18[0x20 - 0x18];
     f32 f20;        /* 0x20 direction (func_002D3850: the marker's rotation) */
     u8 pad24[0x46 - 0x24];
-    u8 f46;         /* 0x46 grid cell x (func_002D2CF0, batch 81) */
+    u8 f46;         /* 0x46 grid cell x (func_002D2CF0) */
     u8 f47;         /* 0x47 grid cell y */
     u8 pad48[0x79 - 0x48];
     u8 f79;         /* 0x79 */
     u8 pad7A[6];
     u32 flags;      /* 0x80 */
-    u32 f84;        /* 0x84 a second flag word (0x8000: no marker; func_002D78C0, batch 81) */
+    u32 f84;        /* 0x84 a second flag word (0x8000: no marker; func_002D78C0) */
 } PbUnit;
 
 /* a team record (func_002DA990's sixth argument; func_002D0970 reads 0x460 / 0x461) */
@@ -199,7 +184,7 @@ typedef struct PbTeam {
 
 /* the two sides' unit lists (func_002CF4C0 fills them; func_002DA820 passes the record on,
    func_002D7320 / 0x2D78C0 draw the lists, func_002D6CB0 the two messages). The 0x180 bytes in
-   front are not used by the C functions (PbTeam's f18 rows may be the same record) */
+   front are not used here (PbTeam's f18 rows may be the same record) */
 typedef struct PbSide {
     u8 pad0[0x180];
     PbUnit *f180[6];    /* 0x180 units of kind 0 (f79 == 0), n1B8 of them */
@@ -219,7 +204,7 @@ typedef struct {
     u32 f68;        /* 0x68 bit 3: no marker (func_002D3850) */
 } PbGrpU;
 
-/* .bss 0x4C91F0 (owner asm, tu_0018BC80 reads it): two unit groups of 0x9C */
+/* .bss 0x4C91F0 (tu_0018BC80.c reads it): two unit groups of 0x9C */
 typedef struct {
     u8 pad0[0x18];
     u8 n;           /* 0x18 entries (func_0018BC80 checks i < n) */
@@ -250,7 +235,7 @@ typedef struct { int v[7]; } PbI7;
 /* a 4 x 4 matrix of the unit markers (func_002D48F0: .data template D_0036D450, row 3 = the
    position) */
 typedef struct { QVec v[4]; } PbMat;
-/* the template's own type (batch 108): array m -> lq/sq; row r0 at offset 0 -> sq; rows r1-r3
+/* the template's own type: array m -> lq/sq; row r0 at offset 0 -> sq; rows r1-r3
    (4-aligned arrays at 16 / 32 / 48) -> word copies with fresh loads; scalar view v -> element
    copies */
 typedef struct { f32 v[4]; } PbRow;                 /* a matrix row as a 4-aligned array */
@@ -260,16 +245,16 @@ typedef union {
     struct { PbRow r0, r1, r2, r3; } r;
     struct { PbV4u x, y, z, w; } v;
 } PbMU;                                             /* no aligned attribute needed */
-/* batch 108's shape B (func_002D3850): a 4-aligned vector union and the matrix of its rows (r0:
-   sq + 2 element copies; r1-r3: word copy + 2; e: the third element copy) */
+/* a 4-aligned vector union and the matrix of its rows (r0: sq + 2 element copies; r1-r3: word
+   copy + 2; e: the third element copy) */
 typedef union { f32 v[4]; PbV4u a; PbV4u b; } PbVec;
 typedef union {
     f32 m[4][4];
     struct { PbVec r0, r1, r2, r3; } r;
     struct { PbV4u x, y, z, w; } e;
 } PbMB;
-/* the flag objects of the two sides (D_004FC4AC / B0 = D_004E5BE0 + 0x168CC / 0x168D0; owner
-   tu_001D5740, asm): f14 = the flag's model */
+/* the flag objects of the two sides (D_004FC4AC / B0 = D_004E5BE0 + 0x168CC / 0x168D0): f14 =
+   the flag's model */
 typedef struct {
     u8 pad0[0x40];
     PbV4u pos;      /* 0x40 position */
@@ -281,7 +266,7 @@ typedef struct {
     PbFlMdl *f14;   /* 0x14 */
 } PbFlag;
 
-/* a gradient bar (.data D_0036D180 / 190 / 1A0; the tag is in ScenePreBattle.h) */
+/* a gradient bar (.data D_0036D180 / 190 / 1A0) */
 typedef struct PbBar {
     int x;          /* 0x0 */
     int w;          /* 0x4 */
@@ -301,21 +286,16 @@ typedef struct {
 
 /* ---- data ---- */
 
-/* types.h (batch 63): D_004E2FAC (int []), D_004E2FB0, D_004E2FC4, D_004E2FC3[16] (sized: the store
-   in func_002CF860's loop must kill it - an incomplete array is hoisted out of the loop), D_00378680,
-   and the GS / texture helpers func_00105730 (u64 *), func_00105890 (void *), func_00105AE0,
-   func_00104FF0, func_00104B00, func_00104E20, func_00107000, func_001914B0 (void *, void *),
-   func_0030F810. font.h: the font.c draw state and text functions. cmnparts.h: func_001AF1F0. */
+/* D_004E2FC3[16] is sized in types.h: the store in func_002CF860's loop must kill it (an
+   incomplete array is hoisted out of the loop) */
 
 extern char *const D_00381AA0;  /* .rodata string pointers (another unit's) */
 extern char *const D_00381AA4;
 extern char *const D_00381AA8;
 extern char *const D_00381AAC;
 extern char *D_003819D0[];      /* .rodata string pointer table */
-/* D_00397810: types.h (batch 71) */
-extern char D_0038E9B0[];       /* "ScenePreBattle.c" (this unit's .rodata; func_002CF960 and asm
-                                   users) */
-extern char D_0038EC10[];       /* "%d" (this unit's .rodata, also used by asm functions) */
+extern char D_0038E9B0[];       /* "ScenePreBattle.c" */
+extern char D_0038EC10[];       /* "%d" */
 extern char D_0038EC18[];       /* "%s" */
 extern u8 D_0038E990[];         /* .rodata u8[7] tables (only func_002DAAA0) */
 extern u8 D_0038E997[];
@@ -323,10 +303,9 @@ extern u8 D_0038E99E[];
 extern u8 D_0039C1B0[3];        /* .sdata colour template (func_002D7150) */
 extern int D_0039C1A8[2];       /* .sdata template (func_002D6CB0) */
 extern int D_0036D100[][4][2];  /* .data positions, 4 per kind */
-/* D_0036D180 / 190 / 1A0 (PbBar): ScenePreBattle.h (batch 121) */
 extern PbPos D_0036D1B0[];      /* .data */
 extern PbPos D_0036D1F0[];
-extern PbPos D_003983F0[];      /* .rodata icon table {u, v, texture} (another unit's; 6 users) */
+extern PbPos D_003983F0[];      /* .rodata icon table {u, v, texture} (another unit's) */
 extern int D_0036D540[];        /* .data template (func_002D6CB0) */
 extern PbMB D_0036D410;         /* .data matrix template (func_002D3850) */
 extern PbMU D_0036D450;         /* .data matrix template (func_002D48F0) */
@@ -342,23 +321,17 @@ extern int D_0036D4D0[];
 extern int D_0036D4F0[];
 extern int D_0036D510[];
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's) */
-/* D_0037FAE0: types.h (batch 71) */
 extern int D_0036D528[];        /* .data template (func_002D6610) */
 extern int D_0036D580[];        /* .data templates of func_002D9010 (3 words, 3 pairs) */
 extern int D_0036D590[];
-extern u8 *D_004C7950[4];       /* .bss, tu_001BF8E0 (asm): base of the 32-byte records of
-                                   PbUnit.f4; sized: reloaded in func_002CEF70's loop */
+extern u8 *D_004C7950[4];       /* .bss: base of the 32-byte records of PbUnit.f4; sized:
+                                   reloaded in func_002CEF70's loop */
 
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80.c (its T18Grp view): unit i of group g */
-/* func_001ADFA0: types.h (batch 77) */
-/* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
-/* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
-/* func_0030C160 / func_0030C190 (TbfBlink *), func_0031B090: tu_0030BFF0.h (batch 219) */
-/* func_0030B610: types.h (batch 71) */
-/* func_00310BC0: types.h (batch 83) */
+/* tu_0018BC80.c (its T18Grp view): unit i of group g */
+void func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);
 int func_00311B60(int ch, int i);
 int func_00310510(u8 ch, u8 i);
 void func_00314A80(int x, int y, int a, int k, int b, f32 v);
@@ -383,19 +356,11 @@ void func_0031B040(int a, int y, int b, u8 c, int d);
 typedef struct {
     f32 x, y;
 } __attribute__((aligned(8))) PbPt;
-static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in this unit (batch 81) */
-/* func_0019D260: types.h (batch 71) */
-/* func_0030B420, func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
-/* func_001A5660 / 0x1A5740 / 0x1A5820 / 0x1A5900: tu_001A1EB0.h (batch 241) */
-/* func_003238C0: types.h (batch 71) */
-/* func_0019D340 / 0x19D310: types.h (batch 171) */
+static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static */
 void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_0030BFF0.c */
-/* func_001ADF40: types.h (batch 215) */
 
-/* ---- this unit, defined later or still asm ---- */
+/* this unit, defined later */
 
-/* func_002D0070, func_002D0970: ScenePreBattle.h (batch 129) */
-/* func_002D1A40: ScenePreBattle.h (batch 121) */
 void func_002D4CE0(CpBuf *b, PbPos *t, u8 n, u8 *sel, int k);
 void func_002D5160(CpBuf *b, PbPos *t, u8 n, u8 sel, int k);
 static void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c);
@@ -412,7 +377,7 @@ static void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, in
 
 /* ---- helpers ---- */
 
-/* abs.s into another register (StgTexture.c / ModelSugo6.c fabsf_ee) */
+/* abs.s into another register */
 static inline f32 fabsf_ee(f32 x)
 {
     f32 r;
@@ -420,8 +385,8 @@ static inline f32 fabsf_ee(f32 x)
     return r;
 }
 
-/* the entry table of a cmnparts pack as a cast: b->e (CP_IMG) is folded into each load, the
-   original computes b + 0x10 once and keeps it (hoisted out of loops, shared by several images) */
+/* the entry table of a cmnparts pack as a cast: b->e (CP_IMG) is folded into each load, this
+   computes b + 0x10 once and keeps it (hoisted out of loops, shared by several images) */
 #define PB_ENT(b) ((CpEnt *)((u8 *)(b) + 0x10))
 
 /* image i of pack b through its entry table e; the u32 index keeps `i + C` as an add before
@@ -432,7 +397,7 @@ static inline void *pb_img(CpBuf *b, CpEnt *e, u32 i)
 }
 
 /* GS screen coordinates (SceneTitle.c ST_SY / ST_X / ST_Y) */
-/* the lower clamp of func_002D9010's bar (MIN(PB_MAX1(k), 8) evaluates it twice, as the original) */
+/* the lower clamp of func_002D9010's bar (MIN(PB_MAX1(k), 8) evaluates it twice) */
 #define PB_MAX1(a) ((a) < 1 ? 1 : (a))
 
 #define PB_SY(y) ((y) * 640 / 480 * 448 / 512)
@@ -449,7 +414,7 @@ static inline void *pb_img(CpBuf *b, CpEnt *e, u32 i)
     D_0047C0C0[0] = w;                                                                  \
     D_0047C0C4[0] = h;
 
-/* ======================================================================= functions ==== */
+/* functions */
 
 //@ func_002CDB80 0x2cdb80
 static u8 func_002CDB80(int p)
@@ -506,10 +471,8 @@ static inline void pb_to(PbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
-/* the panels of phase k slide in: start and target of its interpolators, the blink object.
-   The tgt / len values equal to a case label are the compare chain's registers (lerp[7]
-   tgt x 0x10, lerp[0] tgt y 0xE / 8, lerp2[5] tgt x 0x16); the list rows' y is written
-   i * 0x18 + 0x50 (a y += 0x18 counter colours the loop's registers the other way) */
+/* the panels of phase k slide in: start and target of its interpolators, the blink object. The
+   list rows' y is written i * 0x18 + 0x50 (a y += 0x18 counter swaps the loop's registers) */
 //@ func_002CDBF0 0x2cdbf0
 void func_002CDBF0(int k)
 {
@@ -668,13 +631,13 @@ int func_002CEE80(QVec *out, void *pos)
 }
 
 /* fills team record t from the 0x70 groups of D_004E5BE0: per unit kind (f79, skipped when
-   PGS->f4508[kind] is set) the active units (flag 1, none of 2 / 4 / 0x40000 / 0x100000 / 0x800000 /
-   0x80 / 0x100): flag 0x400000 -> f2E8, flag 0x800 -> f180 sorted by the index of their f4 record
+   PGS->f4508[kind] is set) the active units (flag 1, none of 2 / 4 / 0x40000 / 0x100000 / 0x800000
+   / 0x80 / 0x100): flag 0x400000 -> f2E8, flag 0x800 -> f180 sorted by the index of their f4 record
    (30 at most: then stop), f18 = 0x15E / 0x28A by kind when D_004E2F70 & 0xC, else the group's f4C;
    f450 / f454 = the units of flags 0x10 / 0x20; f461 = the kinds that have f180 units.
-   (u32)i stops the group-address IV (the original recomputes i * 0x6C); the flag word is read
-   volatile (the original reloads it in the loop, types.h's incomplete array is hoisted); the shift
-   loop needs its init `n = t->f0[kind]` for MWCC's 8x unrolling with the overflow checks */
+   (u32)i makes the loop compute i * 0x6C each time; the flag word is volatile so that it is read
+   again in the loop; the shift loop needs its init `n = t->f0[kind]` to be unrolled with the
+   overflow checks */
 //@ func_002CEF70 0x2cef70
 void func_002CEF70(PbTeam *t)
 {
@@ -928,15 +891,12 @@ void func_002CFE10(int x, int y, int z, int k, u8 alpha)
     func_00314A80(x + 0x6C, y + 5, 0x10, k, 0, v);
 }
 
-/* func_002D0070 (0x900; batch 101): the unit-strength bar - a three-piece frame (texture 0x3F22)
-   and three coloured pieces 108 pixels wide in all, the widths by the units' values
-   PGS->f44D8[i] (0 past the count D_004E2F84) over their sum, a left-out unit (f4508) gets
-   none: blue from the left, red after it, orange from the right. Matching forms: `int w[3]`
-   (the original reads the uninitialised w[1] / w[2] from their frame slots at entry: no
-   width is set when both units 1 and 2 are left out), the flag test indexed `[(u32)i]` (no
-   pointer IV, rule B), `long` locals for the x words computed before a division's zero check
-   (xm, xr, xl), and a separate counter j for the draw loop (with i the counter and the
-   pointer IV swap s0 / s1). */
+/* func_002D0070: the unit-strength bar - a three-piece frame (texture 0x3F22) and three coloured
+   pieces 108 pixels wide in all, the widths by the units' values PGS->f44D8[i] (0 past the count
+   D_004E2F84) over their sum, a left-out unit (f4508) gets none: blue from the left, red after
+   it, orange from the right. w[1] / w[2] stay uninitialised when both units 1 and 2 are left
+   out, as in the game; the x words computed before a division's zero check are `long` locals
+   (xm, xr, xl). */
 extern u64 D_004E3070[];    /* cmnparts.c's work block (CpTex.h[0]): a texture handle */
 extern u32 D_004E2F84[];    /* the number of set PGS->f44D8 values (sc_ctrl.c) */
 static inline int pb_unit(u32 i)
@@ -1120,7 +1080,7 @@ void func_002D13E0(CpBuf *pk, void *tim, int k, int n, int j)
         p[3] = func_00107040(D_004E3078[0], t);
     }
     {
-        /* all four read before the first packet store, in the original's load order */
+        /* all four read before the first packet store */
         int y = r[1];
         int v = D_003983F0[j].f4;
         int u = D_003983F0[j].f0;
@@ -1163,8 +1123,8 @@ void func_002D17C0(PbBar *b)
     func_00105890(p);
 }
 
-/* a tile's sprite words: texels (u, v), uw x vh, to the screen at (x, y), w x h. The parameter order (texels first)
-   sets the order of the loads */
+/* a tile's sprite words: texels (u, v), uw x vh, to the screen at (x, y), w x h. The parameter
+   order (texels first) sets the order of the loads */
 static inline void pb_tile(u64 *p, int u, int v, int uw, int vh, int x, int y, int w, int h)
 {
     p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
@@ -1240,8 +1200,8 @@ void func_002D1EF0(CpBuf *b, int c)
 }
 
 /* a row of 8 cells of width w: the first n with texture 0x3F58, the rest with 0x3F59. The first
-   loop's packet in a block-local pointer, the second loop's in the function's p (with the same
-   variable in both loops the second loop's three s-registers rotate) */
+   loop's packet in a block-local pointer, the second loop's in the function's p (for the
+   s-registers) */
 #define PB_CELLSPR(q, tex, i)                                                           \
     q = func_00105980(func_00107040(D_004E3078[0], tex), 0);                            \
     q[3] = func_00107040(D_004E3078[0], tex);                                           \
@@ -1292,16 +1252,12 @@ PB_SPRITE(func_002D2890, 0xF88, 0x488, 0x1078, 0x5F8)
 //@ func_002D2AC0 0x2d2ac0
 PB_SPRITE(func_002D2AC0, 0x1E08, 0x1508, 0x1FF8, 0x16F8)
 
-/* func_002D2CF0 (0xB60, batch 81): the target point of unit u on the stage map. p = the centre of
-   u's grid cell (1000 * cell + 500); on the stages with rectangles (pb_dd() 1, 2, 3, 5, 6) a point
-   inside one rectangle of a group gives that group's target point in t (return 1), else t = p
-   (return 0). The rectangles D_0038E9D0 and the targets D_0038EB00 are ints in .rodata (kept
-   extern); the jump table jtbl_0038EB40 (0..21) comes from C. Static: every caller is in this unit
-   and 0x2D7320 / 0x2D78C0 keep &q in a1 across the call (docs/notes/batch80.md idiom 4).
-   What matched (3 runs): `if ((A || B || C) != 0)` - the original materialises each `||` as a
-   value (`sltu v0, zero, v0` per operand and join; a plain `if (A || B)` branches directly, 47
-   bad); the test inline in if-return form (`return a && b ...` gives other code); the stage word
-   read into a local before p (pb_dd: the != 2 arm first). */
+/* func_002D2CF0: the target point of unit u on the stage map. p = the centre of u's grid cell
+   (1000 * cell + 500); on the stages with rectangles (pb_dd 1, 2, 3, 5, 6) a point inside one
+   rectangle of a group gives that group's target point in t (return 1), else t = p (return 0).
+   Static: 0x2D7320 / 0x2D78C0 keep &q in a1 across the call. `if ((A || B || C) != 0)` makes
+   each `||` a value (sltu), a plain `if (A || B)` branches; the stage word is read into a local
+   before p. */
 /* the stage map's rectangles (x0, y0, x1, y1) and the target points: ints in .rodata */
 typedef struct {
     int x0, y0, x1, y1;
@@ -1378,17 +1334,12 @@ static int func_002D2CF0(PbUnit *u, PbPt *t)
     return 0;
 }
 
-/* func_002D3850 (0x10A0, batch 109): the map markers - each unit of f2E8 (unless hidden: f84
-   0x8000, its group's f68 bit 3, flags 0x2000000 / 0x4000000) as the template matrix moved to
-   its cell and turned by its direction f20 (marker 8 + kind); unless one of the two hide flags
-   is set, each unit of f180 with a cell (func_002D2CF0) the same way (marker 11, kind or 3 +
-   kind), and in mode 15 the two flag objects (marker 6; the call gets the unturned matrix m2).
-   What it needed (docs/notes/batch109.md): batch 108's shape B for the four copies; m2 passed to
-   func_00205BD0 by the flag blocks - that real call makes m2 an escaped local, so the stores
-   into it keep every later pointer load behind them (without it the loads are hoisted into the
-   copies and the copies' FPRs change); the rotation as a static inline (its asm as macros:
-   depth 1); the e-record test as a u8 inline `x != 0` (keeps its sltu); the two hide flags as
-   `if (a || b) return;` (the second flag's return block stays a `b` with `ld ra` in its slot). */
+/* func_002D3850: the map markers - each unit of f2E8 (unless hidden: f84 0x8000, its group's f68
+   bit 3, flags 0x2000000 / 0x4000000) as the template matrix moved to its cell and turned by its
+   direction f20 (marker 8 + kind); unless one of the two hide flags is set, each unit of f180
+   with a cell (func_002D2CF0) the same way (marker 11, kind or 3 + kind), and in mode 15 the two
+   flag objects (marker 6; the call gets the unturned matrix m2). Passing m2 to func_00205BD0
+   makes it an escaped local, so its stores keep every later pointer load behind them. */
 static inline int pb_hide(Flags16 *f)
 {
     if (!f->b2) {
@@ -1510,9 +1461,8 @@ void func_002D3850(PbTeam *t)
     }
 }
 
-/* func_002D48F0 (batch 108 study, applied in batch 109): the template copy is MWCC's
-   member-by-member copy of the union PbMU (guide section 6 "Matrix template copy"); row 3 of
-   each copy as four scalar assignments. */
+/* func_002D48F0: the template is copied member by member through the union PbMU; row 3 of each
+   copy as four scalar assignments. */
 //@ func_002D48F0 0x2d48f0
 void func_002D48F0(int unused, PbSide *s)
 {
@@ -1562,11 +1512,10 @@ void func_002D48F0(int unused, PbSide *s)
     func_00205DC0();
 }
 
-/* the n entries of a list (images of pack b, one PbPos each), each sliding in from x = -160
-   two frames after the one before it; the selected ones (SEL sets s) at full brightness, the
-   rest at 0.45. The pack's entry table as a cast (b->e is folded into the load; the original
-   hoists b + 0x10 out of the loop), the loop inside `if (n > 0)` with `int i = 0` (the original
-   tests n twice), a row pointer q (with t[i] the two IVs swap registers) */
+/* the n entries of a list (images of pack b, one PbPos each), each sliding in from x = -160 two
+   frames after the one before it; the selected ones (SEL sets s) at full brightness, the rest at
+   0.45. The pack's entry table is a cast (b + 0x10 is hoisted out of the loop), the loop stands
+   inside `if (n > 0)` (n is tested twice), and q is a row pointer */
 #define PB_SLIDE(name, T3, SEL)                                                         \
     void name(CpBuf *b, PbPos *t, u8 n, T3, int k)                                      \
     {                                                                                   \
@@ -1795,8 +1744,8 @@ static void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int x, int y, in
 
 /* player p's item panel (func_002D9B60): window, two rules, the selected record's icon and name
    (as func_002DAF80), the chosen entry s->id[s->sel[p]] of the selection p5 (a PbSel) with its
-   name, the player's own item through func_0019D340 / 0x19D310, three labels; the locals'
-   declaration order picks the registers of the template copy (24 of 120 orders tried) */
+   name, the player's own item through func_0019D340 / 0x19D310, three labels. The locals'
+   declaration order picks the registers of the template copy */
 //@ func_002D6610 0x2d6610
 static void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int x, int y, int k, int p, int p5)
 {
@@ -2000,13 +1949,11 @@ static int func_002D7150(char *out, PbUnit *u, u8 *col)
     return 1;
 }
 
-/* func_002D7320 / func_002D78C0 (0x5A0 / 0x5C0, VU0; batch 80's parked files, put in by batch 81 once
-   func_002D2CF0 was static C): the two unit lists of a side (f180 / n1B8, f198 / n1B9) - a name line
-   per unit, then a map marker at the projected target point of each unit (func_002D2CF0, or the
-   fixed point D_0038EBC0 / C4 when the cell lies in a stage 3 / 4 rectangle and D_004E2FC3 is set).
-   What they needed (docs/notes/batch80.md): func_002D2CF0 STATIC and defined above (&q stays in a1
-   across the call), `pp = q;` in both arms, the projection at depth 1 (PB_PROJ; as an inline the
-   vu0ApplyMatrix / vu0ScaleVector blocks are called), `if (d || rec.b2) return;`. */
+/* func_002D7320 / func_002D78C0: the two unit lists of a side (f180 / n1B8, f198 / n1B9) - a
+   name line per unit, then a map marker at the projected target point of each unit
+   (func_002D2CF0, or the fixed point D_0038EBC0 / C4 when the cell lies in a stage 3 / 4
+   rectangle and D_004E2FC3 is set). The projection is a macro (PB_PROJ): inside an inline the
+   vu0ApplyMatrix / vu0ScaleVector blocks would become calls. */
 /* D_0058DBA0 as 0x290-byte records (W.f328 = the index), bit 2 of byte 0x283 */
 typedef struct {
     u8 pad0[0x283];
@@ -2166,20 +2113,15 @@ static void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, in
     }
 }
 
-/* func_002D7E80 (0x1190, batch 87): the unit list of kind k of team t (func_002DA990): the kind's
-   window and name (centred by its glyph width; with more than 11 units a wider window and the
-   scroll bar func_001A8860), up to 11 name rows from entry p2 - p1 on, the map marker of the
-   selected unit p2 (or the "no marker" form), then four icons of the .data table D_0036D550
-   ({u, v, texture - 0x3F53}; which icons from the .sdata rows D_0039C1B8 / D_0039C1C0 [p3]) with
-   two GS alpha set-ups between them. What it needed (docs/notes/batch87.md): the icon table
-   declared (and copied) first, the stage test through types.h stg_cur(), `in = ..; fl = ..;
-   if (in && fl)` (the flag's load hoisted above the branch, the result in v1), the arm order
-   `func_002D2CF0(u, q); pp = q;`, block locals u / v in the original's load order per icon, and
-   the last icon's texture written out twice (no tex local: the address of its row byte is then
-   computed once and the record offset kept across the calls). */
-/* func_001A8860 (the scroll bar, tu_001A7EA0, asm): types.h (batch 173) */
+/* func_002D7E80: the unit list of kind k of team t: the kind's window and name (centred by its
+   glyph width; with more than 11 units a wider window and the scroll bar func_001A8860), up to
+   11 name rows from entry p2 - p1 on, the map marker of the selected unit p2 (or the "no marker"
+   form), then four icons of the .data table D_0036D550 ({u, v, texture - 0x3F53}; which icons
+   from the .sdata rows D_0039C1B8 / D_0039C1C0 [p3]) with two GS alpha set-ups between them. The
+   last icon's texture is written out twice: the address of its row byte is then computed once
+   and the record offset kept across the calls. */
 extern char *D_0037E520[];      /* .rodata string table (another unit's) */
-extern char D_0038EBC8[];       /* .rodata format (this unit's, outside the C range) */
+extern char D_0038EBC8[];       /* .rodata format */
 extern u8 D_004E2FBE[];         /* .bss: the name id of each kind */
 extern u8 D_0039C1B8[6];        /* .sdata templates: icon numbers [3][2] */
 extern u8 D_0039C1C0[6];
@@ -2213,7 +2155,7 @@ static inline int pb_inrect_s(f32 *p)
     pk[7] = SCE_GS_SET_UV(((u) + 15) << 4 | 8, ((v) + 15) << 4 | 8);                    \
     pk[6] = SCE_GS_SET_XYZ(PB_X(x0), PB_Y(PB_SY(b + 3)), 0xFFFE);                       \
     pk[8] = SCE_GS_SET_XYZ(PB_X(x1), PB_Y(PB_SY(b + 0x13)), 0xFFFE);
-/* u / v read into block locals: the order of the two loads is the original's per icon */
+/* u / v read into block locals for the order of the two loads */
 #define PB_ICON_VU(pk, j, rgba, x0, x1)                                                 \
     {                                                                                   \
         int v = tb.p[j].f4;                                                             \
@@ -2644,8 +2586,8 @@ void func_002DA3F0(int x, int y, u8 cur, int pl, PbSel *s)
     func_00317F30(x, y, 0, r[0], r[1], 0, s->id[cur], cur == s->sel[pl]);
 }
 
-/* id is player pl's own (the 0x43D0 word): through an int parameter the compare keeps the
-   original's `xor rd, id, word` operand order (written in place it is `xor rd, word, id`) */
+/* id is player pl's own (the 0x43D0 word); an inline with an int parameter for the operand order
+   of the compare */
 static inline int pb_mine(int id, int pl)
 {
     return id == PGS->f43D0[pl].f0;
@@ -2711,8 +2653,7 @@ void func_002DA990(int p0, u8 p1, u8 p2, u8 p3, int p4, PbTeam *t)
     }
 }
 
-/* func_002DAAA0 (batch 97, from batch 96's fix file): the u8 t is reused - first the level, then
-   the row byte, which is t's later web (batch 96's register numbering rule). */
+/* func_002DAAA0: the u8 t is reused, first for the level, then for the row byte. */
 //@ func_002DAAA0 0x2daaa0
 void func_002DAAA0(int i)
 {

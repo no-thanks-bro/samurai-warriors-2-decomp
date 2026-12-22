@@ -1,9 +1,8 @@
-/* tu_002488C0: 0x2488C0-0x24A2C0 (20 functions). Written in staging (batch 122), promoted in batch 121.
-   A character's attack-element effects: one record per character (D_0059AB28[143], index =
-   the character's slot c->f14E / its D_00484350 index) holds the flag word of the last update
-   (f08), the effect objects this unit started for each element slot (f1C[13], effect.c's
-   FxLists), the FxLists effects effect.c registers on the character (f50[8], free count n50)
-   and the tu_00221B50 objects registered on it (fC[4], free count nC).
+/* tu_002488C0.c - 0x2488C0-0x24A2C0: a character's attack-element effects: one record per character
+   (D_0059AB28[143], index = the character's slot c->f14E / its D_00484350 index) holds the flag
+   word of the last update (f08), the effect objects this unit started for each element slot
+   (f1C[13], effect.c's FxLists), the FxLists effects effect.c registers on the character (f50[8],
+   free count n50) and the tu_00221B50 objects registered on it (fC[4], free count nC).
    - func_0024A0A0 (tu_00151020's func_0015AEF0): the update. It reads the two element codes
      of the current attack (Atk.f12 bits -> the codes of D_0036C340, 0x2E = none) and calls
      the element groups whose bits are set now or were set at the last update: 0x1F
@@ -72,7 +71,7 @@ extern int D_0036C340[12];      /* .data: element code of each Atk.f12 bit */
 int func_001CEFA0(int id, Chara *o, int b, int c);   /* effect.c */
 int func_00223040(int id, Chara *c, u8 k);      /* tu_00221B50.c */
 void func_00223250(T24Obj *o);                  /* tu_00221B50.c */
-void func_002111B0(void *t);                    /* tu_00210B60 (asm; Weapon.c WpTrail *) */
+void func_002111B0(void *t);                    /* tu_00210B60.c (Weapon.c WpTrail *) */
 
 /* ---- this unit ---- */
 static int func_00249960(int id, Chara *c, u8 k, T24Rec *r, int slot, u32 f, u32 m, u32 fl, int skip);
@@ -99,9 +98,9 @@ static void func_002488C0(u8 *p) {
 }
 
 /* the 0x1F group (k0 / k1 = the attack's two element codes, address taken: stack bytes).
-   MWCC emits a sparse switch's compare chain in REVERSE source order of the case labels and
-   the bodies in source order (orig compares 0xF, 0x11, 6, 5). `t = a == 0 && b == 0; if (!t)`
-   is the materialised `xor; sltiu 1` test (an `if (!(a == 0 && b == 0))` branches). */
+   MWCC emits a sparse switch's compare chain in reverse source order of the case labels and the
+   bodies in source order. `t = a == 0 && b == 0; if (!t)` is the materialised `xor; sltiu 1` test
+   (an `if (!(a == 0 && b == 0))` branches). */
 //@ func_00248900 0x248900
 static void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1) {
     u32 fl;
@@ -156,9 +155,9 @@ static void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1) {
     func_00249960(0xA, c, k1, r, 1, f, 1, fl, skip);
 }
 
-/* the 0x1F00000 group; k = the caller's two element codes. Both switches: labels in reverse
-   order of the original's compare chain, bodies in its block order. `if (x) fl[i] = 0x200;
-   else fl[i] = 0;` (the ternary gives one store after the join). */
+/* the 0x1F00000 group; k = the caller's two element codes. The order of the case labels sets the
+   compare chain. `if (x) fl[i] = 0x200; else fl[i] = 0;` (the ternary gives one store after the
+   join). */
 //@ func_00248C30 0x248c30
 static void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k) {
     u32 fl[2];
@@ -252,15 +251,11 @@ static void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k) {
     }
 }
 
-/* the 0x3E0 group. 0x249090 / 0x2493A0 / 0x2496C0 share one shape: the kind (or the flag
-   bits) picks ids, masks, flags and SPR words, then one pair of slots is started / stopped.
-   All nine s-registers are taken, so 4-5 locals live on the stack, and the DECLARATION ORDER
-   lays those spill homes out: top-down in declaration order (4-byte homes and the 16-byte
-   slots of multiply-defined locals alike; the QVec local first, at the top), and it also
-   decides which locals get s-registers - hence the odd orders below. The three flag words
-   are assigned in both arms (`flA = 0x200; flB = 0x200; flC = 0x200;` / zeros: the second and
-   third come out as copies of s-reg flA and a store), not chained after one ternary.
-   Here `ok = 1;` must come first in case 2 (`two` is then stored from ok's register). */
+/* the 0x3E0 group. 0x249090 / 0x2493A0 / 0x2496C0 share one shape: the kind (or the flag bits)
+   picks ids, masks, flags and SPR words, then one pair of slots is started / stopped. The
+   declaration order decides which locals get the s-registers and lays out the stack homes of the
+   others. The three flag words are assigned in both arms, not chained after one ternary. `ok =
+   1;` comes first in case 2 (`two` is then stored from ok's register). */
 //@ func_00249090 0x249090
 static void func_00249090(Chara *c, T24Rec *r, u32 f) {
     u32 m1;
@@ -364,7 +359,7 @@ static void func_00249090(Chara *c, T24Rec *r, u32 f) {
 }
 
 /* the 0x33C00 group (shape: see func_00249090); in the 0x400 / 0x1000 arms `id0 = ...` after
-   `idB = ...` and in the 0x20000 arm `kA = 0x14;` last place the stack stores as the original */
+   `idB = ...` and in the 0x20000 arm `kA = 0x14;` last set the order of the stack stores */
 //@ func_002493A0 0x2493a0
 static void func_002493A0(Chara *c, T24Rec *r, u32 f) {
     u32 flA;
@@ -573,9 +568,8 @@ static int func_00249A30(int id, Chara *c, T24Rec *r, u32 f, u32 m, u8 k) {
 }
 
 /* stop slot `slot`: fade out through effect.c when the character has room for one more
-   registered effect, else end it. The slot address as a byte offset from f1C keeps the
-   original's `sll; addu v1, v1, a1` operand order (`&r->f1C[slot]` and the other forms tried
-   give `addu v1, a1, v1`) */
+   registered effect, else end it. The slot address as a byte offset from f1C gives the operand
+   order `addu v1, v1, a1` (`&r->f1C[slot]` gives `addu v1, a1, v1`) */
 //@ func_00249AD0 0x249ad0
 static void func_00249AD0(Chara *c, T24Rec *r, int slot) {
     T24Fx **p = (T24Fx **)((u8 *)r->f1C + slot * 4);
@@ -627,7 +621,7 @@ static void func_00249C10(T24Rec *r) {
     }
 }
 
-/* clear every record (i = 0 before r in the for-init: the original sets t0 before the %lo) */
+/* clear every record (i = 0 before r in the for-init: t0 is set before the %lo) */
 //@ func_00249C70 0x249c70
 void func_00249C70(void) {
     u32 i, j;

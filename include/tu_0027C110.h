@@ -1,5 +1,4 @@
-/* tu_0027C110.h - tu_0027C110.c functions other C units use (batch 257), with the
-   definitions' types: func_0027FCE0 (tu_00329680.c). */
+/* tu_0027C110.h - func_0027FCE0 of tu_0027C110.c. */
 #ifndef TU_0027C110_H
 #define TU_0027C110_H
 

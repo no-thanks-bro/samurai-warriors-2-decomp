@@ -2,23 +2,22 @@
 #include "types.h"
 #include "vu0.h"
 #include "linkdata.h"
-#include "macros.h"     /* SPR(), SCE_VIF1_SET_UNPACK */
+#include "macros.h"     /* SPR */
 #include "ModelManager.h"
 #include "effect.h"
-#include "MotionManager.h" /* func_0017A1F0 (MmCam), batch 67 */
-#include "tu_00257480.h" /* func_00257940 / 8710 / 8760 / 88C0 / 8940, batch 99 */
-#include "tu_00234E40.h" /* func_002359A0 / 5C00 / 5C60 / 5E60 / 6320 / 6560, batch 101 */
-#include "tu_00258A10.h" /* func_0025C1A0, batch 131 */
-#include "tu_002F3C20.h" /* func_002F4DD0 / 5290 / 53D0 / 5560 / 5690, batch 163 */
-#include "tu_002ECBE0.h" /* the trails func_002ECBE0 / ECD50 / ECDB0 / ECEE0 / ED0E0, batch 181 (FxSub.f2A4 = a trail index, 0x30 = none) */
+#include "MotionManager.h" /* func_0017A1F0 (MmCam) */
+#include "tu_00257480.h"
+#include "tu_00234E40.h"
+#include "tu_00258A10.h"
+#include "tu_002F3C20.h"
+#include "tu_002ECBE0.h" /* the trails (FxSub.f2A4 = a trail index, 0x30 = none) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
 
-/* Effect record pools: alloc func_001D1A70 / 1D1B40 / 1D1C10 / 1D1CE0 / 1D1DB0 / 1D1E90
- * (take the first free slot from a rotating index, count down a free counter), free
- * func_001D1B20 / 1D1BF0 / 1D1CC0 / 1D1D90 / 1D1E70 / 1D1F40 (clear the used word, count up).
- * Only the used / index words are pinned; record sizes from the allocators' index scaling. */
+/* Effect record pools: alloc func_001D1A70 / 1D1B40 / 1D1C10 / 1D1CE0 / 1D1DB0 / 1D1E90 (take the
+ * first free slot from a rotating index, count down a free counter), free func_001D1B20 / 1D1BF0 /
+ * 1D1CC0 / 1D1D90 / 1D1E70 / 1D1F40 (clear the used word, count up). */
 typedef struct { u8 pad0[0xF8]; int used; u32 idx; u8 pad100[0x10]; } Fx579BA0;  /* 0x110 x 64 */
 /* func_001D1F60 inits one: clear, idx, two packet words {0, 0, 0x11000000, 0x6C040013} */
 typedef struct Fx5765A0 {   /* tag: include/effect.h */
@@ -35,9 +34,8 @@ typedef struct Fx524F30 {
     int used; u32 idx; u32 f28; int *f2C;
 } Fx524F30;
 
-/* effect body embedded in list nodes: at +0x20 in FxNodeA (func_001C9ED0 passes it to the
- * unlink func_001CB6E0), at +0x30 in FxNodeB (func_001C7210 tests/sets bit 0 of 0x2AC);
- * one type for both is an inference */
+/* effect body embedded in list nodes: at +0x20 in FxNodeA (func_001C9ED0 passes it to the unlink
+   func_001CB6E0), at +0x30 in FxNodeB (func_001C7210 tests/sets bit 0 of 0x2AC) */
 /* FxSub.f268: optional per-frame vector tables indexed by FxSub.f26C (func_001C7D40) */
 typedef struct { u8 pad0[8]; Vec *f8; Vec *fC; Vec *f10; int *f14; int *f18; u32 *f1C; } FxTbl;
 /* per-view block at the start of FxSub, indexed by SPR 0x150 (func_001D0540, func_001CC4A0) */
@@ -134,25 +132,26 @@ typedef struct {
     Vec vD0; Vec vE0; Vec vF0; Vec v100; Vec v110; Vec v120; Vec v130;
 } FxAnim;
 /* the record func_001C9D30 starts an effect from (FxAnim at +0x10) */
-typedef struct FxDef { int f0; u32 f4; u8 pad8[8]; FxAnim anim; } FxDef;  /* f0 / f4: FxSub.f270 / f278 (func_001C99C0) */
+/* f0 / f4: FxSub.f270 / f278 (func_001C99C0) */
+typedef struct FxDef { int f0; u32 f4; u8 pad8[8]; FxAnim anim; } FxDef;
 /* optional emitter parameters of func_001C7E30 (a2) */
 typedef struct {
     u8 pad0[0x1C]; int f1C; f32 f20; u8 pad24[4]; f32 f28; f32 f2C; Vec v30; Vec v40;
 } FxPrm;
 #define VF(v) ((f32 *)&(v))
-/* LCG on the scratchpad word 0x7000015C as an expression macro: the operands around it are
- * read before the seed store (an inline function is evaluated first; func_001C7B10) */
+/* LCG on the scratchpad word 0x7000015C as an expression macro: the operands around it are read
+   before the seed store (an inline function is evaluated first) */
 #define RAND_SP() \
     (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
-/* b +- r/2 (func_001C7B10, func_001C7E30); an inline so that b and r are read before the
- * seed store (inline value arguments are evaluated before the body) */
+/* b +- r/2; an inline so that b and r are read before the seed store (inline value arguments are
+   evaluated before the body) */
 static inline f32 fx_rnd(f32 b, f32 r) {
     return b + 0.5f * r - (r / 65535.0f) * (int)(RAND_SP() % 0xFFFF);
 }
 #define FX_RND(b, r) fx_rnd(b, r)
-/* the same with the half range in a local and both terms cast: "mul.s h = 0.5 * r;
- * adda.s b, h; ... msub.s" (the product is not fused into a madda.s; the order h, k sets the
- * hoisted constants' order; func_001C7E30 loops, probably also func_001C9FE0) */
+/* the same with the half range in a local and both terms cast: "mul.s h = 0.5 * r; adda.s b, h; ...
+   msub.s" (the product is not fused into a madda.s; the order h, k sets the order of the hoisted
+   constants) */
 static inline f32 fx_rndc(f32 b, f32 r) {
     f32 h = 0.5f * r;
     int k = RAND_SP() % 0xFFFF;
@@ -224,11 +223,9 @@ extern FxN1 *D_00524CC0[];  /* .bss, 5 slots; func_001C7890 clears the one holdi
 extern void *D_0057E1C0[];  /* .bss, 0x17E effect resources (func_001C6780 fills, 1CDAA0 reads) */
 extern int *D_003683F0[];   /* .data, 0x17E: alias index per resource or NULL (func_001C6780) */
 extern int D_0039C518;      /* .sbss */
-/* func_001CF4E0: effect.h (batch 60) */
 extern int D_0057EA2C[];    /* .bss, group 7's word (func_001CFCC0) */
 extern u8 D_00524CE0[];     /* .bss, 0x240 camera copy (func_001CFCC0) */
 extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
-/* func_0017A1F0: MotionManager.h on MmCam * (batch 67; D_00524CE0 is cast) */
 static u32 *func_001D0F10(u32 *p, void *node, int f);
 static u32 *func_001D3420(u32 *p);
 static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
@@ -248,7 +245,8 @@ extern const int D_003782B8[];
 extern const int D_003782BC[];
 extern const int D_003782C0[];
 extern u8 D_005BE140[];  /* .bss game block; u8 at 0x2E5D + i * 0x30 (func_001CE350) */
-static int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr);  /* 1 = a player is near p (squared distance, y zeroed) */
+/* 1 = a player is near p (squared distance, y zeroed) */
+static int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr);
 extern int D_0039C080;  /* .sdata: {int, f32, f32} per mode 0..5 (func_001CF3D0) */
 extern f32 D_0039C084;
 extern f32 D_0039C088;
@@ -305,7 +303,6 @@ extern int D_0039C56C;
 extern int D_0057EA28[];  /* .bss, group 6 / 14 words (func_001CFB80) */
 extern int D_0057EA48[];
 extern const int D_00378290[];  /* .rodata VRAM pages, 0x11 words (D_003782B4.. are [9]..[12]) */
-/* D_0057E1B0 (.bss, 4 slots for ids 13..16): effect.h (batch 60) */
 static void func_001D04A0(void);
 static void func_001D0540(void);
 extern int D_0039C0C8;  /* .sdata: last value written by func_001D2B00 / func_001D2BA0 */
@@ -324,11 +321,8 @@ extern Vec D_00364B20;   /* .data, axis for the look-at bases of func_001CC550 /
 static void func_001D2C50(void *a, void *b);
 static void func_001D1740(void);
 void func_001FA1A0(void);  /* (SecretsScene.c) */
-float func_001FA700(void *p);  /* (SecretsScene.c) height under p [I] */
+float func_001FA700(void *p);  /* (SecretsScene.c) height under p */
 void func_00217F50(void);
-/* func_00102380: types.h (batch 60) */
-/* (the prototypes above: func_001C6870; it also shows
- * FxGrp's real layout: FxN1 + FxN2 + FxLists fake nodes at 0 / 0x110 / 0x230, then the tails) */
 extern u8 D_00364B80[];
 
 /* resource table entry of the D_0039C588 file (entries from +4): p is an offset relocated in
@@ -347,7 +341,7 @@ static inline void fx_tex_clr(int k) {
     }
 }
 /* table reads through int-index inlines: with a plain D[i] (u32 i) MWCC strength-reduces both
- * tables into pointer IVs (two extra s-registers, frame 0x50); func_001C6780 */
+   tables into pointer IVs (func_001C6780) */
 static inline void *fx_res(int k) { return D_0057E1C0[k]; }
 static inline int *fx_alias(int k) { return D_003683F0[k]; }
 
@@ -376,7 +370,7 @@ static void func_001C6780(void) {
     }
 }
 
-/* FxGrp's real layout: the three list heads are nodes of their own, the tails point at them */
+/* FxGrp's full layout: the three list heads are nodes of their own, the tails point at them */
 typedef struct { FxN1 n1; FxN2 n2; FxLists n3; FxN1 *t1; FxN2 *t2; FxLists *t3; u8 pad34C[4]; } FxGrpV;
 typedef enum { FXG_0 } FxGi;
 /* empties draw group k */
@@ -579,8 +573,7 @@ static void func_001C6E70(void) {
     func_001C6B10();
 }
 
-/* fx_min / fx_max: EE min.s / max.s through one-instruction inline asm (as fminf_ee in
- * src/SecretsScene.c); moved up from func_001C8A70 for func_001C6EF0 */
+/* EE min.s / max.s through one-instruction inline asm */
 static inline f32 fx_min(f32 a, f32 b) {
     f32 r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -606,10 +599,9 @@ typedef struct { int magic; u32 n; int done; u8 padC[4]; f32 f10; FxBfeEnt *tbl;
 static void func_001C99C0(FxHdr *h, FxDef *d, u32 i, int *al);
 static void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al);
 /* entry i not started yet (bit i of the f3C copy) and its start time in (t0, f28]; the bit is
- * tested again after the type test (the original's second `bnez` on the same and). The anim
- * pointer goes through the identity inline fx_vp into a local (`addiu v1, a1, 0x10` in the bnez
- * delay slot, then `lwc1 0xC(v1)`); `&d->anim` used directly folds into `lwc1 0x1C(a1)`, and an
- * inline predicate materialises the 0/1 */
+   tested again after the type test. The anim pointer goes through the identity inline fx_vp into
+   a local; `&d->anim` used directly folds into the load, and an inline predicate materialises
+   the 0/1 */
 static inline void *fx_vp(void *a) { return a; }
 #define FX_DUE(done, m, an, t0, h) (!((done) & (m)) && (an)->fC > (t0) && (an)->fC <= (h)->f28)
 
@@ -969,8 +961,8 @@ static void func_001C7D40(FxSub *s, FxAnim *a) {
     }
 }
 
-/* p[i] = fx_rndc(p[i], r[i]) for i < n: the loop counter is the inline's own (one per
- * loop; a function-scope counter shared by the 7 loops colours them differently) */
+/* p[i] = fx_rndc(p[i], r[i]) for i < n: the loop counter is the inline's own (one per loop; a
+   function-scope counter shared by the 7 loops gets other registers) */
 static inline void fx_rndn(f32 *p, f32 *r, u32 n) {
     u32 i;
     for (i = 0; i < n; i++) {
@@ -1095,8 +1087,8 @@ static void func_001C8660(FxSub *s, FxFrc *a, u32 f) {
 
 /* fx_min / fx_max: defined above func_001C6EF0 */
 
-/* chain 3, static: func_001C9DC0 keeps t5-t8 live across the calls. Steps the FxSub vectors:
- * velocity, position, spin, angles (wrapped to -pi..pi), colour (clamped to 0..1) */
+/* static: func_001C9DC0 keeps t5-t8 live across the calls. Steps the FxSub vectors: velocity,
+   position, spin, angles (wrapped to -pi..pi), colour (clamped to 0..1) */
 //@ func_001C87A0 0x1c87a0
 static int func_001C87A0(FxSub *s, FxAnim *a, u32 f, Vec *d) {
     Vec t;
@@ -1142,17 +1134,17 @@ static int func_001C87A0(FxSub *s, FxAnim *a, u32 f, Vec *d) {
 }
 
 /* max.s with the operands listed b first (MWCC evaluates asm operands in list order): in
- * func_001C8A70 this puts the 0.0f in the register the result reuses (`max.s f0, f0(0), f1`);
- * fx_max gives `max.s f0, f1(0), f0` there, while func_001C87A0 needs fx_max */
+   func_001C8A70 this puts the 0.0f in the register the result reuses, while func_001C87A0 needs
+   fx_max */
 static inline f32 fx_max_r(f32 a, f32 b) {
     f32 r;
     __asm__("max.s %0, %2, %1" : "=f"(r) : "f"(b), "f"(a));
     return r;
 }
 
-/* alpha (FxSub v2F0.w) fade in / out by the 0x400..0x8000 flags; t / u are the fade-in /
- * fade-out phases (u defaults to the k parameter itself). FPRs follow the declaration
- * order c, dt, du, u, t (f7..f3) */
+/* alpha (FxSub v2F0.w) fade in / out by the 0x400..0x8000 flags; t / u are the fade-in / fade-out
+   phases (u defaults to the k parameter itself). The declaration order c, dt, du, u, t sets the
+   registers f7..f3 */
 //@ func_001C8A70 0x1c8a70
 static void func_001C8A70(FxSub *s, FxAnim *a, f32 *tp, f32 *up, int fl, f32 k) {
     f32 c;
@@ -1225,9 +1217,9 @@ static void func_001C8C70(FxSub *o, FxAnim *s) {  /* o: FxSub (func_001C9DC0 pas
     }
 }
 
-/* steps the FxSub speeds (f288 / f28C by FxAnim f30 / f34) and positions (f290 / f294),
- * scaled by the frame step SPR 0xD6C when SPR 0xD68 is set; leaf callee of func_001C9DC0
- * (asm, keeps t5-t8 across it: static, chain 3) */
+/* steps the FxSub speeds (f288 / f28C by FxAnim f30 / f34) and positions (f290 / f294), scaled
+   by the frame step SPR 0xD6C when SPR 0xD68 is set; static: func_001C9DC0 keeps t5-t8 across
+   the call */
 //@ func_001C8CF0 0x1c8cf0
 static void func_001C8CF0(FxSub *s, FxAnim *a) {
     if (SPR(int, 0xD68)) {
@@ -1356,12 +1348,12 @@ static void func_001C9020(FxSub *s, FxFrc *a, u32 f) {
     vu0AddVector(&s->v2C0, &s->v2C0, &u);
 }
 
-/* double-evaluating float clamps in the include/macros.h-style `>` form (the MIN is evaluated
- * again for the MAX result): `c.le.s 1, x; bc1t` with 1.0 preset; a `<=` form gives bc1f + b */
+/* double-evaluating float clamps in the `>` form of include/macros.h (the MIN is evaluated again
+   for the MAX result); a `<=` form branches the other way */
 #define FX_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define FX_MAX(a, b) ((a) > (b) ? (a) : (b))
 
-/* chain 3, static: the frame-step (SPR 0xD6C) scaled version of func_001C87A0 */
+/* static: the frame-step (SPR 0xD6C) scaled version of func_001C87A0 */
 //@ func_001C9260 0x1c9260
 static int func_001C9260(FxSub *s, FxAnim *a, u32 f, Vec *d) {
     Vec t;
@@ -1399,7 +1391,7 @@ static int func_001C9260(FxSub *s, FxAnim *a, u32 f, Vec *d) {
             vu0AddVector(dc, dc, &tmp);
         } else {
             vu0ScaleVector(&tmp, &a->v110, SPR(f32, 0xD6C));
-            vu0AddVector(dc, dc, &a->v110);  /* the unscaled vector (as the original) */
+            vu0AddVector(dc, dc, &a->v110);  /* the unscaled vector */
         }
     }
     if (f & 0x200) {  /* tested again: tmp added a second time */
@@ -1564,8 +1556,8 @@ static void func_001C9DC0(FxNodeA *n, Fx50 *v) {
     FxSub *s = &n->sub;
     FxAnim *a = &n->fC->anim;
     f32 k;
-    /* n->f0 read at the end of each arm: the original loads f12 in the `b` delay slot and
-     * before the join, then s->f270; passing n->f0 directly loads f270 first (3 bad) */
+    /* n->f0 read at the end of each arm: it is loaded before the join, then s->f270; passing n->f0
+       directly loads f270 first */
     if (SPR(int, 0xD68) != 0) {
         func_001C9260(s, a, s->f278, NULL);
         k = n->f0;
@@ -1626,7 +1618,8 @@ static void func_001C9F90(FxLists *l) {
 static Fx526730 *func_001D1DB0(void);
 /* FxLists.f60[SPR 0x150] as a matrix (its row 3 = position) */
 #define FX_VM(l) ((Mat *)&(l)->f60[SPR(int, 0x150)])
-typedef struct { Mat m; u8 pad40[0x10]; } Fx50m;   /* FxLists.f60[] element viewed as a matrix + 0x10 */
+/* FxLists.f60[] element viewed as a matrix + 0x10 */
+typedef struct { Mat m; u8 pad40[0x10]; } Fx50m;
 /* fx_rnd with the half range in a local and no base: "h - (step * k)" (func_001C9FE0) */
 static inline f32 fx_rndh2(f32 r) {
     f32 h = 0.5f * r;
@@ -1740,18 +1733,19 @@ static void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al) {
 }
 
 f32 func_00136D30(f32 a);  /* sin / cos of a wrapped angle (FPU in, FPU out) */
-/* abs.s through asm (as StgTexture's fabsf_ee) */
+/* abs.s through asm */
 static inline f32 fx_abs(f32 x) {
     f32 r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
     return r;
 }
 
-/* swing step around c (= &s->v2C0, func_001CAC20): d = SPR 0xC0 with x = t * r and
- * y = c->y * (-0.8 - |t|), through the D_00364B60 matrix, + c (x, z), scaled by the SPR 0xD6C
- * factor, then one chain-3 step (k: frame-scaled) */
+/* swing step around c (= &s->v2C0, func_001CAC20): d = SPR 0xC0 with x = t * r and y = c->y * (-0.8
+   - |t|), through the D_00364B60 matrix, + c (x, z), scaled by the SPR 0xD6C factor, then one step
+   (k: frame-scaled) */
+/* k last: with k before the floats the t0 copy leaves the bc1f delay slot */
 //@ func_001CA580 0x1ca580
-static int func_001CA580(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {  /* k last: with k before the floats the t0 copy leaves the bc1f delay slot */
+static int func_001CA580(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {
     Vec d;
     f32 t = func_00136D30(wrap_h(ang));
     vu0CopyVector(&d, (void *)0x700000C0);
@@ -1838,9 +1832,8 @@ static void func_001CA8D0(FxSub *s, u32 f) {
     }
 }
 
-/* keeps FxSub.v2B0 within 1100 of the target in xz (pulls it back to 1000, y kept);
- * the local p is needed: the distance block gets its own `addiu v1, a0, 0x2B0` while p
- * (a2, set in the first delay slot) serves the rest; without p all uses share one register */
+/* keeps FxSub.v2B0 within 1100 of the target in xz (pulls it back to 1000, y kept); without the
+   local p the distance block shares its address register with the rest */
 //@ func_001CAB10 0x1cab10
 static void func_001CAB10(FxSub *s, int f) {
     Vec t;
@@ -2114,7 +2107,7 @@ static void func_001CB530(FxLists *l) {
  * before the first entry of the same 0x10 flag, f27C id and 0x3FF0000 field; else append */
 //@ func_001CB580 0x1cb580
 static void func_001CB580(FxHdr *h, FxSub *s) {
-    FxSub *tail;  /* declared before p, p before head: t0 / t2 / t1 as the original */
+    FxSub *tail;  /* declared before p, p before head: sets the registers t0 / t2 / t1 */
     FxSub *p;
     FxSub *head;
     s->prev = NULL;
@@ -2243,8 +2236,8 @@ static void func_001CB770(FxSub *s) {
     }
 }
 
-/* .rodata 0x40, corner signs (only func_001CC290); const: its loads are scheduled before the
- * field loads (a plain table loads the field first) */
+/* .rodata 0x40, corner signs (only func_001CC290); const: its loads are scheduled before the field
+   loads (a plain table loads the field first) */
 extern const Vec D_00377F10[4];
 extern const u8 D_00377EF0[];  /* .rodata 0x10: uv[] index of s per corner, 4 sets (only 1CB930) */
 extern const u8 D_00377F00[];  /* .rodata 0x10: uv[] index of t per corner */
@@ -2449,9 +2442,9 @@ static void func_001CC4A0(FxHdr *h) {
 }
 
 
-/* the record's matrix for the current view (FxHdr.f50[SPR 0x150].m) from its owner position fF0
- * (y from func_001FA700 with flag 0x2000) and its direction: fF4 through micro 0x50, fF8 as the
- * look-at basis of func_001CE7B0; flags 0xC: position only */
+/* the record's matrix for the current view (FxHdr.f50[SPR 0x150].m) from its owner position fF0 (y
+   from func_001FA700 with flag 0x2000) and its direction: fF4 through micro 0x50, fF8 as the
+   look-at basis of func_001CE7B0; flags 0xC: position only */
 //@ func_001CC550 0x1cc550
 static void func_001CC550(void *a) {
     FxN2 *n = a;
@@ -2561,7 +2554,8 @@ static void func_001CCA20(Mat *d, u8 a, u8 b) {
     vu0CopyVector(&d->r[2], (void *)0x70000020);
 }
 
-void *func_0014FBE0(int a, int k); /* keeps its view: the definition (tu_00147B30) has (T147Inst2 *p, u8 k); with it func_001CCC00 falls to 97.8% (batch 261) */
+void *func_0014FBE0(int a, int k); /* its own view: tu_00147B30.c defines (T147Inst2 *p, u8 k),
+                                      which changes func_001CCC00's code */
 static void func_001CCA20(Mat *d, u8 a, u8 b);
 static void func_001CC770(u32 f, Mat *d, Mat *m);
 
@@ -2598,8 +2592,7 @@ static void func_001CCC00(FxLists *l) {
     }
 }
 
-/* static func_001CC4A0 (no v0 write, static callee only) keeps v0 live across the call, so the
- * mask takes v1 (reg_study) */
+/* static func_001CC4A0 does not write v0, which stays live across the call, so the mask takes v1 */
 //@ func_001CCD70 0x1ccd70
 static void func_001CCD70(void) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
@@ -2723,11 +2716,11 @@ static void func_001CD4E0(void) {
 
 static void func_001CDAA0(int id, FxHdr *h, int m);  /* defined below */
 static Fx5743A0 *func_001D1C10(void);
-/* view k's matrix block copied to the other view's (FxHdr.f50[k].m -> f50[k ^ 1].m); SPR read
- * twice (CSE'd): an `int k` local gives k in a0 instead of a1 (20 bad), batch 35 */
+/* view k's matrix block copied to the other view's (FxHdr.f50[k].m -> f50[k ^ 1].m); SPR is read
+   twice: an `int k` local puts k in a0, not a1 */
 #define FX_VIEW_COPY(h) \
     vu0CopyMatrix(((FxHdr *)(h))->f50[SPR(int, 0x150) ^ 1].m, ((FxHdr *)(h))->f50[SPR(int, 0x150)].m)
-int func_00249D30(u8 side);  /* 0 = no room for a new effect on this side [I] */
+int func_00249D30(u8 side);  /* 0 = no room for a new effect on this side */
 void func_00249D60(u8 side, FxLists *l);
 /* per side (Chara.f14E): the 8 FxLists effects registered through func_00249D60 */
 typedef struct { u8 pad0[0x50]; FxLists *l[8]; } Fx59AB28;
@@ -2735,8 +2728,7 @@ extern Fx59AB28 D_0059AB28[];  /* .bss, 0x70 each */
 /* append l to the group's h3 list */
 #define FX_LINK3(g, n) { (g)->t3->next = (n); (n)->prev = (g)->t3; (g)->t3 = (n); (n)->next = NULL; }
 /* fading in or out: a preset flag cleared by the two tests, on the record pointer (`li 1` hoisted
- * out of the loop, `daddu t0, a2` in the first delay slot); a u32-flags parameter is if-converted
- * to sltu, `return a || b` too */
+   out of the loop); a u32-flags parameter or `return a || b` gives sltu instead */
 static inline int fx_l_fading(FxLists *e) {
     int t = 1;
     if (!(e->f34 & 0x400) && !(e->f34 & 0x800)) {
@@ -2839,7 +2831,7 @@ static int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr) {
     Vec b;
     int r = 0;
     f32 d;
-    Vec *q = &D_00484390;  /* a local source pointer: its %lo is set before &a (guide 7) */
+    Vec *q = &D_00484390;  /* a local source pointer: its %lo is set before &a */
     vu0CopyVector(&a, q);
     vu0CopyVector(&b, p);
     a.y = 0.0f;
@@ -2867,8 +2859,7 @@ static int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr) {
     return r;
 }
 
-/* static (batch 35): func_001CEE10 keeps its flags in t1 across the call (callers: only
- * effect.c - 1CD5A0 / 1CE5A0 asm, 1CEB30 / 1CECA0 / 1CEE10) */
+/* static: func_001CEE10 keeps its flags in t1 across the call */
 //@ func_001CDAA0 0x1cdaa0
 static void func_001CDAA0(int id, FxHdr *h, int m) {
     h->f28 = 0.0f;
@@ -2950,10 +2941,9 @@ static inline int fx_sz(int idx) {
 }
 
 /* loads the effect files of the stage (once, D_0039C520): the per-player pair (0x3E9 / 0x3EA +
-   chara * 2), the four pairs of mode 3, file 0x398 (modes 2 / 3) or the stage's three files in
-   one 0x800-rounded buffer. Matching forms: `int s; u32 i;` in that order, the pair record
-   through `D_005BE140 + (int)i * 0x30 + 0x2E5D` (rule (B)), the stage record through a block
-   pointer (DistantView's form), the buffer passed as `buf` (D_0039C588 sign-extends it) */
+   chara * 2), the four pairs of mode 3, file 0x398 (modes 2 / 3) or the stage's three files in one
+   0x800-rounded buffer. `int s; u32 i;` in that order, the pair record through `D_005BE140 + (int)i
+   * 0x30 + 0x2E5D`, the stage record through a block pointer */
 //@ func_001CDD10 0x1cdd10
 void func_001CDD10(int a) {
     int s;
@@ -3093,8 +3083,7 @@ void func_001CE350(void) {
     for (i = 0, p = D_00524CA0; i < 4; i++, p++) {
         /* (int)i: with the u32 index MWCC makes the row address an IV (one more s-register) */
         u8 *b = D_005BE140 + (int)i * 0x30;
-        /* the shift as its own statement stays in the loop (only the const loads are hoisted);
-         * `D[0] << 5` inline is hoisted too */
+        /* the shift as its own statement stays in the loop; `D[0] << 5` inline is hoisted */
         if (b[0x2E5D] == D_004E2DF0[0]) {
             int v = D_003782B4[0];
             v <<= 5;
@@ -3205,8 +3194,8 @@ int func_001CE720(int p, Vec *pos, Vec *dir, int x) {
 
 /* D_00364B20: declared at the top */
 
-/* 1CE720 with the basis built from dir: r[2] = |dir|, r[0] = |r[2] x D_00364B20|,
- * r[1] = |r[0] x r[2]|, r[3] = pos */
+/* func_001CE720 with the basis built from dir: r[2] = |dir|, r[0] = |r[2] x D_00364B20|, r[1] =
+   |r[0] x r[2]|, r[3] = pos */
 //@ func_001CE7B0 0x1ce7b0
 int func_001CE7B0(int p, Vec *pos, Vec *dir, int x) {
     Mat m;
@@ -3229,10 +3218,10 @@ int func_001CE7B0(int p, Vec *pos, Vec *dir, int x) {
 
 extern u32 D_0039C51C;  /* .sbss, next of the 5 D_00524CC0 slots (func_001CE920) */
 
-/* func_001CE7B0 for character o, once func_001CD830 / func_001CF3D0 allow it; the ids of the
- * first two groups keep their record in the rotating D_00524CC0 slots (the previous holder is
- * flagged 0x800). f / id2 / s are left unset by some cases (the original passes whatever the
- * argument registers hold) */
+/* func_001CE7B0 for character o, once func_001CD830 / func_001CF3D0 allow it; the ids of the first
+ * two groups keep their record in the rotating D_00524CC0 slots (the previous holder is flagged
+ * 0x800). f / id2 / s are left unset by some cases (they pass whatever the argument registers
+ * hold) */
 //@ func_001CE920 0x1ce920
 void func_001CE920(int id, Vec *pos, Vec *dir, int x, int o) {
     int f;
@@ -3364,9 +3353,9 @@ void func_001CEE10(FxN2 *n, int id, void *a, int b, int c) {
     }
 }
 
+/* returns the new effect when there is a character; with o == NULL nothing is returned: v0 is left
+   as it was */
 //@ func_001CEF70 0x1cef70
-/* returns the new effect when there is a character (tu_0024A2C0's func_0024A440 uses it);
-   with o == NULL nothing is returned - v0 is left as it was, as in the original (batch 243) */
 int func_001CEF70(int id, Chara *o, int b, int c) {
     if (o != NULL) {
         return func_001CD5A0(id, o, 0, b, c, 1);
@@ -3448,8 +3437,8 @@ void func_001CF140(int k) {
 
 //@ func_001CF1F0 0x1cf1f0
 void func_001CF1F0(void) {
-    /* two stack words, both cleared (0x3C first, 0x38 in the jal delay slot); only w[1] is
-     * the done flag - a second plain int local is dropped */
+    /* two stack words, both cleared; only w[1] is the done flag - a second plain int local is
+       dropped */
     int w[2];
     int v = D_0039C564;
     int t;
@@ -3498,9 +3487,8 @@ void func_001CF320(void) {
     SPR(int, 0xD60) = 0;
 }
 
-/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139; opt_dead_code off
-   matches too): without it the k == 3 arm gets its own `b; nop` default block and the compare
-   constants move out of v0 (86.8%). The pragma may stand for a source spelling nobody found. */
+/* Without the pragma the k == 3 arm gets its own default block and the compare constants move out
+   of v0. */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_001CF3D0 0x1cf3d0
@@ -3570,10 +3558,8 @@ void func_001CF670(FxObj *o) {
 
 /* kill (flag 0x10) the effects of side s: group 1's h1 nodes with f104 == s, group 0's and 3's
  * h3 records whose owner is on side s (in group 0 the ids below only for sides >= 2) */
-/* one plain group pointer reassigned: `addiu %lo(D+0x350); lw 0xF4(v1)` for groups 1 and 3,
- * element 0 folded into `lw %lo(D+0x33C)` (block-scope `const` pointers, an inline, a cast base
- * all fold every group). The ids: a compare chain from the switch (cases in reverse test
- * order, constants hoisted into t-registers) */
+/* one plain group pointer, reassigned: with block-scope pointers or an inline the address folds for
+   every group. The ids: a compare chain from the switch (cases in reverse test order) */
 //@ func_001CF6C0 0x1cf6c0
 void func_001CF6C0(u8 s) {
     FxGrp *g;
@@ -3820,8 +3806,8 @@ static u32 *func_001D00C0(u32 *p, FxHdr *h) {
     return p;
 }
 
-/* packet pointer advanced through inline returns: the original's return value is
- * `addiu v0,s0,0x10; addiu v0,v0,0x10` (a plain `q += 2` folds into one add) */
+/* packet pointer advanced through inline returns: two separate adds (a plain `q += 2` folds into
+   one) */
 static inline u64 *pk_ad(u64 *q, u64 d, u64 a) {
     q[0] = d;
     q[1] = a;
@@ -4246,15 +4232,14 @@ int func_001072D0(void *t);  /* texture width (lhu) */
 
 /* the D list of h drawn: per record a texture upload (+ TEXFLUSH) when its id has a slot,
  * then its packet; ok = "the next record differs" (id, bits 16-25 or bit 4 of f270) */
-/* "differ" as a u32: the || chain normalises each operand once more (`xor; sltu; sltu`);
- * an int return folds that (s16 / u64 / long returns match too, batch 225) */
+/* "differ" as a u32: the || chain normalises each operand once more; an int return folds that */
 static inline u32 fx_neu(int a, int b) { return a != b; }
 
 //@ func_001D1480 0x1d1480
 u32 *func_001D1480(u32 *p, FxHdr *h, f32 f, u32 a) {
     FxSub *s;
-    int func_001072F0(void *);  /* a block-scope int view: the height goes to t3 as is
-                                 * (the file's u64 prototype below gives dsll32 / dsra32) */
+    int func_001072F0(void *);  /* a block-scope int view: the height goes to t3 as is (the u64
+                                   prototype below would extend it) */
     for (s = h->d; s != NULL; s = s->next) {
         FxSub *n = s->next;
         int fl = s->f270;
@@ -4309,9 +4294,8 @@ u32 *func_001D1480(u32 *p, FxHdr *h, f32 f, u32 a) {
     return p;
 }
 
-/* func_001D1740: the pool init (batch 225). The last loop's `&D_0057E7D0[(int)i]` (a u32
-   counter indexed through an int conversion, guide §6 "Loop pragmas as plain C" (B)) keeps
-   the address recomputed in every iteration, as the original does. */
+/* func_001D1740: the pool init. The last loop's `&D_0057E7D0[(int)i]` (a u32 counter indexed
+   through an int conversion) keeps the address recomputed in every iteration. */
 extern Fx5765A0 D_0057E7D0[2];  /* .bss (func_001D1F60 inits both) */
 /* the two DMA tag words of a pool record's header (FxHdr.f50[k].tag), as func_001D1F60 */
 #define FX_TAGS(p)                                         \
@@ -4596,9 +4580,8 @@ static void func_001D20C0(void *tim, int a, int b, int c) {
     func_00106C80((u8 *)t + *(u16 *)((u8 *)t + 0xC), a, 1, 0, 0, 0, b, c);
 }
 
-/* VRAM page of texture id k (an int-parameter inline: slti in the u32 loop); the default
- * preset in a local (`li 0x169` in the delay slot; a ternary or if-return gives `b; li` and
- * swaps the loop's s0/s1) */
+/* VRAM page of texture id k (an int-parameter inline: slti in the u32 loop); the default is preset
+   in a local (a ternary or if-return swaps the loop's s0/s1) */
 static inline int fx_page(int k) {
     int v = 0x169;
     if (k < 0x11) {
@@ -4623,8 +4606,8 @@ static inline int fx_cbp(int c) {
  * free it, then put the CBPs into the TEX0 table */
 //@ func_001D2130 0x1d2130
 static void func_001D2130(void) {
-    FxRel *e;  /* e first, and `e = ..., i = 0` / `e++, i++` in the first loop only:
-                 * i in a1 / s0, e in a2 / s1 in all three loops */
+    FxRel *e;  /* e first, and `e = ..., i = 0` / `e++, i++` in the first loop only: sets the
+                  registers of i and e in all three loops */
     u32 i;
     func_00102FD0(0);
     if (D_0039C57C != NULL) {
@@ -4725,7 +4708,7 @@ static void func_001D2430(void) {
     func_00102FD0(1);
 }
 
-int func_00106D50(int psm, int w);  /* buffer width for a w-wide psm image [I] */
+int func_00106D50(int psm, int w);  /* buffer width for a w-wide psm image */
 /* four packet words through an inline return (as pk_ad) */
 static inline u32 *pk_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
     p[0] = a;
@@ -4772,8 +4755,9 @@ u64 func_001072F0(void *t);  /* texture height (lhu; the caller truncates the re
 /* TEX0_1 for id a when it changes (D_0039C0CC): TH = 8 for a 256-high slot texture, else 7 */
 #pragma push
 #pragma opt_rebuildconditionals off
+/* the parameter itself: a `u32 *p = pp` copy swaps s0/s1 */
 //@ func_001D2970 0x1d2970
-static void *func_001D2970(u32 *p, int a) {  /* the parameter itself: a `u32 *p = pp` copy swaps s0/s1 */
+static void *func_001D2970(u32 *p, int a) {
     if (a != D_0039C0CC) {
         u8 v = D_003780D0[a];
         u64 *q;
@@ -4814,7 +4798,7 @@ static void *func_001D2970(u32 *p, int a) {  /* the parameter itself: a `u32 *p 
 }
 #pragma pop
 
-/* static: func_001D3470 keeps its arguments in t0/t1 across the calls (only caller) */
+/* static: func_001D3470 keeps its arguments in t0/t1 across the calls */
 //@ func_001D2B00 0x1d2b00
 static u32 *func_001D2B00(u32 *p, u32 a) {
     u32 m = (a >> 16) & 0x3FF;
@@ -4872,8 +4856,8 @@ static void func_001D2C50(void *a, void *b) {
     vu0CopyVector(D_00581C60, b);
 }
 
-/* two-word packet step through an inline return: the returned pointer is advanced once per
- * call (`addiu +8` x4) while the stores fold (func_001D2FD0, func_001D2CD0) */
+/* two-word packet step through an inline return: the returned pointer is advanced once per call
+   while the stores fold */
 static inline u32 *pk_w2(u32 *p, u32 a, u32 b) {
     p[0] = a;
     p[1] = b;
@@ -4969,9 +4953,8 @@ static u32 *func_001D2F60(u32 *p, u32 a, f32 f) {
     return pk_mscnt(pk_unp18(p, a, f));
 }
 
-/* the qword copies go through post-incremented Mat / Vec pointers: the next pointer is
- * computed into a new register before each asm block (t3 = t2 + 0x40 ...); `p += 16` after
- * the block reuses the register */
+/* the qword copies go through post-incremented Mat / Vec pointers: the next pointer is computed
+   into a new register before each asm block; `p += 16` after the block reuses the register */
 //@ func_001D2FD0 0x1d2fd0
 static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c) {
     Mat *m;
@@ -5014,9 +4997,8 @@ u32 *func_001D30F0(u32 *p) {
     return p + 4;
 }
 
-/* the local vector is a 3-member union copied from its .data template (an extern of the
-   union): lq/sq + two lwc1/swc1 copies into one slot (guide section 6, template double
-   copy; batch 68) */
+/* the local vector is a 3-member union copied from its .data template (an extern of the union):
+   lq/sq + two lwc1/swc1 copies into one slot */
 typedef struct { f32 x, y, z, w; } FxV4u;
 typedef union { f32 a[4]; Vec q; FxV4u s; } FxVU;   /* 16-aligned through Vec */
 extern FxVU D_00368D70;     /* .data template {1792, 1936, 0, 1} */
@@ -5099,8 +5081,7 @@ u32 *func_001D3330(u32 *p) {
 /* the D_003783E0 packet head (4 words), the ZBUF_1 set-up of func_001D01A0 with ZMSK, then the
    D_0039C0C8.. state words func_001D3420 sets */
 extern u8 D_003783E0[];  /* .rodata */
-/* four packet words; the returned p + 4 is not folded into the next add (`addiu v1, a0,
-   0x10; addiu s0, v1, 0x10`), as pk_ad */
+/* four packet words; the returned p + 4 is not folded into the next add */
 static inline u32 *fx_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
     p[0] = a;
     p[1] = b;

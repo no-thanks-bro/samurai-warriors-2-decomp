@@ -1,18 +1,13 @@
-/* tu_0015FB70: written from scratch as a staging file (batch 266). The file map's row
-   tu_0015FB70 (0x15FB70-0x15FE20, 4 functions), between src/tu_00151020.c (0x151020-0x15FB70)
-   and the asm row tu_0015FE20. Boundary: docs/notes/batch266.md, "Unit boundary: tu_0015FB70".
-
-   Character helpers on tu_00151020.c's types: the action setter's outside entry
-   (func_0015FB70), the lock-on target choice (func_0015FB90: the nearer of two targets by the
-   angle from the facing direction) and the motion set's clear / set-up (func_0015FD30 /
-   func_0015FD50; MotionManager.c passes its records' 0x40 block - tu_00151020.c MotSet).
-
-   Data used: none of its own (the float constants are immediates). */
+/* tu_0015FB70.c - 0x15FB70-0x15FE20: character helpers on tu_00151020.c's types: the action
+   setter's outside entry (func_0015FB70), the lock-on target choice (func_0015FB90: the nearer
+   of two targets by the angle from the facing direction) and the motion set's clear / set-up
+   (func_0015FD30 / func_0015FD50; MotionManager.c passes its records' 0x40 block). No data of
+   its own. */
 
 #include "common.h"
 #include "types.h"
 #include "vu0.h"
-#include "tu_0015FB70.h"   /* this unit's functions other units call (batch 259) */
+#include "tu_0015FB70.h"
 
 /* ---- types ---- */
 

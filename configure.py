@@ -16,7 +16,7 @@ Steps done here:
   3. post-split fixups (see fixup_asm / fixup_undefined_auto)
   4. build.ninja: as / mwccgap+MWCC -> ld -> objcopy -> tools/check.py
 
-Steps 1-3 run in a temporary directory inside the container (batch 271): the split
+Steps 1-3 run in a temporary directory inside the container: the split
 writes ~5,000 files, which takes about a minute on the repo's bind mount and about
 13 s in the container's own file system. Afterwards only the files whose content
 differs are written into the repo (asm/, assets/, the build/ files, include/macro.inc,
@@ -44,8 +44,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BASE_CONFIG = Path("config/SLUS_214.62.yaml")
-UNITS = Path("config/units.csv")          # C units (ours, hand-edited)
-FILE_MAP = Path("config/file_map.csv")    # all units (tools/segmap.py output, not edited by hand)
+UNITS = Path("config/units.csv")          # the C units
+FILE_MAP = Path("config/file_map.csv")    # all units
 BASENAME = "SLUS_214.62"
 ORIGINAL = Path("disc") / BASENAME
 BUILD = Path("build")
@@ -71,7 +71,7 @@ COMPILER_TXT = Path("config/compiler.txt")
 
 
 def read_compiler_txt() -> dict:
-    """`key = value` lines of config/compiler.txt (cc, cflags) - shared with mwcc_try.py."""
+    """`key = value` lines of config/compiler.txt (cc, cflags) - shared with compare.py."""
     out = {}
     for line in (ROOT / COMPILER_TXT).read_text().splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
@@ -146,7 +146,7 @@ def unit_basename(map_name: str) -> str:
 
 
 def load_map_units() -> list:
-    """.text units of config/file_map.csv (written by tools/segmap.py): (start, end, name)."""
+    """.text units of config/file_map.csv: (start, end, name)."""
     if not FILE_MAP.exists():
         return []
     out, seen = [], {}
@@ -391,7 +391,7 @@ def fixup_data_chunks(data_dir: Path) -> int:
         if k < 4 and lines[i].startswith(".section .data,"):
             # GNU as (mips-linux) aligns .data to 16 and .align cannot lower it: a .data
             # chunk at an address that is not 16-aligned gets a section of its own, which
-            # fixup_ld_empty_data lists in the linker script (batch 249, data_0035D6F8)
+            # fixup_ld_empty_data lists in the linker script (data_0035D6F8)
             lines[i] = lines[i].replace(".section .data,", f".section {CHUNK_DATA_SECTION},", 1)
         lines.insert(i + 1, f".align {k}  /* configure.py: start address 0x{addr:X} */")
         path.write_text("\n".join(lines))
@@ -409,7 +409,7 @@ def fixup_ld_empty_data(asm_dir: Path) -> int:
     GNU as (mips-linux) gives every object an empty `.data` section aligned to 16. splat
     lists `build/asm/<unit>.s.o(.data)` for every asm text unit, so such an empty section
     behind a C object whose `.data` range ends at an address that is not 16-aligned moves
-    everything after it (batch 249: tu_00106300's module table ends at 0x35D6F8, the next
+    everything after it (tu_00106300's module table ends at 0x35D6F8, the next
     chunk D_0035D6F8 landed at 0x35D700 - the build 16 bytes long). The entries carry no
     bytes, so dropping them only removes that padding; the chunks keep the alignment of
     their start address (fixup_data_chunks). /DISCARD/ takes the unlisted empty sections.
@@ -444,7 +444,7 @@ def fixup_undefined_auto(asm_dir: Path) -> int:
     overrides the object's definition, so those symbols became ABSOLUTE and
     would not move with the code. Removing them keeps them section-relative.
 
-    The other way round (batch 241, add_unlinked_data_refs): a label that only a C unit's own
+    The other way round (add_unlinked_data_refs): a label that only a C unit's own
     data file defines (asm/data/<Unit>.<kind>.s - not linked, the C object provides that
     range, often as anonymous data) but that an asm function still reads by name needs an
     absolute entry: list it in config/symbol_addrs.txt (`D_X = 0xX;`). PartsSugo6.c emits
@@ -472,9 +472,9 @@ def fixup_undefined_auto(asm_dir: Path) -> int:
 
 def add_unlinked_data_refs(asm_dir: Path) -> None:
     """Absolute entries for the data names config/symbol_addrs.txt lists that only a C unit's
-    own (not linked) data file defines - opt-in, one line per name (batch 241).
+    own (not linked) data file defines - one line per name.
 
-    Also (batch 265) the linker-only names: a comment line `// ld: NAME = 0xADDR;` in
+    Also the linker-only names: a comment line `// ld: NAME = 0xADDR;` in
     config/symbol_addrs.txt (splat skips comments) always gets an absolute entry - a second
     name for an address the asm already labels, which splat cannot give (one name per address;
     two user names at one address are a "Duplicate symbol" error). tu_001181C0's C runtime
@@ -507,7 +507,7 @@ def add_unlinked_data_refs(asm_dir: Path) -> None:
 
 
 # --------------------------------------------------------------------------
-# 1-3 beside the repo: split in a temporary directory, copy back what changed (batch 271)
+# 1-3 beside the repo: split in a temporary directory, copy back what changed
 SPLIT_TREES = (Path("asm"), Path("assets"))      # made wholly by the split: mirrored
 SPLIT_FILES = (SPLAT_YAML, LD_SCRIPT, UNDEF_SYMS, UNDEF_FUNCS, Path("include/macro.inc"))
 SYNC_THREADS = 16   # the bind mount is latency-bound: 16 threads read all of asm/ in ~1.4 s
@@ -554,7 +554,7 @@ def split_beside(units: list, tunits: list) -> list:
     """Steps 1-3 in a temporary directory (container-local), then only the differences go
     into the repo. Returns the C sources splat created (new units' skeletons).
 
-    splat reads (splat 0.50.1, checked in batch 271): the yaml, the target binary, the
+    splat reads (splat 0.50.1): the yaml, the target binary, the
     symbol and reloc lists, each C unit's src/<unit>.c (functions defined / INCLUDE_ASM /
     INCLUDE_RODATA; created when missing), include/macro.inc and the linker script (both only
     compared before writing). The fixups below read only the split's own output and
@@ -614,7 +614,7 @@ def split_beside(units: list, tunits: list) -> list:
 
 
 # --------------------------------------------------------------------------
-# A split whose inputs did not change is skipped (batch 271)
+# A split whose inputs did not change is skipped
 #
 # The stamp holds a digest of everything the split and the fixups read, and the size and
 # mtime of every file they wrote. The split runs again when either differs, so a stale split
@@ -797,7 +797,7 @@ def write_ninja(objs: list, units: list, tunits: list) -> None:
            "AS $in")
     # tools/cc.py = mwccgap (MWCC + INCLUDE_ASM transplant) + .rodata alignment fix
     # + check that the C object only has data in the sections units.csv gives it.
-    # Dependencies (docs/build.md "Dependencies"): besides the implicit inputs of each
+    # Dependencies (docs/build.md): besides the implicit inputs of each
     # build line (headers present when configure.py ran, INCLUDE_ASM .s files, tools/cc.py),
     # every compile writes a depfile listing all include/*.h, include/*.inc and src/*.h that
     # exist at that moment; ninja keeps it in .ninja_deps, so a header created after the
@@ -852,8 +852,8 @@ def write_ninja(objs: list, units: list, tunits: list) -> None:
 
 
 _FUNC_DEF_RE = re.compile(r"^[A-Za-z_][^;{}()#]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
-# a `//@ func_X 0xADDR` harness tag also counts: it sits above definitions the regex cannot
-# see, e.g. ones made by a macro (PartsSugo6.c PS_FRAME, SceneTitle.c ST_FLAG_ADD; batch 55)
+# a `//@ func_X 0xADDR` tag also counts: it sits above definitions the regex cannot
+# see, e.g. ones made by a macro (PartsSugo6.c PS_FRAME, SceneTitle.c ST_FLAG_ADD)
 _TAG_RE = re.compile(r"^//@ (\w+) ", re.M)
 
 
@@ -884,9 +884,8 @@ def restat_manifest() -> None:
 
     ninja 1.12 keeps the mtime build.ninja had when ninja itself last ran the configure
     edge (.ninja_log) and re-runs configure.py while that recorded mtime is older than an
-    input (config/units.csv ...), even though this run has just rewritten build.ninja: a
-    promotion paid a second configure inside its ninja (batch 271). `ninja -t restat`
-    records the present mtime. Not done when ninja runs this script (it logs the edge
+    input (config/units.csv ...), even though this run has just rewritten build.ninja.
+    `ninja -t restat` records the present mtime. Not done when ninja runs this script (it logs the edge
     itself, and its log must not be rewritten under it)."""
     if os.environ.get("SW2_FROM_NINJA") or not Path(".ninja_log").exists() or not shutil.which("ninja"):
         return

@@ -1,20 +1,16 @@
-/* tu_0033BE60: written from scratch in staging (batch 180), a C unit since batch 181. The file map's row
-   0x33BE60-0x33F050 (23 functions); boundary: docs/notes/batch180.md, "Unit boundary".
+/* tu_0033BE60.c - 0x33BE60-0x33F050: the computer player of the board game (sugoroku): path search
+   over the board squares and the choice of the next target. A Dijkstra search (func_0033C1F0 /
+   func_0033C020) fills a node table (previous square, distance, done) from a start square, with
+   extra costs for up to three "penalty" squares; func_0033C2D0 walks a path back to the square at a
+   given distance. func_0033CBE0 picks the square a computer player j moves to with a throw of d
+   (stored in its plan record), func_0033EB00 runs the computer's move step for the event machine of
+   tu_0027C110.c (func_00286D40); the rest are the decisions the event steps ask the computer (buy,
+   upgrade, target players / squares).
 
-   The computer player of the board game (sugoroku): path search over the board squares
-   and the choice of the next target. A Dijkstra search (func_0033C1F0 / func_0033C020)
-   fills a node table (previous square, distance, done) from a start square, with extra
-   costs for up to three "penalty" squares; func_0033C2D0 walks a path back to the square
-   at a given distance. func_0033CBE0 picks the square a computer player j moves to with
-   a throw of d (stored in its plan record), func_0033EB00 runs the computer's move step
-   for the event machine of tu_0027C110.c (func_00286D40); the rest are the decisions the
-   event steps ask the computer (buy, upgrade, target players / squares).
-
-   Data: .bss 0x5F2B30-0x5F2C50 is this unit's (D_005F2B30: the four plan records, the
-   node table, the penalty squares, two counters), extern; the board-game block
-   D_005BE140, the turn block D_005C127A, the square tables D_0038C9F0 (.rodata) and the
-   event bytes D_005BE128 .. D_005BE134 belong to other units. .data D_0036E7E0 (five
-   floats, the unit's .data row) is read by func_0033E6E0 only. */
+   Data:
+   .bss  0x5F2B30-0x5F2C50  D_005F2B30: the four plan records, the node table, the penalty squares,
+                            two counters
+   .data D_0036E7E0         five floats (func_0033E6E0) */
 
 #include "common.h"
 #include "types.h"          /* D_0038C9F0, D_004DEAB0 */
@@ -59,7 +55,7 @@ typedef struct {
     u8 pad116[0x120 - 0x116];
 } T33Ai; /* 0x120 */
 
-/* the turn block at .bss 0x5C127A (tu_0027C110.c's T27Turn, PartsSugo6.c's SgTurn) */
+/* the turn block at .bss 0x5C127A */
 typedef struct {
     u8 ord[4];          /* 0x00 D_005C127A: player of turn slot k */
     u8 turn;            /* 0x04 D_005C127E: current turn slot */
@@ -67,7 +63,7 @@ typedef struct {
     u8 pad06[0x10];
 } T33Turn;
 
-/* a player record of the board-game block seen from 0x2E48 (tu_0027C110.c's T27Pl) */
+/* a player record of the board-game block seen from 0x2E48 */
 typedef struct {
     int money;          /* 0x2E48 + 0x30 * j */
     u8 pad04[0x15 - 0x04];
@@ -96,8 +92,8 @@ typedef struct {
 } T33Game;
 #define T33_GAME ((T33Game *)D_005BE140)
 
-/* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small
-   board's from 0x460 (tu_0027C110.c's T27Cell) */
+/* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small board's
+   from 0x460 */
 typedef struct {
     s16 x;              /* 0x0 */
     s16 z;              /* 0x2 */
@@ -108,8 +104,8 @@ typedef struct {
     u8 padD;
 } T33Cell;
 
-/* the home squares in D_0038C9F0: 3 bytes per player kind at 0x77E (tu_0027C110.c's
-   T27HomeTbl; through the cast view the 0x77E stays in the load's displacement) */
+/* the home squares in D_0038C9F0: 3 bytes per player kind at 0x77E (through the cast view the 0x77E
+   stays in the load's displacement) */
 typedef struct {
     u8 big;             /* 0x77E + 3 * k: the home square on the big board */
     u8 small;           /* 0x77F: on the small one */
@@ -133,8 +129,7 @@ extern u8 D_005BE134[];             /* the computer's move step (func_0033EB00) 
 extern QVec D_005C1550;             /* the camera target */
 extern int D_005C1570[];            /* the square the camera follows (PartsSugo6.c's PsWork) */
 
-/* ModelSugo6.c's object block D_005C5C30 (its SgBlk; tu_0027C110.c's T27Blk): the two piece
-   objects, f1D4 nonzero = drawn */
+/* ModelSugo6.c's object block D_005C5C30: the two piece objects, f1D4 nonzero = drawn */
 typedef struct {
     u8 pad00[0x1D4];
     int f1D4;           /* 0x1D4 */
@@ -153,10 +148,9 @@ int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number 
 
 /* ---- prototypes ---- */
 
-/* Linkage (batch 181, tools/static_scan.py): nine functions have no user outside the unit.
-   Static: BF40, C020, C250, C320, C400, CBE0. Global, because static breaks a caller:
-   func_0033BEB0 (func_0033C1F0 30.4%), func_0033C2D0 (func_0033C400 72.8%), and one of
-   BF40 / BFB0 (both static: func_0033CBE0 98.2%; either alone is fine). */
+/* Linkage: BF40, C020, C250, C320, C400 and CBE0 are static. func_0033BEB0, func_0033C2D0 and
+   func_0033BFB0 have no user outside the unit either, but their callers depend on a global
+   callee. */
 void func_0033BEB0(void);
 static void func_0033BF40(int j);
 void func_0033BFB0(void);
@@ -688,11 +682,10 @@ static inline int t33_used(int j, int k) {
     return f;
 }
 
-/* the board AI's choice of a square: the best route score of the squares sq[] (func_00289F90),
-   else a square of the player's own three, else the nearest one to an unused own square or
-   to home. MATCH since batch 231 (study 232): in the own-square test sq[i] is a local defined
-   first and the f11[k] byte is read through a volatile pointer - the original keeps sq[i] in
-   the higher register (brief section 5, the pin of the other chain). */
+/* the board AI's choice of a square: the best route score of the squares sq[] (func_00289F90), else
+   a square of the player's own three, else the nearest one to an unused own square or to home. In
+   the own-square test sq[i] is a local defined first and the f11[k] byte is read through a volatile
+   pointer: this keeps sq[i] in the higher register. */
 //@ func_0033D680 0x33d680
 int func_0033D680(int j) {
     int sq[0x50];
@@ -986,14 +979,14 @@ int func_0033E530(int j) {
     return 0x50;
 }
 
-/* A yes / no roll of player j's computer on its square against player k (k >= 4: no
-   player); 1 = yes. Against no one: the chara's f28 plus 10 per level under 5, in percent;
-   against a player: 50 + 4 per step of the distance difference + the ratio of the two
-   charas' strengths (f28 * tbl[level]) times 8 / 10 / 12 / 14 by the square's price, at most
-   90 - and 1 when the roll is NOT under it. Matched by: the k >= 4 branch falling through to
-   the one `return 0` at the end (with `return 0;` in the branch MWCC if-converts it to sltu),
-   the threshold in p before the roll, the chara level through ((GameChara *)&D_004DEAB0)[kind],
-   kind read before the table, `f32 x;` before `f32 d;`, and the clamp as a ternary. */
+/* A yes / no roll of player j's computer on its square against player k (k >= 4: no player); 1 =
+   yes. Against no one: the chara's f28 plus 10 per level under 5, in percent; against a player: 50
+   + 4 per step of the distance difference + the ratio of the two charas' strengths (f28 *
+   tbl[level]) times 8 / 10 / 12 / 14 by the square's price, at most 90 - and 1 when the roll is not
+   under it.
+
+   The k >= 4 branch falls through to the one `return 0` at the end (a `return 0;` in the branch is
+   if-converted); the threshold is put in p before the roll and kind is read before the table. */
 //@ func_0033E6E0 0x33E6E0
 int func_0033E6E0(int j, int k) {
     int kind = T33_GAME->pl[j].kind;
@@ -1045,9 +1038,9 @@ int func_0033E6E0(int j, int k) {
     return 0;
 }
 
-/* the square selections of the move's camera target: an int and a u32 square number (with two
-   int ones MWCC merges the two selections), the board size passed in after the square (as a
-   parameter before it, the two get each other's registers) */
+/* the square selections of the move's camera target: an int and a u32 square number (with two int
+   ones the compiler merges the two selections), the board size passed in after the square for its
+   register */
 static inline T33Cell *t33_cellb(int big, int sq) {
     if (big == 1) {
         return (T33Cell *)(D_0038C9F0 + sq * 14);
@@ -1068,14 +1061,14 @@ static inline void t33_pos(QVec *p, int n, int big) {
     p->w = 1.0f;
 }
 
-/* The computer's move, a step of tu_0027C110.c's event machine (func_00286D40; the human
-   player's steps are its func_00285C70 / func_00285E50): 0 throw the dice (func_0027CBB0),
-   1 plan the route (func_0033CBE0), 2 walk it one square per 10 frames - when the planned
-   square is reached with steps left, plan the next leg from there; 3 the square's event.
-   Matched by: the counters as members of the unit's block (D_005F2B30.f114 / f115: the load of
-   pl[j].next stays after the store), the camera target copied with vu0CopyVector (the copy's
-   asm makes the later accesses recompute their addresses), the pointer q declared first and
-   the position through t33_pos (the saved registers s2 / s1 / s0 = q / j / s). */
+/* The computer's move, a step of tu_0027C110.c's event machine (func_00286D40; the human player's
+   steps are its func_00285C70 / func_00285E50): 0 throw the dice (func_0027CBB0), 1 plan the route
+   (func_0033CBE0), 2 walk it one square per 10 frames - when the planned square is reached with
+   steps left, plan the next leg from there; 3 the square's event.
+
+   The counters are members of the unit's block (D_005F2B30.f114 / f115), so that the load of
+   pl[j].next stays after the store; the camera target is copied with vu0CopyVector, whose asm makes
+   the later accesses recompute their addresses; q is declared first for its register. */
 //@ func_0033EB00 0x33EB00
 int func_0033EB00(void) {
     u8 *q;

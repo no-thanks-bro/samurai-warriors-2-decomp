@@ -1,10 +1,8 @@
 #ifndef TU_00104290_H
 #define TU_00104290_H
 
-/* tu_00104290, the DMA packet library (batch 249): the packet buffer and its ordering table,
-   which tu_00106300 sends at the frame start and resets. The records and the data were
-   defined twice (T106Ot / T106Pk / T106Fill in tu_00106300.c); both files include this now.
-   Self-contained: common.h, macros.h (SPR). */
+/* tu_00104290.h - the DMA packet library (tu_00104290.c): the packet buffer and its ordering table,
+   which tu_00106300.c sends at the frame start and resets. */
 
 #include "common.h"
 #include "macros.h"
@@ -30,8 +28,7 @@ typedef struct {
     u8 pad[8];
 } T104Fill;
 
-/* .bss 0x43FC10-0x46FC20 (the file map's row names tu_00104290 as the likely owner; extern:
-   .bss from C is not solved) */
+/* .bss 0x43FC10-0x46FC20 */
 extern u8 D_0043FC10[2][0x18000];   /* the packet buffer, two halves (SPR 0x150 = the one filled) */
 extern T104Fill D_0046FC10;         /* used / the ordering table */
 
@@ -39,17 +36,14 @@ void *func_00104290(u32 size);      /* size bytes of the packet buffer */
 u32 *func_00104320(u32 *p);         /* the end of the frame's DMA chain (context-2 defaults) */
 u32 *func_00104380(u32 *p);         /* the start of the frame's DMA chain (context-2 set-up) */
 
-/* the TEX0 words of a TIM2 picture (batch 257: the callers' local copies moved here;
-   PartsSugo6.c, ModelSugo6.c, tu_0028CC60.c) */
+/* the TEX0 words of a TIM2 picture */
 u64 func_00104B70(void *tim, int dbp);
 u64 func_00104CE0(void *tim, int cbp, int k);
 u64 func_00104D50(void *tim, int cbp);
 u64 func_00104DB0(void *tim, int i, int cbp);
 
-/* the immediate send and the GIF tag / primitive headers of the 2D drawing (batch 257: the
-   callers' local copies moved here - MiniMap.c, tu_001B5390.c, tu_001FEBA0.c, tu_00250FD0.c,
-   tu_002691D0.c, tu_00260250.c, tu_00268030.c, ScenePreBattle.c, cmnparts.c, im_manager.c,
-   tu_001DEA00.c, tu_00217CC0.c, tu_002C2160.c; more of the unit's functions are in types.h) */
+/* the immediate send and the GIF tag / primitive headers of the 2D drawing (more of the unit's
+   functions are in types.h) */
 void func_00105040(void *p, u32 size, int k);   /* send a packet (DMA) */
 void func_00105190(u64 *p);                     /* GIF tag: A+D, 1 register */
 void func_001051B0(u64 *p);                     /* GIF tag: A+D */
@@ -65,8 +59,7 @@ u64 *func_00105F20(void);
 void func_00105FC0(void *p, int k);
 void func_00106080(void *p);
 
-/* size bytes (rounded up to 16) from the packet buffer; the start of the half when it is full
-   (func_00104290 and the packet functions of both units; tu_0017B170 has it too) */
+/* size bytes (rounded up to 16) from the packet buffer; the start of the half when it is full */
 static inline void *t104_get(u32 size) {
     u32 used;
     u32 end;
@@ -77,7 +70,7 @@ static inline void *t104_get(u32 size) {
     if (end >= 0x18000) {
         return D_0043FC10[SPR(int, 0x150)];
     }
-    p = &D_0043FC10[SPR(int, 0x150)][used];   /* before the store: the original reads SPR 0x150 first */
+    p = &D_0043FC10[SPR(int, 0x150)][used];   /* before the store: SPR 0x150 is read first */
     D_0046FC10.used = end;
     return p;
 }

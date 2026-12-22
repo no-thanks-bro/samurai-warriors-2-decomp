@@ -1,68 +1,50 @@
-/* PartsSugo6.c -- 0x28CD50-0x29D080 (87 functions, 66,352 bytes): the board-game (sugoroku)
-   mode's 2D parts (sprites drawn through cmnparts.c). Written from scratch in
-   staging/PartsSugo6.c (batches 45, 47, 51, 53 and the select study, harness only) and promoted
-   into the build in batch 55. Notes: docs/notes/batch45.md, batch47.md, batch51.md, batch53.md,
-   select_study.md, batch55.md.
+/* PartsSugo6.c - 0x28CD50-0x29D080: the 2D parts of the board-game (sugoroku) mode: sprites drawn
+   through cmnparts.c - the panels, frames, players' pictures, the small map and the help pages.
 
-   All 87 functions are C (the last two, func_00298590 and func_0029C020, in batch 313).
-   `static`: func_0029BA10 (above its only caller func_0029C020). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
-   func_0028CE50's, func_0028CD50's and (batch 83) func_0028CF00's int `c` follow their float
-   parameters; func_0028CF00's int `b` too and func_0028D020's `c` (batch 239: its callers
-   func_00291D20 / func_00295CA0 matched only then, func_0029B0B0 matches either way), and
-   func_0028D090's b and c (batch 301: func_0029B250 matches only then); func_0028CF00's and
-   func_0028D090's colour arguments are `u8 *` (as cmnparts.h); func_00105AE0 takes one argument.
-   The unit before this one, tu_0028CC60 (0x28CC60-0x28CD50, 2 asm functions on the
-   same work block), is probably the start of this file; not merged (batch 55).
+   Several int parameters follow the float ones: this sets the callers' argument order.
 
-   Data the C emits (config/units.csv): .rodata 0x38D290-0x38D390 (0x38D390 since batch 301):
-   "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 / 293AB0), "%5d" 0x38D2A0 (4,
-   func_00294590), "%02d" 0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18, func_00296C30),
-   D_0038D2C8 "%4d" and D_0038D2D0 "%d" (const char [8] each; func_00297CC0 / func_002981D0 and
-   func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220),
-   the shared vector D_0038D300 (0x10, INCLUDE_RODATA), jump tables 0x38D310 and 0x38D350 (0x40 each,
-   func_0029C7A0); .sdata
-   0x39C138-0x39C190 (0x39C140 since batch 241, 0x39C138 since batch 257, 0x39C190 since batch 301): template 0x39C138
-   (8 bytes, the inline ps_pages: func_00299220), template 0x39C140 (5 bytes {0, 2, 3, 4, 1},
-   the inline ps_badge: func_002916A0 and func_002962F0; its D_0039C140 line left
-   config/symbol_addrs.txt in batch 257 Part C), templates 0x39C148 / 150 / 158 / 160 / 168 (8 each,
-   func_002948C0) and 0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50), template 0x39C188 (8, func_0029B250's
-   rectangle); .data 0x36CB10-0x36CB50: templates 0x36CB10 (0x10, s16[8], func_002948C0) and
-   0x36CB20 (0x30, func_0029B250's option rows).
+   Data the C emits:
+     .rodata 0x38D290-0x38D390: "PartsSugo6.c" 0x38D290, "%5d" 0x38D2A0 (func_00294590), "%02d"
+             0x38D2A8 (func_002948C0), jump table 0x38D2B0 (func_00296C30), D_0038D2C8 "%4d" and
+             D_0038D2D0 "%d", jump table 0x38D2E0 (func_00299220), the shared vector D_0038D300,
+             jump tables 0x38D310 and 0x38D350 (func_0029C7A0)
+     .sdata  0x39C138-0x39C190: initialisers of local arrays: 0x39C138 (ps_pages), 0x39C140
+             (ps_badge), 0x39C148 .. 0x39C168 (func_002948C0), 0x39C170 (func_00296F50),
+             0x39C178 / 0x39C180 (func_0029B0B0), 0x39C188 (func_0029B250)
+     .data   0x36CB10-0x36CB50: initialisers 0x36CB10 (func_002948C0), 0x36CB20 (func_0029B250's
+             option rows)
    Data used through externs:
-     .bss 0x5C1290-0x5C1834  D_005C1290, the unit's work block (PsWork, 0x5A4); its img[]
-                             (0x5C1294) is also read by tu_0028CC60, f75 (0x5C1305) and 0x5C1310
-                             by tu_0027C110
-     .bss 0x5C127A           D_005C127A turn state (SgTurn view; ModelSugo6.c: u8[] labels)
-     .bss 0x5BE140           D_005BE140, the board-game state block (include/sugoroku.h)
-     .bss 0x5C5C30           D_005C5C30, ModelSugo6.c's object block (b[] = D_005C5C38; e =
-                             D_005C5DB8 through its own label)
-     .data 0x3690F0          D_003690F0[8] key offsets (StateConfig.c)
-     .bss 0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
-     .rodata                 string-pointer words D_0039643C..84 (func_00299220), D_00389364 / 78,
-                             D_00396490/94, D_003982A0/A4/A8/AC/B0, D_00398300..14, D_003893C4;
-                             D_0038C9F0 (square tables, another unit)
-     .sbss 0x39C4C0          D_0039C4C0, the current camera pointer (MotionManager.c etc.) */
+     .bss    0x5C1290-0x5C1834  D_005C1290, the unit's work block (PsWork, 0x5A4)
+             0x5C127A           D_005C127A turn state (SgTurn view)
+             0x5BE140           D_005BE140, the board-game state block (include/sugoroku.h)
+             0x5C5C30           D_005C5C30, ModelSugo6.c's object block (b[] = D_005C5C38;
+                                e = D_005C5DB8 through its own label)
+             0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
+     .data   0x3690F0           D_003690F0[8] key offsets (StateConfig.c)
+     .rodata string-pointer words D_0039643C..84 (func_00299220), D_00389364 / 78, D_00396490 / 94,
+             D_003982A0 / A4 / A8 / AC / B0, D_00398300..14, D_003893C4; D_0038C9F0 (square tables)
+     .sbss   0x39C4C0           D_0039C4C0, the current camera pointer */
 
 #include "common.h"
 #include "linkdata.h"
 #include "macros.h"
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "types.h"
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "tu_0030B0B0.h"
 #include "vu0.h"
 #include "effect.h"   /* func_001CF1F0 */
 #include "SceneTitle.h" /* func_002A7550 */
 #include "sugoroku.h" /* SgPl / SgGame, D_005BE140 */
 #include "cmnparts.h" /* CpBuf / CpEnt / CP_IMG and the func_001B0E20 .. func_001B1970 draws */
-#include "MotionManager.h" /* func_00179EC0 / func_0017A1F0 (MmCam), batch 67 */
-#include "tu_001AABA0.h"  /* func_001AB080 (button icon), batch 241 */
+#include "MotionManager.h"
+#include "tu_001AABA0.h"
 #include "font.h"     /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
-#include "PartsSugo6.h" /* this unit's functions other units call (batch 67) */
-#include "tu_00250FD0.h" /* func_00251250 (batch 167) */
-#include "tu_002F9D10.h" /* func_002FB870 (batch 169), func_002FBB50 / func_002FCC00 (batch 301) */
-#include "tu_00143B80.h" /* func_00143ED0 / 0x144020 / 0x144060 (batch 251) */
+#include "PartsSugo6.h" /* this unit's functions other units call */
+#include "tu_00250FD0.h" /* func_00251250 */
+#include "tu_002F9D10.h" /* func_002FB870, func_002FBB50 / func_002FCC00 */
+#include "tu_00143B80.h" /* func_00143ED0 / 0x144020 / 0x144060 */
 
 /* sprite rectangle: x, y, w, h */
 typedef s16 PsRect[4];
@@ -105,8 +87,8 @@ typedef struct {
     u8 f507;          /* 0x507 D_005C1817 */
 } PsSub;
 /* PsSub seen past its 0x508 bytes: func_0029BD70 writes PsWork 0x589 .. 0x595 through its PsSub
-   pointer (PsWork.f588 / f589 are PsSub + 0x508 / 0x509). [promotion: PsSub probably extends
-   over PsWork 0x588 .. 0x596; then f588 / f589 become PsSub members] */
+   pointer (PsWork.f588 / f589 are PsSub + 0x508 / 0x509). PsSub probably extends over PsWork 0x588
+   .. 0x596. */
 typedef struct {
     u8 pad[0x508];
     u8 f508;          /* 0x508 = PsWork.f588 */
@@ -123,9 +105,8 @@ typedef struct {
 } PsSubT;
 #define PS_SUBT(s) ((PsSubT *)(s))
 
-/* .bss 0x5C1290-0x5C1834: the unit's work block (splat labels D_005C1290 / 1294 / 12FC / 1300 /
-   1304 .. 130A / 1310 .. 1821 are its members). img[] (0x5C1294) is also read by the two
-   functions of tu_0028CC60, just before this unit's text. */
+/* .bss 0x5C1290-0x5C1834: the unit's work block (the labels D_005C1290 / 1294 / 12FC / 1300 /
+   1304 .. 130A / 1310 .. 1821 are its members). img[] (0x5C1294) is also read by tu_0028CC60.c. */
 typedef struct {
     CpBuf *pack;      /* 0x000 D_005C1290 */
     void *img[26];    /* 0x004 D_005C1294: LINKDATA (1, 0xDA + i) */
@@ -149,10 +130,9 @@ typedef struct {
 extern PsWork D_005C1290;
 #define PS_PACK (D_005C1290.pack)
 
-/* SgBits / SgPl / SgGame, D_005BE140 / SG_GAME: include/sugoroku.h */
 /* .bss 0x5C127A: turn state (ModelSugo6.c declares the bytes as incomplete arrays D_005C127A /
    7E / 7F). One struct here: func_0029BA10 re-reads them after pointer stores, and small sized
-   arrays would be gp-relative. [I: block end 0x5C1290 = PsWork start] */
+   arrays would be gp-relative. */
 typedef struct {
     u8 ord[4];      /* 0x00 D_005C127A: player order */
     u8 turn;        /* 0x04 D_005C127E: current turn index into ord[] */
@@ -204,7 +184,7 @@ typedef struct {
 } PsSgE;
 extern PsSgE D_005C5DB8;
 /* the same 0x30-byte player records seen from 0x2E48: pad key bytes at +5 (0x2E4D + 0x30 * j),
-   indexed through D_003690F0[] [I: the record really starts at 0x2E48?] */
+   indexed through D_003690F0[] */
 typedef struct {
     int f0;         /* 0x2E48 + 0x30 * j: a signed amount (func_002948C0 prints it, < 0 in colour 1) */
     u8 pad4;
@@ -217,8 +197,6 @@ typedef struct {
 #define SG_KEY(j) (((SgGameK *)D_005BE140)->k[j])
 extern int D_003690F0[8];   /* .data {0, 2, 1, 3, 4, 5, 6, 7}: key byte offsets (StateConfig.c) */
 
-/* func_00144020 / func_00144060: tu_00143B80.h (batch 251) */
-/* func_0030C0C0: types.h (batch 60) */
 
 /* scratchpad LCG (0x7000015C), as rand_sp / rand_raw elsewhere */
 static inline u32 ps_rand(void) {
@@ -230,18 +208,11 @@ static inline u32 ps_rand_raw(void) {
     return SPR(u32, 0x15C) >> 16;
 }
 
-/* texture helpers (tu_00104560 / tu_00104F90, asm) */
-/* func_00104FF0 / func_00107000 / func_00105730 / func_0030F810: types.h (batch 63) */
-/* font.c: func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
-   D_0047C0B4, D_0047C0C0 / C4: font.h (batch 63) */
-/* func_0017A1F0 / func_00179EC0: MotionManager.h on MmCam * (batch 67; PsSub * is cast) */
-/* func_001CF320: effect.h (batch 60) */
+/* texture helpers (tu_00104560.c / tu_00104F90.c) */
+/* font.h: the text functions and the draw state D_0047C0A4 .. D_0047C0B4, D_0047C0C0 / C4 */
 void func_002E8E70(void);           /* ModelSugo6.c */
-/* D_0047C0B8: font.h (batch 171) */
-/* func_0030B500 (tu_0030B0B0.c: text draw variants): types.h (batch 71) */
-/* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
 int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
-/* .rodata pointer words (tu_00308A80's range in the file map; only users here) */
+/* .rodata pointer words */
 extern char *const D_00396490;
 extern char *const D_00396494;
 extern char *const D_003982A8;
@@ -253,8 +224,8 @@ extern char *const D_00398308;
 extern char *const D_0039830C;
 extern char *const D_00398310;
 extern char *const D_00398314;
-/* .rodata "%4d" 0x38D2C8 (func_00297CC0 / func_002981D0) and "%d" 0x38D2D0 (the asm
-   func_00298590): defined below (batch 257) */
+/* .rodata "%4d" 0x38D2C8 (func_00297CC0 / func_002981D0) and "%d" 0x38D2D0 (func_00298590):
+   defined below */
 extern char *const D_003893C4;  /* .rodata string pointer (0x37C528 block) */
 /* .rodata string pointer words of func_00299220's help pages (only that function) */
 extern char *const D_0039643C;
@@ -276,7 +247,7 @@ extern char *const D_00396478;
 extern char *const D_0039647C;
 extern char *const D_00396480;
 extern char *const D_00396484;
-extern char *const D_00389378;  /* .rodata string pointer (also StatePostBattle, asm) */
+extern char *const D_00389378;  /* .rodata string pointer (also StatePostBattle.c) */
 extern char *const D_00389364;  /* .rodata string pointer */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);   /* (im_manager.c) */
 /* the 0x24-byte object at PsWork.f6C (func_00144060 / func_00143ED0, tu_00143B80) */
@@ -291,22 +262,19 @@ typedef struct {
     void *f4;
     PsAnimHdr *f8;
 } PsAnim;
-/* func_00143ED0: tu_00143B80.h (batch 251) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
-/* this unit (func_00298590 still asm) */
 static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 static void func_002922D0(int k, int x, int y, int alpha, int a);
 static void func_00298590(int k, int x, int y, int a, int b);
 void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
-/* batch 53 */
-/* D_0038C9F0 (square tables): types.h (batch 77) */
 extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's map range) */
 extern char *const D_003982A4;
-/* tu_0028CC60 (C since batch 263; probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
+/* tu_0028CC60.c: func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
-extern const u8 D_0038D300[];   /* .rodata vector (f32[4]; also tu_0027C110 func_00287030): INCLUDE_RODATA above func_0029C020 */
-void func_00299BF0(u8 a);       /* this unit (C below): the board panels slide in / out (0 .. 0xE) */
+extern const u8 D_0038D300[];   /* .rodata vector (f32[4]; also tu_0027C110.c func_00287030),
+                                   included above func_0029C020 */
+void func_00299BF0(u8 a);       /* this unit: the board panels slide in / out (0 .. 0xE) */
 void func_002E8D30(f32 t);      /* ModelSugo6.c */
 
 //@ func_0028CD50 0x28CD50
@@ -468,7 +436,7 @@ static u64 func_0028D1C0(int i, int a) {
         func_00105A20(_p, 0);                                                             \
     }
 /* PS_SPR with PS_SY(y) written out in both vertices (no _sy local): the scaled y is then
-   computed once into the register that held y + h (func_00290F20, batch 237) */
+   computed once into the register that held y + h (func_00290F20) */
 #define PS_SPR_I(tex, x, y, w, h, u, v, uw, vh, z)                                        \
     {                                                                                     \
         u64 *_p = func_00105980(tex, 0);                                                  \
@@ -663,18 +631,17 @@ static void func_00291490(int sel, void *msg, int a) {
     D_0047C0AC[0] = 5;
     D_0047C0B0[0] = 5;
 }
-/* the number of pages of help topic k (func_00299220). An inline defined here, before ps_badge:
-   its .sdata template is the first of the unit (0x39C138, batch 257; MWCC emits an inline's
-   template where the inline is defined - docs/guide/data.md) */
+/* the number of pages of help topic k (func_00299220). An inline defined here, before ps_badge,
+   so that its .sdata initialiser is the first of the unit (0x39C138): MWCC emits it where the
+   inline is defined. */
 static inline int ps_pages(int k) {
     u8 n[8] = {1, 2, 1, 5, 2, 2, 4, 2};
     return n[k];
 }
 /* the pad badge of a human player: row t[i] of image 0x94 (i = the pad index, 5 = none). An
-   inline: func_002916A0's and func_002962F0's calls copy from one .sdata template (0x39C140)
-   into their own stack slot; written out twice, MWCC emits the template twice. Defined here,
-   before func_002948C0, so its template comes before that function's five (batch 241); the
-   alpha `a` and the last argument `b` are parameters since func_002916A0 (batch 257) */
+   inline: the calls of func_002916A0 and func_002962F0 copy from one .sdata initialiser
+   (0x39C140) into their own stack slot; written out twice, MWCC emits it twice. Defined before
+   func_002948C0, so it comes before that function's five. */
 static inline void ps_badge(s16 *r, s16 *q, int i, int x, int y, int a, int b) {
     u8 t[5] = {0, 2, 3, 4, 1};
     q[0] = 0;
@@ -704,9 +671,9 @@ static void func_00291B50(int sel, int x, int y, int a, int b);
 int func_003271D0(void);    /* tu_00327170 */
 extern char *const D_003893C8;  /* .rodata string pointer (only func_002916A0) */
 extern char *const D_003893D0;  /* .rodata string pointer (only func_002916A0) */
-/* player i is a human player, as an int 0 / 1: the original's `bnez; b; daddu 0 / li 1` (the
-   0 arm falls through) is `== 0 ? 0 : 1`; `? 1 : 0` gives `beqz`, `!!` / `!= 0` a `sltu`.
-   The record's address is computed again at every call (batch 257) */
+/* player i is a human player, as an int 0 / 1: `== 0 ? 0 : 1` gives `bnez; b; daddu 0 / li 1`
+   (the 0 arm falls through); `? 1 : 0` gives `beqz`, `!!` / `!= 0` a `sltu`. The record's
+   address is computed again at every call */
 static inline int ps_human(int i) {
     return SG_GAME->pl[i].f24.b1 == 0 ? 0 : 1;
 }
@@ -715,8 +682,7 @@ static inline int ps_human(int i) {
    player a frame, the pad icon (row i when human, else row 4), a blinking copy of it between
    two GS ALPHA packets for the player func_003271D0 names, the pad badge (ps_badge) and the
    character's name image; then the help line of the last player with a character (k is unset
-   when none has one, as in the original). Batch 257: MATCH in 3 runs - `r` declared before `q`
-   (q at 0xA0, r at 0xA8) and ps_human's `== 0 ? 0 : 1` */
+   when none has one, as in the original). `r` is declared before `q` for their stack places. */
 //@ func_002916A0 0x2916a0
 void func_002916A0(int x, int y, int a) {
     s16 r[4];
@@ -820,12 +786,11 @@ static void func_00291C20(int x, int y, int w, int h, int c, int a) {
         func_00105A20(p[i], a);
     }
 }
-/* func_00291D20 (batch 237 / 239): a three-tab panel - lerp[4] gives the rectangle / alpha a
+/* func_00291D20: a three-tab panel - lerp[4] gives the rectangle / alpha a
    (none: return); when that lerp is not running (ps_busy, as tu_00327170's t327_busy),
    func_0030C740's cursor bar at y 0x5B / 0x7B / 0x139 by sel; then per tab a func_00291C20 bar,
    a tab sprite (image 0xA5, col 0x80 grey for the selected tab, else 0x40) and the on / off
-   buttons (0xA3 / 0xA4) for b (2) and c (4). Matched in batch 239 once func_0028CF00 took its
-   floats before both trailing ints (the `mov.s f13, f12` before `daddu t0`). */
+   buttons (0xA3 / 0xA4) for b (2) and c (4). */
 void func_0030C740(int x, int y, int w, int h, int k, int a);
 static inline int ps_busy(PsLerp *l) {
     if (l->len == 0) {
@@ -933,11 +898,11 @@ typedef struct {
 } PsOfs;
 extern const PsOfs D_0038D1C0[];
 
-/* One player's picture in a row (batch 235): image 4 of the pack img[k] (img[character] when
+/* One player's picture in a row: image 4 of the pack img[k] (img[character] when
    f74 == 1) as a 0x60-pixel sprite with an 8-pixel strip under it that fades to alpha 0. The
    work block through a pointer set first (its address before the f74 branch; the img[] offset
-   in the load), the offset table read in each MIN / MAX (a `dy` local: 91.7%), the y sum as
-   `PS_SY(h + 1) + PS_SY(y)` (operand order of the addu). */
+   in the load), the offset table read in each MIN / MAX (no `dy` local), the y sum as `PS_SY(h + 1)
+   + PS_SY(y)` (operand order of the addu). */
 //@ func_002922D0 0x2922d0
 static void func_002922D0(int k, int x, int y, int alpha, int a) {
     PsWork *w0 = &D_005C1290;
@@ -1256,7 +1221,7 @@ static void func_002933F0(u8 sel, int lock) {
         }
         {
             u64 *p = func_00105980(tex, 0);
-            int x = 0xC8;       /* locals: the original adds x + w at run time */
+            int x = 0xC8;       /* locals: x + w is added at run time */
             int w = 0x70;
             if (lock) {
                 if (i == 0 || i == 4) {
@@ -1409,13 +1374,11 @@ static void func_00293B70(int x, int y) {
     func_00106210(p, 0);
     func_001062E0(p);
 }
-/* func_00294590 (select study, docs/notes/select_study.md): the loop's board-table select is
-   written into an enum-typed local `n`. An enum target keeps MWCC from rebuilding the if/else
-   into a conditional expression, so it stays as branches with its labels 8-aligned (the
-   original's nop at the end of the else arm), while the square-owner select below is rebuilt
-   as usual (default setting, no pragma). Owns "%5d" (0x38D2A0). Certain: the prototype
-   (k, x, y), the stack layout (r 0xE8, q 0xE0, buf[0x80] 0x60, v 0x50), the 6-byte square
-   records at 0x2F08 (+0 s16 value, +2 owner, 4 = none). */
+/* draws the panel of board square k at x, y: its picture, the home mark, the owner and the
+   value. The board-table select is written into an enum-typed local `n`: an enum target keeps
+   MWCC from rebuilding the if/else into a conditional expression, so it stays as branches, while
+   the square-owner select below is rebuilt. The square records are 6 bytes at 0x2F08 (+0 s16
+   value, +2 owner, 4 = none). */
 typedef enum { PS_SQ_0 } PsSq; /* square index read from D_0038C9F0 (values unknown) */
 //@ func_00294590 0x294590
 static void func_00294590(int k, int x, int y) {
@@ -1488,7 +1451,7 @@ static void func_00294590(int k, int x, int y) {
     func_0030B500(buf, x + 0x91, y + 0x39, 0, 0);
 }
 
-/* a bit as 0 / 1 (the original materialises it with branches before the test) */
+/* a bit as 0 / 1, materialised with branches before the test */
 #define PS_TF(x) ((x) == 0 ? 0 : 1)
 //@ func_002948C0 0x2948C0
 static void func_002948C0(int i, int x, int y) {
@@ -1629,7 +1592,8 @@ void func_00295100(int a, int b, int x, int y) {
     func_00120820(buf, D_00398314, a + b);
     func_0030B500(buf, x + 0xB0, y + 0x5A, 0, 0);
 }
-/* a square of the board tables (14 bytes; the small board's from 0x460), as tu_0027C110.c's T27Cell */
+/* a square of the board tables (14 bytes; the small board's from 0x460), as tu_0027C110.c's
+   T27Cell */
 typedef struct {
     s16 x;
     s16 z;
@@ -1702,7 +1666,7 @@ static void func_002952B0(int x, int y, int k) {
     u64 tex;
     u64 *p;
     int i;
-    int j;          /* the second loop's own counter (one i for all three: 97.8%) */
+    int j;          /* the second loop's own counter */
     int cx;
     int cy;
     v[0] = x;
@@ -1725,7 +1689,7 @@ static void func_002952B0(int x, int y, int k) {
             p[7] = SCE_GS_SET_UV(PS_UV(8), PS_UV(ps_col(D_005BE140[0x2F0A + i * 6]) * 8 + 8));
             PS_BM_COL(p);
             if (i == ps_home(D_005BE140[0x2F0A + i * 6])) {
-                int bx = cx - 3;    /* locals: the original has x + (cx - 3) */
+                int bx = cx - 3;    /* locals: x + (cx - 3) is added at run time */
                 int by = cy - 3;
                 PS_BM_XYZ(p, x + bx, y + by, 0xE, 0xE)
             } else {
@@ -1773,8 +1737,7 @@ static void func_002952B0(int x, int y, int k) {
    (y + 0x10 .. y + 0x68), shifted up by f76 * 8 while it rolls; f75 is the strip's phase (mod
    6). Then the piece colour of player k (4 = none), its two markers, and the roll timer. The
    rect's x is updated (`r[0] +=`) before the other stores of each row (its `lh` is issued first);
-   the first scissor goes through its own pointer `a = p + 2` (the original's `addiu a2, v0,
-   0x10`), the second through p; func_0028D020's int `c` follows its floats (batch 73 rule). */
+   the first scissor goes through its own pointer `a = p + 2`, the second through p. */
 //@ func_00295CA0 0x295CA0
 static void func_00295CA0(int x, int y, int k) {
     PsWork *w = &D_005C1290;
@@ -1901,7 +1864,7 @@ typedef enum { PS_FALSE, PS_TRUE } PsBool;
 /* vertex colours of the fading strips: alpha 0 / 0x80 (func_002962F0, func_00297CC0) */
 #define PS_C0 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000)
 #define PS_C1 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
-/* func_002962F0's pad indices (batch 241) */
+/* func_002962F0's pad indices */
 extern u8 D_004E2E32[];             /* pad index of player record 0 (tu_0027C110.c) */
 extern u8 D_004E2E7A[];             /* the same, record 1 */
 u64 func_0028CCA0(int k, int a, int b, int c);  /* tu_0028CC60 */
@@ -1926,8 +1889,7 @@ u64 func_0028CCA0(int k, int a, int b, int c);  /* tu_0028CC60 */
 /* the versus screen of the board game (caller func_0029C7A0): the background animation, the
    two players' pictures (func_0028CCA0; one full-screen picture when k1 >= 4, else two
    0x200 x 0xB4 pictures with a fading strip), each player's colour bar with a 144-pixel
-   strip, number, name and pad badge. Batch 241: MATCH in 5 runs - the work block through a
-   pointer (it lives in s1), PS_SPR_X for the background, the badge as an inline */
+   strip, number, name and pad badge. The work block is read through a pointer (it lives in s1). */
 //@ func_002962F0 0x2962f0
 static void func_002962F0(int k0, int a0, int k1, int a1) {
     PsWork *w = &D_005C1290;
@@ -1936,7 +1898,7 @@ static void func_002962F0(int k0, int a0, int k1, int a1) {
     u64 *p;
     s16 r[4];
         s16 q[4];
-    
+
     on = PS_TRUE;
     if (k1 >= 4) {
         on = PS_FALSE;
@@ -2123,7 +2085,8 @@ static void func_00296F50(int i, int j) {
     r[3] = 0x10;
     func_0028CDE0(0xB0, r, q, 0x80, 0, 0);
 }
-/* func_002970C0 (PartsSugo6, 0x750) - MATCH, batch 288 Part C (study): the parked best with the two XYZ words of the wobble sprite (PS_WOB) built from an s64 y word already shifted, _y0 = (u64)(_sy * 8 + 0x7900) << 16; and the x word in an int local, _a = (int)_x * 16 + 0x7000; _p[6] = (u64)_a | _y0 | ((u64)0xFFFE << 32); (the same for _p[8] with _a reused) - the or then takes the x word as rs (orig or v0, x, y). tools/regwhatif.py: operand order only. The form of RelayCamera func_00343710 (batch 288 Part C). With the x word as (int)_x in the local and * 16 + 0x7000 at the store the first or stays swapped; a second int local for the other store matches too. Check: tools/dk.sh python3 tools/mwcc_try.py src/PartsSugo6.c --variants staging/fixes/PartsSugo6__func_002970C0.c */
+/* the wobble sprite of func_002970C0: the y word is an s64 already shifted and the x word goes
+   through an int local, so that the or takes the x word first. */
 /* the swaying copy of a die picture: alpha 128 * (1 - f), shifted by 64 * f */
 #define PS_WOB(YF)                                                                        \
     {                                                                                     \
@@ -2284,17 +2247,16 @@ static void func_00297B40(int i) {
         w->f7A--;
     }
 }
-/* the two battle counts (tu_00289F90.c compares them; asm owner) */
+/* the two battle counts (tu_00289F90.c compares them) */
 extern u32 D_004E2DF4[];
 extern u32 D_004E2E3C[];
-/* func_00297CC0 (batch 235): the two players' count bars - a 168 x 16 sprite of the player's
+/* func_00297CC0: the two players' count bars - a 168 x 16 sprite of the player's
    colour (image 0xE5 + SgPl.f23, 4 = none) with an 80-pixel strip fading out towards the
-   middle, a caption and the count ("%4d"); the second bar only for a player k1 < 4. The flag
-   is an enum local set to TRUE and cleared in an if (the original's slti / bnez over the clear;
-   an if / else or an int gives slti $at / beqz / b), the index ternary written `k >= 4 ? 4 :`. */
+   middle, a caption and the count ("%4d"); the second bar only for a player k1 < 4. The flag is an
+   enum local set to TRUE and cleared in an if (slti / bnez over the clear; an if / else or an int
+   gives slti $at / beqz / b). */
 /* "%4d" (func_00297CC0 / func_002981D0): an 8-byte const array at its place, so it lands
-   8-aligned at 0x38D2C8 between func_00296C30's jump table and "%d" (batch 257, guide data.md
-   "Short strings spaced 8 apart") */
+   8-aligned at 0x38D2C8 between func_00296C30's jump table and "%d" */
 const char D_0038D2C8[8] = "%4d";
 #define PS_HSTRIP(c0, c1, x, y)                                               \
     p = func_00105C70(tex, 0);                                                \
@@ -2458,8 +2420,7 @@ static void func_00298390(u8 sel) {
         D_0047C0B4[0] = 5;
     }
 }
-/* "%d" of the asm func_00298590 (it links to this global by name): defined here so that
-   func_00299220's jump table (0x38D2E0) can come from C (batch 257) */
+/* "%d" (func_00298590), an 8-byte const array for the same reason */
 const char D_0038D2D0[8] = "%d";
 typedef struct {
     u8 b0 : 1;
@@ -2656,7 +2617,7 @@ static void func_00298E60(int sel) {
     func_0028CD90(0xEB, r, 0x80, 0, 0);
     func_001AD6D0(D_003893C4, 0x80, 3);
 }
-/* func_00299220 (batch 257): help topic k, page sel - the frame, the topic's title (row k of image
+/* func_00299220: help topic k, page sel - the frame, the topic's title (row k of image
    0xF0), the page text, and a bobbing "next page" button while pages follow */
 //@ func_00299220 0x299220
 static void func_00299220(int k, int sel) {
@@ -2869,10 +2830,10 @@ int func_00299650(void) {
     psp_look(&pos);
     return 1;
 }
-/* func_00299BF0 (batch 239): the board panels slide in / out - k = 0 / 0xE also move
+/* func_00299BF0: the board panels slide in / out - k = 0 / 0xE also move
    SceneCharaSel's bars (its work block D_005C1B00, CsWork: lerp[2..7]); 1 / 2 / 3 / 4: the two
    PsSub boxes lerp[1] out, lerp[0] in, or both (0xE only when PsWork.f588 != 0xF, read through
-   p as `lbu 0x508(v1)`). The commands in each case's last-store order (case_stores.py). */
+   p as `lbu 0x508(v1)`). The commands stand in the order of each record's last store. */
 /* SceneCharaSel.c's work block D_005C1B00 (CsWork) seen as its 23 interpolators */
 typedef struct {
     int f0;
@@ -3095,20 +3056,15 @@ static void func_0029A6F0(int j) {
     o = D_003690F0[7] + 5;
     *(u8 *)(o + (u32)k) = v;
 }
-/* func_0029A830 (batch 239): the pad set-up panel of player j (tu_00327170's func_00327DB0
-   calls it), state D_005C1290.f591: 0 = load the player's pad set-up (func_0029A5C0), 1 = the
-   option rows f509 (vibration / the key list / OK / back), 2 = the key rows f512, 3 = the key
-   f513 for that row (swapped with the row that had it). Returns 1 when the panel closes.
-   What made it: the player's pad index read through a record view from 0x2E48 (PsPl48: one
-   record address for the b1 test and the pad byte, an int-returning inline taking the record
-   pointer, `b1 == 0`), int trig / rep, s / w assigned after them (s first), the busy test of
-   lerp[3] written out with its first read on the global and the others through s, the board-UI
-   block as a typed view (PsSubX, members f509 / f512 / f513: the PS_SUBT cast made MWCC keep
-   their addresses in registers and swapped s0 / s1), `f512 > 1` (gives `slti at`), and no
-   default in the state switch. */
-void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.h */
+/* func_0029A830: the pad set-up panel of player j (tu_00327170's func_00327DB0 calls it), state
+   D_005C1290.f591: 0 = load the player's pad set-up (func_0029A5C0), 1 = the option rows f509
+   (vibration / the key list / OK / back), 2 = the key rows f512, 3 = the key f513 for that row
+   (swapped with the row that had it). Returns 1 when the panel closes. The pad index is read
+   through the record view from 0x2E48 (PsPl48) and the board-UI block through a typed view
+   (PsSubX): a cast makes MWCC keep the member addresses in registers. `f512 > 1` gives `slti
+   at`; the state switch has no default. */
+void func_00244890(int id, int a1, int a2, int a3, int a4);
 void func_0028AF20(int j);  /* tu_00289F90.c */
-/* PsPl48 / PsGame48 / PS_G48 (the players' records seen from 0x2E48): above func_002916A0 */
 /* the pad buttons of player j (0 for a computer player), as tu_0027C110.c's t27_trig */
 static inline int ps_ptrig(PsPl48 *p) {
     if (p->f2C.b1 == 0) {
@@ -3293,14 +3249,12 @@ int func_0029A830(int j) {
             s->f513 = (s->f513 + 1) % 8;
         }
         break;
-    
+
     }
     return 0;
 }
-/* func_0029B0B0 (batch 83): the 8-row list frame. r / q are copied from MWCC's own .sdata
-   templates (0x39C178 / 0x39C180, in this unit's sdata range), the unused rect e is the
-   NULL-tested byte clear of `= {0}` (batch 80), and func_0028CF00 takes its floats before the
-   trailing ints (the jal delay slot then holds `a`, the batch 73 rule) */
+/* func_0029B0B0: the 8-row list frame. r / q are copied from their .sdata initialisers (0x39C178
+   / 0x39C180), the unused rect e is the NULL-tested byte clear of `= {0}`. */
 typedef struct { s16 x, y, w, h; } PsBox;
 
 //@ func_0029B0B0 0x29b0b0
@@ -3587,7 +3541,8 @@ static inline PsCell *ps_cellsu(int s, u32 sq) {
     }
     return (PsCell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
-/* the position of board square n; the first form computes the square's address twice, the second once */
+/* the position of board square n; the first form computes the square's address twice, the second
+   once */
 static inline void ps_sqpos(QVec *p, int n) {
     p->x = 330.0f * ps_cells(D_005C127A.size, n)->x;
     p->y = 0.0f;
@@ -3865,7 +3820,8 @@ void func_0029C7A0(void) {
         func_002E8EB0();
         for (i = 0; i < 4; i++) {
                     QVec pos;
-                    /* the record pointer steps from the block's base: members at 0x2E50 + .. in the loads */
+                    /* the record pointer steps from the block's base: members at 0x2E50 + .. in
+                       the loads */
             SgGame *q = (SgGame *)(D_005BE140 + i * sizeof(SgPl));
                     PsObjB *o = D_005C5C30.b[q->pl[0].f22];
                     vu0CopyVector(&pos, o->pos);

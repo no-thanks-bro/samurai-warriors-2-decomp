@@ -1,6 +1,4 @@
-/* tu_001D5740 (0x1D5740-0x1D8470): the battle helpers of the characters that other C units
-   call (batch 117; tu_001D5740.c includes it). Moved from tu_00151020.c's local copies and
-   types.h (func_001D83F0). */
+/* tu_001D5740.h - the battle helpers of the characters (tu_001D5740.c) that other units call. */
 #ifndef TU_001D5740_H
 #define TU_001D5740_H
 

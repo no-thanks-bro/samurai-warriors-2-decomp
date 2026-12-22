@@ -1,18 +1,11 @@
-/* tu_002B9230: written from scratch in staging (batch 240). The file map's rows tu_002B9230
-   (0x2B9230-0x2B9520) and tu_002B9520 (0x2B9520-0x2B9890) as one file (4 functions, no
-   data); boundary: docs/notes/batch240.md, "Unit boundary". The next row is ObjAction's.
-
-   The officers' fight routine of character kind 12 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T2B92E = tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_002B94A0, which switches on the
-   distance class e->f7C as the other kind files do; its func_0020CFF0 calls the kind's
-   target search func_002B9520 (the nearest and second-nearest enemy entry to the officer
-   itself among those within the range r of the player entry whose map cell is at most 3
-   steps away; the second is taken when the nearest is busy with a target that is
-   fighting). The near-class routine first tries the item use of func_002B9230 (item 8 or
-   9 when the player's life is under a quarter, at most 50).
-
-   No data of its own; everything is game state owned elsewhere. */
+/* tu_002B9230.c - 0x2B9230-0x2B9890: the officers' fight routine of character kind 12 (the battle
+   entries of D_004E5BE0.e[], types.h Obj4F5940; here the view T2B92E). tu_0020ABD0.c's
+   func_0020C430 calls the dispatcher func_002B94A0, which switches on the distance class e->f7C;
+   its func_0020CFF0 calls the kind's target search func_002B9520 (the nearest and second-nearest
+   enemy entry to the officer itself among those within the range r of the player entry whose map
+   cell is at most 3 steps away; the second is taken when the nearest is busy with a target that is
+   fighting). The near-class routine first tries the item use of func_002B9230 (item 8 or 9 when the
+   player's life is under a quarter, at most 50). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88, UnitCell, D_004E5BE0, func_00191510 */
@@ -37,7 +30,7 @@ typedef struct {
     s16 f8;             /* 0x88 musou */
 } T2B92Life;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_002413E0.c's T241E) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0) */
 typedef struct T2B92E {
     struct T2B92E *f00; /* 0x00 */
     struct T2B92E *f04; /* 0x04 */
@@ -65,9 +58,9 @@ typedef struct T2B92E {
 
 #define T2B92_E(k) ((T2B92E *)&D_004E5BE0.e[k])
 
-extern T2B92E D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a splat label) */
+extern T2B92E D_004F5C40[];         /* = D_004E5BE0.e[4], the officers */
 
-/* the unit's boolean (tu_002413E0.c's T241Bool): a test stored in it is materialised */
+/* the unit's boolean: a test stored in it is materialised */
 typedef enum { T2B92_FALSE, T2B92_TRUE } T2B92Bool;
 
 /* ---- functions of other units ---- */
@@ -88,16 +81,16 @@ static void func_002B9380(T2B92E *e);
 void func_002B94A0(T2B92E *e);
 int func_002B9520(T2B92E *e, T2B92E *t, f32 r);
 
-/* ---- helpers (tu_002F5C40.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form: the result is read back
-   from the seed, so a second roll starts from the stored value in a register */
+/* the game's LCG on the scratchpad seed: the result is read back from the seed, so a second roll
+   starts from the stored value in a register */
 static inline u32 t2b92_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* the same roll without the 16-bit mask (tu_002F5C40.c's t2f5_roll, a coin flip) */
+/* the same roll without the 16-bit mask (a coin flip) */
 static inline u32 t2b92_roll(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return SPR(u32, 0x15C) >> 16;
@@ -111,7 +104,7 @@ static inline int t2b92_chance(u32 n) {
     return 0;
 }
 
-/* set the target entry; a new target clears fBC bit 1 (tu_0020ABD0.c's t20a_target) */
+/* set the target entry; a new target clears fBC bit 1 */
 static inline void t2b92_target(T2B92E *e, T2B92E *t) {
     if (e->f08 != t) {
         e->fBC &= ~2;
@@ -148,8 +141,8 @@ static int func_002B9230(T2B92E *e, u8 *p) {
         k = T2B92_TRUE;
     }
     l = &T2B92_E(k)->f80;
-    /* the test is stored (slt v1; bnez v1), as tu_002B79A0.c's func_002B79A0; the coin is
-       written `== 0 ? 8 : 9` (the 8 comes first) */
+    /* the test is stored (slt v1; bnez v1); the coin is written `== 0 ? 8 : 9` (the 8 comes
+       first) */
     low = l->f2 < MIN(l->f0 / 4, 50);
     if (!low) {
         return 0;

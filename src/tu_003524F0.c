@@ -1,23 +1,19 @@
-/* tu_003524F0: written from scratch as a staging file (batch 230). The file map's rows
-   tu_003524F0 (0x3524F0-0x352660, 5 functions) and tu_00352660 (0x352660-0x352680, 1
-   function) as one file: docs/notes/batch230.md, "Unit boundary: tu_003524F0".
+/* tu_003524F0.c - 0x3524F0-0x352680: the save block.
 
-   The save block D_005F4200 (0x20028 bytes, copied whole by saveload.c): a state word, the
-   offsets of nine sub-blocks and the data. func_003525E0 / func_00352620 lay the block out
-   with one of two tables of nine block writers (each takes the write position and returns
-   the next; a block starts 16-aligned) and mark the block (state 1 / 2);
-   func_00352660 drops it; func_003525B0 is the start of sub-block k (read back by Field,
-   ItemModel, ObjAction, SceneTitle, Stage, sc_ctrl, ...).
+   The save block D_005F4200 (0x20028 bytes, copied whole by saveload.c) holds a state word, the
+   offsets of nine sub-blocks and the data. func_003525E0 / func_00352620 lay the block out with one
+   of two tables of nine block writers (each takes the write position and returns the next; a block
+   starts 16-aligned) and mark the block (state 1 / 2); func_00352660 drops it; func_003525B0 is the
+   start of sub-block k (read back by Field, ItemModel, ObjAction, SceneTitle, Stage, sc_ctrl, ...).
 
    Data used:
-     .bss    0x5F4200-0x614230  the save block D_005F4200 (extern; its first word sits in
-                                tu_0034D1E0's file-map row)
+     .bss    0x5F4200-0x614230  the save block D_005F4200 (extern)
      .bss    D_005C19D0         a flag byte of another unit (extern)
-     .rodata 0x39A270-0x39A2D0  the two writer tables D_0039A270 / D_0039A2A0 (from C) */
+     .rodata 0x39A270-0x39A2D0  the two writer tables D_0039A270 / D_0039A2A0 */
 
 #include "common.h"
 #include "types.h"          /* func_00118BC0 */
-#include "Stage.h"          /* func_00193CD0 (a writer: u8 *(u8 *) since batch 229) */
+#include "Stage.h"          /* func_00193CD0 (a writer) */
 #include "tu_003524F0.h"    /* this file's functions other units call */
 
 /* ---- types ---- */
@@ -64,7 +60,7 @@ static void func_003524F0(T3524Save *s, T3524Fn const *fn);
 /* ---- functions ---- */
 
 /* lay out block s: the nine sub-blocks written by fn[] one after the other, 16-aligned (the
-   writer read before the offset is stored: its `lw` ahead of the `beqz`) */
+   writer is read before the offset is stored) */
 //@ func_003524F0 0x3524F0
 static void func_003524F0(T3524Save *s, T3524Fn const *fn)
 {

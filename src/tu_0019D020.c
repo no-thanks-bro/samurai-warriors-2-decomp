@@ -1,21 +1,16 @@
-/* tu_0019D020: written from scratch in staging (batch 238). The file map's rows tu_0019D020
-   (0x19D020-0x19D310, 6 functions) and tu_0019D310 (0x19D310-0x19E2E0, 9 functions) are ONE
-   source file: the .rodata row 0x377BA0-0x377BC0 holds the strings of both ("%s %s" of
-   func_0019D020 / 0x19D120 / 0x19D260, "%s" of func_0019D410, "(%s)" of func_0019D4B0), one
-   pool per object. Boundary: docs/notes/batch238.md, "Unit boundary".
+/* tu_0019D020.c - 0x19D020-0x19E2E0: names and stats of characters, units and stages (.rodata
+   0x377BA0-0x377BC0: the format strings "%s %s", "%s", "(%s)").
 
-   Names and stats: func_0019D020 / 0x19D0B0 / 0x19D120 / 0x19D260 write a unit's (two-part)
-   name into a buffer from the string table D_0037E520 (sc_ubase's records: f02 the name, f00
-   the family name; tu_0019CBE0's func_0019CDF0 maps the name id 0x297), func_0019D1E0 /
-   0x19D220 / 0x19D310 / 0x19D340 read those two ids, func_0019D370 the title of a character
-   by its level, func_0019D410 / 0x19D4B0 the stage's name / (place) by the game mode,
-   func_0019D550 the best bonus of a character's rank table, func_0019D650 the bonus of kind k
-   of a character's selected item, func_0019D730 adds a pick-up's money (or points) with the
-   character's money bonus and shows its name. */
+   func_0019D020 / 0x19D0B0 / 0x19D120 / 0x19D260 write a unit's (two-part) name into a buffer from
+   the string table D_0037E520 (sc_ubase's records: f02 the name, f00 the family name; tu_0019CBE0's
+   func_0019CDF0 maps the name id 0x297), func_0019D1E0 / 0x19D220 / 0x19D310 / 0x19D340 read those
+   two ids, func_0019D370 the title of a character by its level, func_0019D410 / 0x19D4B0 the
+   stage's name / (place) by the game mode, func_0019D550 the best bonus of a character's rank
+   table, func_0019D650 the bonus of kind k of a character's selected item, func_0019D730 adds a
+   pick-up's money (or points) with the character's money bonus and shows its name. */
 
 #include "common.h"
-#include "types.h"          /* D_004DEAB0, D_004C7844, D_004E2DC0, D_004E2F70, D_004E0BF8,
-                               D_004E2FC8, D_00378680, func_00120820, func_00120C98 */
+#include "types.h"
 #include "sc_ubase.h"       /* D_004C7850, func_0019A520 */
 #include "tu_00250FD0.h"    /* func_002513E0 */
 #include "macros.h"         /* MIN, MAX (func_0019DA50) */
@@ -26,8 +21,8 @@
 /* the module's boolean (materialised compare; func_0019D730) */
 typedef enum { T19D_FALSE, T19D_TRUE } T19DBool;
 
-/* the money / points rate in percent: an enum, so the front end does not fold a local holding it
-   into its float conversion (func_0019D730, batch 296 Part B) */
+/* the money / points rate in percent: an enum, so that a local holding it is not folded into its
+   float conversion (func_0019D730) */
 typedef enum { T19D_RATE_BASE = 100 } T19DRate;
 
 /* a record of sc_ubase's table D_004C7850 (0x2C; sc_ubase.h UBaseRec) with the two name ids */
@@ -128,7 +123,6 @@ extern u8 D_0037A347[];         /* .rodata: = D_00378680 + 0x1CC7, the money bon
 /* ---- other units' functions ---- */
 
 int func_0019CDF0(int a);       /* tu_0019CBE0 */
-/* func_001A5660 .. 0x1A5C80 (a character's stat k with its items' bonuses): tu_001A1EB0.h (batch 241) */
 
 /* ---- helpers ---- */
 
@@ -152,7 +146,7 @@ static inline float t19d_fmax(float a, float b) {
     return r;
 }
 
-/* v limited to 1 .. n: `MIN(n, v)` gives the original's `slti n + 1` */
+/* v limited to 1 .. n: `MIN(n, v)` gives `slti n + 1` */
 #define T19D_CLAMP(v, n) MAX(MIN(n, v), 1)
 
 /* ---- code ---- */
@@ -392,11 +386,8 @@ int func_0019D730(int pl, int amt)
 /* a player's character into its battle record: the eight stats of the sc_ubase record 0x24E + a
    (clamped, while bit 31 of f28 says the record is being set up), the item id, the value at
    GsPlayer + 0x3C from the base stat 1 and the item bonuses, and with b the battle entry's
-   stats. MATCH (batch 237, 6 runs): the side index as an enum local set in an if / else (the
-   original's branches; `a == 0 ? 0 : 1` gives sltu), base declared before ch (the registers
-   s4 / s3), the tu_001A1EB0 view `T19DChr *p` set after the division and read only for the
-   item byte 1 (`addiu a1, s6, 4` in the delay slot, `lbu 0xC2(a1)`), the item record read as
-   `*(GcItem *)((u8 *)c + c->fC4 * 19 + 0x2C)` (`addu v1, s6, v1`). */
+   stats. The side index is an enum local set in an if / else (`a == 0 ? 0 : 1` gives sltu); base
+   is declared before ch (the registers s4 / s3). */
 void func_0019DA50(int a, int b)
 {
     T19DSt *s;

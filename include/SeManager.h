@@ -1,11 +1,11 @@
-/* SeManager.h - SeManager.c functions other C units call (im_main.c, im_manager.c, StateInitialize.c, StateConfig.c). */
+/* SeManager.h - functions of SeManager.c used by other units. */
 #ifndef SEMANAGER_H
 #define SEMANAGER_H
 
 #include "common.h"
 
 /* One SE bank (0x24 bytes), table of 181 (0xB5) banks at 0x36A9B0 (.data); also read by
-   tu_00114ED0.c (func_00117EB0, the sound library slots) - moved here in batch 265 */
+   tu_00114ED0.c (func_00117EB0, the sound library slots) */
 typedef struct {
     u32 spu;     /* 0x00 SPU2 address of the bank (set when loaded) */
     int f04;     /* 0x04 */
@@ -32,17 +32,16 @@ void func_00245070(u8 vol);                                /* (StateConfig.c) */
 void func_00245A50(int a);                                 /* (StateConfig.c) */
 int func_00244080(void);                                   /* (StateShop.c) */
 void func_002445C0(void);                                  /* (StateShop.c) */
-void func_002440B0(int id);                                /* (StateShop.c, batch 65) */
-/* (batch 67, moved from StateBattle.c's local list) */
+void func_002440B0(int id);                                /* (StateShop.c) */
 void func_00245970(void);
 void func_002459C0(void);
 void func_00245AD0(void);
-/* (batch 123, tu_001DDC50.c) */
+/* (tu_001DDC50.c) */
 int func_00244140(int a, int b);
 void func_00244E70(void);
-/* (batch 125, tu_0023C8C0.c) */
+/* (tu_0023C8C0.c) */
 void func_00244F10(int on);
-/* (batch 139, tu_0027C110.c) */
+/* (tu_0027C110.c) */
 int func_00244500(void);
 
 #endif /* SEMANAGER_H */

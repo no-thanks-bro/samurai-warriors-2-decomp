@@ -1,11 +1,6 @@
-/* tu_00196D40: written from scratch as a staging file (batch 268). The file map's row
-   tu_00196D40 (0x196D40-0x196E60, 2 functions), between the row tu_00196C20 (Stage.c's tail)
-   and src/tu_00196E60.c. Boundary: docs/notes/batch268.md, "Unit boundary: tu_00196D40".
-
-   Two VU0 box helpers, written as inline asm in the vu0.h manner (".set noreorder" blocks;
-   the `addi` lines are the original's hand-written text): func_00196D40 writes the eight
-   corners of the box b (min at 0, max at 0x10) to d[8]; func_00196DB0 transforms the corners
-   of the box s by the matrix m and stores their bounding box in d (StgTexture.c's object
+/* tu_00196D40.c - 0x196D40-0x196E60: two VU0 box helpers in inline asm: func_00196D40 writes the
+   eight corners of the box b (min at 0, max at 0x10) to d[8]; func_00196DB0 transforms the
+   corners of the box s by the matrix m and stores their bounding box in d (StgTexture.c's object
    boxes). No data. */
 
 #include "common.h"
@@ -14,8 +9,8 @@
 
 /* ---- this unit ---- */
 
-/* the eight corners of the box b (vf3 = min, vf10 = max); global: static, func_00196DB0 falls
-   to 57.1% (batch 259) */
+/* the eight corners of the box b (vf3 = min, vf10 = max); global, not static: func_00196DB0's
+   registers depend on it */
 //@ func_00196D40 0x196D40
 void func_00196D40(void *d, void *b)
 {

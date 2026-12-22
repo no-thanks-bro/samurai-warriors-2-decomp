@@ -1,7 +1,5 @@
-/* tu_00100840.h - the CD read queue (tu_00100840.c, 0x100840-0x100DE0; batch 234, promoted in
- * batch 235): the type and the functions other C units call, with the definitions' types.
- * file.c is the main user; tu_00343F40.c calls func_00100A70.
- */
+/* tu_00100840.h - the CD read queue (tu_00100840.c, 0x100840-0x100DE0): the type and the functions
+   used by other units, mainly file.c. */
 #ifndef TU_00100840_H
 #define TU_00100840_H
 

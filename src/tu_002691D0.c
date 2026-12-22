@@ -1,27 +1,21 @@
-/* tu_002691D0: the file map's rows tu_002691D0 (0x2691D0-0x26A1B0, 2 functions) and
-   tu_0026A1B0 (0x26A1B0-0x277F50, 23 functions) joined in batch 227 (one file: the same
-   per-player record and buffer part, the same callers - docs/notes/batch226.md, "Unit
-   boundary"). 25 functions, all in C; written from scratch as the staging file tu_0026A1B0.c (batch
-   226), promoted in batch 227. .rodata 0x38BC80-0x38BCF8 holds only the four jump tables of
-   func_00270C00 and func_00273AA0; no .data / .bss of its own in C (its
-   records lie in tu_001FEBA0's HUD block D_00583100 and stay extern).
+/* tu_002691D0.c - 0x2691D0-0x277F50
+   The battle HUD's per-player panels: each player k has a state record of 0x2C bytes at D_00583100
+   + 0x3E8 (T26ARec) and a part of 0x1740 bytes at 0xA310 of each of tu_001FEBA0's two frame buffers
+   (T26APart; the first 0x3C0 bytes are the head's, func_002691D0 / func_002696A0). tu_001FEBA0's
+   func_00204350 sets the sprites up at the start of a battle (func_002691D0, func_0026AA90 /
+   func_0026B060, func_002706D0 / func_00270910, func_00276A30: one player / two players) and its
+   func_00204790 draws them each frame (func_002696A0, func_0026EBA0 / func_0026F750, func_00270C00
+   / func_00273AA0, func_00276CA0 / func_00277330); tu_001A1EB0's func_001A36D0 reports a new KO
+   count (func_00270420), tu_001D5740's func_001D7530 / func_001D75E0 start and stop a panel
+   (func_002704E0 / func_00270570).
 
-   The battle HUD's per-player panels: each player k has a state record of 0x2C bytes at
-   D_00583100 + 0x3E8 (T26ARec) and a part of 0x1740 bytes at 0xA310 of each of tu_001FEBA0's two
-   frame buffers (T26APart; the first 0x3C0 bytes are the head's, func_002691D0 /
-   func_002696A0). tu_001FEBA0's func_00204350 sets the sprites up at the start of a battle
-   (func_002691D0, func_0026AA90 / func_0026B060, func_002706D0 / func_00270910,
-   func_00276A30: one player / two players) and its func_00204790 draws them each frame
-   (func_002696A0, func_0026EBA0 / func_0026F750, func_00270C00 / func_00273AA0,
-   func_00276CA0 / func_00277330); tu_001A1EB0's func_001A36D0 reports a new KO count
-   (func_00270420), tu_001D5740's func_001D7530 / func_001D75E0 start and stop a panel
-   (func_002704E0 / func_00270570). */
+   Data: .rodata 0x38BC80-0x38BCF8 (the four jump tables of func_00270C00 and func_00273AA0). */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0 (GameState), D_004E2F70, func_00107040 */
 #include "macros.h"         /* SCE_GS_SET_* */
 #include "vu0.h"            /* vu0CopyVector, vu0FTOI4Vector */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 
 /* ---- types ---- */
 
@@ -97,7 +91,7 @@ typedef struct {
     int f20;            /* 0x20 the KO count when the panel started */
     u8 f24;             /* 0x24 frames left */
     u8 f25;             /* 0x25 frames left */
-    u8 f26;             /* 0x26 mode of the timed panel (0 start, 1 counting, 2 and 3 the end, 4 off) */
+    u8 f26;  /* 0x26 mode of the timed panel (0 start, 1 counting, 2 and 3 the end, 4 off) */
     u8 f27;             /* 0x27 */
     u8 f28;             /* 0x28 the KO count's number of digits */
     u8 f29;             /* 0x29 the KO count's timer (func_00276CA0), 105 = not shown */
@@ -351,7 +345,7 @@ void func_002696A0(int k) {
         r->f2B--;
         v.z = 0.0f;
         v.w = 1.0f;
-        /* size set in the for-init, after i: before the loop or in its body it is not a match */
+        /* size is set in the for-init, after i: the order matters for the code */
         for (i = 0, size = 16.0f * t; i < 4; i++) {
             q = &b->part[k].f280[i];
             if (i < 2) {
@@ -833,7 +827,7 @@ void func_0026B6D0(int k) {
     func_0026A9A0(k);
 }
 
-/* EE max.s through one-instruction inline asm (as fx_max in effect.c) */
+/* EE max.s through one-instruction inline asm */
 static inline f32 t26a_fmax(f32 a, f32 b) {
     f32 r;
     __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -1386,7 +1380,7 @@ void func_0026EBA0(int k) {
             s = &b->part[k].f410[4 - j];
             s->rgbaq = T26A_GREY;
             s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
-            /* the two halves in this order here only: the original's `or` has them swapped */
+            /* the two halves in this order here only */
             s->v[1].uv = (u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 40);
             s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 48));
             s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w + 48));
@@ -1573,7 +1567,7 @@ void func_0026F750(int k) {
             s = &b->part[k].f410[4 - j];
             s->rgbaq = T26A_GREY;
             s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
-            /* the two halves in this order here only: the original's `or` has them swapped */
+            /* the two halves in this order here only */
             s->v[1].uv = (u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 40);
             s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 48));
             s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w + 48));
@@ -2068,7 +2062,8 @@ void func_00270C00(int k) {
         }
         break;
     case 2:
-        /* at each 50 (30 frames): the count stands out, a second copy grows over it and fades out */
+        /* at each 50 (30 frames): the count stands out, a second copy grows over it and fades
+           out */
         p = (f32)(0x1E - r->f04) / 30.0f;
         z2 = 1.0f + 3.0f * (p * p);
         w2 = 28.0f * z2;
@@ -2263,8 +2258,8 @@ void func_00270C00(int k) {
 }
 
 /* func_00270C00 for the two-player screen: a panel half the size, the player's own count
-   (T26A_COUNT; D_004E2DF8 is that of player 0); k = 1 sits 0xC0 lower. The end does not store the count
-   reached again. */
+   (T26A_COUNT; D_004E2DF8 is that of player 0); k = 1 sits 0xC0 lower. The end does not store the
+   count reached again. */
 //@ func_00273AA0 0x273aa0
 void func_00273AA0(int k) {
     T26ARec *r = &D_00583100.r[k];
@@ -2460,7 +2455,8 @@ void func_00273AA0(int k) {
         }
         break;
     case 2:
-        /* at each 50 (30 frames): the count stands out, a second copy grows over it and fades out */
+        /* at each 50 (30 frames): the count stands out, a second copy grows over it and fades
+           out */
         p = (f32)(0x1E - r->f04) / 30.0f;
         z2 = 1.0f + 3.0f * (p * p);
         w2 = 14.0f * z2;
@@ -2718,8 +2714,9 @@ void func_00276A30(int k) {
     }
 }
 
-/* The KO count's digits while they are shown, each frame (one player): r->f29 (0..105) grows them from
-   3.2 to 3.5 times their size, then blows them up flat; at 105 the strips of both buffers are cleared. */
+/* The KO count's digits while they are shown, each frame (one player): r->f29 (0..105) grows them
+   from 3.2 to 3.5 times their size, then blows them up flat; at 105 the strips of both buffers are
+   cleared. */
 //@ func_00276CA0 0x276ca0
 void func_00276CA0(int k) {
     T26AHud *const h = &D_00583100;
@@ -2787,7 +2784,8 @@ void func_00276CA0(int k) {
     }
 }
 
-/* The same on the two-player screen, at half the size; k = 1 sits 0xC0 lower on the split screen. */
+/* The same on the two-player screen, at half the size; k = 1 sits 0xC0 lower on the split
+   screen. */
 //@ func_00277330 0x277330
 void func_00277330(int k) {
     T26AHud *const h = &D_00583100;
@@ -2908,7 +2906,7 @@ static void func_00277A00(int k, int v) {
                 y = (int)py;
                 s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000);
                 s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
-                /* the two halves in this order here only, as in func_0026EBA0 */
+                /* the two halves in this order here only */
                 s->v[1].uv = (u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 39);
                 s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 47));
                 s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 39), T26A_TO(w + 47));

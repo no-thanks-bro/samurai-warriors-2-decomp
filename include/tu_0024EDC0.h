@@ -1,10 +1,9 @@
 #ifndef TU_0024EDC0_H
 #define TU_0024EDC0_H
 
-/* tu_0024EDC0.c's functions other C units call (batch 147, new; tu_0024EDC0.c includes it):
-   the stage objects' tasks (a pool of tasks, each running a class of init / free / update /
-   draw functions for an object) and their hit points. The task class is an incomplete type
-   here (the layout `struct T24Class {...}` stays in tu_0024EDC0.c; tu_00332E20.c's class
+/* tu_0024EDC0.h - the stage objects' tasks (a pool of tasks, each running a class of init / free
+   / update / draw functions for an object) and their hit points. The task class is an incomplete
+   type here (its layout `struct T24Class {...}` stays in tu_0024EDC0.c; tu_00332E20.c's class
    tables are byte arrays and are cast at the calls). */
 
 #include "types.h"      /* Obj70, QVec, Chara */

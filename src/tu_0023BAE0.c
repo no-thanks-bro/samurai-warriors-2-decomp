@@ -1,23 +1,18 @@
-/* tu_0023BAE0: written from scratch as a staging file (batch 258). The file map's row
-   tu_0023BAE0_gs (0x23BAE0-0x23C8C0, 10 functions), between src/DistantView.c and
-   src/tu_0023C8C0.c. Boundary: docs/notes/batch258.md, "Unit boundary: tu_0023BAE0".
+/* tu_0023BAE0.c - 0x23BAE0-0x23C8C0
+   The scenario message window of the battle map. sc_ctrl.c (and tu_00245B90's event commands,
+   tu_00343F40) fill the message block D_004C90A0 (the text, its voice, the speaker) and call
+   func_0023BAE0, which starts the voice (SeManager.c) and opens the window (func_0023C070:
+   tu_001B5390's window slots 2 / 3 / 4 laid out by the message kind); func_0023BE50 closes it per
+   frame. func_0023BC70 copies one message out of the two message tables (func_0023C870 sets them):
+   two digits (kind, layout), then Shift-JIS text with '\' = new line and '@' + a number = the
+   voice.
 
-   Not GS code and not DistantView.c's tail: the scenario message window of the battle
-   map. sc_ctrl.c (and tu_00245B90's event commands, tu_00343F40) fill the message block
-   D_004C90A0 (the text, its voice, the speaker) and call func_0023BAE0, which starts the
-   voice (SeManager.c) and opens the window (func_0023C070: tu_001B5390's window slots 2 / 3
-   / 4 laid out by the message kind); func_0023BE50 closes it per frame. func_0023BC70
-   copies one message out of the two message tables (func_0023C870 sets them): two digits
-   (kind, layout), then Shift-JIS text with '\' = new line and '@' + a number = the voice.
-
-   Data used (all extern):
-     .bss  D_004C90A0 the message block (T23BMsg; the file map puts it in sc_ctrl.c's .bss
-           row 0x4C7848-0x4CA8D0), its flag bytes D_004C9528 / D_004C952C (block + 0x488 /
-           + 0x48C, sc_ctrl.c's labels)
-           tu_001B5390's window block D_004E3090: the slots E3090(k) (types.h), the
+   Data used:
+     .bss  D_004C90A0 the message block (T23BMsg), its flag bytes D_004C9528 / D_004C952C
+           (block + 0x488 / + 0x48C)
+           tu_001B5390.c's window block D_004E3090: the slots E3090(k) (types.h), the
            sub-records of slot 2 (D_004E5600), slot 3 (D_004E4D30) and slot 4 (D_004E5030,
-           D_004E55F8, D_004E55FC), the layout flag D_004E5BD8 - declared here by their
-           splat labels (tu_001B5390.c reads them as members of its T1B5Work)
+           D_004E55F8, D_004E55FC), the layout flag D_004E5BD8
            the volume bytes D_004E18F2 / D_004E18F3, the unit-base table D_004C7850 */
 
 #include "common.h"
@@ -27,7 +22,7 @@
 #include "SeManager.h"      /* func_00245070 (u8 volume) */
 #include "tu_0017BFE0.h"    /* func_0017C2C0 (u8 volume) */
 #include "sc_ubase.h"       /* D_004C7850 */
-#include "tu_0023BAE0.h"     /* the nine prototypes other units call (batch 253) */
+#include "tu_0023BAE0.h"
 
 /* ---- types ---- */
 
@@ -115,7 +110,7 @@ extern u8 D_004E5BD8[];         /* the layout flag (tu_001B5390.c) */
 
 /* ---- other units' functions ---- */
 
-int func_0011BAC8(const char *s);           /* atoi (libgraph_0011BA98 row, gcc) */
+int func_0011BAC8(const char *s);           /* atoi */
 int func_0019CDF0(int a);                   /* tu_0019CBE0.c */
 void func_001B5390(int i, u8 *s, int lay);  /* tu_001B5390.c */
 void func_001B5750(int i, int x, int y, int z);
@@ -131,8 +126,7 @@ int func_00244490(int id);
 
 /* ---- prototypes ---- */
 
-/* the others: include/tu_0023BAE0.h (batch 253); this one takes the unit's view of the
-   message block, so each caller keeps its own copy */
+/* takes the unit's view of the message block, so it is not in tu_0023BAE0.h */
 void func_0023BC70(T23BMsg *m, u8 *out, u8 *src);
 
 /* ---- functions ---- */

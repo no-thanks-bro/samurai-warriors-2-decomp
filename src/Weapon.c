@@ -1,38 +1,30 @@
-/* Weapon.c -- 0x16BDA0-0x16E910 (23 functions, 0x2B70 bytes).
-   The character weapons (written in batch 82 as staging, promoted in batch 83). A weapon
-   object `Wp` (0x70, cleared by func_0016D310, set up by func_0016D330, released by
-   func_0016D940, updated by func_0016DCC0) owns a model instance and up to four "blade"
-   records `WpRec` (0xB0) taken from the pool D_0047D000[0xA0]; a record holds a start point
-   and a tip offset, the matrix they are transformed by, the transformed base / tip of this
-   and of the previous frame and a trail object (f68, tu_00210B60's func_002111B0 /
-   func_00211270). Two LINKDATA tables (1/0x14F: 0x20-byte model id lists, 1/0x150: 0x30-byte
-   blade definitions) are loaded by func_0016BDA0; D_00483E00 is a per-weapon-model "loaded"
-   flag array (func_0016C0A0 sets it, func_0016C170 reads it).
-   Notes: docs/notes/batch82.md, docs/notes/batch83.md.
+/* Weapon.c - 0x16BDA0-0x16E910: the character weapons. A weapon object `Wp` (0x70, cleared by
+   func_0016D310, set up by func_0016D330, released by func_0016D940, updated by func_0016DCC0) owns
+   a model instance and up to four "blade" records `WpRec` (0xB0) taken from the pool
+   D_0047D000[0xA0]; a record holds a start point and a tip offset, the matrix they are transformed
+   by, the transformed base / tip of this and of the previous frame and a trail object (f68,
+   tu_00210B60.c). Two LINKDATA tables (1/0x14F: 0x20-byte model id lists, 1/0x150: 0x30-byte blade
+   definitions) are loaded by func_0016BDA0; D_00483E00 is a per-weapon-model "loaded" flag array
+   (func_0016C0A0 sets it, func_0016C170 reads it).
+   Statics: func_0016C1B0, func_0016C250, func_0016C420, func_0016C5B0 (their callers keep
+   t-registers / v0 / a0 / a1 / f13 across the calls). Bullet.c keeps its own declaration of
+   func_0016C7B0 (it passes an int as `out`).
 
-   All 23 functions in C (func_0016C7B0 batch 83). Statics: func_0016C1B0, func_0016C250,
-   func_0016C420, func_0016C5B0 (their callers keep t-registers / v0 / a0 / a1 / f13 across
-   the calls). No pragmas. Bullet.c keeps its own declaration of func_0016C7B0 (it passes an
-   int as `out`).
-
-   Data (docs/notes/batch82.md):
-     .sbss   0x39C494-0x39C4A0: D_0039C494 (model id lists), D_0039C498 (blade table),
-             D_0039C49C (number of blade table entries) - externs
+   Data:
+     .sbss   0x39C494-0x39C4A0: D_0039C494 (model id lists), D_0039C498 (blade table), D_0039C49C
+             (number of blade table entries) - externs
      .bss    0x47D000-0x483E00 the record pool D_0047D000[0xA0], 0x483E00 the flags
-             D_00483E00[0x85] - externs; D_0047CFE0 (a WpSeg, 0x47CFE0, inside the file map's
-             tu_0016B970 range, but Weapon's func_0016D330 is its only user) - extern
-     .rodata 0x376F08-0x376F18: "Weapon.c" (func_0016BDA0 only; the file map's end was
-             corrected in batch 83: 0x376F18 is libpad's string) */
+             D_00483E00[0x85], D_0047CFE0 (a WpSeg, used by func_0016D330) - externs
+     .rodata 0x376F08-0x376F18: "Weapon.c" (func_0016BDA0) */
 
 #include "common.h"
 #include "types.h"
 #include "linkdata.h"       /* func_001026A0 / 0x102650 / 0x102E90 */
 #include "model.h"          /* Model, ModelInst, ModelInst2, func_00150070, func_001499F0 */
 #include "ModelManager.h"   /* D_00515060, func_001C50C0 / 0x1C5200 / 0x1C5A30 / 0x1C5A80 */
-#include "vu0.h"            /* vu0Distance2XY (batch 83) */
+#include "vu0.h"            /* vu0Distance2XY */
 #include "Weapon.h"
 
-/* func_00118950 (fill), QVec: include/types.h */
 
 /* ---- types ---- */
 
@@ -57,7 +49,7 @@ typedef struct {
     u8 pad12[0xE];
 } WpMdl;                /* 0x20 */
 
-/* the trail object of a blade (tu_00210B60, asm); only the two points are known */
+/* the trail object of a blade (tu_00210B60.c); only the two points are known */
 typedef struct WpTrail {
     u8 pad00[0x20];
     QVec f20;           /* 0x20 */
@@ -118,8 +110,8 @@ extern WpSeg D_0047CFE0;        /* .bss */
 extern WpRec D_0047D000[0xA0];  /* .bss */
 extern u8 D_00483E00[0x85];     /* .bss */
 
-/* tu_00147B30.c: the model's bone matrix k. Unit-local on purpose (batch 83): u8 from the
-   callee's andi; effect.c's caller needs `int k` (model.h) */
+/* tu_00147B30.c: the model's bone matrix k. Declared here and not in model.h: u8 here,
+   effect.c's caller needs `int k` */
 QVec *func_0014FBE0(void *mdl, u8 k);
 /* tu_00210B60.c: the trail objects */
 void func_002111B0(WpTrail *t);
@@ -160,8 +152,8 @@ static inline WpRec *wp_alloc(void) {
 #define WP_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define WP_MIN(a, b) ((a) > (b) ? (b) : (a))
 
-/* func_0016C7B0 (batch 83): the five points of a quad projected to two axes, and the bounding
- * box of the first four (nested macros: the original's double evaluation) */
+/* func_0016C7B0: the five points of a quad projected to two axes, and the bounding
+ * box of the first four (nested macros: they evaluate their arguments twice) */
 #define WP_PT2(a, b) \
     pt[0].x = q[0].a; pt[0].y = q[0].b; \
     pt[1].x = q[1].a; pt[1].y = q[1].b; \

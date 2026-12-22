@@ -1,22 +1,18 @@
-/* tu_001F2180: written from scratch in batch 151 (staging), promoted in batch 152. The file
-   map's row 0x1F2180-0x1F5F00 (49 functions, all C; func_001F4A20 last, batch 313);
-   boundary: docs/notes/batch151.md, "Unit boundary".
-
+/* tu_001F2180.c - 0x1F2180-0x1F5F00
    The battle-map units (types.h Unit88, D_004E5BE0.unit[0x184]; here the view T1F2U): their
    per-frame think (func_001F4140 walks all units within a time budget: func_001F3F80 /
-   func_001F3FE0 run the move kind (u->f7B, func_001F3EF0) and the state (u->f7A: 0 free,
-   1 chasing, 2 fighting, 3 retreating; func_001F3B30 / func_001F3BC0)), the path steps
-   (func_001F3410 with func_001F3320 / func_001F3270 / func_001F3210 / func_001F2FE0), the
-   fights between units (func_001F2780, damage func_001F2370 / func_001F2180), target searches
-   (func_001F51C0, func_001F5480 / func_001F5620 over the groups, func_001F5880) and the
-   script setters that sc_ctrl.c and tu_001DB650.c call (func_001F42B0, func_001F5C10,
-   func_001F5DC0, func_001F5A90, func_001F57C0, func_001F5D00).
+   func_001F3FE0 run the move kind (u->f7B, func_001F3EF0) and the state (u->f7A: 0 free, 1 chasing,
+   2 fighting, 3 retreating; func_001F3B30 / func_001F3BC0)), the path steps (func_001F3410 with
+   func_001F3320 / func_001F3270 / func_001F3210 / func_001F2FE0), the fights between units
+   (func_001F2780, damage func_001F2370 / func_001F2180), target searches (func_001F51C0,
+   func_001F5480 / func_001F5620 over the groups, func_001F5880) and the script setters that
+   sc_ctrl.c and tu_001DB650.c call (func_001F42B0, func_001F5C10, func_001F5DC0, func_001F5A90,
+   func_001F57C0, func_001F5D00).
 
-   No data of its own except the jump tables (.rodata 0x37B350-0x37B400); everything else is
-   extern. */
+   Data: the jump tables (.rodata 0x37B350-0x37B400). */
 
 #include "common.h"
-#include "types.h"          /* Unit88, UnitCell, Rec6C, Big4E5BE0 D_004E5BE0, Chara, D_004E2F70, D_004E2FAC, D_004E2DC8, D_004E2F94, Sc4C794C D_004C794C, func_001F42B0 / 5C10 / 5DC0 / 6240 */
+#include "types.h"
 #include "macros.h"         /* SPR, MIN, MAX */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "tu_001DB650.h"    /* func_001DBC10 */
@@ -60,7 +56,7 @@ typedef struct T1F2U {
     struct T1F2U *f00;  /* 0x00 group leader */
     T1F2W *f04;         /* 0x04 */
     T1F2Base *f08;      /* 0x08 unit-base record (types.h info) */
-    T1F2Base *f0C;      /* 0x0C its original record */
+    T1F2Base *f0C;      /* 0x0C its base record */
     u32 f10;            /* 0x10 group (index into D_004E5BE0.grp, < 0x70) */
     u32 f14;            /* 0x14 index into D_004E5BE0.e */
     struct T1F2U *f18;  /* 0x18 the unit it fights */
@@ -159,17 +155,16 @@ typedef struct {
 #define T1F2_E(k)   ((T1F2E *)&D_004E5BE0.e[k])
 #define T1F2_POS(u) (((u)->flags & 0x20000) ? &(u)->f30 : &(u)->f28)
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
-/* D_004E2F70 / D_004E2FAC / D_004E2DC8 / D_004E2F94 / D_004C794C / D_004E5BE0: types.h */
 extern u32 D_004FC484[];            /* .bss: the unit the next update starts with */
 extern int D_004FC4CC[];            /* .bss: units per side */
 extern f32 D_004E2F9C[];            /* game-state words read as floats */
 extern f32 D_004E2FA0[];
 extern f32 D_004E2FA4[];
-extern u32 D_004FC4A8[];            /* .bss: = D_004E5BE0.n (entries in list), read through its own symbol */
+extern u32 D_004FC4A8[];  /* .bss: = D_004E5BE0.n (entries in list), read through its own symbol */
 extern u8 D_004E5C59[];             /* = D_004E5BE0.unit[0].f79, read through its own symbol */
-extern u32 D_004E2F84[];            /* the number of D_004E2F88 values (tu_00197AB0.c: u32, sc_ctrl.c: int) */
+extern u32 D_004E2F84[];  /* the number of D_004E2F88 values (tu_00197AB0.c: u32, sc_ctrl.c: int) */
 extern int D_004E2F88[];            /* = GameState + 0x44D8 */
 
 /* ---- functions of other units ---- */
@@ -198,11 +193,10 @@ int func_001F9BB0(u8 *c, T1F2U *u);
 void func_001F9D80(u8 *c, u8 k, u8 n);
 void func_001F9EC0(T1F2U *u);
 void func_001F9FC0(T1F2U *u);
-/* tu_001F5F00 (asm) */
 void func_001F63F0(T1F2U *u);
-int func_001F9120(u8 k);                                     /* tu_001F6F20.c: the attack interval of mode k */
+int func_001F9120(u8 k);  /* tu_001F6F20.c: the attack interval of mode k */
 int func_00182B70(void);                                     /* sc_ctrl.c */
-void func_0017D360(T1F2U *a, T1F2U *t, int n, int dead, int k); /* tu_0017D360.c (C since batch 253; there T17DU) */
+void func_0017D360(T1F2U *a, T1F2U *t, int n, int dead, int k);
 
 /* this unit */
 int func_001F46B0(T1F2U *u, int a);
@@ -248,7 +242,7 @@ static inline u32 t1f2_rndn(u32 n) {
     return n ? t1f2_rand() % n : 0;
 }
 
-/* the s16 min the original inlined; MAX (macros.h) evaluates it twice (sc_ctrl.c's sc_lt16) */
+/* the s16 min, inlined; MAX (macros.h) evaluates it twice */
 static inline s16 t1f2_lt16(s16 a, s16 b) {
     return a < b ? a : b;
 }
@@ -1424,12 +1418,10 @@ static int func_001F5140(u8 *c, u16 *out, u8 k) {
 }
 
 /* The nearest enemy unit of u that it can attack: over all 0x184 units, a live free enemy that
-   func_001F75A0(u, v) accepts; an officer (flags & 0x8000) or a unit with an officer entry
-   (flags & 0x30) is returned at once; else of u's own kind the nearest by func_0018C890. Parked
-   at 97.1% in batch 151 (r / i in swapped s-registers); matched by study 224 (docs/notes/
-   batch224.md, member 3): the declarations side, i, v, r (i before v before r), v = T1F2_UNIT
-   as its own statement after the position copy, r = NULL after a.z, the loop's init only
-   `i = 0`. Applied in batch 223. */
+   func_001F75A0(u, v) accepts; an officer (flags & 0x8000) or a unit with an officer entry (flags &
+   0x30) is returned at once; else of u's own kind the nearest by func_0018C890. The declaration
+   order side, i, v, r, v = T1F2_UNIT as its own statement after the position copy and r = NULL
+   after a.z set the registers. */
 //@ func_001F51C0 0x1f51c0
 static T1F2U *func_001F51C0(T1F2U *u) {
     UnitCell a;

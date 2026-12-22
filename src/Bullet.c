@@ -1,14 +1,11 @@
-/* Bullet.c (0x1B2E80-0x1B5390): the bullet / effect objects - the 0xC0 records of
-   MotionManager.h's pool D_004BD2F0 (MotionManager.h's Eff) started from their 0x48-byte
-   parameter records (LINKDATA file 0x152 at D_0039C4F0 + 0x10, loaded by func_001B4E90).
+/* Bullet.c - 0x1B2E80-0x1B5390: the bullet / effect objects, the 0xC0 records of MotionManager.h's
+   pool D_004BD2F0 (Eff), started from their 0x48-byte parameter records (LINKDATA file 0x152 at
+   D_0039C4F0 + 0x10, loaded by func_001B4E90).
 
-   The head 0x1B2E80-0x1B4A30 was the file-map row tu_001B2E80, written as a staging file in
-   batch 282 and joined here in batch 281 (calls go both ways, one object type, one record type,
-   no data of its own: docs/notes/batch282.md, "Unit boundary: tu_001B2E80").
-   func_001B2E80 a random direction in the XZ plane, func_001B2F90 the nearest character in
-   front of a direction, func_001B3410 starts an effect object from its record, func_001B3320
-   the same against a character's height, func_001B3A30 releases its sound / effect handles,
-   func_001B3A90 the per-frame step, func_001B4A30 the release. */
+   func_001B2E80 a random direction in the XZ plane, func_001B2F90 the nearest character in front of
+   a direction, func_001B3410 starts an effect object from its record, func_001B3320 the same
+   against a character's height, func_001B3A30 releases its sound / effect handles, func_001B3A90
+   the per-frame step, func_001B4A30 the release. */
 
 #include "common.h"
 #include "linkdata.h"
@@ -56,7 +53,7 @@ typedef struct {
     u8 pad46[2];
 } BulletOwner;
 
-/* Bullet object (0xC0, MotionManager.h's Eff) [V offsets]. */
+/* Bullet object (0xC0, MotionManager.h's Eff). */
 typedef struct {
     BulletVec f00;      /* 0x00 start position */
     BulletVec f10;      /* 0x10 direction */
@@ -128,9 +125,9 @@ static inline u32 blt_rand(void) {
    each arm (tu_00332E20.c's T33_WRAP) */
 #define BLT_WRAP(a) ((3.1415927f < (a)) ? (a) - 6.2831855f : ((-3.1415927f >= (a)) ? 6.2831855f + (a) : (a)))
 
-/* model slot i is set up (as ModelManager.c's mdl_ready, static there): the u32 index keeps
-   MWCC from sharing the scaling with the caller's &D_00515060[s]; `? 1 : 0` with an int
-   result is the original's "beqz; b; li 1 / daddu 0" (`!= 0` gives sltu) */
+/* model slot i is set up (as ModelManager.c's mdl_ready): the u32 index keeps the compiler from
+   sharing the scaling with the caller's &D_00515060[s]; `? 1 : 0` with an int result gives
+   "beqz; b; li 1 / daddu 0" (`!= 0` gives sltu) */
 static inline int blt_mdl_ready(u32 i) {
     return D_00515060[i].f8 ? 1 : 0;
 }
@@ -142,16 +139,14 @@ static inline f32 blt_abs(f32 x) {
 }
 
 /* a random float lo..hi: the roll before the scale (the 0xFFFF divisor is built before
-   65535.0f), the scale in a local (madd.s s, k - not k, s) */
+   65535.0f), the scale in a local for the operand order of the madd.s */
 static inline f32 blt_rnd(f32 lo, f32 hi) {
     u32 k = blt_rand() % 0xFFFF;
     f32 s = (hi - lo) / 65535.0f;
     return lo + s * (f32)k;
 }
 
-/* static (batch 290): only this file calls it (func_001B3410, func_001B3A90);
-   static, MWCC keeps v0 out of the constants of func_001B3410's call to it - with a
-   global func_001B2E80 the caller's -pi / pi take v1 / v0, the original a0 / v1. */
+/* static: the compiler then keeps v0 out of the constants of func_001B3410's call to it */
 //@ func_001B2E80 0x1b2e80
 static void func_001B2E80(BulletVec *v, f32 lo, f32 hi, f32 a) {
     a = a + blt_rnd(lo, hi);
@@ -161,7 +156,6 @@ static void func_001B2E80(BulletVec *v, f32 lo, f32 hi, f32 a) {
     v->w = 0.0f;
 }
 
-/* static (batch 281, tools/static_scan.py): only func_001B3410 calls it */
 //@ func_001B2F90 0x1b2f90
 static Chara *func_001B2F90(BulletVec *dir, BulletVec *pos, Chara *self, f32 best, f32 range) {
     BulletVec n;
@@ -205,7 +199,7 @@ void func_001B3320(Bullet *e, BulletOwner *a, BulletVec *b, BulletVec *c, Chara 
     f32 h;
     f32 g;
     f32 d;
-    
+
     func_001B3410(e, a, b, c, o);
     if (o != NULL) {
         g = o->f114->f80.z;
@@ -630,7 +624,6 @@ void func_001B4BD0(Bullet *p, Hit *h, BulletVec *out, int arg3) {
 
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
-/* func_0014FD40: model.h, D_00484300: types.h (batch 46) */
 //@ func_001B4D70 0x1b4d70
 void func_001B4D70(Bullet *p, f32 a) {
     BulletVec t;
@@ -653,8 +646,6 @@ void func_001B4D70(Bullet *p, f32 a) {
     }
 }
 
-/* ---- 0x1b4e90: string literal (__FILE__ of Bullet.c) owned by this function:
-   the unit's rodata range in config/units.csv makes the C object provide it */
 //@ func_001B4E90 0x1b4e90
 void func_001B4E90(void) {
     D_0039C4F0 = func_001026A0(1, 0x152, 0, 1, 0, 0, "Bullet.c", 0x2DF);
@@ -666,8 +657,8 @@ void func_001B4ED0(void) {
     D_0039C4F0 = NULL;
 }
 
-/* Interpolator (0x14 bytes) [V offsets]: moves cur[] towards tgt[] and f10 towards f11
- * over f12 frames; f13 counts frames. -1 in cur/tgt[2..3] means "unused". */
+/* Interpolator (0x14 bytes): moves cur[] towards tgt[] and f10 towards f11 over f12 frames; f13
+ * counts frames. -1 in cur/tgt[2..3] means "unused". */
 typedef struct {
     s16 cur[4];     /* 0x00 */
     s16 tgt[4];     /* 0x08 */

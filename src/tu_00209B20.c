@@ -1,15 +1,8 @@
-/* tu_00209B20: written from scratch in staging (batch 236). The file map's row
-   0x209B20-0x20A1F0 (5 functions); boundary: docs/notes/batch236.md, "Unit boundary".
-
-   The GS register packets of the stage's draw passes (packets at SPR 0x158, the same
-   shapes as tu_00204B00.c's func_00206AA0 / func_00206C70): func_00209B20 (the sky pass:
-   fog colour of ambience slot 7, z buffer), func_00209C60 (the far pass: texture of the
-   stage's texture table entry 0 as well), func_00209DE0 (the stage's background picture
-   uploaded to VRAM 0x1320 and set as the texture), func_0020A010 (the end: PRMODECONT),
-   func_0020A0A0 (a full-screen sprite). Their callers are Stage.c's func_00196040 /
-   6080 / 6100, next to tu_00208EC0's VU1 passes.
-
-   No data of its own. */
+/* tu_00209B20.c - 0x209B20-0x20A1F0: the GS register packets of the stage's draw passes (packets at
+   SPR 0x158). func_00209B20 (the sky pass: fog colour of ambience slot 7, z buffer), func_00209C60
+   (the far pass: texture of the stage's texture table entry 0 as well), func_00209DE0 (the stage's
+   background picture uploaded to VRAM 0x1320 and set as the texture), func_0020A010 (the end:
+   PRMODECONT), func_0020A0A0 (a full-screen sprite). Called by Stage.c. No data of its own. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */

@@ -1,16 +1,13 @@
-/* tu_0017D360: written from scratch as a staging file (batch 260). The file map's row
-   tu_0017D360 (0x17D360-0x17DAE0, 1 function, no data). Boundary: docs/notes/batch260.md,
-   "Unit boundary: tu_0017D360" (no call to or from tu_0017DAE0; kept as its own row).
+/* tu_0017D360.c - 0x17D360-0x17DAE0: the kill count of a battle unit.
 
-   func_0017D360 (called by tu_001F2180.c's func_001F2370 path): unit a has beaten n soldiers
-   of unit t (dead: t itself fell). It adds the kills to a's player (GameState.pl[p], to 9999,
-   func_001A36D0 / func_001A0580) or to the escort's count (GameState.f43D0[p].f4, to 9999),
-   to a's own count (+0x60, to 9999) and takes morale from t's group (func_001DBA80). When t
-   fell it posts the messages (func_002484A0: officer beaten, the base taken, the leader of
-   a group, an escort ...), ends the battle for a fallen player (func_0017C0D0) and records who
-   beat t (+0x4A). With k set the kills also go to a's group (+0x54, to 9999): every 50 a
-   message, every 100 a player's message, and the side's morale (func_001DB920, 10 or 20 per
-   1000 times the leader's weight func_001F9030). */
+   func_0017D360 (tu_001F2180.c): unit a has beaten n soldiers of unit t (dead: t itself fell). It
+   adds the kills to a's player (GameState.pl[p], to 9999, func_001A36D0 / func_001A0580) or to the
+   escort's count (GameState.f43D0[p].f4, to 9999), to a's own count (+0x60, to 9999) and takes
+   morale from t's group (func_001DBA80). When t fell it posts the messages (func_002484A0: officer
+   beaten, the base taken, the leader of a group, an escort ...), ends the battle for a fallen
+   player (func_0017C0D0) and records who beat t (+0x4A). With k set the kills also go to a's group
+   (+0x54, to 9999): every 50 a message, every 100 a player's message, and the side's morale
+   (func_001DB920, 10 or 20 per 1000 times the leader's weight func_001F9030). */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_004E5BE0, D_004E2F70, D_004E2F80, func_002484A0 */
@@ -76,18 +73,16 @@ int func_001F44D0(T17DU *t, int dead);              /* tu_001F2180 */
 void func_001DBA80(T17DG *g, int d, int notify);    /* tu_001DB650.c (Rec6C *) */
 void func_001DB920(int side, int pct, int d);       /* tu_001DB650.c */
 void func_001BFAD0(T17DU **p, T17DU *src);         /* tu_001BF8E0.c (T1BFU **, T1BFU *) */
-int func_001F9030(T17DU *u);                        /* tu_001F6F20 (sc_ctrl.c: Unit88 *); keeps its view: the definition (tu_001F6F20) returns u8; with it func_0017D360 falls to 99.0% (batch 261) */
+int func_001F9030(T17DU *u);                        /* tu_001F6F20.c (Unit88 *; it returns u8
+                                                       there) */
 void func_0017C0D0(int a);                          /* tu_0017BFE0.c */
 
 /* ---- this unit ---- */
 
-/* Notes for the match (batch 260): the officer test is one `pl && rank < 4` arm of the
-   else-if chain (a nested `if (pl) { if (rank < 4) ... }` gives the same registers but not
-   its branch to the t->flags test); the clamps are `if (v > 9999) v = 9999;` (`sltiu at`;
-   `>= 10000` gives the value form `sltiu v1`); the escort's index and `has` are T17DBool
-   (if / else arms; the `xori; sltu; bnez` of has); t's group is a local before the call (its
-   address is formed before the dead ? : argument); l is read before the `% 50` test (the load
-   in the branch delay slot); the message words in the original's order per message. */
+/* Spellings that set the code: the officer test is one `pl && rank < 4` arm of the else-if
+   chain; the clamps are `if (v > 9999) v = 9999;` (`>= 10000` gives a value form); t's group is
+   a local before the call; l is read before the `% 50` test (the load fills the branch delay
+   slot). */
 //@ func_0017D360 0x17d360
 void func_0017D360(T17DU *a, T17DU *t, int n, int dead, int k)
 {

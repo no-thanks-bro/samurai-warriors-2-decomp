@@ -1,15 +1,10 @@
-/* SecretsScene.c -- 0x1FA130-0x1FACE0 (20 functions, 0xBB0 bytes).
-   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 20/20 MATCH (0x1FA5E0 with a per-function pragma, research1; the VU0 functions
-   0x1FA780 / 0x1FA870 / 0x1FAA80 with include/vu0.h, batches 9-10).
+/* SecretsScene.c - 0x1FA130-0x1FACE0: the secrets scene (SecretScene D_00582DE0) and the hit tests
+   func_001FA870 / func_001FAA80.
 
-   Data owned by this unit (every reference is inside the unit):
-     .rodata 0x37BAE8 (0xF, align 8)  "SecretsScene.c" -- emitted by func_001FA130
-     .bss    0x582DE0 SecretScene (0xD0)  D_00582DE0
-             0x582EB0 (0x120)             D_00582EB0  } both set up by func_001D1F60(obj, 0x30)
-             0x582FD0 (0x120)             D_00582FD0  }  -- unit .bss ends at 0x5830F0
-   Not owned: D_0039C4A8 (int, .sbss), D_004E2F70 (u32 flags inside a big object),
-              D_004C4360 (signed bitfield byte inside a big object). */
+   Data owned by this unit:
+    .rodata 0x37BAE8 "SecretsScene.c"
+    .bss 0x582DE0 SecretScene (0xD0), 0x582EB0 and 0x582FD0 (0x120 each): two objects set up by
+      func_001D1F60(obj, 0x30) */
 
 #include "common.h"
 #include "linkdata.h"
@@ -25,7 +20,6 @@ typedef struct {
     float v[4];
 } __attribute__((aligned(16))) Vec4s;
 
-/* game character / unit object Chara (0x630): include/types.h */
 
 typedef struct {
     u8 pad0[0x20];
@@ -55,7 +49,6 @@ typedef struct {
     SceneElem e[2];  /* 0x70 */
 } SecretScene;
 
-/* Flags4C4360 (D_004C4360 bit 1): include/MotionManager.h */
 
 /* object handled by func_001FA780 */
 typedef struct {
@@ -68,7 +61,6 @@ typedef struct {
     Vec4s v30;  /* 0x30 */
 } HitObj;
 
-/* func_00102380: types.h (batch 60) */
 extern void func_002121D0(HitObj *);
 extern float func_002126F0(void *);
 extern float func_00212BE0(void *);
@@ -93,8 +85,7 @@ extern u8 D_00582FD0[0x120];
 
 void func_001FA470(void);
 
-/* float minimum through the EE min.s instruction (an inline-asm helper in the original;
-   MIN() / ?: compiles to c.lt + branches) */
+/* float minimum through the EE min.s instruction (MIN() / ?: compiles to c.lt + branches) */
 inline float fminf_ee(float a, float b) {
     float r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -205,9 +196,8 @@ void func_001FA5D0(void) {
     D_00582DE0.f44 = 1;
 }
 
-/* opt_rebuildconditionals (on at -O4) turns the two-armed if/else into xor+sltu; the
-   original keeps the branches (bne; nop; b join; li 0 / li 1). Only for this function:
-   on the command line it breaks 10 functions elsewhere (docs/notes/research1.md, pattern 6) */
+/* opt_rebuildconditionals (on at -O4) turns the two-armed if/else into xor + sltu; off keeps the
+   branches */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_001FA5E0 0x1FA5E0
@@ -287,7 +277,6 @@ static int func_001FA7F0(Chara *p) {
    scratchpad 0x700006E0..0x7000073F: 0x6E0 difference vector, 0x6F0 its normal, 0x700 its
    length, 0x708/0x709 bytes, 0x720 a SecHit copy (func_001FA870 only). */
 #define SPR_HIT ((SecHit *)0x70000720)      /* a macro: a local pointer is kept in s0 */
-/* SecHit, func_00342130 / func_00341980 / func_00341AD0: include/types.h */
 extern void func_002158E0(SecHit *);
 extern void func_00215B50(SecHit *);
 

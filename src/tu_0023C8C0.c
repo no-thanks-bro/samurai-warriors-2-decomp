@@ -1,25 +1,22 @@
-/* tu_0023C8C0: 0x23C8C0-0x240BA0 (23 functions). An in-battle menu state, a sibling of
-   StatePreBattle.c (the same pad / sound / camera-focus code): func_0023C8F0 sets the page,
-   the page handlers take the player p (pad 0 or 4). func_002406C0 since batch 75; the twelve
-   small functions since batch 125 (docs/notes/batch125.md); most larger ones in later batches,
-   func_00240230 / func_002406E0 in batch 155, func_0023C9A0 in batch 157, func_0023D6A0 in
-   batch 161; the last one, func_0023FD00, in batch 311: all 23 in C. */
+/* tu_0023C8C0.c - 0x23C8C0-0x240BA0: an in-battle menu state, a sibling of StatePreBattle.c (the
+   same pad / sound / camera-focus code): func_0023C8F0 sets the page, the page handlers take the
+   player p (pad 0 or 4), func_00240230 is the update and func_002406E0 the draw. */
 
 #include "common.h"
-#include "types.h"          /* func_0034C130 (batch 75), SpbCam D_005F3BB0 / SpbObj D_005F3C70 / func_0034CC10 (batch 125), Mode39C894, Big4E5BE0 D_004E5BE0, pads, D_0039C4C0, func_001914B0 / func_001BF590 / func_00120820 / func_001B5390 / func_001B6660 */
-#include "tu_0023C8C0.h"    /* this unit's functions other units call (batch 75) */
+#include "types.h"
+#include "tu_0023C8C0.h"    /* this unit's functions other units call */
 #include "tu_0017BFE0.h"    /* func_0017C020 / func_0017C150 */
 #include "SeManager.h"      /* func_00244890, func_00244F10 */
 #include "StateBattle.h"    /* func_001D9150 / func_001DA950 */
 #include "Stage.h"          /* func_00194670 */
-#include "ScenePreBattle.h" /* func_002CDBF0 (batch 137) */
+#include "ScenePreBattle.h" /* func_002CDBF0 */
 #include "vu0.h"
-#include "macros.h"         /* MIN (batch 137) */
-#include "tu_0030B0B0.h"  /* batch 257 */
-#include "tu_002BBF00.h"   /* D_005C4D40, func_002BC070 (batch 141) */
-#include "tu_00204B00.h"     /* func_00205D80 / 0x205DC0 (batch 167; was in types.h) */
-#include "tu_001D5740.h"     /* func_001D83F0 (batch 169: was called without a prototype) */
-#include "tu_002C2160.h"     /* func_002C9D70 (batch 189) */
+#include "macros.h"         /* MIN */
+#include "tu_0030B0B0.h"
+#include "tu_002BBF00.h"   /* D_005C4D40, func_002BC070 */
+#include "tu_00204B00.h"
+#include "tu_001D5740.h"
+#include "tu_002C2160.h"     /* func_002C9D70 */
 
 /* ---- types ---- */
 
@@ -40,7 +37,7 @@ typedef struct {
     u32 f1700;      /* 0x1700 */
 } T23Ents;
 
-/* the 0x110-byte records of the 0x4C9730 block (tu_0030B0B0, asm): a ring of 16 */
+/* the 0x110-byte records of the 0x4C9730 block (tu_0030B0B0.c): a ring of 16 */
 typedef struct {
     u8 pad00[8];
     f32 pt[2];      /* 0x08 */
@@ -95,7 +92,7 @@ extern int D_0059AA50[];
 extern int D_0059AA54[];        /* page */
 extern int D_0059AA58[];        /* page sub-state (2 / 4) */
 extern int D_0059AA5C[];
-/* one object: func_0023FD00 matches only when the mark is stored as a member of it */
+/* one object: func_0023FD00 stores the mark as a member of it */
 typedef struct {
     int p;                      /* 0x00 the player who chose (func_0023DDD0) */
     u8 pad04[0xE];              /* 0x04 D_0059AA64 .. below */
@@ -117,11 +114,11 @@ extern int D_0059AA7C[];
 extern int D_0059AA80[];
 extern int D_0059AA84[];        /* [2] per player */
 extern void *D_0039C6A0;        /* .sbss: the camera to restore */
-extern int D_0039C410;          /* .sbss (asm owner): set to 1 by func_0023C9A0's page 12 */
+extern int D_0039C410;          /* .sbss: set to 1 by func_0023C9A0's page 12 */
 
 /* other units */
 extern T23Ents D_004C7970;      /* sc_ctrl.c (ScEnts) */
-extern T23Hists D_004C9730;     /* tu_0030B0B0 (asm) */
+extern T23Hists D_004C9730;     /* tu_0030B0B0.c */
 extern char *const D_003890B4;
 extern char *const D_003890B8;  /* .rodata message pointers */
 extern char *const D_003890D8;
@@ -210,10 +207,9 @@ static void func_0023C8F0(int k) {
     }
 }
 
-/* the pre-battle menu's camera at each page (batch 157): the twin of StatePreBattle.c's
-   func_0022FB10, written from it - this menu's page word D_0059AA54 and page calls
-   func_002BC070, case 6 written before case 5 (the original's body order), cases 9 / 10 empty;
-   the only change the compare asked for: D_0059AA78 stored before D_0059AA77 in case 3 */
+/* the pre-battle menu's camera at each page: the twin of StatePreBattle.c's func_0022FB10 with
+   this menu's page word D_0059AA54 and page calls func_002BC070; case 6 stands before case 5,
+   cases 9 / 10 are empty, and case 3 stores D_0059AA78 before D_0059AA77 */
 //@ func_0023C9A0 0x23c9a0
 static void func_0023C9A0(void)
 {
@@ -415,7 +411,7 @@ static inline void t23_leave(void) {
 
 /* the other main page (the sibling of func_0023DDD0, no two-pad wait): the cursor
    D_0059AA74[p] over n = 6 / 7 entries; entry 6 (5 in the one-player mode, D_004E2F7C == 1)
-   leaves. The leave test is written out: as an inline returning the || it is 85%. */
+   leaves. The leave test is written out, not an inline returning the ||. */
 //@ func_0023D6A0 0x23d6a0
 static int func_0023D6A0(int p) {
     int n;
@@ -1124,18 +1120,14 @@ void func_002401F0(void) {
     func_00244F10(1);
 }
 
-/* func_00240230: the pre-battle menu's update (func_002406E0 is its draw). A pending save request
- * (D_0059AA80) is polled first; then the player of the open sub-window (E3090(p).f11F, p = 0 / 1,
- * 5 = none) and its state f120; player 1 in state 4 handles D_0059AA5C; then the sub-state
- * D_0059AA58 (0 -> 1, 2 / 3 / 4 wait for func_0023C9A0's window); then the page switch (jump table
- * jtbl_0037C570, cases 0..8; the bodies in the source order 0, 1, 2, 3, 4, 6, 5, 7, 8).
- * Batch 149 reached 82.2% (`int p = 5;` first, the 1-or-8 test as an inline with two returns);
- * batch 155 matched it with four changes: the two switches whose default returns 1 like the
- * other cases end in `default: goto ret;` with the label on the shared return after the switch
- * (the delay-slot `b; li v0, 1` join, not a copied return); the sub-state switch lists an empty
- * `case 1: break;` (the original tests 1 before 0); case 4's inner path falls to the shared
- * `return 0`; the page switch's case 0 is one if / else-if / else chain ending in break (an early
- * `return 1` in the first arm made the DDD0 arm's branch copy the return's li into its slot). */
+/* func_00240230: the pre-battle menu's update (func_002406E0 is its draw). A pending save
+ * request (D_0059AA80) is polled first; then the player of the open sub-window (E3090(p).f11F, p
+ * = 0 / 1, 5 = none) and its state f120; player 1 in state 4 handles D_0059AA5C; then the
+ * sub-state D_0059AA58 (0 -> 1, 2 / 3 / 4 wait for func_0023C9A0's window); then the page switch
+ * (jump table jtbl_0037C570, cases 0..8). The two switches whose default returns 1 end in
+ * `default: goto ret;`, a join on the shared return; the empty `case 1: break;` of the sub-state
+ * switch makes 1 tested before 0; the page switch's case 0 is one if / else-if / else chain
+ * ending in break. */
 int func_00322ED0(int k);       /* called with 5 here; saveload.h has (void), so that header stays out */
 void func_0031FE60(int k);
 void func_0031FD10(void);
@@ -1168,7 +1160,7 @@ int func_00240230(void) {
     ret:
         return 1;
     }
-    
+
     if (D_004E5723[0]) {
         p = 0;
     } else if (D_004E584B[0]) {
@@ -1287,12 +1279,11 @@ void func_002406C0(void) {
     func_0034C130();
 }
 
-/* func_002406E0: the pre-battle menu's draw (batch 155, MATCH at the first run): StatePreBattle.c's
- * func_002345D0 with this menu's objects - the GS packets, the team / side panels between
- * func_00205D80 / 0x205DC0 (the list and side addresses as initialised locals, kept in s1 / s0),
- * the page's panel (first switch, jtbl_0037C5D0), func_002BDA50 and the page's help line (second
- * switch, jtbl_0037C5A0). The callees' prototypes are tu_002BBF00.c's (u8 parameters decide the
- * argument load order); the help strings are .rodata pointers, as StateConfig.c declares them. */
+/* func_002406E0: the pre-battle menu's draw: StatePreBattle.c's func_002345D0 with this menu's
+ * objects - the GS packets, the team / side panels between func_00205D80 / 0x205DC0 (the list and
+ * side addresses as initialised locals, kept in s1 / s0), the page's panel (first switch,
+ * jtbl_0037C5D0), func_002BDA50 and the page's help line (second switch, jtbl_0037C5A0). The help
+ * strings are .rodata pointers. */
 extern char *const D_00389330[];
 extern char *const D_00389334[];
 extern char *const D_00389358[];

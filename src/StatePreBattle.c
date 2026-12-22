@@ -1,23 +1,18 @@
-/* StatePreBattle.c -- 0x22FAA0-0x234E40 (27 functions, 0x53A0 bytes).
-   Written in staging (harness only, batch 72), promoted in batch 75: the pre-battle state (state 0x11 of
-   the state table at .rodata 0x374564: init func_00233C50, func_002340B0, update func_00234480,
-   func_00234570, func_00234DB0, func_00234E10). It drives ScenePreBattle.c (loads / frees its
-   files, fills its unit lists) and runs the briefing menu: func_00234160 dispatches on the
-   menu state D_00598B00 (jtbl_0037C0C0) to the per-page handlers.
-   Functions in address order. Notes: docs/notes/batch72.md, batch75.md, batch77.md.
+/* StatePreBattle.c - 0x22FAA0-0x234E40: the pre-battle state (state 0x11 of the state table at
+   .rodata 0x374564: init func_00233C50, func_002340B0, update func_00234480, func_00234570,
+   func_00234DB0, func_00234E10). It drives ScenePreBattle.c (loads / frees its files, fills its
+   unit lists) and runs the briefing menu: func_00234160 dispatches on the menu state D_00598B00
+   (jtbl_0037C0C0) to the per-page handlers.
 
-   Status: 27 of 27 functions MATCH (--data clean: the four C rodata items, units.csv rodata
-   0x37C0A0-0x37C150). All static.
-
-   Data (docs/notes/batch72.md):
-     .bss    0x598480-0x598CA0, 37 labels: kept as separate externs (incomplete arrays: they are
-             lui-addressed; each store has its own lui), plus a cast view SPBV of the first one
-             (SpbBss) where the original reaches a later object from D_00598480 (func_00231C50)
-             or reads one again through a second symbol (func_00232CF0)
-     .rodata "StatePreBattle.c" D_0037C0A0 (only func_00233A60) and jtbl_0037C0C0 (only
-             func_00234160), jtbl_0037C0F0 / jtbl_0037C120 (only func_002345D0, batch 87) come
-             from C; the stage tables D_00399710 .. D_00399EA0 and the
-             message table D_00388EC0 (types.h) are externs */
+   Data:
+     .bss    0x598480-0x598CA0: separate externs (incomplete arrays: they are lui-addressed; each
+             store has its own lui), plus a cast view SPBV of the first one (SpbBss) where a later
+             object is reached from D_00598480 (func_00231C50) or read again through a second
+             symbol (func_00232CF0)
+     .rodata 0x37C0A0-0x37C150: "StatePreBattle.c" (func_00233A60) and the jump tables
+             jtbl_0037C0C0 (func_00234160), jtbl_0037C0F0 / jtbl_0037C120 (func_002345D0);
+             the stage tables D_00399710 .. D_00399EA0 and the message table D_00388EC0 are
+             externs */
 
 #include "common.h"
 #include "macros.h"
@@ -28,16 +23,13 @@
 #include "SceneLoading.h"   /* func_003550D0 */
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "StateBattle.h"    /* func_001DABD0 */
-#include "tu_0023C8C0.h"    /* func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 (batch 75) */
-#include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420 (batch 75); func_002345D0's draws (batch 87) */
-#include "Stage.h"          /* func_00196040 (batch 87), func_00194670 (batch 89) */
-#include "vu0.h"            /* func_0022FB10 (batch 89) */
-#include "tu_001D5740.h"    /* func_001D83F0 (batch 117; was in types.h) */
-#include "tu_00204B00.h"     /* func_00205D80 / 0x205DC0 (batch 167; was in types.h) */
-#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213) */
-
-/* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
-   stg_cur(): include/types.h */
+#include "tu_0023C8C0.h"    /* func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
+#include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420; func_002345D0's draws */
+#include "Stage.h"          /* func_00196040, func_00194670 */
+#include "vu0.h"            /* func_0022FB10 */
+#include "tu_001D5740.h"
+#include "tu_00204B00.h"
+#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *) */
 
 /* ---- types ---- */
 
@@ -135,9 +127,6 @@ typedef struct {
     u8 pad284[0x290 - 0x284];
 } SpbPlF;
 
-/* the stage tables of func_002336A0 (SpbF2 / SpbF12, D_00399EA0 / D_00399B00 / D_00399710 /
-   D_00399DA0) and func_0034BED0 / func_0034BE10 / func_0034BB30: types.h (batch 141) */
-
 /* ---- data ---- */
 
 /* the unit's .bss (separate objects) */
@@ -180,31 +169,19 @@ extern int D_00598C8C[];        /* [2] per player (D_00598C90 = [1]) */
 
 /* other units */
 extern void *D_0039C840;        /* .sbss (tu_0034B300) */
-/* D_005F3BB0 (SpbCam) / D_005F3C70 (SpbObj), func_0034CC10: types.h (batch 125) */
-/* D_004E2E80 / D_004E2E88 (player 0's / 1's item, < 0x36 = set), D_004E5BCC: types.h (batch 75) */
-/* D_005C5420 (ScenePreBattle.c W.done): ScenePreBattle.h (batch 75) */
-/* D_00399860 / D_003999B0 / D_00399C50 / D_00399F48 / D_00399F4C (func_0022FB10's table
-   reads, batch 89) and D_005C5418 (ScenePreBattle.c W.f328): types.h (batch 157) */
 extern char *const D_0038915C;  /* .rodata message pointers (func_00230F30's "no items" lines) */
 extern char *const D_00389178;
 extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, button 0x10) */
 
 /* ---- functions ---- */
 
-/* other units. types.h (batch 75): func_0034C130, func_0019E2E0, func_00311EE0 /
-   func_00311F70, func_0019D120, func_001B6660, func_001A4910, func_0030B810; SceneLoading.h:
-   func_00355010; tu_0023C8C0.h: func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
 void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
-/* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
-   SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
+/* the 0x9A record list (tu_00310490.c; StateShop.c ShopPl *, StatePostBattle.c SpoPl *) */
 void func_001A4800(int p, int item);        /* tu_001A1EB0.c */
-/* func_0034C150 (tu_0034B300, asm; func_0022FB10): types.h (batch 157) */
-void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) */
-/* ScenePreBattle.c's func_002CDBF0 / 0x2CEF70 / 0x2CF4C0 / 0x2CF860 / 0x2CF960 / 0x2CFD40:
-   ScenePreBattle.h (batch 75; the defining unit's record types, cast at the calls here) */
+void func_001A7580(void);                   /* tu_001A1EB0.c (func_0022FB10) */
 
-/* this unit, defined later or still asm */
+/* this unit, defined later */
 static void func_0022FB10(void);
 static int func_00230900(int p);
 static void func_00230F30(int p);
@@ -249,8 +226,8 @@ static inline int spb_dd(void) {
 }
 
 /* the same with the mode read as a GameState member: a second symbol for D_004E2DC0, and a
-   member load is killed by the stores through `s` - the original reads the mode again after
-   each group of stores of func_002336A0 */
+   member load is killed by the stores through `s`, so the mode is read again after each group of
+   stores of func_002336A0 */
 static inline int spb_ddm(void) {
     if (D_004DEAB0.f4310 != 2) {
         return D_004E2DDC[0];
@@ -258,9 +235,7 @@ static inline int spb_ddm(void) {
     return D_004E2DDC[D_004E2FA8[0] % 5];
 }
 
-/* (moved up in batch 89: func_0022FB10 uses spb_on / SPB_HAS too) */
-/* GameChara + 0xC5 + id seen from GameChara + 4 (StateShop's ShopCnt: the original's
-   `addiu id, 0xC1` + `lbu 4(base)`) */
+/* GameChara + 0xC5 + id seen from GameChara + 4 (`addiu id, 0xC1` + `lbu 4(base)`) */
 typedef struct {
     u8 padC1[0xC1];
     u8 cnt[0x27];
@@ -276,8 +251,8 @@ static inline int spb_on(u8 v)
 }
 /* the count bits are not zero (`and -0x81; andi 0xFF; blez`) */
 #define SPB_HAS(v) ((u8)((v) & ~0x80) > 0)
-/* the same byte for a variable id: as an integer sum with the index first - the original adds
-   (id + 0xC1) to the base kept in s0 (`addu v1, a0, s0`); the member form puts the base first */
+/* the same byte for a variable id: as an integer sum with the index first, (id + 0xC1) is added
+   to the base kept in s0 (`addu v1, a0, s0`); the member form puts the base first */
 #define SPB_CNTV(c, id) (*(u8 *)((u32)((id) + 0xC1) + (u32)SPB_CNT(c)))
 
 /* wait for the sound / file loads of the state start (func_00234480; its two `return 1`
@@ -314,9 +289,9 @@ typedef struct {
     u8 n;
 } SpbList;
 
-/* the battle camera at each step of the pre-battle sequence (batch 89; written as the
-   template scratch: case 8 walks the chara's count bytes with a u8 pointer in a while loop,
-   case 9 compares through a local `c`, case 7 stores C74 before C73) */
+/* the battle camera at each step of the pre-battle sequence (case 8 walks the chara's count
+   bytes with a u8 pointer in a while loop, case 9 compares through a local `c`, case 7 stores
+   C74 before C73) */
 //@ func_0022FB10 0x22fb10
 static void func_0022FB10(void)
 {
@@ -401,9 +376,7 @@ static void func_0022FB10(void)
         D_00598C84[0] = 1;
         break;
     case 3:
-        /* written C75 first: the original stores C76 first and these two stores come out in
-           reverse order (the harness masks the %lo and says MATCH* either way; only the
-           sha1 check told them apart) */
+        /* C75 is written first: these two stores come out in reverse order */
         D_00598C75[0] = 0;
         D_00598C76[0] = 0;
         D_00598C79[0] = 0;
@@ -551,10 +524,9 @@ static void func_00230800(int p)
 /* the side page of player p (D_00598C70[p] = its cursor; 3 entries in game mode 2, else 5):
    0x40 opens the entry's page, 0x800 jumps to the last entry / acts on it, 0x1000 / 0x4000 move;
    outside mode 2 a pending "ready" flag (D_004E2F70 bit 2, D_00598C8C[p] == 1) is cleared by 0x10
-   first, and 0x10 shows the message D_003890B4. Returns 1 when a button was taken. Batch 81:
-   template, MATCH in 2 runs - the mode-2 arm falls through to the function's shared `return 0`
-   (an if / else, not an early return 0), cases written in ascending order for the reverse compare
-   chains, the mode re-tests inside the else arm (`if (D_004E2DC0[0] != 2)`) are the original's */
+   first, and 0x10 shows the message D_003890B4. Returns 1 when a button was taken. The mode-2 arm
+   falls through to the function's shared `return 0` (an if / else, not an early return 0); the mode
+   is tested again inside the else arm (`if (D_004E2DC0[0] != 2)`). */
 //@ func_00230900 0x230900
 static int func_00230900(int p)
 {
@@ -675,7 +647,7 @@ static int func_00230900(int p)
 /* the main menu page: button 0x40 opens the page of entry D_00598C72 (3 entries in game mode 2,
    else 4; the item pages only when their lists are not empty), 0x10 goes back, 0x1000 / 0x4000
    move.
-   The compare chains test the cases in reverse source order (batch 72 idiom) */
+   The compare chains test the cases in reverse source order. */
 //@ func_00230F30 0x230f30
 static void func_00230F30(int p)
 {
@@ -804,8 +776,8 @@ static void func_00231540(int p)
     }
     trig = padn_trig(k);
     {
-        /* the cursor byte read as volatile: the original reads it (and the kind) again for
-           func_0030B810's last argument */
+        /* the cursor byte read as volatile: it (and the kind) is read again for func_0030B810's
+           last argument */
         int c = t->f0[t->f461[*(volatile u8 *)D_00598C75]];
         n = MIN(c, 11);
     }
@@ -820,7 +792,7 @@ static void func_00231540(int p)
         D_00598C74[0] = 0;
         D_00598C76[0] = 0;
         D_00598C75[0] = (D_00598C75[0] + t->f460 - 1) % t->f460;
-        /* the camera focus block, three copies (as the original) */
+        /* the camera focus block, three copies */
         if (!((SpbPlF *)D_0058DBA0)[p].b2) {
             SpbUnit *u = t->f180[t->f461[D_00598C75[0]]][D_00598C76[0]];
             func_001914B0(&v, (u->flags & 0x20000) ? u->f30 : u->f28);
@@ -866,7 +838,7 @@ static void func_002319D0(int p)
 
     if (p == 0) {
         t = pad_trig();
-        r = pad_rep();      /* unused: leaves the original's `beqz a0` of pad_ok() */
+        r = pad_rep();      /* unused: leaves the `beqz a0` of pad_ok() */
     } else if (p == 1) {
         t = pad1_trig();
     }
@@ -884,7 +856,7 @@ static void func_00231AD0(int p)
 
     if (p == 0) {
         t = pad_trig();
-        r = pad_rep();      /* unused: leaves the original's `beqz a0` of pad_ok() */
+        r = pad_rep();      /* unused: leaves the `beqz a0` of pad_ok() */
     } else if (p == 1) {
         t = pad1_trig();
     }
@@ -1039,9 +1011,8 @@ static void func_00232060(int p)
    clear / set the flag bit 7 of kind 0x28's count byte of the player's character, else of kind
    D_00598C74; 0x10 goes back; 0x4000 / 0x1000 / 0x2000 / 0x8000 edit a two-digit number in
    D_00598C74 (tens column = 0xFF, tens kept in D_00598C77; StateTreasures func_001EF4C0's shape),
-   each change redrawn by func_002CDBF0(0xA). Batch 81: template, MATCH in 7 runs - the variable-id
-   count byte as an integer sum with the index first (SPB_CNTV), the constant one through the view,
-   spb_on() in if-return form with the zero test first, `(u8)(v & ~0x80) > 0` for the count test */
+   each change redrawn by func_002CDBF0(0xA). The variable-id count byte is an integer sum with the
+   index first (SPB_CNTV), the constant one goes through the view. */
 
 //@ func_00232580 0x232580
 static void func_00232580(int p)
@@ -1071,7 +1042,7 @@ static void func_00232580(int p)
                 func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
         } else {
-            
+
             if (SPB_HAS(SPB_CNTV(c, D_00598C74[0]))) {
                 if (!spb_on(SPB_CNTV(c, D_00598C74[0]))) {
                     func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -1096,7 +1067,7 @@ static void func_00232580(int p)
                 func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
         } else {
-            
+
             if (SPB_HAS(SPB_CNTV(c, D_00598C74[0]))) {
                 if (spb_on(SPB_CNTV(c, D_00598C74[0]))) {
                     func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -1149,8 +1120,8 @@ static void func_00232580(int p)
     }
 }
 
-/* the item menu input (button 0x40: use / give, 0x80: drop); both item compares read the player word
-   first through a volatile pointer (batch 76 scheduling rule; guide section 6) */
+/* the item menu input (button 0x40: use / give, 0x80: drop); both item compares read the player
+   word first through a volatile pointer */
 //@ func_00232CF0 0x232cf0
 static void func_00232CF0(int p)
 {
@@ -1524,8 +1495,7 @@ static int func_00234160(void)
         if (D_005C5420[0] == 0 && !ready_4E5BCE()) {
             D_00598B08[0] = 2;
         }
-        /* the original stores 2 twice: volatile keeps the second store (a second symbol
-           for the first one, D_00598B00[2], matches too) */
+        /* 2 is stored twice: volatile keeps the second store */
         *(volatile int *)D_00598B08 = 2;
         return 1;
     case 1:
@@ -1614,17 +1584,13 @@ static void func_00234570(void)
     }
 }
 
-/* func_002345D0 (0x7E0, batch 87): the briefing draw (func_00234DB0, once the files are loaded):
-   ScenePreBattle's header panel and two GS set-ups, outside game mode 2 the stage map
-   (func_002D48F0 / func_002D3850 between func_00205D80 / 0x205DC0), the page D_00598B00's panel
-   (first switch, jtbl_0037C120), the title (func_002D13E0) and the page's help line (second
-   switch, jtbl_0037C0F0 - MWCC puts the later switch's table first). Template, MATCH in 11 runs:
-   the prototypes of ScenePreBattle.h decide the argument load order (pointer parameters for
-   func_002D9B60's p2 / p5 and func_002DA820's second one - the `(int)` casts were loaded first -
-   and u8 for func_002DA990's p3, which loads the bytes in source order), and the page 9 test
-   reads the item word through a volatile pointer as its own statement (the original loads it
-   before the list byte but compares list byte first: every non-volatile spelling either loaded
-   the byte first or swapped the `bne` operands) */
+/* func_002345D0: the briefing draw (func_00234DB0, once the files are loaded): ScenePreBattle's
+   header panel and two GS set-ups, outside game mode 2 the stage map (func_002D48F0 /
+   func_002D3850 between func_00205D80 / 0x205DC0), the page D_00598B00's panel (first switch,
+   jtbl_0037C120), the title (func_002D13E0) and the page's help line (second switch,
+   jtbl_0037C0F0 - MWCC puts the later switch's table first). The page 9 test reads the item word
+   through a volatile pointer as its own statement: it is loaded before the list byte but
+   compared after it. */
 #define SPB_MSG(i) func_001AD6D0(D_00388EC0[i], 0x80, 1)
 
 //@ func_002345D0 0x2345d0

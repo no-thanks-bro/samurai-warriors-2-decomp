@@ -1,31 +1,24 @@
-/* saveload.c -- 0x31FBB0-0x323850 (42 functions, 0x3CA0 bytes).
-   Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. No VU0 functions. Batch 245: the file map's row tu_0031FBB0
-   (0x31FBB0-0x31FC30, the four SaveLoad.f94 callbacks, staging file of batch 246) joined
-   at the top.
-   Status: 42/42 MATCH (--data clean); func_003205E0 last (batch 313).
-   Memory-card save/load: state block D_005EC5E0 (SaveLoad, 0x98, .bss), a 0x23000-byte
-   save image (SaveLoad.buf, SaveImage) and a 0x100-byte message buffer (SaveLoad.str);
-   messages from the shared table D_00388EC0 (msg()).
+/* saveload.c - 0x31FBB0-0x323850: memory-card save/load: state block D_005EC5E0 (SaveLoad, 0x98), a
+   0x23000-byte save image (SaveLoad.buf, SaveImage) and a 0x100-byte message buffer (SaveLoad.str);
+   messages from the shared table D_00388EC0 (msg).
 
    Data of this unit:
-     .rodata 0x398D20-0x398E00 from this C object (units.csv): jump table of func_00320B20,
-             "" (func_00321440), "%s\n%s\n%s" (func_00321740), "%s\n%s" (func_003218C0),
-             jump tables of func_00322580 and func_00322B50
-             0x398C10-0x398D00 format strings before the range: extern char D_00398xxx[]
-     .data   0x36E280 IconSys (icon.sys image) -- extern
-     .sdata  0x39C2A0 int[2] -- extern
-     .bss    0x5EC5E0 SaveLoad (0x98) -- extern
-     .sbss   0x39C7CC message-table selector -- extern */
+    .rodata 0x398C10-0x398D00 format strings; 0x398D20-0x398E00 the jump tables of func_00320B20,
+      func_00322580 and func_00322B50, "" (func_00321440), "%s\n%s\n%s" (func_00321740), "%s\n%s"
+      (func_003218C0)
+    .data 0x36E280 IconSys (icon.sys image)
+    .sdata 0x39C2A0 int[2]
+    .bss 0x5EC5E0 SaveLoad (0x98)
+    .sbss 0x39C7CC message-table selector */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "SeManager.h"
 #include "saveload.h"
-#include "tu_003524F0.h"    /* func_00352580 / 25E0 / 2620 (batch 229) */
-#include "tu_001A1EB0.h"    /* func_001A60E0 (batch 245: the joined callbacks) */
-#include "tu_0023A040.h"    /* the memory-card layer (batch 253) */
+#include "tu_003524F0.h"    /* func_00352580 / 25E0 / 2620 */
+#include "tu_001A1EB0.h"    /* func_001A60E0 (the joined callbacks) */
+#include "tu_0023A040.h"    /* the memory-card layer */
 #include "font.h"           /* the text colour words (func_003205E0) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -39,7 +32,7 @@ typedef struct {
     int sum;            /* 0x22E78 sum0 + sum1 */
 } SaveImage;
 
-/* 0x5EC5E0, 0x98 bytes (cleared by func_0031FC30). Offsets [V], meanings [I]. */
+/* 0x5EC5E0, 0x98 bytes (cleared by func_0031FC30). */
 typedef struct {
     void *f0;           /* 0x00 LINKDATA 1/0x35 file */
     u8 *buf;            /* 0x04 save image, 0x23000 bytes (align 0x40) */
@@ -86,7 +79,6 @@ extern IconSys D_0036E280[];
 extern int D_0039C2A0[2];   /* .sdata: sizes, indexed by SaveLoad.f80 */
 extern int D_0039C7CC;
 extern u8 D_004E5729[];
-/* 0x4E3090 block Ent128 / E3090(): types.h (batch 23) */
 extern u8 D_005F4200[];
 extern u8 D_005C19D0[];
 extern u8 D_004E0BF4[];
@@ -107,11 +99,10 @@ extern char D_00398CE0[];   /* "icon.sys" */
 extern char D_00398CF0[];   /* "/%s/*" */
 extern char D_00398D00[];   /* "BASLUS-20878XXXXXXXX" */
 
-/* Message table (in StatePreBattle.c's .rodata; other units use it too): entries
-   0..0x2D have a second copy 0x2E entries later (0x388F78), selected by D_0039C7CC
-   (= func_001040E0()). const: func_003205E0 hoists the loads out of its loop (the separate
-   j keeps func_00320DC0's variable index unfolded: `D_00388EC0[i + 0x2E]` folds the 0x2E into
-   the address, `i += 0x2E` stops the hoisting). The declaration is in types.h (batch 71). */
+/* Message table (in StatePreBattle.c's .rodata; other units use it too): entries 0..0x2D have a
+   second copy 0x2E entries later (0x388F78), selected by D_0039C7CC (= func_001040E0). const:
+   func_003205E0 hoists the loads out of its loop; the separate j keeps func_00320DC0's index
+   unfolded. */
 /* Inline with if/return: a ternary evaluates several of these as call arguments right
    to left. */
 static inline char *msg(int i)
@@ -132,8 +123,6 @@ void func_0011EEF0(void *dst, void *src, u32 size);
 void func_001B5750(int, int, int, int);
 void func_001B5780(int, int, int);
 void func_001B6810(int);
-/* func_001BF220: types.h (batch 60) */
-/* func_0023A040 .. func_0023A990 (the memory-card layer): include/tu_0023A040.h (batch 253) */
 static void func_00321110(SaveLoad *s);
 static void func_003200C0(SaveLoad *s, int mode);
 static void func_00320330(SaveLoad *s);
@@ -144,9 +133,8 @@ static void func_00321210(SaveLoad *s);
 static void func_003205E0(SaveLoad *s, int a);
 static int func_00323150(SaveImage *img, int write);
 
-/* The four SaveLoad.f94 callbacks (batch 246's staging file tu_0031FBB0, joined in batch
-   245): func_00323280 sets func_0031FBB0 / func_0031FBE0, func_00320D20 func_0031FC10,
-   func_00321440 func_0031FC20. */
+/* The four SaveLoad.f94 callbacks: func_00323280 sets func_0031FBB0 / func_0031FBE0,
+   func_00320D20 func_0031FC10, func_00321440 func_0031FC20. */
 //@ func_0031FBB0 0x31FBB0
 void func_0031FBB0(SaveLoad *s) {
     s->f88 = 2;
@@ -178,9 +166,8 @@ void func_0031FC30(void)
     func_00352580();
 }
 
-/* Fills the save image with pseudo-random nibbles (LCG in SPR 0x15C). The original loop is
-   not unrolled (a plain loop with a constant count is unrolled 8x): an int counter tested
-   against an unsigned bound gives that (batch 90; it replaced opt_unroll_loops off). */
+/* Fills the save image with pseudo-random nibbles (LCG in SPR 0x15C). An int counter tested
+   against an unsigned bound keeps the loop from being unrolled. */
 //@ func_0031FC90 0x31fc90
 static void func_0031FC90(SaveLoad *s)
 {
@@ -414,8 +401,7 @@ void func_001A9920(int x, int y, int a2, int w, int h, int a5, int a6);   /* tu_
 #define SL_TIME_MAX 0xCDFE5C4   /* 999:59:59 in 1/60 s */
 
 /* the save / load window with its five slots - the message line in a frame sized to its text,
-   then per slot the number, the play time or a message, and the cursor bar (func_003205E0,
-   0x540) */
+   then per slot the number, the play time or a message, and the cursor bar */
 //@ func_003205E0 0x3205e0
 static void func_003205E0(SaveLoad *s, int a)
 {

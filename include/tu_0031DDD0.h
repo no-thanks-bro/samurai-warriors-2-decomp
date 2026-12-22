@@ -1,14 +1,12 @@
 #ifndef TU_0031DDD0_H
 #define TU_0031DDD0_H
 
-/* tu_0031DDD0.c (batch 245; staging file of batch 246): the battle's sound sources and the
-   ev_config event requests - the functions other C units call, with the definitions' types.
-   The person record is an incomplete type (the layout stays in the unit as `struct TddRec`,
-   a view of sc_ubase.h's UBaseRec): callers with their own view cast at the call.
-   Two definitions took the callers' widths (same code in the unit, every unit and parked score
-   unchanged): func_0031DE70 returns `int` (its lhu already zero-extends; a `u16` return gives
-   tu_002E9440's func_002EB920 two andi), func_0031E7F0's fourth parameter is `u8` (stored with
-   sb only; tu_00245B90's func_00246080 needs the caller's mask, 79.6% with `int`). */
+/* tu_0031DDD0.h - the battle's sound sources and the ev_config event requests (tu_0031DDD0.c):
+   the functions other units call. The person record is an incomplete type (the layout stays in
+   the unit as `struct TddRec`, a view of sc_ubase.h's UBaseRec): callers with their own view
+   cast at the call. func_0031DE70 returns `int`, so tu_002E9440's func_002EB920 does not mask
+   the result again; func_0031E7F0's fourth parameter is `u8`, so tu_00245B90's func_00246080
+   masks its argument. */
 
 typedef struct TddRec TddRec;
 

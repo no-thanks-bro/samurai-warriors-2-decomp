@@ -1,77 +1,50 @@
-/* tu_0030BFF0: one source file 0x30BFF0-0x31DD00 (111 functions). Batch 219 joined the file map's
-   rows tu_0030BFF0 .. tu_00310000 (0x30BFF0-0x310490, 31 functions; batch 218's staging file,
-   docs/notes/batch218.md) to the unit tu_00310490 (0x310490-0x31D9C0), which was this file's
-   name until then. Before that, batch 213 joined the file map's rows tu_00310490, tu_00312030,
-   tu_003126C0 and tu_00312BE0 (27 functions; batch 212's staging file) to the unit tu_00313FD0
-   (51 functions; batch 203 had joined the rows tu_00313FD0, tu_00314CC0, tu_00315070 and
-   tu_00315390) - docs/notes/batch202.md and batch212.md, "Unit boundary". Batch 245 joined the
-   file map's row tu_0031D9C0 (0x31D9C0-0x31DD00, 2 functions; batch 246's staging file) as the
-   tail: func_0031DC50 draws icon 0x3F6D of the same pack the windows use, with the same sprite
-   form (T315_PX / PY / SY).
-   .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398B80 (0x398940-0x398B80: the icon table
-   D_00398940 of func_0031D9C0, still asm data), .sdata 0x39C290-0x39C2A0, .bss
-   0x5EC590-0x5EC5DC (map). All 111 functions are C (func_00315430 last, batch 313).
+/* tu_0030BFF0.c - 0x30BFF0-0x31DD00: the windows, panels and value getters of the menus.
 
-   Data from C (batch 213): the .rodata 0x398410-0x3986B0 - the ten jump tables of func_00310510
-   .. 0x311CD0, the glyph table D_003985F0 and the four short strings (defined above
-   func_00313FD0, at their place in the source order), func_00315240's jump table - and the
-   .sdata initialiser template 0x39C294 of func_003126C0. Batch 219: the .data 0x36E160-0x36E1A0
-   (the button set-up's two tables D_0036E160 / D_0036E180) and the .sdata colour D_0039C290 in
-   front of that template (.sdata 0x39C290-0x39C298), defined below. Everything else is extern.
+   0x30BFF0-0x310490: a player's pad set-up (the button of an action, its icon and its glyph
+   string), three "blink" objects in .bss (an alpha that moves between two bounds), and the windows
+   / cursor frames of the menus as GS sprite packets of texture-pack images (0x3F5A .. 0x3F62,
+   0x3F77): one sprite, three slices (two ends and a stretched middle), nine slices, three gouraud
+   quads, mostly drawn once at a fixed alpha and once more with the blink alpha in additive mode
+   (ALPHA 0x48 / 0x44). The slices go through the inline helpers tbf_sl / tbf_slc / tbf_g4 (written
+   out, the operands of some `or`s would swap). func_0030BFF0 is static: its caller keeps
+   t-registers across the call.
 
-   The first part (0x30BFF0-0x310490, batch 218): a player's pad set-up (the button of an action,
-   its icon and its glyph string), three "blink" objects in .bss (an alpha that moves between two
-   bounds; D_005EC590 / 0x5EC5A8 / 0x5EC5C0), and the windows / cursor frames of the menus as GS
-   sprite packets of texture-pack images (0x3F5A .. 0x3F62, 0x3F77): one sprite, three slices
-   (two ends and a stretched middle), nine slices, three gouraud quads, mostly drawn once at a
-   fixed alpha and once more with the blink alpha in additive mode (ALPHA 0x48 / 0x44). The
-   slices go through the inline helpers tbf_sl / tbf_slc / tbf_g4 (written out, the `or`s of some
-   positions swap their operands). func_0030BFF0 must be static (its caller keeps t-registers
-   across the call only then); the other static ones match global too.
+   0x310490-0x315390: a character's / an officer's ten values by index (0..7 the eight stats with
+   their item bonuses, 8 the experience, 9 the level; as words, as floats scaled to the bars'
+   maximum, as "reached the limit" tests), the player's item list (func_00311E40) and the two shop
+   lists; then GS packet functions of the result pages (a frame of 0x1C-byte parts, pack-image and
+   texture sprites, a thick line).
 
-   The part from 0x310490 (batch 212): a character's / an officer's ten values by index
-   (0..7 the eight stats with their item bonuses, 8 the experience, 9 the level; as words, as
-   floats scaled to the bars' maximum, as "reached the limit" tests against the .rodata rows at
-   D_00378680 + 0x340 / + 0xD40), the player's item list (func_00311E40) and the two shop lists;
-   then GS packet functions of the result pages (a frame of 0x1C-byte parts, the pack-image
-   sprite with a colour, the quad's XYZ / UV / RGBAQ words - the twins of im_manager.c's
-   func_00223760 / im_uv -, texture sprites like cmnparts.c's func_001B0E20, a thick line).
+   0x315390-0x31DD00: the item / character panels of the pre-battle and post-battle screens: name
+   plates, level digits, rank pages, the character list records; last the icon draw func_0031DC50.
 
-   The part from 0x315390 on (the old tu_00315390, batch 194, written from scratch; boundary:
-   docs/notes/batch194.md, "Unit boundary"):
-
-   The item / character panels of the pre-battle and post-battle screens (ScenePreBattle.c,
-   tu_002BBF00.c, tu_002C2160.c, tu_002ED2E0.c, tu_002F9D10.c, SceneMugenSel.c call them):
-   name plates, level digits, rank pages, the character list records. all 33 functions in C:
-   all under 0x400 bytes plus func_00317F30 / func_00318DB0, then func_00319220 / 0x319710
-   (batch 197) and func_00315AF0 / func_00317500 (batch 199),
-   func_0031AA60 (batch 203), func_0031B3D0 (batch 320), func_00315430 (batch 313). */
+   Data:
+   .data   0x36DFE0-0x36E280
+   .rodata 0x398410-0x398B80  the jump tables, the glyph table D_003985F0, four short strings, the
+                              icon table D_00398940
+   .sdata  0x39C290-0x39C2A0
+   .bss    0x5EC590-0x5EC5DC  the three blinks, D_005EC5D8 */
 
 #include "common.h"
-#define func_0031DC50 t315_func_0031DC50_u8  /* types.h says u8 alpha; func_00316210 passes an
-                                                  int alpha unmasked (docs/notes/batch194.md) */
-#include "types.h"          /* D_004DEAB0, D_004E2FA8, D_00378680, D_00388EC0, D_0037FAE0,
-                               D_004E3078, func_001051D0 / 0x105310 / 0x105980 / 0x105A20,
-                               func_00107040, func_0031DC50, func_0019D310 / 0x19D340,
-                               func_0030E9A0 / 0x30EE30 / 0x30F700 */
+#define func_0031DC50 t315_func_0031DC50_u8  /* u8 alpha in types.h; func_00316210 passes an int
+                                                alpha unmasked */
+#include "types.h"
 #include "macros.h"
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "tu_0030B0B0.h"
 #include "vu0.h"            /* vu0FTOI4Vector (func_00312BE0 / 0x312F30) */
 #include "cmnparts.h"       /* CpBuf, func_001B1890, func_001B15B0, func_001B0250 / 0x1B03C0 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "SeManager.h"      /* func_00244890 */
-#include "tu_0030BFF0.h"    /* T310Pl / T310Val / TbfBlink / T310Vtx, what other units call (checked
-                               against its header) */
+#include "tu_0030BFF0.h"    /* T310Pl / T310Val / TbfBlink / T310Vtx */
 #include "tu_001AABA0.h"    /* the button icons' draw functions of D_0036E160 */
 #undef func_0031DC50
-void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* defined at the end (batch 245) */
+void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* defined at the end */
 
 /* ---- types ---- */
 
-/* a player's pad set-up (StateConfig.c PadRec, tu_001A1EB0.c T1APad): the button of each
-   action */
+/* a player's pad set-up (StateConfig.c PadRec): the button of each action */
 typedef struct {
     u8 key[0x11];       /* 0x00 */
     u8 fl;              /* 0x11 */
@@ -83,7 +56,7 @@ typedef struct {
 #define TBF_PAD ((TbfGsPad *)&D_004DEAB0)
 
 /* the counter of func_0030BFF0's search: an enum keeps the loop's constant-init guard and its
-   recomputed access (guide §6 "Loop pragmas as plain C" (A)) */
+   recomputed access */
 typedef enum { TBF_I0 } TbfIdx;
 
 /* a blink: the alpha a moves by (hi - lo) / 30 per step between lo and hi (func_0030C1B0; the
@@ -99,14 +72,13 @@ struct TbfBlink {
     u8 pad10[8];
 }; /* 0x18 */
 
-/* the file's .bss 0x5EC590-0x5EC5D8 (the map's row tu_0030C0C0; D_005EC5D8 after it is a global
-   of its own): the three blinks */
+/* the file's .bss 0x5EC590-0x5EC5D8 (D_005EC5D8 after it is a global of its own): the three
+   blinks */
 typedef struct {
     TbfBlink bl[3];     /* 0x00 D_005EC590 / 0x18 D_005EC5A8 / 0x30 D_005EC5C0 */
 } TbfBss;
 
-/* a record of the shared .rodata icon table D_003983F0 (ScenePreBattle.c PbPos, tu_002BBF00.c
-   TbPos): the corner u, v and the texture - 0x3F53 */
+/* a record of the shared .rodata icon table D_003983F0: the corner u, v and the texture - 0x3F53 */
 typedef struct {
     int f0;
     int f4;
@@ -118,9 +90,8 @@ typedef struct {
     u32 v[8];
 } T310St; /* 0x20 */
 
-/* a character as tu_001A1EB0.c's T1AChr sees it: D_004DEAB0 + 4 + 0xEC * c (types.h's
-   GameChara starts 4 bytes earlier: its f04 / f08[7] / f24 / f28 / r[8] / fC4 are st / exp / lv
-   / r / sel here) */
+/* a character: D_004DEAB0 + 4 + 0xEC * c (types.h's GameChara starts 4 bytes earlier: its f04 /
+   f08[7] / f24 / f28 / r[8] / fC4 are st / exp / lv / r / sel here) */
 typedef struct {
     T310St st;          /* 0x00 */
     int exp;            /* 0x20 experience */
@@ -139,8 +110,7 @@ typedef struct {
     u8 pad25[0x2C - 0x25];
 } T310Off; /* 0x2C */
 
-/* the game state through a cast view (tu_001A1EB0.c's T1AGs): the record offsets stay in the
-   loads' displacement */
+/* the game state through a cast view: the record offsets stay in the loads' displacement */
 typedef struct {
     u8 pad0[4];
     T310Chr chr[0x1A];          /* 0x0004 */
@@ -151,8 +121,7 @@ typedef struct {
 } T310Gs;
 #define T310_GS ((T310Gs *)&D_004DEAB0)
 
-/* rows of 8 limits in D_00378680 (by character / officer, 32 bytes) at +0x340 and +0xD40
-   (tu_002C2160.c's T2C2Tbl340 / T2C2TblD40) */
+/* rows of 8 limits in D_00378680 (by character / officer, 32 bytes) at +0x340 and +0xD40 */
 typedef struct {
     u32 v[8];
 } T310Row;
@@ -173,16 +142,15 @@ struct T310Val {
     u32 st[8];      /* 0x08 */
 }; /* 0x28 */
 
-/* a player's item list (StatePreBattle.c SpbPl, StatePostBattle.c SpoPl, StateShop.c ShopPl;
-   the typedef is in tu_0030BFF0.h) */
+/* a player's item list (the typedef is in tu_0030BFF0.h) */
 struct T310Pl {
     GcItem r[8];    /* 0x00 */
     u8 n;           /* 0x98 items in use */
     u8 sel;         /* 0x99 */
 };
 
-/* a colour: (r, g, b) copied as one 3-byte struct (`lh` + `lbu` from the .sdata template
-   D_0039C294 that MWCC makes of the initialiser), then the alpha (func_003126C0) */
+/* a colour: (r, g, b) copied as one 3-byte struct (`lh` + `lbu` from the .sdata template of the
+   initialiser), then the alpha (func_003126C0) */
 typedef struct {
     u8 r, g, b;
 } T310Rgb;
@@ -191,8 +159,8 @@ typedef struct {
     u8 a;
 } T310Col;
 
-/* a frame part of the result pages (tu_002C2160.c's D_0036D030 / D_0036D04C, 0x1C bytes): a
-   rectangle in the colour (r, g, b) with an alpha gradient a0 -> a1, k = its direction */
+/* a frame part of the result pages (0x1C bytes): a rectangle in the colour (r, g, b) with an alpha
+   gradient a0 -> a1, k = its direction */
 typedef struct {
     int x, y, w, h;     /* 0x00 */
     int k;              /* 0x10 0 / 1: left to right / right to left, 2 / 3: top to bottom /
@@ -203,8 +171,7 @@ typedef struct {
     u8 pad19[3];
 } T310Part; /* 0x1C */
 
-/* a line end for func_00313BB0: position and colour (tu_002F9D10.c's T2F9Vtx; the typedef is in
-   tu_0030BFF0.h) */
+/* a line end for func_00313BB0: position and colour (the typedef is in tu_0030BFF0.h) */
 struct T310Vtx {
     int x, y, z;
     u8 c[4];
@@ -213,16 +180,15 @@ struct T310Vtx {
 /* GS 12.4 coordinates (im_manager.c's ImIVec) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T310IVec;
 
-/* a list of character ids (StateTreasures.c's TrList; func_00318330 fills it) */
+/* a list of character ids (func_00318330 fills it) */
 typedef struct {
     int id[0x1A];   /* 0x00 */
     u8 n;           /* 0x68 */
     u8 pad69[3];
 } T315List;
 
-/* the rank pages' rows at .data 0x36DFE0: (y, h) of 8 bytes, four rows per page t, indexed
-   t * 4 + i (func_0031A050's `sll 2` then `sll 3`: batch 202 / 203; it was one 0x20-byte record
-   per page before) */
+/* the rank pages' rows at .data 0x36DFE0: (y, h) of 8 bytes, four rows per page t, indexed t * 4 +
+   i */
 typedef struct {
     int y;      /* 0x0 */
     int h;      /* 0x4 */
@@ -233,8 +199,8 @@ typedef struct {
 #define T315_PY(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 #define T315_SY(y) ((y) * 640 / 480 * 448 / 512)
 
-/* the item records at D_00378680 + 0x1890 (12 bytes; StateShop.c's ShopDef, tu_001F6F20.c's
-   T1F6Def) through a cast view: the record offset stays in the load's displacement */
+/* the item records at D_00378680 + 0x1890 (12 bytes) through a cast view: the record offset stays
+   in the load's displacement */
 typedef struct {
     u8 f0;              /* 0x0 */
     u8 f1;              /* 0x1 level */
@@ -245,7 +211,7 @@ typedef struct {
     T315Def def[0x36];  /* 0x1890 */
 } T315Tbl;
 #define T315_TBL ((T315Tbl *)D_00378680)
-/* the 2-byte records at D_00378680 + 0x1D06 (byte 1 = level; tu_002ED2E0.c's T2EDR2) */
+/* the 2-byte records at D_00378680 + 0x1D06 (byte 1 = level) */
 typedef struct {
     u8 f0;
     u8 f1;
@@ -267,10 +233,10 @@ typedef struct {
     T315IRec r[0x36];   /* 0x181C */
 } T315GsI;
 #define T315_GSI ((T315GsI *)&D_004DEAB0)
-/* the game state through a cast view: the record offset stays in the loads (guide §6) */
+/* the game state through a cast view: the record offset stays in the loads */
 #define T315_GS ((GameState *)&D_004DEAB0)
-/* rows of 8 bytes in D_00378680 at +0x1B98, one per item kind (byte 5 = 3: rare; tu_002C2160.c's
-   T2C2Tbl1B98) and the character rows of 0x20 at +0x1550 (byte 3: the kind) */
+/* rows of 8 bytes in D_00378680 at +0x1B98, one per item kind (byte 5 = 3: rare) and the character
+   rows of 0x20 at +0x1550 (byte 3: the kind) */
 typedef struct {
     u8 pad0[0x1B98];
     struct { u8 b[8]; } r[0x28];    /* 0x1B98 */
@@ -282,8 +248,8 @@ typedef struct {
 } T315Tbl1550;
 #define T315_T1550 ((T315Tbl1550 *)D_00378680)
 
-/* a record of the sc_ubase table D_004C7850 (sc_ubase.h UBaseRec, 0x2C; ScenePreBattle.c
-   PbUInfo): the three values func_00317F30 shows as bars */
+/* a record of the sc_ubase table D_004C7850 (sc_ubase.h UBaseRec, 0x2C): the three values
+   func_00317F30 shows as bars */
 typedef struct {
     u8 pad00[0xC];
     s16 fC;             /* 0x0C */
@@ -294,8 +260,8 @@ typedef struct {
     u8 pad18[0x2C - 0x18];
 } T315UInfo;
 
-/* the gauge layout (16 bytes; rows 0-7 func_00318DB0 (two groups of four, picked by the level),
-   rows 8-11 func_00319220, 12-15 func_00319710 - tu_002C2160.c's D_0036CF10 rows) */
+/* the gauge layout (16 bytes): rows 0-7 func_00318DB0 (two groups of four, picked by the level),
+   rows 8-11 func_00319220, 12-15 func_00319710 */
 typedef struct {
     int x;      /* 0x0 */
     int y;      /* 0x4 */
@@ -303,8 +269,8 @@ typedef struct {
     int dy;     /* 0xC second step */
 } T315Gauge;
 
-/* the number roll-up (tu_002C2160.c's T2C2Cnt, 0x70; only the four words are used here):
-   value f0 -> f4 in steps of fC, f8 counts the steps */
+/* the number roll-up (0x70; only the four words are used here): value f0 -> f4 in steps of fC, f8
+   counts the steps */
 typedef struct {
     int f0;         /* 0x00 */
     int f4;         /* 0x04 */
@@ -325,26 +291,21 @@ typedef struct {
     int v[5];
 } T315I5;
 
-/* a colour record of the table D_003986B0 (.rodata, three kinds; tu_002F9D10.c's T2F9Rgb) */
+/* a colour record of the table D_003986B0 (.rodata, three kinds) */
 typedef struct {
     u8 r, g, b, a;
 } T315Rgb;
 
-/* ---- data (extern; the .rodata 0x398410-0x3986B0 and the .sdata template 0x39C294 come from
-   this file: the jump tables, D_003985F0 and the four short strings are defined above
-   func_00313FD0) ---- */
+/* ---- data ---- */
 
-extern TbfIcon D_003983F0[];        /* .rodata the shared icon table (another unit's; 6 users) */
+extern TbfIcon D_003983F0[];        /* .rodata the shared icon table (another unit's) */
 
 extern TbfBss D_005EC590;           /* .bss the blinks */
-/* the buttons' glyph strings (8 apart in the map's tu_00300360 .rodata row, before the shared
-   icon table D_003983F0: they stay asm data) */
+/* the buttons' glyph strings */
 extern char D_003983B0[], D_003983B8[], D_003983C0[], D_003983C8[], D_003983D0[], D_003983D8[],
     D_003983E0[], D_003983E8[];
 
-/* ---- data defined here (batch 219; only func_0030C040 / 0x30C090 / 0x30DBC0 / 0x30E9A0 read
-   them): the .data 0x36E160-0x36E1A0 and the .sdata colour 0x39C290, in front of
-   func_003126C0's initialiser template at 0x39C294 ---- */
+/* ---- data: the button tables and the .sdata colour 0x39C290 ---- */
 
 /* the button icons' draw functions (tu_001AABA0.c) */
 void (*D_0036E160[8])(int x, int y, int z, int a, int pri, u32 w, u32 h) = {
@@ -395,24 +356,18 @@ extern int D_00398890[];            /* .rodata texture ids by id / 10 (func_0031
 extern int D_003986C0[][2];         /* .rodata the digits' texel corners (u, v) (func_0031AA60) */
 extern int D_00398820[13][2];       /* .rodata the texel corners (u, v) of the special plates'
                                        texts (func_0031D430) */
-extern u8 D_0039C298[];             /* .sdata colour bytes; defined behind func_00315430 (tu_002C2160.c,
-                                       tu_002ED2E0.c declare it []) */
+extern u8 D_0039C298[];             /* .sdata colour bytes, defined behind func_00315430 */
 extern char *D_0037F7F0[];          /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];             /* .rodata a byte per record id (tu_002C2160.c) */
 extern T315R2 D_0037A386[];         /* = D_00378680 + 0x1D06 under its own label (tu_002ED2E0.c) */
-extern const T315Def D_00379F10[];  /* = D_00378680 + 0x1890 under its own label (tu_002ED2E0.c);
-                                       const: func_00315170 / 0x3151F0 need it (guide §6 "A .rodata
-                                       table declared const"; batch 202) */
+extern const T315Def D_00379F10[];  /* = D_00378680 + 0x1890 under its own label; const:
+                                       func_00315170 / 0x3151F0 depend on it for their load order */
 extern char *D_00381F40[];          /* .rodata kind names (another unit's; tu_002ED2E0.c) */
 extern int D_0036E230[];            /* .data 8 image ids of func_00317500's rows */
-/* the four 1-4 byte strings D_00398650 .. D_00398668 are defined above func_00313FD0 */
-extern int D_0036E1A0[];            /* .data 5 image ids (func_003150C0; between the file tables
-                                       and func_00316210's templates) */
+extern int D_0036E1A0[];            /* .data 5 image ids (func_003150C0) */
 extern const T313Glyph D_003985F0[]; /* .rodata the six symbol glyphs; const: func_00313FD0 loads v
-                                       before u only so (guide §6 "A .rodata table declared const") */
-extern int D_00398318[];            /* .rodata texture ids (+ 0x3EE3) of the glyph sets; the first
-                                       of the file-scope const run 0x398318-0x398390 (in the map's
-                                       tu_00300360 .rodata row; docs/notes/batch202.md "Unit boundary") */
+                                        before u only so */
+extern int D_00398318[];            /* .rodata texture ids (+ 0x3EE3) of the glyph sets */
 extern u64 D_004E3070[];            /* .bss texture pack handle (cmnparts.c CpTex.h[0]) */
 
 /* ---- functions of other units ---- */
@@ -442,8 +397,7 @@ int func_001A7980(int v);           /* tu_001A7980.c: number of digits (tu_002C2
 
 /* ---- this unit, defined later ---- */
 
-/* func_00312720's only caller is func_003126C0 above it: static matches too (batch 212);
-   func_00312030 (only func_00312670) must stay global - static gives func_00312670 84.2% */
+/* func_00312720 is static, func_00312030 global: func_00312670 depends on a global callee */
 static void func_00312720(CpBuf *b, int i, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, u8 *col, int c);
 static void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int f, int id, int b0,
@@ -473,8 +427,8 @@ static int func_0030BFF0(int pl, int k)
     return i;
 }
 
-/* the icon of that button (w / h are u32 as in tu_001AABA0.h; with `int` the stack argument is
-   loaded first; the index in a local) */
+/* the icon of that button (w / h are u32: with `int` the stack argument is loaded first; the index
+   in a local) */
 //@ func_0030C040 0x30C040
 void func_0030C040(int pl, int k, int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
@@ -583,9 +537,8 @@ u8 func_0030C2E0(int id)
 }
 
 /* func_0030CD00's bar, then the icon k of the shared table D_003983F0 (texture 0x3F53 + f8, its
-   corner at f0, f4; 0x20 x 0x18 at ix, iy) once plain and once additive at alpha. Matched with
-   opt_dead_assignments off (the pragma sweep): plain, u and v get other registers (99.2% with
-   the UV halves written the other way round) */
+   corner at f0, f4; 0x20 x 0x18 at ix, iy) once plain and once additive at alpha.
+   opt_dead_assignments off decides the registers of u and v */
 //@ func_0030C330 0x30C330
 #pragma push
 #pragma opt_dead_assignments off
@@ -693,8 +646,8 @@ static inline void tbf_sl(u64 *p, u64 t, u64 c, u64 uv0, u64 uv1, int x, int y, 
     p[8] = SCE_GS_SET_XYZ(T315_PX(w + x), T315_PY(h + y), 0xFFFE - z);
 }
 
-/* the same with the colour read from col in the body (after the texture word is stored: the
-   original reloads the three bytes for every slice) */
+/* the same with the colour read from col in the body (after the texture word is stored: the three
+   bytes are read again for every slice) */
 static inline void tbf_slc(u64 *p, u64 t, u8 *col, int a, u64 uv0, u64 uv1, int x, int y, int w,
                            int h, int z)
 {
@@ -735,9 +688,8 @@ static inline void tbf_slc(u64 *p, u64 t, u8 *col, int a, u64 uv0, u64 uv1, int 
 //@ func_0030CDE0 0x30CDE0
 static TBF_3H(func_0030CDE0, 0x3F5B, 0x10, 0x8, 0x108, 0x188, 0x288, 0x788, 0x908)
 
-/* the three-slice frame (texture 0x3F5B) at 0x80, then additive with blink 0 (no prototype:
-   tu_00310490.c's callers pass seven or eight arguments - guide §6 "A call without its
-   argument") */
+/* the three-slice frame (texture 0x3F5B) at 0x80, then additive with blink 0. It has no prototype:
+   callers pass seven or eight arguments */
 //@ func_0030D170 0x30D170
 void func_0030D170(x, y, z, w, h, a, k)
     int x, y, z, w, h, a, k;
@@ -772,7 +724,7 @@ void func_0030D170(x, y, z, w, h, a, k)
 }
 
 /* a window of nine slices in colour col at alpha a (texture 0x3F5D; as func_0030DCC0). The
-   top-right corner is grey (0x80, 0x80, 0x80) instead of col in the original - kept */
+   top-right corner is grey (0x80, 0x80, 0x80) instead of col: a quirk of the game */
 //@ func_0030D340 0x30D340
 static void func_0030D340(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a)
 {
@@ -940,8 +892,8 @@ void func_0030E9A0(int x, int y, int z, int w, int h, int a, int k)
 //@ func_0030EAA0 0x30EAA0
 static TBF_3H(func_0030EAA0, 0x3F5E, 0x18, 0x808, 0x908, 0x988, 0xA88, 0x608, 0x778)
 
-/* the three-slice frame (texture 0x3F5E) at alpha a, then additive with blink 1 (the original
-   asks for the alpha packet twice and fills the second) */
+/* the three-slice frame (texture 0x3F5E) at alpha a, then additive with blink 1 (the alpha packet
+   is asked for twice and the second one filled) */
 //@ func_0030EE30 0x30EE30
 void func_0030EE30(int x, int y, int z, int w, int h, int a, int k)
 {
@@ -1035,8 +987,8 @@ void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, i
     }
 }
 
-/* a bar (texture 0x3F77) at alpha a, then additive with blink 2 (y and h scaled in place: with
-   locals for them the parameters' registers rotate) */
+/* a bar (texture 0x3F77) at alpha a, then additive with blink 2 (y and h scaled in place, which
+   decides the registers) */
 //@ func_0030F810 0x30F810
 void func_0030F810(int x, int y, int z, int w, int h, int a, int k)
 {
@@ -1063,9 +1015,9 @@ void func_0030F810(int x, int y, int z, int w, int h, int a, int k)
     func_00105310(p, k);
 }
 
-/* a frame of three slices stacked vertically into p, p + 10, p + 20: the ends 0x10 high, the
-   middle stretched (w at least 0, the screen height at least 0x1A). The first slice is given the
-   whole height h instead of 0x10 in the original - kept */
+/* a frame of three slices stacked vertically into p, p + 10, p + 20: the ends 0x10 high, the middle
+   stretched (w at least 0, the screen height at least 0x1A). The first slice is given the whole
+   height h instead of 0x10: a quirk of the game */
 //@ func_0030FB80 0x30FB80
 static void func_0030FB80(u64 *p, int x, int y, int z, int w, int h, int a)
 {
@@ -1216,8 +1168,8 @@ void func_00310830(int id, T310Val *p)
     p->st[7] = T310_GS->off[id].st.v[7];
 }
 
-/* value j of officer id with the bonuses (tu_001A1EB0.c). `int id` with `(u8)id` at each use
-   gives the original's `andi` per case and keeps tu_00313FD0.c's prototype; `u8 id` matches too */
+/* value j of officer id with the bonuses (tu_001A1EB0.c). `int id` with `(u8)id` at each use: one
+   mask per case */
 //@ func_003108B0 0x3108B0
 static int func_003108B0(int id, int j)
 {
@@ -1246,8 +1198,7 @@ static int func_003108B0(int id, int j)
     return 0;
 }
 
-/* value j of officer id, the stored stats (int id, `(u8)id` at each use: the callers'
-   prototype, tu_002C2160.c / tu_002ED2E0.c / tu_00313FD0.c) */
+/* value j of officer id, the stored stats (int id, `(u8)id` at each use) */
 //@ func_003109D0 0x3109D0
 int func_003109D0(int id, int j)
 {
@@ -1305,7 +1256,7 @@ f32 func_00310BC0(int ch, int i)
 }
 
 /* value i of character ch as a bar fraction of the stored stats (over 320 / 200, the experience
-   over 99999; -1 = no such value; tu_002F9D10.c) */
+   over 99999; -1 = no such value) */
 //@ func_00310F40 0x310F40
 f32 func_00310F40(int ch, int i)
 {
@@ -1386,9 +1337,8 @@ f32 func_00311710(int id, int j)
     return -1.0f;
 }
 
-/* value i of character ch reached its limit (the row at D_00378680 + 0x340; 8 / 9: fixed;
-   tu_002C2160.c's func_002C4BC0 is the same test on a value it is given). The compares are
-   unsigned (`sltu`): `(u32)` of the int result (or a u32 return type: same code) */
+/* value i of character ch reached its limit (the row at D_00378680 + 0x340; 8 / 9: fixed). The
+   compares are unsigned */
 //@ func_00311B60 0x311B60
 int func_00311B60(int ch, int i)
 {
@@ -1523,8 +1473,8 @@ void func_00311F70(u8 *l)
     ((((y) * 640 / 480 * 448 / 512) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000), 0xFFFE)
 #define T310_RGBA(p, a) SCE_GS_SET_RGBAQ((p)->r, (p)->g, (p)->b, (p)->a, 0x3F800000)
 
-/* frame part p into packet q: the four corners' XYZ, then their RGBAQ by the gradient's
-   direction (a switch: MWCC tests 3, 2, 1, 0 and lays the cases out in source order) */
+/* frame part p into packet q: the four corners' XYZ, then their RGBAQ by the gradient's direction
+   (a switch: the compiler tests 3, 2, 1, 0 and lays the cases out in source order) */
 //@ func_00312030 0x312030
 void func_00312030(u64 *q, T310Part *p)
 {
@@ -1570,8 +1520,7 @@ void func_00312670(void *p)
     func_00105890(q);
 }
 
-/* pack image i of b as a sprite in the grey 0x808080 with alpha a (cmnparts.c's
-   func_001B1300 with the colour from its .sdata template) */
+/* pack image i of b as a sprite in the grey 0x808080 with alpha a */
 //@ func_003126C0 0x3126C0
 void func_003126C0(CpBuf *b, int i, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, u8 a, int c)
@@ -1580,9 +1529,9 @@ void func_003126C0(CpBuf *b, int i, int x, int y, int z, int w, int h, int u, in
     func_00312720(b, i, x, y, z, w, h, u, v, uw, vh, (u8 *)&col, c);
 }
 
-/* pack image i of b as a sprite (cmnparts.c's func_001B0E20 for a pack image: texel rectangle
-   (u, v)-(u + uw, v + vh), -1 = the image size - 1; size w x h, -1 = the image size; colour col;
-   c != 0: (x, y) is the centre), the texture to VRAM 0x1320 or 0x1D00 by D_0039C3C8 */
+/* pack image i of b as a sprite: texel rectangle (u, v)-(u + uw, v + vh), -1 = the image size - 1;
+   size w x h, -1 = the image size; colour col; c != 0: (x, y) is the centre; the texture goes to
+   VRAM 0x1320 or 0x1D00 by D_0039C3C8 */
 //@ func_00312720 0x312720
 static void func_00312720(CpBuf *b, int i, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, u8 *col, int c)
@@ -1643,7 +1592,7 @@ static inline u64 t310_xyz(QVec *v, T310IVec *iv, f32 x, f32 y, int z)
     return SCE_GS_SET_XYZ(iv->x + 0x7000, (iv->y * 640 / 480 * 448 / 512 - 0xE00) / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
 }
 
-/* GS UV word of texel (s, t) (im_manager.c's im_uv) */
+/* GS UV word of texel (s, t) */
 static inline u64 t310_uv(QVec *v, T310IVec *iv, f32 s, f32 t)
 {
     v->x = s;
@@ -1654,7 +1603,7 @@ static inline u64 t310_uv(QVec *v, T310IVec *iv, f32 s, f32 t)
     return SCE_GS_SET_UV(iv->x, iv->y);
 }
 
-/* the four XYZ words of a quad (im_manager.c's func_00223760) */
+/* the four XYZ words of a quad */
 //@ func_00312BE0 0x312BE0
 void func_00312BE0(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1)
 {
@@ -1688,8 +1637,7 @@ void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1)
     p[13] = SCE_GS_SET_RGBAQ(r, g, b, a1, 0x3F800000);
 }
 
-/* texture tim as a sprite at x, y, size w x h (-1 = the texture's), depth z, alpha a
-   (cmnparts.c's func_001B0E20 with the whole texture) */
+/* texture tim as a sprite at x, y, size w x h (-1 = the texture's), depth z, alpha a */
 //@ func_00313070 0x313070
 void func_00313070(void *tim, int x, int y, int z, int w, int h, int k, u8 a)
 {
@@ -1757,10 +1705,9 @@ void func_00313350(TexInfo *t, u64 pk, int x, int y, int z, int w, int h, int a,
     func_00105A20(p, b);
 }
 
-/* texture t (already loaded as pk) as a sprite of the texel rectangle (u, v)-(u + uw, v + vh)
-   (-1 = the texture size - 1) at x, y, size w x h (-1 = the texture's), depth z, alpha a; c != 0:
-   (x, y) is the centre; d == 1: submitted with func_00105AE0 instead of func_00105A20(p, b)
-   (tu_002C2160.c, tu_0034D1E0) */
+/* texture t (already loaded as pk) as a sprite of the texel rectangle (u, v)-(u + uw, v + vh) (-1 =
+   the texture size - 1) at x, y, size w x h (-1 = the texture's), depth z, alpha a; c != 0: (x, y)
+   is the centre; d == 1: submitted with func_00105AE0 instead of func_00105A20(p, b) */
 //@ func_00313740 0x313740
 void func_00313740(TexInfo *t, u64 pk, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, int a, int b, int c, int d)
@@ -1803,9 +1750,8 @@ void func_00313740(TexInfo *t, u64 pk, int x, int y, int z, int w, int h, int u,
     }
 }
 
-/* a line from a to b, w pixels thick, as a full-screen packet: XYZ of the four corners (the
-   third one takes b's depth, as the original does) and RGBAQ of each end (tu_002F9D10.c's help
-   page) */
+/* a line from a to b, w pixels thick, as a full-screen packet: XYZ of the four corners (the third
+   one takes b's depth) and RGBAQ of each end */
 //@ func_00313BB0 0x313BB0
 void func_00313BB0(T310Vtx *a, T310Vtx *b, int w)
 {
@@ -1830,11 +1776,9 @@ void func_00313BB0(T310Vtx *a, T310Vtx *b, int w)
     func_001057D0(q, 0);
 }
 
-/* ---- .rodata 0x3985F0-0x398670, defined here so that the C object emits the unit's .rodata as one
-   range 0x398410-0x3986B0 (the jump tables of func_00310510 .. 0x311CD0 before it, func_00315240's
-   after it; data sections keep source order). The glyph table is 16-aligned (0x60 bytes); the
-   four strings are 8 apart in the original - a literal of 1-4 bytes would get a 4-aligned
-   section, an 8-byte const array gets an 8-aligned one (batch 213) ---- */
+/* ---- .rodata 0x3985F0-0x398670. It stands here because data keeps its source order: the jump
+   tables of func_00310510 .. 0x311CD0 come before it, func_00315240's after it. The strings are
+   8-byte arrays for their 8-byte alignment ---- */
 
 /* the six symbol glyphs (texel corner u, v, size w, h): func_00313FD0 */
 const T313Glyph D_003985F0[6] = {
@@ -1850,8 +1794,8 @@ const char D_00398658[8] = "\"";    /* seconds mark (func_00314CC0) */
 const char D_00398660[8] = "0";     /* leading zero (func_00314F00) */
 const char D_00398668[8] = "%d";    /* func_00314F00, 0x316A80, 0x316E10, 0x317500 */
 
-/* the texel corners of symbol glyph k into GS packet p (p[5] / p[7]; the four values as
-   locals, v read first, `w + u` / `h + v`: func_0031D430 reads v first too) */
+/* the texel corners of symbol glyph k into GS packet p (p[5] / p[7]; the four values as locals, v
+   read first) */
 //@ func_00313FD0 0x313FD0
 static void func_00313FD0(int k, u64 *p)
 {
@@ -1867,8 +1811,8 @@ static void func_00313FD0(int k, u64 *p)
     p[7] = SCE_GS_SET_UV((w + u) << 4 | 8, (h + v) << 4 | 8);
 }
 
-/* digit d of glyph set j at x, y, size w x h, depth z, alpha a; `h = T315_SY(h)` then
-   `h + sy` gives the far corner's `addu` its operand order (func_00315AF0 converts h so too) */
+/* digit d of glyph set j at x, y, size w x h, depth z, alpha a; `h = T315_SY(h)` then `h + sy`
+   decides the operand order of the far corner's add */
 //@ func_00314080 0x314080
 static void func_00314080(int d, int j, int x, int y, int z, int w, int h, int a, int b)
 {
@@ -1884,7 +1828,7 @@ static void func_00314080(int d, int j, int x, int y, int z, int w, int h, int a
     func_00105A20(p, b);
 }
 
-/* symbol glyph k of glyph set j at x, y, size w x h, depth z, alpha a (tu_002C2160.c) */
+/* symbol glyph k of glyph set j at x, y, size w x h, depth z, alpha a */
 //@ func_003142B0 0x3142B0
 void func_003142B0(int k, int j, int x, int y, int z, int w, int h, int a, int b)
 {
@@ -1994,7 +1938,7 @@ void func_00314A70(T313Cnt *c)
 }
 
 /* frames (60 a second) to 1/1000 s, s, min; `p != NULL` keeps the tests of the callers' stack
-   addresses (SceneTitle.c st_time, SceneStageSel.c ss_hms - with a float time here) */
+   addresses */
 static inline void t315_time(f32 t, int *ms, int *sec, int *min)
 {
     if (ms != NULL) {
@@ -2008,8 +1952,7 @@ static inline void t315_time(f32 t, int *ms, int *sec, int *min)
     }
 }
 
-/* the time t (frames) as mm'ss"cc in sprite digits of glyph set j, digit size w
-   (ScenePreBattle.c, tu_002C2160.c) */
+/* the time t (frames) as mm'ss"cc in sprite digits of glyph set j, digit size w */
 //@ func_00314A80 0x314A80
 void func_00314A80(int x, int y, int w, int b, int j, f32 t)
 {
@@ -2027,7 +1970,7 @@ void func_00314A80(int x, int y, int w, int b, int j, f32 t)
 static void func_00314F00(int x, int y, int k, int n, int len, int w, int c);
 
 /* the time t (frames) as mm'ss"cc in the font: w = the character width, k / c go to
-   func_0030B420 (tu_002BBF00's func_002C04C0) */
+   func_0030B420 */
 //@ func_00314CC0 0x314CC0
 void func_00314CC0(int x, int y, int w, int k, int c, f32 t)
 {
@@ -2087,7 +2030,7 @@ void func_00315170(void *b, int x, int y, int w, int h, int k, int id)
     func_001B18F0(b, D_00379F10[id].f0 + 0x31, x, y, 0, w, h, 0, 0, 0x18, 0x14, 0x80, k, 0);
 }
 
-/* the same picture at a float position with colour bytes and scale (tu_002ED2E0.c) */
+/* the same picture at a float position with colour bytes and scale */
 //@ func_003151F0 0x3151F0
 void func_003151F0(CpBuf *b, f32 *pos, u8 *col, int k, int id, f32 sx, f32 sy)
 {
@@ -2156,8 +2099,7 @@ void func_003153E0(CpBuf *b, int x, int y, int w, int h, u8 a, int k)
     func_001B1890(b, 0x26, x, y, 0, w, h, a, k, 0);
 }
 
-/* an item-count byte of GameChara.fC5[]: set and bit 7 clear, as a value (StatePreBattle.c
-   spb_on, ItemModel.c im_on) */
+/* an item-count byte of GameChara.fC5[]: set and bit 7 clear, as a value */
 static inline int t315_on(u8 v)
 {
     if (v == 0) {
@@ -2173,9 +2115,9 @@ static inline int t315_cnt(int ch, int i)
     return (u8)(g->fC5[i] & ~0x80);
 }
 
-/* a character's special-item record (ScenePreBattle.c): side 0xFF = the character's own special
-   plate and its message, side < 0x28 = the plate and name of that item kind; the window, the
-   rare frame, the "own" sprite */
+/* a character's special-item record: side 0xFF = the character's own special plate and its message,
+   side < 0x28 = the plate and name of that item kind; the window, the rare frame, the "own"
+   sprite */
 //@ func_00315430 0x315430
 void func_00315430(int x, int y, int w, int h, u8 a, int f, int ch, u8 s, int d)
 {
@@ -2262,17 +2204,15 @@ void func_00315430(int x, int y, int w, int h, u8 a, int f, int ch, u8 s, int d)
     }
 }
 
-/* the file's two colours, defined here: func_00315430 above reaches the first with lui / addiu, the functions below
-   gp-relative; the second is read by SceneMugenSel.c and tu_002ED2E0.c */
+/* the file's two colours: func_00315430 above reaches the first with lui / addiu, the functions
+   below gp-relative */
 u8 D_0039C298[4] = {0xAB, 0x8C, 0x12, 0x80};
 u8 D_0039C29C[4] = {0x00, 0x00, 0x00, 0x80};
 
-/* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the
-   `or` of x and y in four of the twelve corner words) */
+/* the x corner with a shift: T315_PX's `* 16` would swap the operands of the `or` of x and y */
 #define T315_PXS(v) (((v) << 4) + 0x7000)
 /* one of the six frame pieces of func_00315AF0 (texture 0x3F5D): grey 0x80 with alpha a, texel
-   corners u0 / v0 - u1 / v1, screen corners xa / ya - xb / yb at depth 0xFFFE - z (func_001A9210's
-   T1A9_SPR) */
+   corners u0 / v0 - u1 / v1, screen corners xa / ya - xb / yb at depth 0xFFFE - z */
 #define T315_FR(q, u0, v0, u1, v1, xa, ya, xb, yb) \
     p[q][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (u8)a, 0x3F800000); \
     p[q][5] = SCE_GS_SET_UV(u0, v0); \
@@ -2280,11 +2220,10 @@ u8 D_0039C29C[4] = {0x00, 0x00, 0x00, 0x80};
     p[q][6] = SCE_GS_SET_XYZ(T315_PXS(xa), T315_PY(ya), 0xFFFE - z); \
     p[q][8] = SCE_GS_SET_XYZ(T315_PXS(xb), T315_PY(yb), 0xFFFE - z);
 
-/* a character's special-item record frame (ScenePreBattle.c; matched in batch 199): six frame
-   pieces over w x h (at least 0x20 x 0x10 after the height's conversion), then (d == 0) the
-   heading 0x17, the special plate of the count byte fC5[0x28] (dimmed when bit 7 is set) or an
-   empty one, and the cursor frame for side 0xFF. `int a` (ScenePreBattle.c's prototype says u8):
-   the calls take it unmasked, the colour word masks it */
+/* a character's special-item record frame: six frame pieces over w x h (at least 0x20 x 0x10 after
+   the height's conversion), then (d == 0) the heading 0x17, the special plate of the count byte
+   fC5[0x28] (dimmed when bit 7 is set) or an empty one, and the cursor frame for side 0xFF. `int
+   a`: the calls take it unmasked, the colour word masks it */
 //@ func_00315AF0 0x315af0
 void func_00315AF0(int x, int y, int z, int w, int h, int a, int f, u8 side, int ch, int d)
 {
@@ -2333,10 +2272,10 @@ void func_00315AF0(int x, int y, int z, int w, int h, int a, int f, u8 side, int
     }
 }
 
-/* a character's item-kind page (ScenePreBattle.c): the window, three bars, four headings, then
-   4 columns x 10 rows of level plates for the kind bytes of chara ch (count in bits 0..6, dimmed
-   with bit 7), an empty plate where the count is 0, and the cursor frame on entry side (< 40);
-   d != 0 draws only the window */
+/* a character's item-kind page: the window, three bars, four headings, then 4 columns x 10 rows of
+   level plates for the kind bytes of chara ch (count in bits 0..6, dimmed with bit 7), an empty
+   plate where the count is 0, and the cursor frame on entry side (< 40); d != 0 draws only the
+   window */
 //@ func_00316210 0x316210
 void func_00316210(int x, int y, int z, int w, int h, int a, int f, u8 side, int ch, int d)
 {
@@ -2356,7 +2295,8 @@ void func_00316210(int x, int y, int z, int w, int h, int a, int f, u8 side, int
         for (i = 0; i < 4; i++) {
             func_0031DC50(ids.v[i], x + pos.v[i * 2], y + pos.v[i * 2 + 1], 0, f, a);
         }
-        /* the record read in place each time (a GameChara * local moved the base's registers) */
+        /* the record is read in place each time: a GameChara * local would move the base's
+           registers */
         for (i = 0; i < 4; i++) {
             for (j = 0; j < 10; j++) {
                 v = D_004DEAB0.chara[ch].fC5[i * 10 + j];
@@ -2378,9 +2318,8 @@ void func_00316210(int x, int y, int z, int w, int h, int a, int f, u8 side, int
     }
 }
 
-/* an item record of the character's list (ScenePreBattle.c's func_002D9EA0): the window
-   (b1: the cursor's, b0: highlighted), the name (every fourth id in the plain font), the item
-   image tb[id % 4] and the kind plate */
+/* an item record of the character's list: the window (b1: the cursor's, b0: highlighted), the name
+   (every fourth id in the plain font), the item image tb[id % 4] and the kind plate */
 //@ func_003165C0 0x3165C0
 void func_003165C0(CpBuf *pk, void **tb, int x, int y, int w, int h, int k, GcItem *it, int b0,
                    int b1)
@@ -2450,9 +2389,9 @@ static void func_00316880(CpBuf *b, int x, int y, int z, int w, int h, u8 a, int
     }
 }
 
-/* the item card with the picture from the image table tb (ScenePreBattle.c; func_00316E10's
-   twin without the hide flag): window 0xEC x 0xD6, the cursor mark (m == 1), the name, the
-   picture tb[id % 4], the headings, the kind plate, the number and the (kind, value) pairs */
+/* the item card with the picture from the image table tb (func_00316E10's twin without the hide
+   flag): window 0xEC x 0xD6, the cursor mark (m == 1), the name, the picture tb[id % 4], the
+   headings, the kind plate, the number and the (kind, value) pairs */
 //@ func_00316A80 0x316A80
 void func_00316A80(CpBuf *pk, void **tb, int x, int y, int k, GcItem *it, int m)
 {
@@ -2499,10 +2438,10 @@ void func_00316DE0(CpBuf *c, CpBuf *b, int x, int y, int z, GcItem *it, int m)
     func_00316E10(c, b, x, y, 0xEC, 0xD6, z, it, m, 0);
 }
 
-/* the item card (tu_002C2160.c's func_002C7B50, func_00316DE0): the window, the cursor mark
-   (m == 1), the name (every fourth id in the plain font, 20.0 high), the picture (func_00315070
-   of pack b), the two headings, the kind plate, the number D_0037A198[id] and the item's
-   (kind, value) pairs in two columns; hide != 0 draws only the window */
+/* the item card: the window, the cursor mark (m == 1), the name (every fourth id in the plain font,
+   20.0 high), the picture (func_00315070 of pack b), the two headings, the kind plate, the number
+   D_0037A198[id] and the item's (kind, value) pairs in two columns; hide != 0 draws only the
+   window */
 //@ func_00316E10 0x316E10
 void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcItem *it, int m,
                    int hide)
@@ -2602,11 +2541,9 @@ void func_00317440(CpBuf *b, void *tim, int x, int y, int k, int id, int mine)
     func_00313070(tim, x + 0x96, y + 0x20, 0, 0x3C, 0x44, k, 0x80);
 }
 
-/* an item's card (func_00317440's body, matched in batch 199 at the first compile; tu_002ED2E0.c's
-   func_002F0FC0 is its shop twin): the window, the picture (rank >= 5 with an outline), two
-   values with their headings, the level bar, eight rows of bars and numbers (f = 0:
-   func_00311390 / func_003108B0, f = 1: func_00311710 / func_003109D0), the kind
-   plate and its name, and the "own" mark */
+/* an item's card: the window, the picture (rank >= 5 with an outline), two values with their
+   headings, the level bar, eight rows of bars and numbers (f = 0: func_00311390 / func_003108B0, f
+   = 1: func_00311710 / func_003109D0), the kind plate and its name, and the "own" mark */
 //@ func_00317500 0x317500
 static void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f)
 {
@@ -2685,10 +2622,9 @@ static void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f
     }
 }
 
-/* a record of the item list (ScenePreBattle.c's func_002DA3F0, tu_002ED2E0.c): the window
-   (b1: the cursor's; a level 4+ record gets the coloured inlay and the text mode 3 / 0x16),
-   the player's mark (b0), the picture (mode 0: func_00315300 of pack t, mode 1: image t + id),
-   the name and the level plate */
+/* a record of the item list: the window (b1: the cursor's; a level 4+ record gets the coloured
+   inlay and the text mode 3 / 0x16), the player's mark (b0), the picture (mode 0: func_00315300 of
+   pack t, mode 1: image t + id), the name and the level plate */
 //@ func_00317C40 0x317C40
 void func_00317C40(CpBuf *b, u8 *t, int mode, int x, int y, int z, int w, int h, u8 a, int k,
                    int id, int b0, int b1)
@@ -2736,17 +2672,16 @@ void func_00317C40(CpBuf *b, u8 *t, int mode, int x, int y, int z, int w, int h,
     }
 }
 
-/* the record card of the list (ScenePreBattle.c func_002DA3F0, tu_002ED2E0.c): the window, the
-   picture (mode 0: func_00315300 of pack t, mode 1: image t + id), the level plate, the name
-   (in the plain font from level 4), three bars from the record's sc_ubase entry 0x23C + id
-   with their headings, and the cursor mark (b) */
+/* the record card of the list: the window, the picture (mode 0: func_00315300 of pack t, mode 1:
+   image t + id), the level plate, the name (in the plain font from level 4), three bars from the
+   record's sc_ubase entry 0x23C + id with their headings, and the cursor mark (b) */
 //@ func_00317F30 0x317F30
 void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b)
 {
     f32 sc[3];
     T315I6 pos = *(T315I6 *)D_0036E250;
-    int n = id;     /* the int copy: the original masks id once at entry for these uses, the
-                       u8 parameter itself goes to func_00315300, t + id, D_0037A386[id] */
+    int n = id;     /* the int copy: id is masked once at entry for these uses, the u8 parameter
+                       itself goes to func_00315300, t + id, D_0037A386[id] */
     T315UInfo *u = (T315UInfo *)D_004C7850[0] + (n + 0x23C);
     u8 i;
     func_0030DBC0(x, y, 0, 0xD8, 0xBC, 0x80, k);
@@ -2787,8 +2722,7 @@ void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b
     }
 }
 
-/* the characters whose flag bit is set (StateTreasures.c's func_001F0060 without the
-   exclusions) */
+/* the characters whose flag bit is set */
 //@ func_00318330 0x318330
 void func_00318330(T315List *l)
 {
@@ -2918,8 +2852,8 @@ void func_00318C70(int x, int y, int z, int a, int k, int t)
     }
 }
 
-/* the level gauge (ScenePreBattle.c): the cells of the two rows lit up to level lv (thresholds
-   D_00398320 / D_00398330), then the frame pieces through func_0030C040 */
+/* the level gauge: the cells of the two rows lit up to level lv (thresholds D_00398320 /
+   D_00398330), then the frame pieces through func_0030C040 */
 //@ func_00318DB0 0x318DB0
 void func_00318DB0(int x, int y, int k, u8 a, u8 lv)
 {
@@ -2987,14 +2921,12 @@ void func_00318DB0(int x, int y, int k, u8 a, u8 lv)
     func_0030C040(slot, 1, cx2, y + D_0036E060[t + 3].y, 0, a, k, 0x14, 0x14);
 }
 
-/* the y of gauge row r plus its second step (an inline: written in place, MWCC puts the dy load
-   first in the last addu) */
+/* the y of gauge row r plus its second step (an inline: written in place, the dy load comes first
+   in the last add) */
 static inline int t315_gy(int y, int r) { return y + D_0036E060[r].y + D_0036E060[r].dy; }
 
-/* the level gauge of the second page (ScenePreBattle.c, tu_002F9D10.c; tu_002C2160.c's
-   func_002CAA70 with one level): rows 8-11 of D_0036E060, thresholds D_00398360 (7) /
-   D_00398380 (3) / D_00398390 (4 x 2). The last frame x + 0x16 reuses cy (a later web: a
-   dedicated cx2 got the higher register) */
+/* the level gauge of the second page: rows 8-11 of D_0036E060, thresholds D_00398360 (7) /
+   D_00398380 (3) / D_00398390 (4 x 2). The last frame x + 0x16 reuses cy for its register */
 //@ func_00319220 0x319220
 void func_00319220(int x, int y, int k, u8 a, u8 lv)
 {
@@ -3062,10 +2994,9 @@ void func_00319220(int x, int y, int k, u8 a, u8 lv)
     func_0030C040(slot, 1, cy, t315_gy(y, 11), 0, a, k, 0x14, 0x14);
 }
 
-/* the level gauge of the third page (ScenePreBattle.c, tu_002F9D10.c; tu_002C2160.c's
-   func_002CAFD0 with one level): rows 12-15 of D_0036E060, thresholds D_00398338 (7) /
-   D_00398340 (3) / D_00398348 (4) / D_00398350 (2). cy2 declared first: the two spilled row
-   y's take the original's stack slots that way */
+/* the level gauge of the third page: rows 12-15 of D_0036E060, thresholds D_00398338 (7) /
+   D_00398340 (3) / D_00398348 (4) / D_00398350 (2). cy2 is declared first: it decides the stack
+   slots of the two spilled row y's */
 //@ func_00319710 0x319710
 void func_00319710(int x, int y, int k, u8 a, u8 lv)
 {
@@ -3144,9 +3075,9 @@ void func_00319710(int x, int y, int k, u8 a, u8 lv)
     }
 }
 
-/* a four-vertex quad x, y, w x h at depth z: colour c, alpha a on the top row, b on the
-   bottom row. The two x words as locals: written in place (CSE'd by MWCC) the `or` of x and
-   y came out with its operands swapped in p[6] / p[10] */
+/* a four-vertex quad x, y, w x h at depth z: colour c, alpha a on the top row, b on the bottom row.
+   The two x words are locals: written in place, the `or` of x and y would swap its operands in p[6]
+   / p[10] */
 //@ func_00319D40 0x319D40
 void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b)
 {
@@ -3183,9 +3114,8 @@ static inline void t315_spr(u64 *q, u64 uv0, u64 uv1, int xa, int ya, int xb, in
     q[8] = SCE_GS_SET_XYZ(T315_PX(xb), T315_PY(T315_SY(h + ya)), 0xFFFE);
 }
 
-/* the rank page t's frame (batch 202's attempt, matched in batch 203 once the table was declared
-   as (y, h) rows): eight sprites of texture 0x3F61 - row 0 and rows 1-3 of the page over x ..
-   x + 0x200, two short plates for rows 2 / 3 - with key k, then func_00319D40's colour band(s)
+/* the rank page t's frame: eight sprites of texture 0x3F61 - row 0 and rows 1-3 of the page over x
+   .. x + 0x200, two short plates for rows 2 / 3 - with key k, then func_00319D40's colour band(s)
    at the bottom of the rows (t 0 / 1 row 0, t 2 row 1, t 3 rows 2 and 3) */
 //@ func_0031A050 0x31a050
 void func_0031A050(int x, int y, int c, int k, int t, int a)
@@ -3221,16 +3151,15 @@ void func_0031A050(int x, int y, int c, int k, int t, int a)
     }
 }
 
-/* message j of the game's message table; the u32 index keeps the original's `sll` per use
-   (an int index is scaled once and m + 1 folds into the %lo) */
+/* message j of the game's message table; the u32 index keeps one `sll` per use (an int index is
+   scaled once and m + 1 folds into the address) */
 static inline void *t315_msg(u32 j)
 {
     return (void *)D_00388EC0[j];
 }
 
-/* the two message lines of rank page t, entry i. The C0 / C4 pairs are written C0 first: the
-   harness also says MATCH for C4 first (both get 16.0f, so a consistent swap of the two
-   symbols is invisible to it), but only C0 first puts the original's relocations in place */
+/* the two message lines of rank page t, entry i. The C0 / C4 pairs are written C0 first: the stores
+   keep that order */
 //@ func_0031A8D0 0x31A8D0
 void func_0031A8D0(int x, int y, int a, int k, int i, int t)
 {
@@ -3258,10 +3187,7 @@ void func_0031A8D0(int x, int y, int a, int k, int i, int t)
 }
 
 /* the number a (clamped to 999) as digit sprites (texture 0x3F78, texel corners D_003986C0[digit],
-   0x16 apart) and a suffix sprite, the digits by double arithmetic (litodp / pow / dpdiv / dptoul /
-   dptoli as the original). Parked at 97.6% in batch 197 (registers only: the digit count in a1,
-   the original a2); it matches as it was written once the unit begins at 0x313FD0 (batch 203: the
-   18 functions of the front rows above it - see docs/notes/batch203.md) */
+   0x16 apart) and a suffix sprite, the digits by double arithmetic */
 //@ func_0031AA60 0x31aa60
 void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k)
 {
@@ -3306,9 +3232,8 @@ void func_0031B040(int x, int y, int z, u8 a, int k)
     func_0031AA60(D_004E2FA8[0] + 1, x, y, z, a, k);
 }
 
-/* a level plate (ScenePreBattle.c, tu_002C2160.c, tu_002ED2E0.c): the plate texture
-   D_00398890[id / 10] + 0x3F53 stretched over w x h, then its text (func_0031B3D0) scaled to
-   w / 112 */
+/* a level plate: the plate texture D_00398890[id / 10] + 0x3F53 stretched over w x h, then its text
+   (func_0031B3D0) scaled to w / 112 */
 //@ func_0031B090 0x31B090
 void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv)
 {
@@ -3464,10 +3389,10 @@ static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k
     func_00105A20(p, k);
 }
 
-/* ---- the tail: the row tu_0031D9C0 (batch 246's staging file, joined in batch 245) ---- */
+/* ---- the icons of pack image 0x3F6D ---- */
 
-/* the sprite words of icon i of the table D_00398940 (36 records of 16 bytes: u, v, w, h in
-   texels) at x, y, z with alpha a (asm; its only caller is func_0031DC50) */
+/* the sprite words of icon i of the table D_00398940 (36 records of 16 bytes: u, v, w, h in texels)
+   at x, y, z with alpha a */
 static void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a);
 /* an icon of the image: texel rectangle (u, v) - (u + w, v + h) */
 typedef struct {
@@ -3499,8 +3424,8 @@ static void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a)
     p[8] = SCE_GS_SET_XYZ(T315_PX(w + x), T315_PY(T315_SY(h) + T315_SY(y)), 0xFFFE - z);
 }
 
-/* icon i of the pack image 0x3F6D (pack handle D_004E3078, as the windows above) as a sprite at
-   x, y, z, alpha a, packet list k (called by nine units) */
+/* icon i of the pack image 0x3F6D (pack handle D_004E3078, as the windows above) as a sprite at x,
+   y, z, alpha a, packet list k */
 //@ func_0031DC50 0x31DC50
 void func_0031DC50(int i, int x, int y, int z, int k, int a) {
     u64 *p = func_00105980(func_00107040(D_004E3078[0], 0x3F6D), 0);

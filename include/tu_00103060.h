@@ -1,7 +1,6 @@
-/* tu_00103060.h - the pads / multitap (tu_00103060.c, 0x103060-0x104290; batch 244, promoted
- * in batch 243): the pad record and the functions other C units call, with the definitions'
- * types. include/types.h includes this header: its `Pad68` is a name for T103Pad, and the
- * `f64` / `f65` bytes of its padn_* inlines are the flag bytes seen whole.
+/* tu_00103060.h - the pads / multitap (tu_00103060.c, 0x103060-0x104290): the pad record and the
+ * unit's functions. types.h includes this header: its `Pad68` is a name for T103Pad, and the `f64`
+ * / `f65` bytes of its padn_* inlines are the flag bytes seen whole.
  */
 #ifndef TU_00103060_H
 #define TU_00103060_H

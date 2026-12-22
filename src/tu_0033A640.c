@@ -1,12 +1,10 @@
-/* tu_0033A640: a unit of one function, 0x33A640-0x33AAC0 (the file map's row), a staging file again since study 328
- * Part H (a standalone parked file at 69.0% from batch 255 on). No data of its own.
- *
- * Event mode 4 of a battle entry (tu_0020A1F0's func_0020CBF0 calls func_0033A640): the side's current
- * square of D_004CA840 moves one step sideways after an attack (fBC 0x200000; column 0
- * right, 2 left, 1 a random side) and the entry advances (fBC 4); an advancing entry takes the
- * first taken square of its row and moves a row down; then the walk to the square's point
- * (past row 15: own x, z 63750), 2000 back when blocked (func_001FB880), and at the goal the
- * attack (func_00278750 0x19, a coin and the motion flag 8) or func_0020D840(e, 1). */
+/* tu_0033A640.c - 0x33A640-0x33AAC0: event mode 4 of a battle entry (tu_0020A1F0.c's func_0020CBF0
+ * calls func_0033A640). The side's current square of D_004CA840 moves one step sideways after an
+ * attack (fBC 0x200000; column 0 right, 2 left, 1 a random side) and the entry advances (fBC 4); an
+ * advancing entry takes the first taken square of its row and moves a row down; then the walk to
+ * the square's point (past row 15: own x, z 63750), 2000 back when blocked (func_001FB880), and at
+ * the goal the attack (func_00278750 0x19, a coin and the motion flag 8) or func_0020D840(e, 1). No
+ * data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec */
@@ -21,7 +19,7 @@ typedef struct {
     f32 z;
 } __attribute__((aligned(8))) T33A6XZ;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020A1F0.c's T20AE) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0) */
 typedef struct {
     u8 pad00[0x14];
     Chara *f14;         /* 0x14 its character */
@@ -45,8 +43,7 @@ typedef struct {
 
 extern T33A6Map D_004CA840;
 
-/* the unit's boolean (tu_0020A1F0.c's T20ABool): a 0 / 1 value assigned in two arms keeps
-   its branches */
+/* the unit's boolean: a 0 / 1 value assigned in two arms keeps its branches */
 typedef enum { T33A6_FALSE, T33A6_TRUE } T33A6Bool;
 
 /* ---- functions of other units ---- */
@@ -59,10 +56,10 @@ void func_0020FB70(T33A6E *e, T33A6XZ *p);          /* tu_0020A1F0.c */
 void func_00278750(T33A6E *e, int k);               /* tu_00277F50.c (T20AE *) */
 int func_001FB880(void *a, void *b);                /* StgTexture.c */
 
-/* ---- helpers (tu_0020A1F0.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the LCG of the scratchpad seed 0x15C; the upper half without a further mask: with `& 0xFFFF` the
-   coin of the switch keeps one value more and every register of the first half moves */
+/* the LCG of the scratchpad seed 0x15C; the upper half without a further mask: `& 0xFFFF` would
+   keep one value more in the switch's coin and move the registers */
 static inline u32 t33a6_rand(void) {
     u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
     SPR(u32, 0x15C) = x;

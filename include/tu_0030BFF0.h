@@ -3,17 +3,12 @@
 
 #include "types.h"      /* TexInfo */
 
-/* tu_0030BFF0 (batch 213 as tu_00310490.h; renamed with its unit and widened in batch 219): what
-   other C units call, with the definitions' types. The record types are incomplete here; their
-   layouts stay in tu_0030BFF0.c, and callers with their own views of a record cast at the call
-   (the T310Pl pattern of batch 213):
-   T310Pl   a player's item list, 0x9A (GcItem r[8], u8 n at 0x98, u8 sel at 0x99) - StatePostBattle.c
-            (SpoPl), StatePreBattle.c (SpbPl), StateShop.c (ShopPl);
-   T310Val  the ten values of a character / an officer, 0x28 (lv, exp, u32 st[8]) - StatePostBattle.c
-            and tu_002C2160.c pass byte arrays / T2C2Lv;
-   TbfBlink a blink object, 0x18 (an alpha moving between two bounds) - ScenePreBattle.c (W.f30C),
-            tu_002C2160.c (T2C2Blink);
-   T310Vtx  a line end, 0x10 (x, y, z, u8 c[4]) - tu_002F9D10.c (T2F9Vtx). */
+/* tu_0030BFF0.h - functions of tu_0030BFF0.c used by other units. The record types are defined in
+   tu_0030BFF0.c; callers with their own views of a record cast at the call:
+     T310Pl   a player's item list, 0x9A (GcItem r[8], u8 n at 0x98, u8 sel at 0x99)
+     T310Val  the ten values of a character / an officer, 0x28 (lv, exp, u32 st[8])
+     TbfBlink a blink object, 0x18 (an alpha moving between two bounds)
+     T310Vtx  a line end, 0x10 (x, y, z, u8 c[4]) */
 typedef struct T310Pl T310Pl;
 typedef struct T310Val T310Val;
 typedef struct TbfBlink TbfBlink;

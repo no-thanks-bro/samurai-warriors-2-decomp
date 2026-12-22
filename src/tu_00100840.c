@@ -1,24 +1,20 @@
-/* tu_00100840: written from scratch as a staging file (batch 234). The second part of the
-   file map's row tu_00100240 (0x100240-0x100DE0): 0x100840-0x100DE0, 10 functions. The
-   first part (0x100240-0x100840, the mode loop) is staging/tu_00100240.c - boundary:
-   docs/notes/batch234.md, "Unit boundary: tu_00100240 / tu_00100840".
-
-   The CD read requests of file.c (the LINKDATA loader): a request is a file (an LSN, or a
-   path pointer with bit 31 set), a start sector, a sector count and a buffer. A blocking
-   read (func_00100C30 / func_00100CD0) waits for the drive and runs the one request at
-   D_0039C8D0[0] at once; a queued read (func_00100A90 / func_00100B60) is added to the queue
-   D_0039C8F0, which func_00100950 sorts by start sector and starts as one list when the
-   drive is free. Each list ends with a request whose words are all -1. The CD layer
-   functions func_00115E10 .. func_00116100 are tu_00114ED0_gs_cdvd (asm).
+/* tu_00100840.c - 0x100840-0x100DE0
+   The CD read requests of file.c (the LINKDATA loader): a request is a file (an LSN, or a path
+   pointer with bit 31 set), a start sector, a sector count and a buffer. A blocking read
+   (func_00100C30 / func_00100CD0) waits for the drive and runs the one request at D_0039C8D0[0] at
+   once; a queued read (func_00100A90 / func_00100B60) is added to the queue D_0039C8F0, which
+   func_00100950 sorts by start sector and starts as one list when the drive is free. Each list ends
+   with a request whose words are all -1. The CD layer functions func_00115E10 .. func_00116100 are
+   in tu_00114ED0.c.
 
    Data used:
-     .sbss   0x39C380           the queue's count D_0039C380 - extern
+     .sbss   0x39C380           the queue's count D_0039C380
      .bss    0x39C8D0-0x39D900  the blocking request + its end mark D_0039C8D0[2], the
-                                queue D_0039C8F0 - extern */
+                                queue D_0039C8F0 */
 
 #include "common.h"
-#include "tu_00100840.h"   /* sceCdlFILE, this unit's functions other units call */
-#include "tu_00114ED0.h"    /* func_00115E10, func_00116040 (batch 265) */
+#include "tu_00100840.h"   /* sceCdlFILE */
+#include "tu_00114ED0.h"    /* func_00115E10, func_00116040 */
 
 /* ---- types ---- */
 
@@ -30,7 +26,7 @@ typedef struct {
     void *buf;              /* 0x0C */
 } T1008Req; /* 0x10 */
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern int D_0039C380;              /* .sbss the number of queued requests */
 extern T1008Req D_0039C8D0[2];      /* .bss the blocking request and its end mark */
@@ -38,8 +34,8 @@ extern T1008Req D_0039C8F0[];       /* .bss the queue */
 
 /* ---- prototypes ---- */
 
-void func_00115F80(T1008Req *list);                     /* tu_00114ED0_gs_cdvd: read a list */
-int func_00116100(void);                                /* tu_00114ED0_gs_cdvd */
+void func_00115F80(T1008Req *list);                     /* tu_00114ED0.c: read a list */
+int func_00116100(void);                                /* tu_00114ED0 */
 
 static void func_00100890(void);
 static void func_00100950(void);

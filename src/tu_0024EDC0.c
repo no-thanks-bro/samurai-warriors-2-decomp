@@ -1,21 +1,16 @@
-/* tu_0024EDC0: staging file (batch 146), written from scratch. The file map's row is
-   0x24EDC0-0x250F30 (48 functions); this file is 0x24E980-0x250FD0 (56 functions): the last
-   five functions of tu_0024E5C0's row (0x24E980-0x24EDC0, the task pool) and the whole row
-   tu_00250F30 (0x250F30-0x250FD0) belong to it (notes: docs/notes/batch146.md, "Unit
-   boundary").
+/* tu_0024EDC0.c - 0x24E980-0x250FD0
+   The stage objects' tasks and hit points. A task (T24Task, 0x20) runs a class (T24Class: init /
+   free / update / draw ... functions; the classes of tu_00332E20 and three of this file) for an
+   object (types.h's Obj70); the tasks come from a pool (T24Pool: free list, two lists a / b, 200
+   tasks), D_0039C6B4 points at the pool in use (D_005A02E0's, or D_0059E9C0's while ObjAction.c
+   swaps it in). func_0024EB50 starts a task, func_00250690 updates every task, func_00250BF0 /
+   func_00250C90 / func_00250D20 draw them. An object gets a slot in the hit tables when it is
+   registered (func_0024EF60): its hit points (u16 hp[slot]), 32 two-bit part states (8 bytes per
+   slot) and per frame and side one "hit" bit. func_00250970 applies a hit: damage through the
+   per-weapon table D_0036C390, the break (func_00250520 / func_002500A0) when the hit points are
+   used up.
 
-   The stage objects' tasks and hit points. A task (T24Task, 0x20) runs a class (T24Class:
-   init / free / update / draw ... functions; the classes of tu_00332E20 and three of this
-   file) for an object (types.h's Obj70); the tasks come from a pool (T24Pool: free list, two
-   lists a / b, 200 tasks), D_0039C6B4 points at the pool in use (D_005A02E0's, or D_0059E9C0's
-   while ObjAction.c swaps it in). func_0024EB50 starts a task, func_00250690 updates every
-   task, func_00250BF0 / func_00250C90 / func_00250D20 draw them. An object gets a slot in
-   the hit tables when it is registered (func_0024EF60): its hit points (u16 hp[slot]), 32
-   two-bit part states (8 bytes per slot) and per frame and side one "hit" bit. func_00250970
-   applies a hit: damage through the per-weapon table D_0036C390, the break (func_00250520 /
-   func_002500A0) when the hit points are used up.
-
-   Data of this file (all extern):
+   Data of this file:
      .data   0x36C390            the damage functions (D_0036C390[8])
      .rodata 0x389CB0..0x389D10  three class tables (D_00389CB0, D_00389CD0, D_00389CF0)
      .sbss   0x39C6A8..0x39C6BC  D_0039C6A8[5] timers, D_0039C6B0 their count, D_0039C6B4
@@ -25,22 +20,23 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#define func_002081F0 t24_func_002081F0_u16   /* types.h says u16 id; this file passes int ids unmasked (notes) */
+#define func_002081F0 t24_func_002081F0_u16   /* this file passes int ids unmasked (types.h has u16
+                                                 id) */
 #define func_002081D0 t24_func_002081D0_u16
-#include "types.h"          /* Obj70, QVec, Chara, D_004E5BE0, D_004E2F70, D_004E2F7C, D_0039C4C0, func_002081B0 / 81D0 / 81F0 / 82B0, func_00118xxx, func_002EACD0, func_00255E90 */
+#include "types.h"
 #include "vu0.h"
 #include "linkdata.h"       /* func_00102D00, func_00102E90 */
 #include "effect.h"         /* func_001CE7B0 */
 #include "tu_00234E40.h"    /* func_00235B70 */
 #undef func_002081F0
 #undef func_002081D0
-void *func_002081F0(int id); /* keeps its view: the definition (tu_002081B0) has (u16 id); with it func_0024F8B0 falls to 98.4% (batch 261) */
-int func_002081D0(int id); /* keeps its view: the definition (tu_002081B0) has (u16 id); with it func_002500A0 falls to 99.2% (batch 261) */
-#include "tu_0024EDC0.h"    /* this file's functions other units call; T24Class (tag only) */
-#include "tu_002F3C20.h"    /* func_002F5310 / 5340 (batch 163) */
-#include "tu_002081B0.h"    /* func_002084D0 (batch 181) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
-#include "tu_002105B0.h"    /* func_002106B0 (batch 247) */
+void *func_002081F0(int id); /* takes int: the definition's u16 changes func_0024F8B0's code */
+int func_002081D0(int id); /* takes int: the definition's u16 changes func_002500A0's code */
+#include "tu_0024EDC0.h"
+#include "tu_002F3C20.h"    /* func_002F5310 / 5340 */
+#include "tu_002081B0.h"
+#include "tu_003524F0.h"    /* func_003525B0 */
+#include "tu_002105B0.h"    /* func_002106B0 */
 
 /* ---- types ---- */
 
@@ -48,7 +44,7 @@ typedef struct { QVec r[4]; } T24Mat;
 
 typedef struct T24Task T24Task;
 
-/* a task class (8 words; .rodata tables here and in tu_00332E20; the typedef is in tu_0024EDC0.h) */
+/* a task class (8 words; .rodata tables here and in tu_00332E20.c) */
 struct T24Class {
     void *(*init)(T24Task *t, void *arg);   /* 0x00 returns the task's data, NULL = no task */
     void (*free)(T24Task *t);               /* 0x04 */
@@ -516,7 +512,8 @@ u32 func_0024F580(u32 k, Chara *c) {
     return r > 1 ? r : 1;
 }
 
-/* func_0024F6B0 (tu_0024EDC0, 0x110) - MATCH, batch 288 Part C (study): the attack as a two-definition local a whose second definition comes after the quotient: m = 200.0f + (f32)s->fE; a = (f32)s->fA; m /= 400.0f; a = a + 5.0f; r = 250.0f * a * m / (f32)k; (tools/regwhatif.py: the quotient r38 after the attack cvt r40; the two-definition a also gives the add.s operand order). Every declaration order of m / a / r matches; with both a statements before or after m /= 400.0f the quotient keeps the dividend register. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0024EDC0.c --variants staging/fixes/tu_0024EDC0__func_0024F6B0.c */
+/* the hit value 250 * (attack + 5) * m / k. The attack is a local with two definitions, the second
+   after the quotient m: this sets the registers and the operand order. */
 
 //@ func_0024F6B0 0x24f6b0
 u32 func_0024F6B0(u32 k, Chara *c) {
@@ -867,10 +864,9 @@ static void func_00250520(Obj70 *o, Chara *c, QVec *pos) {
     }
 }
 
-/* func_00250690: the per-frame update of all tasks (list a, then list b; a task whose class
-   update returns nonzero is freed and unlinked), then func_0024FAC0. Matched in batch 177 once
-   func_0024FAC0 (and the other same-unit callees no other unit uses) became static: the
-   original keeps $v0 free outside the update call (46.8% with the callees global). */
+/* the per-frame update of all tasks (list a, then list b; a task whose class update returns nonzero
+   is freed and unlinked), then func_0024FAC0, which must be static: $v0 stays free outside the
+   update call. */
 //@ func_00250690 0x250690
 void func_00250690(void) {
     f32 dt = SPR(f32, 0x878);

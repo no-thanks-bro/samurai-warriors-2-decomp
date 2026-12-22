@@ -1,4 +1,4 @@
-/* sc_sysmsg.h - sc_sysmsg.c (0x2486C0-0x2488C0): functions other C units call. */
+/* sc_sysmsg.h - functions of sc_sysmsg.c (0x2486C0-0x2488C0). */
 #ifndef SC_SYSMSG_H
 #define SC_SYSMSG_H
 

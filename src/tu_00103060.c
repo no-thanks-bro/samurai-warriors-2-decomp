@@ -1,6 +1,4 @@
-/* tu_00103060: written from scratch as a staging file (batch 244). The file map's row
-   tu_00103060_pad_multitap (0x103060-0x104290, 20 functions); the unit drops the suffix.
-
+/* tu_00103060.c - 0x103060-0x104290
    The pads: up to five controllers (port 0 with a multitap: slots 0-3 = pads 0-3, port 1 =
    pad 4, k / 4 and k % 4 = port and slot), each a 0x68-byte record D_0043FA00[k] with its
    libpad DMA buffer D_0043F500[k]. func_00104110 / func_001041F0 start / stop libmtap and
@@ -9,31 +7,27 @@
    mode, actuator alignment), the read, the button words (held / pressed / auto-repeat), the
    analog dead zones and the vibration, then the soft-reset test (func_00103820).
 
-   The libpad / libmtap callees (gcc library code, asm) are declared with the SDK's names in
-   comments; only scePadInit, scePadPortOpen and sceMtapInit have their names in
-   config/symbol_addrs.txt.
+   The libpad / libmtap callees are declared with the SDK's names in comments.
 
    Data used:
      .sbss   0x39C404-0x39C418  D_0039C404 (the pads allowed, bit k), D_0039C408 (soft-reset
                                 frame count), D_0039C40C (soft reset requested), D_0039C410,
-                                D_0039C414 (soft reset enabled; func_00103810) - extern
+                                D_0039C414 (soft reset enabled; func_00103810)
      .bss    0x43F500-0x43FC08  the DMA buffers D_0043F500[5][0x100], the pads D_0043FA00[5]
-                                - extern (the file map's row runs on to 0x46FC20, but
-                                0x43FC10-0x46FC18 is tu_00104290's and the next units')
 
-   The loop counters of func_00103FE0 / func_00104050 / func_00104110 are T103Idx (an
-   enum): with an int counter MWCC drops the constant-init guard the original keeps
-   (tools/loop_guards.py, rule A); the enum needs its -1 member for the "k >= 0" test. */
+   The loop counters of func_00103FE0 / func_00104050 / func_00104110 are T103Idx (an enum):
+   with an int counter MWCC drops the constant-init guard; the enum needs its -1 member for
+   the "k >= 0" test. */
 
 #include "common.h"
 #include "vu0.h"
-#include "tu_00103060.h"   /* T103Flags / T103Pad (types.h's Pad68), D_0043FA00, the prototypes (batch 243) */
+#include "tu_00103060.h"   /* T103Flags / T103Pad, D_0043FA00 */
 
 /* ---- types ---- */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T103Vec;
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u8 D_0039C404;               /* .sbss bit k: pad k may be opened */
 extern int D_0039C408;              /* .sbss frames left of the soft-reset hold */

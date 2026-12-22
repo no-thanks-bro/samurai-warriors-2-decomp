@@ -1,20 +1,14 @@
-/* tu_0030B0B0: written from scratch as a staging file (batch 252). The file map's row
-   tu_0030B0B0 (0x30B0B0-0x30BFF0, 14 functions), the unit before tu_0030BFF0.c. Boundary:
-   docs/notes/batch252.md, "Unit boundary: tu_0030B0B0".
-
-   The battle message log and small text helpers: the log of the last 16 messages
-   (func_0030B0B0 adds one with the game time and the map point, func_0030B140 /
-   func_0030B180 load / save it with the save data, func_0030B1D0 clears it), the text
-   draws at a size (func_0030B220 right-aligned, func_0030B2C0 .. func_0030B610 at 20 wide
-   with the advance-12 flag of the font state, func_0030B750 boxed) and the list cursor of
-   the menus (func_0030B810 down = next, func_0030BC00 up = next: twins).
-
-   Data: none of its own. D_004C9730 (the log, 0x1108) lies in sc_ctrl.c's .bss row
-   (0x4C7848-0x4CA8D0), extern; the font state words D_0047C0A4 .. D_0047C0CF are font.c's. */
+/* tu_0030B0B0.c - 0x30B0B0-0x30BFF0: the battle message log and small text helpers. The log of the
+   last 16 messages (func_0030B0B0 adds one with the game time and the map point, func_0030B140 /
+   func_0030B180 load / save it with the save data, func_0030B1D0 clears it), the text draws at a
+   size (func_0030B220 right-aligned, func_0030B2C0 .. func_0030B610 at 20 wide with the advance-12
+   flag of the font state, func_0030B750 boxed) and the list cursor of the menus (func_0030B810 down
+   = next, func_0030BC00 up = next: twins). The log D_004C9730 (0x1108) lies in sc_ctrl.c's .bss,
+   the font state words are font.c's. */
 
 #include "common.h"
 #include "types.h"          /* D_004E2FAC, func_00120C98, func_00118E30, padn_trig / padn_rep */
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "tu_0030B0B0.h"
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146630 / 0x146F10 / 0x1471D0 */
 #include "SeManager.h"      /* func_00244890 */
 
@@ -47,8 +41,6 @@ extern T30BLog D_004C9730;              /* .bss (sc_ctrl.c's row) the message lo
 extern T30BFlags D_0047C0CF[];          /* .bss font.c's FontState.b0 / b1 */
 
 /* ---- prototypes ---- */
-
-/* func_0030B380 / 0x30B420 / 0x30B500 / 0x30B610 / 0x30B810: types.h */
 
 //@ func_0030B0B0 0x30B0B0
 void func_0030B0B0(f32 *pt, char *s) {

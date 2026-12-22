@@ -1,19 +1,12 @@
-/* tu_0019E2E0: written from scratch as a staging file (batch 280). The character growth after
-   src/tu_0019D020.c: the file-map rows tu_0019E2E0 (0x19E2E0-0x19F230), tu_0019F230
-   (0x19F230-0x1A0380), tu_001A0380 (0x1A0380-0x1A0B20, batch 268's held-back row) and
-   tu_001A0B20 (0x1A0B20-0x1A1CA0) as one file, 0x19E2E0-0x1A1CA0. Boundary:
-   docs/notes/batch280.md, "Unit boundary: tu_0019E2E0".
-
-   func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus block (D_004E5BE0.e[k] + 0x98)
-   from the player's character / officer, func_0019E7D0 the officer's sc_ubase record and battle
-   stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 / func_001A0B20 are the
-   level-ups of a character / officer, func_001A0380 / func_001A0580 the
-   player's rewards and experience, func_001A1B40 adds experience to the
-   player's officer. */
+/* tu_0019E2E0.c - 0x19E2E0-0x1A1CA0
+   The character and officer growth. func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus
+   block (D_004E5BE0.e[k] + 0x98) from the player's character / officer, func_0019E7D0 the officer's
+   sc_ubase record and battle stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 /
+   func_001A0B20 are the level-ups of a character / officer, func_001A0380 / func_001A0580 the
+   player's rewards and experience, func_001A1B40 adds experience to the player's officer. */
 
 #include "common.h"
-#include "types.h"          /* D_004DEAB0, GcItem, GameChara, D_004E5BE0, D_00484350, D_00378680,
-                               func_00118E30; tu_0019D020.h: func_0019D550, func_0019D650 */
+#include "types.h"
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "effect.h"         /* func_001CEF70 */
 #include "macros.h"         /* MIN, MAX, SPR */
@@ -22,7 +15,7 @@
 
 /* ---- other units ---- */
 
-/* tu_001A1EB0.c: an officer's stat k with his rank bonus (global, not in tu_001A1EB0.h) */
+/* an officer's stat k with his rank bonus */
 int func_001A5D60(int i);
 int func_001A5DD0(int i);
 int func_001A5E40(int i);
@@ -35,7 +28,7 @@ int func_001A6070(int i);
 f32 func_001829C0(void);    /* sc_ctrl.c */
 extern f32 D_004E2FA4[];    /* .bss (sc_ctrl.c) */
 extern u8 D_0037A2B7[];     /* .rodata, one byte: the experience item's rate */
-/* tu_001FEBA0.c: the big level number; u8 a, u8 lv there, but the caller here does not mask them */
+/* the big level number; the definition takes u8 a, u8 lv, but the caller here does not mask them */
 void func_00201470(int a, int lv, int b2, int c2);
 
 /* ---- types ---- */
@@ -557,7 +550,7 @@ int func_0019F230(int c, u8 lv, int f)
         if ((lv + 1) % 5 == 0) {
             int k;
             i = (lv + 1) / 5 - 1;
-            k = ((u8 (*)[1])row)[i + T19E_ROW_ITEM][0];    /* row[i + ..]; the index is added apart */
+            k = ((u8 (*)[1])row)[i + T19E_ROW_ITEM][0];  /* row[i + ..]; the index is added apart */
             if (k < 0x28) {
                 u8 n = ((u8 (*)[1])row)[i + T19E_ROW_N][0];
                 u8 b = ((u8 *)h)[k + 0xC1];     /* h->bon[k] */
@@ -630,9 +623,9 @@ static inline u32 t19e_less(u64 a, u64 b) {
     return MAX(a, b) - b;
 }
 
-/* func_001A0580: gives player p n experience points (item kind 0x13 adds a share) and levels his
-   character up when he has enough; f = 1: no item message, no level-up effects. Returns 1 on a
-   level-up. l is u32: the u8 level is copied into it and kept across the calls */
+/* gives player p n experience points (item kind 0x13 adds a share) and levels his character up when
+   he has enough; f = 1: no item message, no level-up effects. Returns 1 on a level-up. l is u32:
+   the u8 level is copied into it and kept across the calls */
 //@ func_001A0580 0x1a0580
 int func_001A0580(int p, int n, int f)
 {

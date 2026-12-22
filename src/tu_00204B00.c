@@ -1,30 +1,25 @@
-/* tu_00204B00: written from scratch in staging (batch 168), promoted in batch 167. The file map's row
-   0x204B00-0x2081B0 (34 functions); boundary: docs/notes/batch168.md, "Unit boundary".
+/* tu_00204B00.c - 0x204B00-0x2081B0
+   The stage objects' draw code. Each stage object (Obj70, the array at SPR 0x1D0) has a model
+   record (T204Mdl, from tu_002105B0's func_002105D0 / func_002105F0 / func_00210610) whose entries
+   are DMA blocks with a texture index. Its packet: a DMA cnt of 9 qwords with a VIF UNPACK of a
+   colour / scale vector and two matrices (the object's matrix and the light / ambience matrix of
+   the stage), then one DMA ref per entry. The draw list D_00583570[2] (one per camera side, SPR
+   0x88C) collects the objects drawn later in nine passes (func_00205000). The grid walkers at the
+   end visit the stage grid cells around the camera in the order of its view direction and draw the
+   objects of each cell once (bit array at SPR 0x1E0).
 
-   The stage objects' draw code. Each stage object (Obj70, the array at SPR 0x1D0) has a
-   model record (T204Mdl, from tu_00210220's func_002105D0 / func_002105F0 / func_00210610)
-   whose entries are DMA blocks with a texture index. Its packet: a DMA cnt of 9 qwords
-   with a VIF UNPACK of a colour / scale vector and two matrices (the object's matrix and
-   the light / ambience matrix of the stage), then one DMA ref per entry. The draw list
-   D_00583570[2] (one per camera side, SPR 0x88C) collects the objects drawn later in nine
-   passes (func_00205000). The grid walkers at the end visit the stage grid cells around
-   the camera in the order of its view direction and draw the objects of each cell once
-   (bit array at SPR 0x1E0).
-
-   Status: all 34 match (func_00204C50 since batch 309).
-   func_002075F0 matches only with `#pragma opt_strength_reduction off` (the pragma sweep).
-
-   Data: .bss D_00583570 (0xEA0, two T204List, cleared by func_00208180) is this unit's
-   (extern). .rodata D_0037BB80 (float table read by func_002061D0) stays extern;
-   jtbl_0037BBB0 (the switch of func_00207F70) is emitted by this C. */
+   Data:
+     .rodata 0x37BB80 D_0037BB80, a float table read by func_002061D0; 0x37BBB0 the jump
+             table of func_00207F70
+     .bss    D_00583570 (0xEA0, two T204List, cleared by func_00208180) */
 
 #include "common.h"
-#include "types.h"          /* Obj70, ObjNode, QVec, Rec2081F0, D_0039C4C0, D_0039C640, D_004E2DC0, D_004E2F70, func_002081B0 / 81F0 / 82B0, func_00196F70, func_00118BC0 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "vu0.h"
 #include "StgAmbient.h"     /* D_0058E1A0, func_002210F0, func_002211D0 */
-#include "tu_00204B00.h"     /* this unit's functions other units call (batch 167) */
-#include "tu_002081B0.h"    /* func_00208390 (batch 181) */
+#include "tu_00204B00.h"
+#include "tu_002081B0.h"
 
 /* ---- types ---- */
 
@@ -75,15 +70,15 @@ typedef struct {
 extern T204List D_00583570[2];
 
 extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00300360.c) */
-extern QVec D_00399570[];       /* .rodata (tu_003412E0 reads it too) */
+extern QVec D_00399570[];       /* .rodata (tu_00341060 reads it too) */
 extern f32 D_0037BB80[];        /* .rodata */
 extern u8 D_0058D68C[];         /* .bss (tu_001DEA00.c) */
 extern u8 D_00357A10[];         /* VU1 microprogram */
 
 /* ---- other units' functions ---- */
 
-void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
-void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
+void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0 */
+void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0 */
 T204Mat *func_001971B0(void);                                   /* tu_00196E60 */
 T204Mat *func_001971E0(void);                                   /* tu_00196E60 */
 f32 func_001972A0(int i);                                       /* tu_00196E60 */
@@ -94,11 +89,12 @@ void *func_00194940(int x, int z);                              /* Stage.c */
 void *func_00194960(int i, int x, int z);                       /* Stage.c */
 void func_001FC430(u64 *tex);                                   /* StgTexture.c */
 int func_001FCA30(u32 a, u32 b);                                /* StgTexture.c */
-int func_002105B0(u16 id, int k);   /* tu_002105B0 (C; not its header: int / T204Mdl views): a byte (lbu); its callers here mask it; keeps its view: the definition (tu_002105B0) returns u8; with it func_00207F70 falls to 98.4% (batch 261) */
-T204Mdl *func_002105D0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
-T204Mdl *func_002105F0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
-T204Mdl *func_00210610(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
-T204Mdl *func_00210630(int k);                                  /* tu_002105B0 (C; not its header: int / T204Mdl views) */
+int func_002105B0(u16 id, int k);   /* tu_002105B0.c: a byte (lbu), returned as int: the callers
+                                       here mask it */
+T204Mdl *func_002105D0(u16 id);  /* tu_002105B0.c, with this unit's own types */
+T204Mdl *func_002105F0(u16 id);  /* tu_002105B0.c, with this unit's own types */
+T204Mdl *func_00210610(u16 id);  /* tu_002105B0.c, with this unit's own types */
+T204Mdl *func_00210630(int k);  /* tu_002105B0.c, with this unit's own types */
 void func_00208D60(QVec *v);                                    /* tu_00208D40.c */
 void func_00208F90(void *p);                                    /* tu_00208EC0.c */
 f32 func_00136E30(f32 x);                                       /* gcclib */
@@ -137,7 +133,6 @@ void func_00207F70(T204Mdl *p, int flag, u16 id);
 #define T204_B98 (((u8 *)0x70000B98)[SPR(int, 0x88C)])
 #define T204_OBJ(i) (&SPR(Obj70 *, 0x1D0)[i])
 
-/* vu0MinVector / vu0MulMatrix3: include/vu0.h (were t204_MinVector / t204_MulMatrix3, batch 167) */
 
 static inline f32 t204_fmin(f32 a, f32 b)
 {
@@ -186,8 +181,8 @@ static inline void t204_ent(T204Ent *e)
     PKT32(0);
 }
 
-/* the same two with the words written through a moving pointer (func_002061D0: the packet
-   pointer is formed as p + 4 + 4, not p + 8) */
+/* the same two with the words written through a moving pointer (func_002061D0: the packet pointer
+   is formed as p + 4 + 4, not p + 8) */
 static inline void t204_dmb(u32 w0, u32 w1)
 {
     u32 *p = PKT_SP;
@@ -330,7 +325,8 @@ int func_002050E0(Obj70 *o, f32 f)
     return 0;
 }
 
-/* func_00205150 (tu_00204B00, 0x7E0) - MATCH, batch 288 (study): the parked file's best version with the 0.0 of the loop test as a declared local (`f32 zero;` after lim), assigned as the first statement of the outer loop body (`zero = 0.0f; if (zero < *fp)`; the loop-invariant assignment is hoisted to the preheader after the guard like the other constants) and passed to the clamp (`t204_clamp(col, zero, lim)`): the 0.0 is numbered among the declared locals, before vu0InterVector's 0.5 (tools/regwhatif.py: number r43 after r32 and before r37). Declared after lim, d or col all match; `if ((zero = 0.0f) < *fp)` matches too; zero assigned before the loop or in the for-init puts its mtc1 before the n == 0 guard ([order], 96.2%); the clamp with a literal 0.0f keeps the old registers. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00204B00.c --variants staging/fixes/tu_00204B00__func_00205150.c */
+/* The 0.0 of the loop test and the clamp is a declared local, assigned as the first statement of
+   the outer loop body: the order in which the constants are hoisted sets their registers. */
 typedef struct {
     QVec *pos;          /* 0x00 the point to probe */
     u8 pad04[0xC];
@@ -950,7 +946,7 @@ static void func_00206E40(int i, int b)
         if (k >= 10 && !b) {
             a = 1.0f;
         } else {
-            a = d / lim;      /* one local through the whole fade: the original's nop; nop before div.s (batch 167) */
+            a = d / lim;      /* one local through the whole fade */
             a = 1.0f - a;
             a = t204_fmin(1.0f, 4.0f * a);
         }
@@ -1011,7 +1007,7 @@ static int func_002070E0(int i, int side)
     if (!(d < lim)) {
         return 1;
     }
-    a = d / lim;          /* one local through the whole fade: the original's nop; nop before div.s (batch 167) */
+    a = d / lim;          /* one local through the whole fade */
     a = 1.0f - a;
     a = t204_fmin(1.0f, 4.0f * a);
     if (r == 2) {
@@ -1036,7 +1032,8 @@ static void func_002073E0(ObjNode *n, int b)
         u8 m = 1 << (id & 7);
         if (!(m & *bits)) {
             *bits |= m;
-            if (!func_001FCA30(id, SPR(u32, 0x88C))) {   /* u32 as the parameter: SPR(int) put the bit-set value in v1 */
+            /* u32 as the parameter: SPR(int) put the bit-set value in v1 */
+            if (!func_001FCA30(id, SPR(u32, 0x88C))) {
                 func_00206E40(id, b);
             }
         }
@@ -1070,9 +1067,8 @@ static void func_00207490(ObjNode *n, int side, int b)
     }
 }
 
-/* the far objects of the visible sides: 25 x 25 cell bits per side.
-   `opt_strength_reduction off`: the original recomputes the row pointer rows + j per row;
-   only this pragma matched (batch 168's sweep; accepted by the main session, batch 167). */
+/* the far objects of the visible sides: 25 x 25 cell bits per side. With the pragma the row pointer
+   rows + j is recomputed per row. */
 //@ func_002075F0 0x2075f0
 #pragma push
 #pragma opt_strength_reduction off

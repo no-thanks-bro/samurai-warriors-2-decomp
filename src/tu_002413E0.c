@@ -1,30 +1,24 @@
-/* tu_002413E0: staging file (batch 150), written from scratch. The file map's row
-   0x2413E0-0x243DB0 (41 functions); boundary: docs/notes/batch150.md, "Unit boundary".
-
-   The officers' fight routines of some character kinds (the battle entries of
-   D_004E5BE0.e[], types.h Obj4F5940; here the view T241E, tu_0020A1F0.c's T20AE):
-   tu_0020A1F0's func_0020C430 picks a routine by the kind e->f68->f1C - kind 3
-   func_00241480, kind 6 func_002424A0, kind 0 func_00243720, kind 5 func_00243C80 (kinds 1,
-   7 and 4 are the neighbouring rows tu_00240CE0, tu_00241190 and tu_00243DB0) - and each
-   routine switches on the distance class e->f7C (0..3). In between the shared helpers that
-   the other kinds' units call too: the attack chance (func_00242860 with its target test
-   func_00242640), the musou start (func_00242E20), the turn to the target (func_00242A10),
-   the crowd tests (func_00242CB0 / func_00242D50 with func_00242B60), the guard / jump
-   helpers (func_00242FC0 / func_00243150). The chances come from the per-kind byte table
-   that tu_001F6F20's func_001F96F0 returns.
-
-   No data of its own (no .data / .rodata / .bss rows; everything is extern). */
+/* tu_002413E0.c - 0x2413E0-0x243DB0
+   The officers' fight routines of some character kinds (the battle entries of D_004E5BE0.e[],
+   types.h Obj4F5940; here the view T241E, tu_0020A1F0.c's T20AE): tu_0020A1F0's func_0020C430 picks
+   a routine by the kind e->f68->f1C - kind 3 func_00241480, kind 6 func_002424A0, kind 0
+   func_00243720, kind 5 func_00243C80 (kinds 1, 7 and 4 are in tu_00240CE0.c, tu_00241190.c and
+   tu_00243DB0.c) - and each routine switches on the distance class e->f7C (0..3). In between the
+   shared helpers that the other kinds' units call too: the attack chance (func_00242860 with its
+   target test func_00242640), the musou start (func_00242E20), the turn to the target
+   (func_00242A10), the crowd tests (func_00242CB0 / func_00242D50 with func_00242B60), the guard /
+   jump helpers (func_00242FC0 / func_00243150). The chances come from the per-kind byte table that
+   tu_001F6F20's func_001F96F0 returns. */
 
 #include "common.h"
-#include "types.h"          /* Chara, QVec, Unit88, Rec6C, D_004E5BE0, D_004E2F70, D_004E2DC8, D_004E18C5, D_004E2F98 */
+#include "types.h"
 #include "macros.h"         /* SPR, MIN, MAX */
-#include "vu0.h"            /* vu0SubVector / vu0CopyVector / vu0ScaleVector / vu0AddVector / vu0OuterProduct / vu0Normalize / vu0InnerProduct / vu0Distance2XZ / vu0Micro30 */
+#include "vu0.h"
 #include "tu_00258A10.h"    /* func_0025C020 */
 
 /* ---- types ---- */
 
-/* the unit's boolean (tu_0020A1F0.c's T20ABool): a test stored in it is materialised before
-   the branch (`sltu; beqz`) */
+/* a boolean: a test stored in it is materialised before the branch */
 typedef enum { T241_FALSE, T241_TRUE } T241Bool;
 
 /* an x / z pair (copied with ld / sd) */
@@ -89,14 +83,14 @@ typedef struct {
 } T241Gnd;
 #define T241_GND(c) ((T241Gnd *)(c)->pad0D0)
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
-extern T241E D_004F5C40[];          /* = D_004E5BE0.e[4] (a splat label) */
+extern T241E D_004F5C40[];          /* = D_004E5BE0.e[4] */
 
 /* ---- functions of other units ---- */
 
 int func_00173EB0(QVec *a, QVec *b, f32 w);         /* MotionManager.c (Vec *) */
-int func_00190890(u8 *c, int k);                    /* tu_00190890 (tu_0020A1F0.c) */
+int func_00190890(u8 *c, int k);                    /* tu_00190780 (tu_0020A1F0.c) */
 u8 *func_001F96F0(T241E *e);                        /* tu_001F6F20.c (T1F6E *) */
 void func_0020D840(T241E *e, int k);                /* tu_0020A1F0.c (T20AE *) */
 void func_0020D890(T241E *e);
@@ -162,16 +156,14 @@ void func_00243C80(T241E *e);
 
 /* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form (t57_rand): the result is
-   read back from the seed, so a second roll starts from the stored value in a register
-   (`mult v1, a3, t0`) instead of a new `lw` (func_002413E0: the t20a_rand form reloads) */
+/* the game's LCG on the scratchpad seed: the result is read back from the seed, so a second roll
+   starts from the stored value in a register, without a new load */
 static inline u32 t241_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* a chance of n percent (tu_0020A1F0.c's t20a_chance): n is evaluated before the seed is
-   read and stored, as in the original */
+/* a chance of n in 100: n is evaluated before the seed is read and stored */
 static inline int t241_chance(u32 n) {
     if (t241_rand() % 100 < n) {
         return 1;
@@ -211,8 +203,8 @@ static inline int t241_unit_ok(Unit88 *u) {
     return r;
 }
 
-/* the current action allows a musou: flag 8 and not 0x20 (the same value form; with the
-   flags in a u32 local the first test turns into `sltu` and the r register goes) */
+/* the current action allows a musou: flag 8 and not 0x20 (tested on the record: a u32 local for the
+   flags changes the code) */
 static inline int t241_act8(Act *a) {
     int r = 0;
     if (a->f18 & 8) {
@@ -224,7 +216,7 @@ static inline int t241_act8(Act *a) {
     return r;
 }
 
-/* an angle difference into -pi .. pi (tu_0020A1F0.c's t20a_wrap) */
+/* an angle difference into -pi .. pi */
 static inline f32 t241_wrap(f32 x) {
     if (x > 3.1415927f) {
         x -= 6.2831855f;
@@ -241,7 +233,7 @@ static inline f32 t241_fabs(f32 x) {
     return r;
 }
 
-/* EE min.s / max.s through one-instruction inline asm (StgAmbient.c's amb_min / amb_max) */
+/* EE min.s / max.s through one-instruction inline asm */
 static inline f32 t241_min(f32 a, f32 b) {
     f32 r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -253,8 +245,8 @@ static inline f32 t241_max(f32 a, f32 b) {
     return r;
 }
 
-/* the value of a unit group for the attack chance (func_00242860): the nested ternary
-   keeps the unthreaded `b` chain of the original (an if / else inside threads it) */
+/* the value of a unit group for the attack chance (func_00242860), a nested ternary: an if / else
+   inside is laid out differently */
 static inline int t241_gval(u32 g, u32 fl) {
     int v;
     if (g < 0x70) {
@@ -534,8 +526,7 @@ static int func_00242130(T241E *e) {
     if (u->f10 >= 0x70) {
         return 0;
     }
-    /* the group's address first (`ori at, 0xCE20; addu`; a direct load folds 0xCE20 into
-       the symbol's relocation) */
+    /* the group's address first (a direct load folds the offset into the symbol's relocation) */
     g = &D_004E5BE0.grp[u->f10];
     l = g->u[0];
     if (!t241_unit_ok(l)) {
@@ -616,7 +607,7 @@ void func_00242560(T241E *e, int k) {
     }
 }
 
-/* static: its only caller func_00242640 keeps e in $t1 across the call (batch 150) */
+/* static: its only caller func_00242640 keeps e in $t1 across the call */
 //@ func_002425A0 0x2425a0
 static int func_002425A0(T241E *e) {
     u32 i;
@@ -730,7 +721,7 @@ int func_00242860(T241E *e, f32 *out) {
             f *= 2.0f;
         }
     }
-    /* one store for both arms (its `swc1` is copied into the 1.0f arm's delay slot) */
+    /* one store for both arms */
     *out = f;
     return 1;
 }
@@ -793,8 +784,8 @@ static int func_00242B60(T241E *e, int b) {
 int func_00242CB0(T241E *e, int b) {
     QVec *p;
     QVec *g;
-    /* the two pointers are taken before the count (b ? 10 : 7): a comma expression with
-       pointer locals (the goal's address kept in v1, copied into a1 in the call's delay slot) */
+    /* the two pointers are taken before the count (b ? 10 : 7): a comma expression with pointer
+       locals */
     if ((e->fB8 & 0x10200) ||
         (p = &e->f14->f40, g = &e->f20, func_00173EB0(p, g, 100.0f) < (b ? 10 : 7))) {
         if (func_00242B60(e, 1)) {
@@ -1039,7 +1030,7 @@ static void func_002438F0(T241E *e) {
             return;
         }
     }
-    /* one shared call for both "no" paths (the original's single func_0020EC00) */
+    /* one shared call for both "no" paths */
     func_0020EC00(e);
 }
 

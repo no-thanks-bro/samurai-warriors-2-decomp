@@ -73,8 +73,8 @@ void func_0019A730(void) {
 }
 
 /* func_0019A780: places a unit near (x, z) facing dir: first try straight ahead (VU0 sin/cos
-   micro call 0x20), then a randomised ring search; the table values go through locals
-   (A60 first) for the original register choice of the madd chain. Batch 10. */
+   micro call 0x20), then a randomised ring search; the table values go through locals (A60
+   first) for the register choice of the madd chain. */
 typedef struct {
     u8 pad00[2];
     s16 x;          /* 0x02 */
@@ -90,8 +90,6 @@ extern const int D_00377AC0[8];
 extern const int D_00377AE0[8];
 extern int func_0018C5C0(f32 *p);
 extern int func_0018C740(f32 *p);
-/* func_0021E060: tu_0021DBE0.h (batch 95) */
-/* func_0018FA80: Field.h */
 
 #define SPR_RAND (*(u32 *)0x7000015C)
 

@@ -1,11 +1,8 @@
-/* im_manager.c -- 0x223470-0x22AB40 (81 functions, 0x76D0 bytes). All 81 match
-   (batches 11, 12, 14, 16, 18; promoted from staging/ in batch 18; 0x223EB0 in batch 303,
-   study 314 Part A). A manager of 0xC8-byte records
-   (Rec, table at Mgr.f88, count Mgr.f8C) driven by small byte-code scripts (Scr: f08 =
-   current command, f18/f1C = argument byte streams, command tables D_00369F60 /
-   D_0039C100). The manager type Im is in include/im_manager.h (im_main.c uses it).
-   Functions are in address order; the static ones are defined before their C callers.
-   See docs/notes/batch11.md, batch12.md, batch14.md, batch16.md, batch18.md. */
+/* im_manager.c - 0x223470-0x22AB40: a manager of 0xC8-byte records (Rec, table at Mgr.f88, count
+   Mgr.f8C) driven by small byte-code scripts (Scr: f08 = current command, f18/f1C = argument
+   byte streams, command tables D_00369F60 / D_0039C100). The manager type Im is in
+   include/im_manager.h (im_main.c uses it). The static functions are defined before their
+   callers. */
 
 #include "common.h"
 #include "types.h"
@@ -14,9 +11,9 @@
 #include "SeManager.h"
 #include "vu0.h"
 #include "macros.h"
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "im_manager.h"
-#include "tu_00143B80.h"   /* func_00143F80 / 0x144020 / 0x144060 (batch 251) */
+#include "tu_00143B80.h"   /* func_00143F80 / 0x144020 / 0x144060 */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -84,11 +81,10 @@ typedef struct ImKey {
     int pad[2];
 } ImKey; /* 0x10 */
 
-/* the manager object Im: include/im_manager.h */
 typedef Im Mgr;
 typedef Im Scr;
 
-/* animated texture of the 0x143F80 unit (Im.f94 / f9C; func_00144020 / func_00144060) [I] */
+/* animated texture (Im.f94 / f9C; func_00144020 / func_00144060) */
 typedef struct {
     u8 pad00[8];
     u16 f08;            /* 0x08 width */
@@ -103,7 +99,6 @@ typedef struct {
     void *f10;          /* 0x10 texture data (func_00107080) */
 } ImAnim;
 
-/* func_00143F80: tu_00143B80.h (batch 251; this file casts its ImAnim view at the call) */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
 
 
@@ -114,8 +109,7 @@ extern u8 D_0039C0F0[8];                /* .sdata */
 extern u64 *D_00597BC0[];             /* .bss, 9 handles */
 extern void *D_00597BF0[];            /* .bss, 5 + 4 handles */
 
-/* func_00102090: types.h (batch 46) */
-u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c (u8 kind / size: batch 259) */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c */
 static void func_00228D40(Scr *s);
 static void func_00226660(Scr *s);
 static void func_00223EB0(Im *m, Rec *r);
@@ -199,8 +193,8 @@ static void func_002236C0(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) ImIVec;
 
 /* GS XYZ of screen point (x, y) (12.4 fixed point via vftoi4; y scaled 640/480 * 448/512
-   and divided by SPR 0x154 around 0x8000) at depth 0xFFFE - z; v / iv are the caller's (an
-   inline's own locals get a stack slot pair per call; a macro version was 83 %) */
+   and divided by SPR 0x154 around 0x8000) at depth 0xFFFE - z; v / iv are the caller's (an inline's
+   own locals get a stack slot pair per call) */
 static inline u64 im_xyz(QVec *v, ImIVec *iv, f32 x, f32 y, int z) {
     v->x = x;
     v->y = y;
@@ -211,8 +205,7 @@ static inline u64 im_xyz(QVec *v, ImIVec *iv, f32 x, f32 y, int z) {
 }
 
 /* the same for the point (*x, *y) at depth 0xFFFE - *z, all read in the body (x / y before the
-   VU0 block, z after it) and the result through a local (func_002241A0; returning the
-   expression directly or passing values instead of pointers did not match) */
+   VU0 block, z after it) and the result returned through a local (func_002241A0) */
 static inline u64 im_xyzp(QVec *v, ImIVec *iv, f32 *x, f32 *y, int *z) {
     int zz;
     u64 d;
@@ -568,8 +561,8 @@ static inline u64 im_uv(QVec *v, ImIVec *iv, f32 s, f32 t) {
    at b's fade edges (func_00224840) into a 3 x 3 grid of quads t[j + 3i], per-vertex alpha
    f40 * func_002246A0, texel coordinates 1 + (x - x0) / scale (clamped to the texture size);
    each quad is split along the diagonal with the smaller alpha difference (two vertex orders,
-   the second one through func_00223760). The four du / dv / ua / va statements had to be in
-   this order (23 other orders: 95-97 %). */
+   the second one through func_00223760). The order of the four du / dv / ua / va statements
+   matters. */
 //@ func_00224AC0 0x224ac0
 static void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b) {
     f32 xs[4];
@@ -754,8 +747,8 @@ static void func_002263B0(int k) {
 
 /* Record timeline (all f32): f60 start (compared with the manager time m->f20), fA8 local
    time, phase 1 ("in") until f64, phase 3 ("out") from f68 for f6C; fA0 & 0x80 = started.
-   The predicates are inlines returning && / || expressions: MWCC materialises each
-   (li 1; bc1t; li 0 / sltu; xori), which is the shape of 0x226850-0x2277A0. */
+   The predicates are inlines returning && / || expressions: MWCC materialises each (li 1; bc1t; li
+   0 / sltu; xori). */
 static inline int rec_wait(Im *m, Rec *r) {
     if (r->fA0 & 0x80) {
         return 0;
@@ -844,8 +837,8 @@ static void func_00226660(Im *m) {
     }
 }
 
-/* the callees of func_002277A0 must be static C defined before it: it keeps a0 / a1 / f12 /
-   f4 across their calls */
+/* the callees of func_002277A0 are static and defined before it: it keeps a0 / a1 / f12 / f4
+   across their calls */
 //@ func_00226850 0x226850
 static void func_00226850(Im *m, Rec *r, f32 dt) {
     if (rec_in(m, r)) {
@@ -1369,7 +1362,7 @@ void func_00229690(Scr *s) {
     scr_arg(s, &y);
     r = func_00223AB0(s, id);
     if (r) {
-        f32 b = y;      /* the copies give the original's load order (y first) */
+        f32 b = y;      /* the copies give the load order (y first) */
         f32 a = x;
         r->f00 = a;
         r->f04 = b;
@@ -1708,8 +1701,8 @@ static void func_0022A830(Scr *s) {
     }
 }
 
-/* a command with both opcodes 0 waits (until f20 reaches the time of func_001DE990);
-   the opcode is passed separately (gives the original's a0 = command, a1 = opcode) */
+/* a command with both opcodes 0 waits (until f20 reaches the time of func_001DE990); the opcode
+   is passed separately (a0 = command, a1 = opcode) */
 static inline int scr_wait(int op, u8 *c) {
     int r = op == 0;
     if (r) {

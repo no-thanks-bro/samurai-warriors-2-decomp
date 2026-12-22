@@ -1,9 +1,7 @@
-/* tu_002105B0 (batch 247): the stage model set in SPR 0x180-0x198 - the functions other units
-   call, with the definitions' types. The model record is incomplete here (the layout
-   `struct T210Mdl` stays in tu_002105B0.c). Not included by tu_00204B00.c: it reads the
-   models as its own T204Mdl and masks func_002105B0's result with (u8) - with the u8 return
-   its func_00207F70 loses that andi (98.4%), so it keeps an int copy. tu_00332E20.c keeps
-   its T33Vec view of func_002106B0. */
+/* tu_002105B0.h - the stage model set in SPR 0x180-0x198: functions of tu_002105B0.c used by other
+   units. The model record `struct T210Mdl` is defined in tu_002105B0.c. tu_00204B00.c does not
+   include this file: it reads the models as its own T204Mdl and needs func_002105B0 to return int
+   (it masks the result with (u8)). tu_00332E20.c has its T33Vec view of func_002106B0. */
 #ifndef TU_002105B0_H
 #define TU_002105B0_H
 

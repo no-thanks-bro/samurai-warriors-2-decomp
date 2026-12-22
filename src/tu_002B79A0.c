@@ -1,18 +1,13 @@
-/* tu_002B79A0: written from scratch in staging (batch 240). The file map's rows tu_002B79A0
-   (0x2B79A0-0x2B7E10) and tu_002B7E10 (0x2B7E10-0x2B8110) as one file (4 functions, no
-   data); boundary: docs/notes/batch240.md, "Unit boundary".
+/* tu_002B79A0.c - 0x2B79A0-0x2B8110: the officers' fight routine of character kind 15.
 
-   The officers' fight routine of character kind 15 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T2B79E = tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_002B7D80, which first tries the
-   charge of func_002B79A0 (at the player of the other side when it is near and its life
-   low, and it has no item effect running), then switches on the distance class e->f7C as
-   the other kind files do. func_002B7E10 is the target search of kinds 14 and 15
-   (tu_0020ABD0's func_0020CFF0 calls it for both): the nearest and the second-nearest enemy
-   entry within the range r whose map cell is at most 3 steps away; the second is taken
-   when the nearest is busy with a target that is fighting.
-
-   No data of its own; everything is game state owned elsewhere. */
+   It works on the battle entries of D_004E5BE0.e[] (types.h Obj4F5940; here the view T2B79E =
+   tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE): tu_0020ABD0's func_0020C430 calls the dispatcher
+   func_002B7D80, which first tries the charge of func_002B79A0 (at the player of the other side
+   when it is near and its life low, and it has no item effect running), then switches on the
+   distance class e->f7C as the other kind files do. func_002B7E10 is the target search of kinds 14
+   and 15 (tu_0020ABD0's func_0020CFF0 calls it for both): the nearest and the second-nearest enemy
+   entry within the range r whose map cell is at most 3 steps away; the second is taken when the
+   nearest is busy with a target that is fighting. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88, UnitCell, D_004E5BE0, D_004DEAB0,
@@ -64,7 +59,7 @@ typedef struct T2B79E {
 
 #define T2B79_E(k) ((T2B79E *)&D_004E5BE0.e[k])
 
-extern T2B79E D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a splat label) */
+extern T2B79E D_004F5C40[];         /* = D_004E5BE0.e[4], the officers (a label of its own) */
 
 /* a player of the game state (types.h GsPlayer; tu_001A1EB0.c's T1APl) */
 typedef struct {

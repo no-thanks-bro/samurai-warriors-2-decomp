@@ -1,29 +1,27 @@
-/* tu_0025CDA0: written from scratch in staging (batch 176), promoted in batch 175. The file
-   map's row 0x25CDA0-0x260250 (23 functions); boundary: docs/notes/batch176.md, "Unit
-   boundary".
+/* tu_0025CDA0.c - 0x25CDA0-0x260250: the three "secret" duel scenes of SecretsScene.c: its
+   dispatchers func_001FA210 (start), func_001FA2B0 (end), func_001FA370 (step) and func_001FA470
+   (draw) call one handler per mode (s->mode 0 / 1 / 2) with the scene block D_00582DE0 (T25CScene:
+   SecretsScene.c's SecretScene, 0xD0, plus the two effect records D_00582EB0 / D_00582FD0 that
+   follow it):
+    mode 0: func_0025DF00 / func_0025E020 / func_0025E070 / func_0025E580
+    mode 1: func_0025E710 / func_0025E810 / func_0025E8B0 / func_0025ED60
+    mode 2: func_0025ED70 / func_0025EFB0 / func_0025F040 / func_0025FFA0
+   The rest are the unit's own helpers: a work camera D_005BDC60[k] (func_0025CDA0), camera keys
+   relative to a character's matrix (func_0025CF00 / func_0025CDC0), the pick of a free camera key
+   by ray tests (func_0025DD20 / func_0025D2A0), and the two-character moves (func_0025D030 turns a
+   character about its partner, func_0025D480 pushes two apart).
 
-   The three "secret" duel scenes of SecretsScene.c: its dispatchers func_001FA210 (start),
-   func_001FA2B0 (end), func_001FA370 (step) and func_001FA470 (draw) call one handler per
-   mode (s->mode 0 / 1 / 2) with the scene block D_00582DE0 (T25CScene: SecretsScene.c's
-   SecretScene, 0xD0, plus the two effect records D_00582EB0 / D_00582FD0 that follow it):
-     mode 0: func_0025DF00 / func_0025E020 / func_0025E070 / func_0025E580
-     mode 1: func_0025E710 / func_0025E810 / func_0025E8B0 / func_0025ED60
-     mode 2: func_0025ED70 / func_0025EFB0 / func_0025F040 / func_0025FFA0
-   The rest are the unit's own helpers: a work camera D_005BDC60[k] (func_0025CDA0), camera
-   keys relative to a character's matrix (func_0025CF00 / func_0025CDC0), the pick of a free
-   camera key by ray tests (func_0025DD20 / func_0025D2A0), and the two-character moves
-   (func_0025D030 turns a character about its partner, func_0025D480 pushes two apart).
-
-   Data: .bss 0x5BDC00-0x5BE0E0 is this unit's (D_005BDC00 the default key, D_005BDC20[2]
-   the saved cameras, D_005BDC60[2] the work cameras), all extern. .data D_0036C750 /
-   D_0036C790 / D_0036C7A0 and .rodata D_00377F90 / D_00378000 / D_00378020 / D_00378040
-   (inside effect.c's .rodata row) are read through their labels. */
+   Data:
+    .bss 0x5BDC00-0x5BE0E0: D_005BDC00 the default key, D_005BDC20[2] the saved cameras,
+      D_005BDC60[2] the work cameras
+    .data D_0036C750 / D_0036C790 / D_0036C7A0
+    .rodata D_00377F90 / D_00378000 / D_00378020 / D_00378040 */
 
 #include "common.h"
-#include "types.h"          /* Chara, QVec, Rec240 D_004C4130, D_004DEAB0, SecHit, D_0039C4C0, D_00484300 */
+#include "types.h"  /* Chara, QVec, Rec240 D_004C4130, D_004DEAB0, SecHit, D_0039C4C0, D_00484300 */
 #include "macros.h"         /* SPR */
 #include "vu0.h"
-#include "effect.h"         /* func_001CEB30 / 0x1CEE10 / 0x1CEF70 / 0x1CF1F0 / 0x1CFCC0, D_0057E0A0 */
+#include "effect.h"  /* func_001CEB30 / 0x1CEE10 / 0x1CEF70 / 0x1CF1F0 / 0x1CFCC0, D_0057E0A0 */
 #include "model.h"          /* MdlObj20, func_00147B70 */
 #include "MotionManager.h"  /* func_00179EC0, MmCam */
 #include "SecretsScene.h"   /* func_001FA700, func_001FAA80 */
@@ -166,7 +164,6 @@ void func_00147D80(MdlObj20 *a, T25CKey *k, f32 t);    /* tu_00147B30: key at ti
 void func_00148320(void *r);                            /* tu_00147B30 */
 void func_00148340(void *r, int k);                     /* tu_00147B30.c */
 void func_00150080(void *cam);                          /* tu_0014FF00.c */
-/* func_001501D0 / func_001504B0 / func_00150660: model.h (batch 251) */
 void func_0015EE50(Chara *c, f32 a, f32 b);             /* tu_00151020 */
 void func_00168AD0(Chara *c, int k);
 void func_001CFDB0(int a, int k);                       /* effect.c */
@@ -240,7 +237,7 @@ static T25CCam *func_0025CDA0(int k) {
 }
 
 /* key k of camera cam as seen from the matrix m at pos. static: func_0025E710's save block
-   before the call keeps out of $v0 only with a static C callee (MWCC knows its registers) */
+   before the call then keeps out of $v0 */
 //@ func_0025CDC0 0x25cdc0
 static void func_0025CDC0(T25CKey *k, T25CCam *cam, void *m, QVec *pos) {
     QVec inv[4];
@@ -260,8 +257,8 @@ static void func_0025CDC0(T25CKey *k, T25CCam *cam, void *m, QVec *pos) {
     k->roll = cam->roll;
 }
 
-/* camera cam from key k (NULL = the default key) of the matrix m at pos. static: func_0025E8B0
-   reuses $a3 (pos) after the call, which MWCC does only for a static C callee above it */
+/* camera cam from key k (NULL = the default key) of the matrix m at pos. static and above
+   func_0025E8B0, which reuses $a3 (pos) after the call */
 //@ func_0025CF00 0x25cf00
 static void func_0025CF00(T25CCam *cam, T25CKey *k, void *m, QVec *pos) {
     QVec v;
@@ -419,8 +416,8 @@ static int func_0025D480(Chara *a, Chara *b) {
     return 1;
 }
 
-/* the motion set's type byte (StateBattle.c's BtlMot f1C); 0x3E without a set. The if/else
-   form with a local (the ternary keeps an extra register copy, 94.6%) */
+/* the motion set's type byte (StateBattle.c's BtlMot f1C); 0x3E without a set. An if / else with
+   a local: the ternary keeps an extra register copy */
 typedef struct {
     u8 pad[0x1C];
     u8 f1C;             /* 0x1C motion type */
@@ -641,9 +638,8 @@ void func_0025E020(T25CScene *s) {
 }
 
 /* func_0025E070: mode 0 step - both cameras from the keys while step < 4, the message ids by
-   c->f182, then a six-case switch on s->step (jtbl_0038BBE0, cases in table order). Matched in
-   batch 177: the side byte read through s->p28 and c = s->p28 assigned after the fl test (c
-   assigned first: the four s-registers permuted, 81.2%). */
+   c->f182, then a six-case switch on s->step (jtbl_0038BBE0). The side byte is read through
+   s->p28 and c = s->p28 assigned after the fl test, for the s-registers. */
 extern T25CFx D_0057E7D0[];         /* .bss effect.c's per-side records (tu_00151020.c's Rec120) */
 
 //@ func_0025E070 0x25e070
@@ -917,7 +913,8 @@ int func_0025E8B0(T25CScene *s) {
 void func_0025ED60(T25CScene *s) {
 }
 
-/* save camera i (its elements as arguments / through pointer locals: the two give other code) */
+/* save camera i (its elements as arguments / through pointer locals: the two compile
+   differently) */
 static inline void t25c_save_n(int i) {
     t25c_save(&D_005BDC20[i], &T25C_CAM[i]);
 }

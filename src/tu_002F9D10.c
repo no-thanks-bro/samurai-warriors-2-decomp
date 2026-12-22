@@ -1,36 +1,30 @@
-/* tu_002F9D10 -- 0x2F9D10-0x300360 (31 functions). Written from scratch in staging (batch 170),
-   promoted in batch 169 (29 of 31 C: + the large 2FB0F0 / 2FBC70 / 2FD460 / 2FDD20 /
-   2FE570; func_002F9D10 from study 298 Part C, applied in batch 257 Part E, its jump table
-   jtbl_0038F960 is the rodata range of units.csv; 2FF940 in batch 311: all C); boundary: docs/notes/batch170.md, "Unit boundary".
-   Functions other C units call: include/tu_002F9D10.h.
+/* tu_002F9D10.c - 0x2F9D10-0x300360: the options screen's windows.
 
-   The options screen's windows (StateConfig.c's func_001EE000 draws one per mode) and the
-   UI sound / window set-up func_002F9D10 (StateConfig.c, StateTreasures.c, PartsSugo6.c).
-   Everything is drawn from the cmnparts image pack the caller passes (CpBuf *b):
-   - list windows: func_002FB0F0 draws a list of up to 8 items (T2F9Item, the template
-     copies of .data) in a box (T2F9Box, MWCC's .sdata templates); func_002FCF30 /
-     func_002FE450 / func_002FE4E0 are its callers for the small menus;
+   StateConfig.c's func_001EE000 draws one window per mode; func_002F9D10 is the UI sound / window
+   set-up (StateConfig.c, StateTreasures.c, PartsSugo6.c). Everything is drawn from the cmnparts
+   image pack the caller passes (CpBuf *b):
+   - list windows: func_002FB0F0 draws a list of up to 8 items (T2F9Item) in a box (T2F9Box);
+     func_002FCF30 / func_002FE450 / func_002FE4E0 call it for menus;
    - 3-part bars and frames: func_002FB870 / func_002FC410 / func_002FC800 fill three sprite
      packets (func_00105980) of an image (T2F9_BAR3), func_002FBC70 nine (a frame);
      func_002FBB50 / func_002FC300 / func_002FC6F0 / func_002FCAE0 make the packets and send
      them (func_00105A20);
-   - the work block D_005E7100 (T2F9Work, the unit's whole .bss row): the interpolators
-     (func_001B4EF0) of every window part, two cursor records, a frame counter.
+   - the work block D_005E7100 (T2F9Work, the unit's whole .bss): the interpolators (func_001B4EF0)
+     of every window part, two cursor records, a frame counter.
 
-   Data: .bss D_005E7100 (T2F9Work) is the whole .bss row, extern. .data: the item lists and
-   the word tables the functions copy (D_0036DAC0 ...) stay extern (labels of splat); the
-   .sdata boxes 0x39C228-0x39C288 are read through their labels (MWCC's initialiser templates:
-   the C reads the members the original's template copy kept). The C object emits no data. */
+   Data: .rodata jtbl_0038F960, the jump table of func_002F9D10. Externs: .bss D_005E7100
+   (T2F9Work); .data the item lists and the word tables the functions copy (D_0036DAC0 ...); .sdata
+   the boxes 0x39C228-0x39C288. */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "types.h"          /* func_00104F90 / 0x105980 / 0x105A20 / 0x1051D0 / 0x105310, Pad68 D_0043FA00 + padn_ok, func_001A9110, func_0030F810 */
+#include "types.h"
 #include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890 / func_001B18F0 */
 #include "font.h"           /* func_00146630, D_0047C0A4 .. D_0047C0C4 */
 #include "ScenePreBattle.h" /* func_002DA280 */
-#include "tu_002F9D10.h"    /* this unit's functions other units call; PadW (StateConfig.h) */
+#include "tu_002F9D10.h"    /* PadW (StateConfig.h) */
 #include "tu_001AABA0.h"    /* func_001AB080 */
-#include "tu_0030BFF0.h"    /* func_00313BB0, func_0030C2E0, func_0030C740 (batch 219) */
+#include "tu_0030BFF0.h"    /* func_00313BB0, func_0030C2E0, func_0030C740 */
 
 /* ---- types ---- */
 
@@ -53,7 +47,7 @@ typedef struct {
     u8 fC[0xC];     /* 0x0C */
 } T2F9Cur;          /* 0x18 */
 
-/* the unit's .bss row 0x5E7100-0x5E7BD0 as one object */
+/* the unit's .bss 0x5E7100-0x5E7BD0 as one object */
 typedef struct {
     u8 f000[0x8A0];     /* 0x000 D_005E7100 */
     T2F9Lerp a[19];     /* 0x8A0 D_005E79A0 */
@@ -125,8 +119,8 @@ typedef struct {
 } T2F9Vtx;
 
 /* ---- data ---- */
-/* .data 0x36D9E0-0x36DDE0 (this unit's; templates of MWCC aggregate initialisers and tables,
-   read through the splat labels while asm functions still use the range) */
+/* .data 0x36D9E0-0x36DDE0 of this unit: initialisers of local arrays and tables, read through
+   their labels */
 extern void (*D_0036DA60[])(int x, int y, int z, int a, int pri, u32 w, u32 h);  /* icon draws (func_002FCC00) */
 extern int D_0036DA80[];        /* the title image of each mode (func_002FADD0) */
 extern int D_0036DAC0[];        /* item lists (T2F9List; func_002FCF30) */
@@ -135,7 +129,7 @@ extern int D_0036DB40[];        /* label ids 9, 8, 10 (func_002FD1A0) */
 extern int D_0036DB50[];        /* their x / y pairs */
 extern int D_0036DB80[];        /* item list (func_002FE450) */
 extern int D_0036DBE0[];        /* item list (func_002FE4E0) */
-/* the two ends of the rule of func_002FEE90 (a template read member by member) */
+/* the two ends of the rule of func_002FEE90 (an initialiser read member by member) */
 extern int D_0036DCA0[], D_0036DCA4[], D_0036DCA8[];
 extern u8 D_0036DCAC[], D_0036DCAD[], D_0036DCAE[], D_0036DCAF[];
 extern int D_0036DCB0[], D_0036DCB4[], D_0036DCB8[];
@@ -171,14 +165,11 @@ extern T2F9Rgb D_003986B0[];    /* colours of the three kinds (shared with tu_00
 
 /* ---- other units ---- */
 int func_001B4EF0(T2F9Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
-/* func_001AB080: tu_001AABA0.h */
-/* func_0030C1B0, func_0030B420: types.h (batch 171) */
-/* func_00313BB0 (T310Vtx *), func_0030C2E0, func_0030C740: tu_0030BFF0.h (batch 219) */
-int func_00311B60(int ch, int i);                /* tu_00310490 (asm; as ScenePreBattle.c) */
+int func_00311B60(int ch, int i);                /* tu_00310490.c (as ScenePreBattle.c) */
 int func_00310510(u8 ch, u8 i);
 int func_00310630(u8 ch, u8 i);
 f32 func_00310F40(int ch, int i);
-void func_00318DB0(int x, int y, int z, u8 a, u8 lv);  /* tu_00315390 (asm; as ScenePreBattle.c) */
+void func_00318DB0(int x, int y, int z, u8 a, u8 lv);  /* tu_00315390.c (as ScenePreBattle.c) */
 void func_00319220(int x, int y, int z, u8 a, u8 lv);
 void func_00319710(int x, int y, int z, u8 a, u8 lv);
 
@@ -428,17 +419,16 @@ void func_002FADD0(CpBuf *b, int mode, int x, int y, int z, int w, int h, u8 a, 
     }
 }
 
-/* the entry table of a pack as a cast: b->e (CP_IMG) folds the 0x10 into each load, the
-   original computes b + 0x10 once before the loop (ScenePreBattle.c's PB_ENT) */
+/* the entry table of a pack as a cast: b + 0x10 is computed once before the loop
+   (ScenePreBattle.c's PB_ENT), where b->e (CP_IMG) folds the 0x10 into each load */
 #define T2F9_ENT(b) ((CpEnt *)((u8 *)(b) + 0x10))
 
 /* the list window's entries: the cursor bar at entry sel (c == 1), then the first m entries
    (one more every second frame), each sliding in from the left two frames after the one before
    it, entry sel at full brightness (tu_002BBF00.c func_002BCC40's slide with pack images); an
-   entry of image 15 also draws image 11 beside it. Matching forms (batch 169): the loop guarded
-   twice (`i = 0; if (m > 0) for (; i < m; ...)`), x declared before i (s1 / s0), T2F9_ENT for
-   the entry image, and the second sprite's y in a local y0 (the constant folded into the macro
-   schedules the y half first: 91.6%) */
+   entry of image 15 also draws image 11 beside it. The loop is guarded twice (`i = 0; if (m > 0)
+   for (; i < m; ...)`), x is declared before i (s1 / s0), and the second sprite's y is in a local
+   y0 (the constant folded into the macro schedules the y half first) */
 //@ func_002FB0F0 0x2fb0f0
 static void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c) {
     int x;
@@ -555,7 +545,7 @@ void func_002FBB50(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha
 
 /* a frame of nine sprites (3 x 3: 16 / w - 0x20 / 16 wide, 8 / h - 16 / 8 high; w and the
    scaled h at least 0x28 / 0x18). The bottom row's sy + h is written out each time: a local
-   for it (or h = sy + h) takes sy's register, the CSE temp h's (97.8%, batch 169) */
+   for it (or h = sy + h) takes sy's register */
 //@ func_002FBC70 0x2fbc70
 static void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha) {
     int sy;
@@ -749,9 +739,9 @@ static void func_002FD1A0(CpBuf *b, int x, int y, int z, int w, int h, int alpha
     }
 }
 
-/* the character list l: 26 ids (int), then the count as a byte at 0x68. The count read as a
-   byte of the int element l[26] keeps the original's reload of l in the loop (a struct
-   member or ((u8 *)l)[0x68] gets the address l + 0x68 hoisted: 91.8%, batch 169) */
+/* the character list l: 26 ids (int), then the count as a byte at 0x68. The count read as a byte
+   of the int element l[26] keeps the reload of l in the loop (a struct member or ((u8 *)l)[0x68]
+   gets the address l + 0x68 hoisted) */
 #define T2F9_LN(l) (*(u8 *)&(l)[26])
 
 /* the character list: two page arrows (not for n == 3), the cursor, six glyphs from l[] */
@@ -873,9 +863,8 @@ int func_002FDCA0(CpBuf *b, int *l, int n, u8 c, u8 side, u8 sel) {
 
 /* the character's status page (ScenePreBattle.c func_002DAAA0's kind switch): the kind labels,
    two sprites of texture 0x3F61, a gradient bar in the kind's colour, the name, the list.
-   The second sprite goes through the packet pointer q (p[1] kept in a register; through
-   p[1][k] it is reloaded: 88.3%), and the locals are declared a, r, tt, p (the original's
-   stack layout; batch 169) */
+   The second sprite goes through the packet pointer q (p[1] kept in a register; through p[1][k] it
+   is reloaded), and the locals are declared a, r, tt, p (the stack layout) */
 //@ func_002FDD20 0x2fdd20
 int func_002FDD20(CpBuf *b, int *l, int n, u8 c, u8 sel) {
     u8 a;
@@ -993,10 +982,9 @@ int func_002FE4E0(CpBuf *b, u8 sel) {
 }
 
 /* one option button of the option page: image row v (0x24 high) of the current texture at
-   (x, y), 0x60 wide, drawn when c holds. Matching forms (batch 169): the alpha as `(int)a` (the
-   original sign-extends it), y through a block local (with the constant in the macro the
-   XYZ halves are or-ed the other way round: 96.7%), the right edge its own IV
-   `i * 0x4C + 0x17E` (`x + 0x60` 67.2%) */
+   (x, y), 0x60 wide, drawn when c holds. The alpha is sign-extended (`(int)a`), y goes through a
+   block local (with the constant in the macro the XYZ halves are or-ed the other way round), the
+   right edge is its own IV `i * 0x4C + 0x17E` */
 #define T2F9_OPT(c, y)                                                                       \
     if (c) {                                                                                 \
         int y0 = y;                                                                          \

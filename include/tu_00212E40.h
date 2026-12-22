@@ -1,7 +1,7 @@
-/* tu_00211C00 / tu_00212E40: the stage-object box tests (floor heights, hit tests; batches
-   156 / 159, shared since batch 161). The types both units read and the asm helpers they
-   call with them. StgTexture.c keeps its own view of func_00208310 / func_00208340
-   (`u8 (u16 *e, u8 v)`); tu_00212E40.c's 0x215780 / 0x214840 compare the result unmasked. */
+/* tu_00212E40.h - the stage-object box tests of tu_00211C00.c and tu_00212E40.c (floor heights,
+   hit tests): the types both units read and the helpers they call with them. StgTexture.c keeps
+   its own view of func_00208310 / func_00208340 (`u8 (u16 *e, u8 v)`); func_00215780 /
+   func_00214840 compare the result unmasked. */
 #ifndef TU_00212E40_H
 #define TU_00212E40_H
 
@@ -23,7 +23,11 @@ typedef struct {
     u8 f8;              /* 0x08 */
 } T212Ent;
 
-int func_00208310(T212Ent *e, u8 v);                    /* tu_002081B0 (C, returns u8 there; int kept: with u8 here func_00211EC0 98.4%, func_00215780 95.5%; batch 261) */
-int func_00208340(T212Ent *e, u8 v);                    /* tu_002081B0 (C, returns u8 there; int kept: with u8 here func_00212950 97.6%, func_00214840 88.0%; batch 261) */
+int func_00208310(T212Ent *e, u8 v);                    /* tu_002081B0.c defines it as u8; int
+                                                           here: func_00211EC0 and func_00215780
+                                                           use the result unmasked */
+int func_00208340(T212Ent *e, u8 v);                    /* tu_002081B0.c defines it as u8; int
+                                                           here: func_00212950 and func_00214840
+                                                           use the result unmasked */
 
 #endif

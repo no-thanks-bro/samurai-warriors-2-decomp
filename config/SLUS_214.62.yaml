@@ -1,6 +1,6 @@
 # splat config for Samurai Warriors 2 (USA) boot ELF, SLUS_214.62.
 #
-# Whole-file split ("strategy A", docs/toolchain.md section 7): the ELF header,
+# Whole-file split: the ELF header,
 # the single loadable segment and the trailing section headers are all covered,
 # so `objcopy -O binary` of the linked ELF must reproduce the original file
 # byte for byte. Paths are relative to the repo root (base_path: ..).
@@ -16,7 +16,7 @@ options:
   platform: ps2
   compiler: MWCCPS2
 
-  # $gp from .reginfo; 3,108 gp-relative accesses in .text (docs/triage.md).
+  # $gp from .reginfo; 3,108 gp-relative accesses in .text.
   gp_value: 0x3A3EF0
   # ld computes _gp from the layout, so it follows .sdata if data moves
   ld_gp_expression: main_SDATA_START + 0x7FF0
@@ -42,7 +42,7 @@ options:
   subalign: null
   ld_bss_is_noload: True
 
-  find_file_boundaries: False      # boundaries come from docs/segments.md / config/file_map.csv
+  find_file_boundaries: False      # boundaries come from config/file_map.csv
   # Keep unknown opcodes (EE 3-operand multu, rabbitizer 1.16.2 gap) as a single
   # .word inside an otherwise disassembled function instead of the whole function.
   disasm_unknown: True
@@ -82,7 +82,7 @@ segments:
       # .data 0x35D600-0x370100 (incl. libkernl kernel-mode TLB code near 0x360608, kept as data)
       - [0x25DE00, data, data]
       # second VU microcode block (DMA tags + VIF MPG) 0x370100-0x374210 + zeros to
-      # 0x374300, used by tu_0014FF00 (docs/segments.md section 3). Split at the
+      # 0x374300, used by tu_0014FF00. Split at the
       # 16-aligned addresses the code refers to; the two 8-aligned labels inside
       # (0x371F58, 0x3730E8) come out as linker-script symbols.
       - [0x270900, databin, vu_mpg2_00]       # 0x370100
@@ -94,7 +94,7 @@ segments:
       - [0x274B00, rodata, rodata]
       # .sdata = gp-0x7FF0 .. end of file image
       - [0x29C700, sdata, sdata]
-      # .sbss 0x39C380-0x39C880, .bss 0x39C880-0x615000 (docs/segments.md section 3)
+      # .sbss 0x39C380-0x39C880, .bss 0x39C880-0x615000
       - { type: sbss, vram: 0x39C380, name: sbss }
       - { type: bss, vram: 0x39C880, name: bss }
 

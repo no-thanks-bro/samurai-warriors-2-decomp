@@ -1,21 +1,18 @@
-/* tu_00268030: written from scratch as a staging file (batch 214), a C unit since batch 215.
-   The file map's row 0x268030-0x2691D0 (5 functions); no .data / .rodata / .bss of its own in
-   C (its record D_00583488 lies in tu_001FEBA0's HUD block and stays extern). Boundary:
-   docs/notes/batch214.md, "Unit boundary - tu_00268030". All C since batch 313.
+/* tu_00268030.c - 0x268030-0x2691D0: the battle HUD's officer box.
 
-   The battle HUD's officer box: the part of 0x3C0 bytes at 0x8010 of each of tu_001FEBA0's two
-   frame buffers (T268Part, twelve sprites) and the record D_00583488 (T268Rec) that says which
-   officer it shows and for how many frames. tu_001D34B0's func_001D37B0 starts it
+   It works on the part of 0x3C0 bytes at 0x8010 of each of tu_001FEBA0's two frame buffers
+   (T268Part, twelve sprites) and on the record D_00583488 (T268Rec, in tu_001FEBA0.c's HUD block)
+   that says which officer it shows and for how many frames. tu_001D34B0's func_001D37B0 starts it
    (func_002690B0: an officer of the base table, his gauge, side and kind) and stops it
    (func_002691A0); tu_001FEBA0's func_00204350 sets the part up at the start of a battle
-   (func_00268130, with a parts object of D_00583100.cp[]) and its func_00204790 draws it each
-   frame (func_00268A00: a frame, a gauge with a shown value that counts down to the real one,
-   the officer's name and his kind's glyph); func_00268030 hides it again. */
+   (func_00268130, with a parts object of D_00583100.cp[]) and its func_00204790 draws it each frame
+   (func_00268A00: a frame, a gauge with a shown value that counts down to the real one, the
+   officer's name and his kind's glyph); func_00268030 hides it again. */
 
 #include "common.h"
 #include "types.h"          /* QVec, Unit88, Chara, D_004E5BE0, func_00107040 */
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "cmnparts.h"       /* CpObj, func_001AEAF0, func_001AF1F0, func_001AF920, func_001AFF60 */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 
@@ -103,7 +100,7 @@ extern T268Rec D_00583488;      /* .bss the box's record (tu_001FEBA0's block) *
 extern u64 D_004E3070[];        /* .bss texture pack handles (cmnparts.c CpTex) */
 extern u8 D_004E2FBE[];         /* .bss the name id of each kind (ScenePreBattle.c) */
 
-/* the font state of the asm side (cmnparts.c's CpFont D_00361E70) */
+/* the font state (cmnparts.c's CpFont D_00361E70) */
 typedef struct {
     u64 tex;            /* 0x00 */
     u64 tex2;           /* 0x08 second texture handle (-1 = none) */
@@ -117,9 +114,8 @@ int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, in
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g);
 static void func_00268030(void);
 
-/* the font's texture (cmnparts.c func_001B0B10 writes it with one `t =` per arm; here the arms
-   return: inside func_00268130's loop only this form keeps the original's `b` to the join after
-   the second arm, after the loop both forms give the same code) */
+/* the font's texture (as in cmnparts.c func_001B0B10; here the arms return: inside
+   func_00268130's loop this keeps the `b` to the join after the second arm) */
 static inline u64 T268_FontTex(void) {
     int n = D_00361E98[0] * D_00361E9A[0];
     u64 t = D_00361E78[0];
@@ -382,9 +378,8 @@ void func_00268A00(void) {
 }
 
 /* show officer k's box for 180 frames (when he is active and his unit has flag 0x800); r const
-   (one base register for all stores, guide section 6), the base record read into b first and
-   the index stored right after f0 (the loads of f84 / f82 / f80 then fall where the original
-   has them) */
+   (one base register for all stores), the base record read into b first and the index stored
+   right after f0 */
 //@ func_002690B0 0x2690b0
 void func_002690B0(int k) {
     T268Rec *const r = &D_00583488;

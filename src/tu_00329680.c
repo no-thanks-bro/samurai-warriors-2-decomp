@@ -1,37 +1,27 @@
-/* tu_00329680: staging file (batch 190), written from scratch. The file map's row
-   0x329680-0x332310 (33 functions); .rodata 0x398EA0-0x398FD0 - the map's row starts at
-   0x398EB0, but the "%s" at 0x398EA0 is func_00329C00's; boundary: docs/notes/batch190.md,
-   "Unit boundary".
-
+/* tu_00329680.c - 0x329680-0x332310
    The special squares of the board game (sugoroku): when a player stops on such a square,
    tu_0027C110.c's func_00285EF0 calls func_00332030 (square kind 7). It throws the two dice
-   (func_0027CBB0), takes the event number from them (D_005BE132 = 0..35) and runs the event
-   through the dispatcher func_00331D60: each event is a small state machine on the step byte
-   D_005BE131 that shows a message (D_00396420[k] into PartsSugo6.c's message box D_005C1610,
-   bit b5 of D_005C1815 = box shown), waits 180 frames (D_005BE128) and then acts: money
-   (clamped to -99999 .. 99999), the player pieces, the dice objects (ModelSugo6.c's
-   D_005C5C30), a move of the camera (D_005C1550 / D_005C1570), a battle (func_00329680).
-   Each returns 1 when done, 0 while running. Batch 190 put the functions under 0x400 bytes in C
-   (16 match); batch 199 applied study 200's six fixes and matched func_0032A530,
-   func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); batch 201 matched func_0032C910,
-   func_0032D360 and func_00330AD0 (30 match); batch 207 applied study 208's fix of
-   func_00332030 (31 match); batch 211 matched func_0032B650 (99.9% in batch 209; 32 match);
-   func_00331B60 is parked in nonmatching/tu_00329680/. */
+   (func_0027CBB0), takes the event number from them (D_005BE132 = 0..35) and runs the event through
+   the dispatcher func_00331D60: each event is a small state machine on the step byte D_005BE131
+   that shows a message (D_00396420[k] into PartsSugo6.c's message box D_005C1610, bit b5 of
+   D_005C1815 = box shown), waits 180 frames (D_005BE128) and then acts: money (clamped to -99999 ..
+   99999), the player pieces, the dice objects (ModelSugo6.c's D_005C5C30), a move of the camera
+   (D_005C1550 / D_005C1570), a battle (func_00329680). Each returns 1 when done, 0 while running.
+
+   Data: .rodata 0x398EA0-0x398FD0. */
 
 #include "common.h"
 #include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60 */
-#include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
-                               func_00120820 / func_00120C98 */
+#include "types.h"
 #include "macros.h"         /* SPR */
-#include "tu_0027C110.h"  /* batch 257 */
+#include "tu_0027C110.h"
 #include "sugoroku.h"       /* SgBits, D_005BE140, func_00289970 */
 #include "SeManager.h"      /* func_00244890 */
 #include "vu0.h"            /* vu0CopyVector, vu0SubVector, vu0Distance2 */
 
 /* ---- types ---- */
 
-/* a player record of the board-game block seen from 0x2E48 (tu_0027C110.c's T27Pl,
-   tu_0033BE60.c's T33Pl; sugoroku.h's SgPl starts at 0x2E50) */
+/* a player record of the board-game block seen from 0x2E48 (sugoroku.h's SgPl starts at 0x2E50) */
 typedef struct {
     int money;          /* 0x2E48 + 0x30 * j */
     u8 f04;             /* 0x2E4C: pad index (tu_0027C110.c's T27Pl.f04) */
@@ -68,7 +58,7 @@ typedef struct {
    player k as g->pl[0], with the 0x2E48 in the loads (func_00331550 / func_00331750) */
 #define T329_NEXT(g) ((T329Game *)((u8 *)(g) + sizeof(T329Pl)))
 
-/* the game state through a cast view: the member offset stays in the load (guide §6) */
+/* the game state through a cast view: the member offset stays in the load */
 #define T329_GS ((GameState *)&D_004DEAB0)
 
 /* the turn block at .bss 0x5C127A (tu_0027C110.c's T27Turn, tu_0033BE60.c's T33Turn) */
@@ -98,8 +88,8 @@ typedef struct {
     u8 pad18[0x1F0 - 0x18];
 } T329Blk;
 
-/* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small
-   board's from 0x460 (tu_0027C110.c's T27Cell) */
+/* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small board's
+   from 0x460 */
 typedef struct {
     s16 x;              /* 0x0 */
     s16 z;              /* 0x2 */
@@ -109,9 +99,8 @@ typedef struct {
     u8 padA[4];
 } T329Cell;
 
-/* the home squares in D_0038C9F0: 3 bytes per player kind at 0x77E, the square on the big
-   board and on the small one (tu_0027C110.c's T27Home; through this view 0x77E stays in the
-   load's displacement) */
+/* the home squares in D_0038C9F0: 3 bytes per player kind at 0x77E, the square on the big board and
+   on the small one (through this view 0x77E stays in the load's displacement) */
 typedef struct {
     u8 big;
     u8 small;
@@ -123,7 +112,7 @@ typedef struct {
 } T329HomeTbl;
 #define T329_HT ((T329HomeTbl *)D_0038C9F0)
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u8 D_005BE122[];             /* the event machine's next state (tu_0027C110.c) */
 extern u8 D_005BE12D[];             /* the square picked in func_0032F1C0 (func_0027FCE0) */
@@ -135,10 +124,10 @@ extern u8 D_005BE132[];             /* the special event 0..35 (from the dice) *
 extern u8 D_005BE133[];
 extern u8 D_005BE134[];             /* the computer's move step (tu_0033BE60.c) */
 extern u8 D_005BE12C[];             /* state (tu_0027C110.c) */
-extern u8 D_005C1288[];             /* = T329Turn.f0E (func_0032B650 stores it and compares the stored byte) */
-/* tu_0027C110's event bytes 0x5BE120..0x5BE140 as one struct (lui-addressed, 0x20 bytes) -
-   func_00332030 reads them as members (batch 208: a member's load is killed by the pointer
-   stores, the incomplete arrays above are not); the other functions keep the labels. */
+extern u8 D_005C1288[];  /* = T329Turn.f0E (func_0032B650 stores it and compares the stored byte) */
+/* the event bytes 0x5BE120..0x5BE140 as one struct (0x20 bytes) - func_00332030 reads them as
+   members (a member's load is killed by the pointer stores, the incomplete arrays above are not);
+   the other functions use the labels */
 typedef struct {
     u8 f0;              /* 0x00 D_005BE120 */
     u8 f1;              /* 0x01 D_005BE121 */
@@ -167,9 +156,9 @@ extern T329Blk D_005C5C30;
 int func_0027CBB0(int sq, int k);               /* tu_0027C110: the dice throw (k = 1: computer) */
 void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */
 void func_00288060(int k, int on);              /* tu_0027C110.c */
-u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of square sq for player j */
+u8 func_00280D60(int sq, int j);  /* tu_0027C110.c: the kind of square sq for player j */
 int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
-void func_0019F230(int c, int n, int x);        /* tu_0019E2E0.c: int, a u8 level there */
+void func_0019F230(int c, int n, int x);        /* tu_0019E2E0.c */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
@@ -178,8 +167,8 @@ void func_002E8770(void);                       /* ModelSugo6.c */
 void func_0027C110(int a0);                     /* tu_0027C110.c */
 int func_0033D680(int j);                       /* tu_0033BE60: the computer's square */
 int func_0033DA40(int j);                       /* tu_0033BE60.c: the computer's square */
-u8 func_0033E530(int j);                        /* tu_0033BE60.c (defined there as int: the u8
-                                                   here is what func_0032B650 matched with) */
+u8 func_0033E530(int j);                        /* tu_0033BE60.c (defined there as int;
+                                                   func_0032B650 needs the u8 here) */
 
 /* ---- prototypes ---- */
 
@@ -219,7 +208,7 @@ int func_00332030(int sq, int j);
 
 /* ---- helpers ---- */
 
-/* the game's MIN / MAX (guide §6: MIN is `a > b ? b : a`) */
+/* the game's MIN / MAX */
 #define T329_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define T329_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define T329_CLAMP(m) T329_MAX(T329_MIN(m, 99999), -99999)
@@ -290,14 +279,14 @@ static inline void t329_mode_step(void) {
     }
 }
 
-/* scratchpad LCG (0x7000015C), as PartsSugo6.c's */
+/* scratchpad LCG (0x7000015C) */
 static inline u32 t329_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* the pad buttons of player j, 0 for a computer player (tu_0027C110.c's t27_trig; an int
-   parameter: the record address computed once) */
+/* the pad buttons of player j, 0 for a computer player (an int parameter: the record address is
+   computed once) */
 static inline int t329_trig(int j) {
     if (!T329_GAME->pl[j].f2C.b1) {
         return 0;
@@ -305,10 +294,8 @@ static inline int t329_trig(int j) {
     return padn_trig(T329_GAME->pl[j].f04);
 }
 
-/* batch 200's helpers (docs/notes/batch200.md, Rules 1 / 2): the board size passed in by
-   the caller, and the board-game block seen up to its turn bytes */
-/* the board-game block D_005BE140 seen up to its turn bytes at 0x313A (sugoroku.h's SgGame
-   has them as ord[4]; T329Turn = D_005C127A, so turn.size is the byte at 0x5C127F) */
+/* the board-game block D_005BE140 seen up to its turn bytes at 0x313A (turn.size is the byte at
+   0x5C127F) */
 typedef struct {
     u8 pad[0x2E48];
     T329Pl pl[4];       /* 0x2E48 */
@@ -340,7 +327,7 @@ static inline int t329_homese(int s, T329E j) {
     return T329_HT->h[T329_GAME->pl[j].kind].small;
 }
 /* the board table's square sq, the board size passed in by the caller (an int and a u32 square
-   number: with two int ones MWCC shares the address; tu_0033BE60.c's t33_cellb / t33_cellbu) */
+   number: with two int ones MWCC shares the address) */
 static inline T329Cell *t329_cells(int s, int sq) {
     if (s == 1) {
         return (T329Cell *)(D_0038C9F0 + sq * 14);
@@ -354,8 +341,8 @@ static inline T329Cell *t329_cellsu(int s, u32 sq) {
     return (T329Cell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
 
-/* square sq is a player's home on the board of size s (an enum index into t329_homese: the
-   player record's address is computed in each arm, no pointer IV; func_0032D360) */
+/* square sq is a player's home on the board of size s (an enum index into t329_homese: the player
+   record's address is computed in each arm, no pointer IV) */
 static inline int t329_ishome(int s, int sq) {
     int i;
     for (i = 0; i < 4; i++) {
@@ -615,10 +602,9 @@ static int func_0032A1A0(int sq, int j) {
     return 0;
 }
 
-/* the yes / no event (matched in batch 199): message 42, then 43 with the cursor (b4 = yes,
-   b3 = shown); the pad of the current player or, for a computer, func_0033E330 at 90 frames
-   and the confirm at 0; yes throws the die: even doubles the money, odd halves it (both
-   clamped), the amount in message 77 / 82 */
+/* the yes / no event: message 42, then 43 with the cursor (b4 = yes, b3 = shown); the pad of the
+   current player or, for a computer, func_0033E330 at 90 frames and the confirm at 0; yes throws
+   the die: even doubles the money, odd halves it (both clamped), the amount in message 77 / 82 */
 //@ func_0032A530 0x32a530
 static int func_0032A530(int sq, int j) {
     char fmt[0x100];
@@ -696,7 +682,7 @@ static int func_0032A530(int sq, int j) {
         break;
     case 3:
         if (func_0027CBB0(sq, !T329_GAME->pl[j].f2C.b1)) {
-            /* the test in a local first (`xor; sltiu; beqz` - as the if's condition: bnez) */
+            /* the test in a local first: the if's branch depends on it */
             even = func_002E6F10(0) % 2 == 0;
             if (even) {
                 v = T329_GAME->pl[j].money;
@@ -740,8 +726,7 @@ static int func_0032A530(int sq, int j) {
     return 0;
 }
 
-/* func_0032E8C0's twin (matched in batch 199; message 46 / 78, the price up to 1.2, step 4 waits
-   for func_00280520) */
+/* func_0032E8C0's twin (message 46 / 78, the price up to 1.2, step 4 waits for func_00280520) */
 //@ func_0032AD30 0x32ad30
 static int func_0032AD30(int j) {
     char buf[0x100];
@@ -750,9 +735,7 @@ static int func_0032AD30(int j) {
     int n;
     int sq;
     T329Cell *c;
-    /* a dead read of the square's cell: its branch on the board size stays, empty (the
-       original's `bne size, 1, next` at the entry; written as an empty `if` or a bare
-       `t329_cell(j);` the branch goes) */
+    /* a dead read of the square's cell: its branch on the board size stays, empty */
     c = t329_cell(j);
     switch (D_005BE131[0]) {
     case 0:
@@ -822,7 +805,7 @@ static int func_0032AD30(int j) {
     return 0;
 }
 
-/* func_0032B210: matched in batch 199 (batch 200's Rule 1: the square k in a named local, the board size as the cell inlines' argument, docs/notes/batch200.md) */
+/* the square k in a named local, the board size as the cell inlines' argument */
 //@ func_0032B210 0x32b210
 static int func_0032B210(int sq) {
     char buf[0x100];
@@ -883,19 +866,15 @@ static int func_0032B210(int sq) {
     return 0;
 }
 
-/* event 9 (message 48, the toll of the square under the camera): step 1 asks func_0028A2D0(j)
-   for squares (none: message 84, out); 2 the player (or the computer, func_0033E530) picks one
-   with the cursor; 3 a square of kind 1 / 2 owned by another player (not price-locked, f4.b2)
-   whose doubled price the player can pay: the format message 36 with the amount; 4 yes / no;
-   5 the player pays 2 * price (clamped), the owner (if any) gets it, func_00289350; 6..8 the
-   wait and the moves (func_00280960 / func_00280520); 9 the human player's yes / no again.
-   Matched in batch 211 (99.9% in batch 209; the shape: docs/notes/batch209.md): the pad read
-   (t329_trig) in each of cases 2 / 3 / 4 / 9; the bit stores of D_005C1815 before the step
-   store; D_005C1288 an incomplete u8 array assigned in the test; the money test as a u32
-   compare; the owner block re-reads the square index (volatile), indexes with (T329E) / (u32),
-   stores the owner through T329_GX->turn.f0E and doubles as `q->price << 1`; the player's
-   payment as `-price * 2 - -money` (the original's `negu; sll; addu v1(-2 price), v0(money)`:
-   every `+ money` form puts money in rs) */
+/* event 9 (message 48, the toll of the square under the camera): step 1 asks func_0028A2D0(j) for
+   squares (none: message 84, out); 2 the player (or the computer, func_0033E530) picks one with the
+   cursor; 3 a square of kind 1 / 2 owned by another player (not price-locked, f4.b2) whose doubled
+   price the player can pay: the format message 36 with the amount; 4 yes / no; 5 the player pays 2
+   * price (clamped), the owner (if any) gets it, func_00289350; 6..8 the wait and the moves
+   (func_00280960 / func_00280520); 9 the human player's yes / no again. The pad is read (t329_trig)
+   in each of cases 2 / 3 / 4 / 9; the bit stores of D_005C1815 come before the step store; the
+   owner block re-reads the square index (volatile) and doubles as `q->price << 1`; the payment as
+   `-price * 2 - -money` sets the operand order. */
 //@ func_0032B650 0x32b650
 static int func_0032B650(int j) {
     char buf[0x100];
@@ -1145,11 +1124,10 @@ static int func_0032B650(int j) {
     return 0;
 }
 
-/* event 10 (message 51): if func_00289F90 finds squares, player j picks one of them (the
-   cursor through func_0027C110; a computer player with func_0033D680) - only a square of kind 1
-   or 2 owned by nobody (4) is taken - and moves there; else message 79. Matched in batch 201
-   (Rule 1; the camera's square read with an enum index `pl[(T329E)j].sq`: the int index reuses
-   the record address kept in s0, the original computes it again). */
+/* event 10 (message 51): if func_00289F90 finds squares, player j picks one of them (the cursor
+   through func_0027C110; a computer player with func_0033D680) - only a square of kind 1 or 2 owned
+   by nobody (4) is taken - and moves there; else message 79. The camera's square is read with an
+   enum index `pl[(T329E)j].sq`, which computes the record address again. */
 //@ func_0032C910 0x32c910
 static int func_0032C910(int j) {
     char buf[0x100];
@@ -1304,10 +1282,9 @@ static int func_0032C910(int j) {
     return 0;
 }
 
-/* event 11 (message 52): as event 10 with func_0028A060 / func_0033DA40, and the square must
-   also be owned by another player and be nobody's home (t329_ishome). Matched in batch 201:
-   the function under `opt_rebuildconditionals off` (the `nop` after each arm's `lbu` in the home
-   loop, as tu_0027C110.c's func_00280D60). */
+/* event 11 (message 52): as event 10 with func_0028A060 / func_0033DA40, and the square must also
+   be owned by another player and be nobody's home (t329_ishome). The pragma keeps the branches of
+   the home loop. */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_0032D360 0x32d360
@@ -1656,9 +1633,9 @@ static int func_0032E760(int j) {
     return 0;
 }
 
-/* func_0032ED80's twin (matched in batch 199 at the first compile, Rule 1's cell block): the
-   message, then a random square of the ones player j may go to (func_00289AF0), the camera
-   moved there and its price down to 0.8; step 4 waits for func_00280960 */
+/* func_0032ED80's twin: the message, then a random square of the ones player j may go to
+   (func_00289AF0), the camera moved there and its price down to 0.8; step 4 waits for
+   func_00280960 */
 //@ func_0032E8C0 0x32e8c0
 static int func_0032E8C0(int j) {
     char buf[0x100];
@@ -1734,7 +1711,7 @@ static int func_0032E8C0(int j) {
     return 0;
 }
 
-/* func_0032ED80: matched in batch 199 (func_0032B210's twin, the same change, docs/notes/batch200.md) */
+/* func_0032B210's twin */
 //@ func_0032ED80 0x32ed80
 static int func_0032ED80(int sq) {
     char buf[0x100];
@@ -1795,10 +1772,10 @@ static int func_0032ED80(int sq) {
     return 0;
 }
 
-/* the money event (matched in batch 199): a die throw takes (level + 10) * 5 * die (at most
-   1000) from player j; step 3: with money left a message with the amount, in debt a message
-   with the debt when func_002897C0(j) > 0, else the player out (f1C = 1, his object hidden,
-   his piece home); steps 6 / 7 pick a square (func_0027FCE0) and wait for func_00280960 */
+/* the money event: a die throw takes (level + 10) * 5 * die (at most 1000) from player j; step 3:
+   with money left a message with the amount, in debt a message with the debt when func_002897C0(j)
+   > 0, else the player out (f1C = 1, his object hidden, his piece home); steps 6 / 7 pick a square
+   (func_0027FCE0) and wait for func_00280960 */
 //@ func_0032F1C0 0x32f1c0
 static int func_0032F1C0(int sq, int j) {
     char fmt[0x100];
@@ -1830,8 +1807,7 @@ static int func_0032F1C0(int sq, int j) {
     case 2:
         if (func_0027CBB0(sq, !T329_GAME->pl[j].f2C.b1)) {
             lv = T329_GS->chara[T329_GAME->pl[j].kind].f28;
-            /* the die in a local of its own (written in the product, the mult takes its
-               operands the other way round) */
+            /* the die in a local of its own (in the product the operands swap) */
                         d = func_002E6F10(0);
                         add = d * ((lv + 10) * 5);
             add = add < 1000 ? add : 1000;
@@ -1845,8 +1821,7 @@ static int func_0032F1C0(int sq, int j) {
     case 3:
         if (T329_GAME->pl[j].money >= 0) {
             lv = T329_GS->chara[T329_GAME->pl[j].kind].f28;
-            /* the die in a local of its own (written in the product, the mult takes its
-               operands the other way round) */
+            /* the die in a local of its own (in the product the operands swap) */
                         d = func_002E6F10(0);
                         add = d * ((lv + 10) * 5);
             add = add < 1000 ? add : 1000;
@@ -1943,8 +1918,7 @@ static int func_0032F7F0(int j) {
                         } else {
                             func_00120C98(buf, D_00396420[83]);
                             {
-                                /* t assigned twice: the ord[k] load is issued before the
-                                   money load, as in the original (guide §6, batch 76) */
+                                /* t assigned twice: the ord[k] load comes before the money load */
                                 int t;
                                 t = ord[k];
                                 m = T329_GAME->pl[j].money;
@@ -1953,7 +1927,7 @@ static int func_0032F7F0(int j) {
                             }
                             m = T329_GAME->pl[j].money / 10 + T329_GAME->pl[ord[k]].money;
                             T329_GAME->pl[ord[k]].money = T329_CLAMP(m);
-                            /* `m - m / 10` gives `mult 0x66666667; subu` (93.6%) */
+                            /* `m - m / 10` compiles to another multiplier */
                             m = T329_GAME->pl[j].money + T329_GAME->pl[j].money / -10;
                             T329_GAME->pl[j].money = T329_CLAMP(m);
                             func_002E8010(j, 0xED, NULL);
@@ -1988,7 +1962,7 @@ static int func_0032F7F0(int j) {
 
 /* events 24 / 25 / 26 (the player is moved to a square; wait for the camera) */
 
-/* func_0032FC60: matched in batch 199 (batch 200's Rule 1: k read once into a local, docs/notes/batch200.md) */
+/* k is read once into a local */
 //@ func_0032FC60 0x32fc60
 static int func_0032FC60(int j) {
     char buf[0x100];
@@ -2041,7 +2015,7 @@ static int func_0032FC60(int j) {
     return 0;
 }
 
-/* func_0032FFA0: matched in batch 199 (func_0032FC60's sibling, the same change, docs/notes/batch200.md) */
+/* func_0032FC60's sibling: k is read once into a local */
 //@ func_0032FFA0 0x32ffa0
 static int func_0032FFA0(int j) {
     char buf[0x100];
@@ -2094,7 +2068,7 @@ static int func_0032FFA0(int j) {
     return 0;
 }
 
-/* func_003302E0: matched in batch 199 (func_0032FC60's sibling, the same change, docs/notes/batch200.md) */
+/* func_0032FC60's sibling: k is read once into a local */
 //@ func_003302E0 0x3302e0
 static int func_003302E0(int j) {
     char buf[0x100];
@@ -2147,7 +2121,7 @@ static int func_003302E0(int j) {
     return 0;
 }
 
-/* func_00330620: matched in batch 199 (batch 200's Rule 2: the size read through the block the stores go into, docs/notes/batch200.md) */
+/* the board size is read through the block the stores go into */
 //@ func_00330620 0x330620
 static int func_00330620(int j) {
     char buf[0x100];
@@ -2212,8 +2186,7 @@ static int func_00330620(int j) {
 
 /* event 29 (message 71): player j moves to a square of his choice - the cursor through
    func_0027C110 (message 26 asks to confirm: b4 = yes, b3 = shown), a computer player picks with
-   func_0033E150; the camera follows the square, then the piece is put there (func_002890D0).
-   Matched in batch 201, written with batch 200's Rule 1 from the start (one run). */
+   func_0033E150; the camera follows the square, then the piece is put there (func_002890D0). */
 //@ func_00330AD0 0x330ad0
 static int func_00330AD0(int j) {
     char buf[0x100];
@@ -2381,7 +2354,7 @@ static int func_003313C0(int sq) {
     return 0;
 }
 
-/* event 31: every player's money + 10% */
+/* event 31: every player's money + a tenth */
 //@ func_00331550 0x331550
 static int func_00331550(void) {
     char buf[0x100];
@@ -2416,7 +2389,7 @@ static int func_00331550(void) {
     return 0;
 }
 
-/* event 32: every player's money - 10% */
+/* event 32: every player's money - a tenth */
 //@ func_00331750 0x331750
 static int func_00331750(void) {
     char buf[0x100];
@@ -2651,9 +2624,8 @@ static int func_00331D60(int k, int sq, int j) {
 }
 
 /* square kind 7 of tu_0027C110.c's func_00285EF0: throw the dice, run the special event */
-/* Batch 207 (study 208's fix): the event bytes as members of T329Ev - the tail's reload of
-   next after the f1D4 pointer stores, and `step = 0` written before the read of next so
-   MWCC lifts the load above it (two members it tells apart). */
+/* The event bytes are members of T329Ev, so next is read again after the f1D4 pointer stores; `step
+   = 0` is written before the read of next, whose load MWCC lifts above it. */
 //@ func_00332030 0x332030
 int func_00332030(int sq, int j) {
     u8 a;

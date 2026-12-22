@@ -1,30 +1,23 @@
-/* SceneTitle.c -- 0x29DAD0-0x2A93A0 (71 functions, 0xB8D0 bytes).
-   Batch 54: first C functions, written in the real build; functions tagged "//@ name 0xADDR"
-   for tools/mwcc_try.py. Status: 71/71 MATCH (batch 63:
-   func_002A0180, the menu scroll position, docs/notes/batch63.md) (--data
-   clean; batch 56 added 20: the flag-list loops, the menu step pair, the phase set-ups
-   func_002A44A0..func_002A5D50 built from the st_lerp_* inlines, docs/notes/batch56.md;
-   batch 58 added 12: the reset block func_002A3A10, the fades func_002A6090, the phase switch
-   func_002A6680 with func_0029DB30 / func_0029FB00 (rodata range widened), the GS sprite /
-   frame drawers, docs/notes/batch58.md); the LZ unpackers func_002A8F10 / 9000 /
-   90F0 / 91E0 (one macro, ST_UNLZ; static, as func_002A9360 needs them) in batch 313. Static functions: func_002A6680 needs its callees func_0029DB30 (and
-   func_0029DAD0), func_002A3A10, the set-ups and func_002A6090 static (none writes v0).
-   Title screen scene: the title object D_005C1830 (state, the 0x24-byte animated texture
-   object, two LINKDATA files: 1/4 and the parts pack 1/5, unpacked by func_002A9360), the menu
-   work block D_005C1860 (phase byte, 18 interpolators drawn with the cmnparts API through the
-   wrappers func_002A7550..func_002A7740), and the flag lists D_005C19F0 (used by sc_ctrl.c).
+/* SceneTitle.c - 0x29DAD0-0x2A93A0: the title screen scene: the title object D_005C1830 (state, the
+   0x24-byte animated texture object, two LINKDATA files: 1/4 and the parts pack 1/5, unpacked by
+   func_002A9360), the menu work block D_005C1860 (phase byte, 18 interpolators drawn with the
+   cmnparts API through the wrappers func_002A7550..func_002A7740), and the flag lists D_005C19F0
+   (used by sc_ctrl.c).
+   Static: the callees of func_002A6680 (none writes v0, which stays live across the calls) and the
+   LZ unpackers (one macro, ST_UNLZ), as func_002A9360 needs them.
 
-   Data of this unit (docs/notes/batch54.md, batch58.md): .rodata range 0x38D680-0x38D7C0:
-     the jump tables of func_0029DB30 / func_0029FB00 / func_002A6680, the literals "%3d" and
-     "%02d'%02d\"%02d" (func_0029FB00) and "SceneTitle.c" (func_002A6CD0 / func_002A6DE0)
-     .sdata range 0x39C190-0x39C198: the 7-byte table of func_002A1970 (a local array's initialiser)
+   Data of this unit:
+     .rodata 0x38D680-0x38D7C0: the jump tables of func_0029DB30 / func_0029FB00 / func_002A6680,
+             the literals "%3d" and "%02d'%02d\"%02d" (func_0029FB00) and "SceneTitle.c"
+             (func_002A6CD0 / func_002A6DE0)
+     .sdata  0x39C190-0x39C198: the 7-byte table of func_002A1970 (a local array's initialiser)
      .bss    0x5C1830 StObj, 0x5C1860 StWork, 0x5C19F0 StFlags */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "tu_0030B0B0.h"
 #include "vu0.h"
 #include "cmnparts.h"
 #include "SeManager.h"
@@ -33,12 +26,9 @@
 #include "MotionManager.h"
 #include "FlagModel.h"
 #include "font.h"
-#include "Weapon.h"      /* func_0016BFF0 / func_0016C0A0 (batch 83) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
-#include "tu_00143B80.h"    /* func_00143F80 / 0x144020 / 0x144060 (batch 251) */
-
-/* the interpolator StLerp (0x14, the same layout as Bullet.c's BulletLerp / cmnparts.c's
-   CpLerp) and the title object StObj D_005C1830 (0x30): SceneTitle.h (batch 71) */
+#include "Weapon.h"      /* func_0016BFF0 / func_0016C0A0 */
+#include "tu_003524F0.h"    /* func_003525B0 */
+#include "tu_00143B80.h"    /* func_00143F80 / 0x144020 / 0x144060 */
 
 /* D_005C1860 (0x190): the menu work block */
 typedef struct {
@@ -79,7 +69,7 @@ typedef struct {
 } StLz;
 
 extern const s16 D_0038D518[4];
-/* more s16 rects {x, y, w, h} of the .rodata table block 0x38D478-0x38D680 (splat labels) */
+/* more s16 rects {x, y, w, h} of the .rodata table block 0x38D478-0x38D680 */
 extern const s16 D_0038D478[4], D_0038D480[4], D_0038D488[4], D_0038D490[4], D_0038D498[4],
     D_0038D4A8[4], D_0038D4B0[4], D_0038D4B8[4], D_0038D4C8[4], D_0038D4D8[4], D_0038D4E8[4],
     D_0038D508[4], D_0038D510[4], D_0038D528[4], D_0038D530[4], D_0038D538[4], D_0038D540[4],
@@ -89,7 +79,7 @@ extern const s16 D_0038D478[4], D_0038D480[4], D_0038D488[4], D_0038D490[4], D_0
     D_0038D600[4], D_0038D608[4], D_0038D610[4], D_0038D618[4], D_0038D620[4], D_0038D628[4],
     D_0038D630[4], D_0038D638[4], D_0038D640[4], D_0038D648[4], D_0038D668[4], D_0038D670[4],
     D_0038D678[4];
-/* the rest rects of func_002A3A10 (batch 58) */
+/* the rest rects of func_002A3A10 */
 extern const s16 D_0038D4A0[4], D_0038D4C0[4], D_0038D4D0[4], D_0038D4E0[4], D_0038D500[4],
     D_0038D520[4], D_0038D548[4], D_0038D5B8[4], D_0038D5D0[4];
 extern s16 D_0039C198[4];       /* .sdata: three s16 arguments of func_0016C0A0 */
@@ -97,7 +87,6 @@ extern int D_005F4200[];        /* .bss (StateConfig.c: int[], saveload.c: u8[])
 
 void func_001A5640(u8 *out, u8 *src);
 int func_001B4EF0(StLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-/* func_00144020 / func_00144060: tu_00143B80.h (batch 251) */
 void func_00244AD0(int bank, int wait);         /* SeManager.c */
 void func_00244920(void);                       /* SeManager.c */
 void func_001C4F30(void);
@@ -115,7 +104,7 @@ static void func_0029F470(void);
 static void func_002A7610(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b);
 static void func_0029FB00(int x, int y, u8 alpha);
 static void func_002A1970(void);
-static void func_002A7270(int y, int alpha, int a);    /* VU0 (C since batch 225); 0x10, 1 from func_0029E3C0 */
+static void func_002A7270(int y, int alpha, int a);    /* VU0; 0x10, 1 from func_0029E3C0 */
 void *func_002A9360(StLz *p);
 void func_002A8F10(StLz *h, u8 *dst);
 void func_002A9000(StLz *h, u8 *dst);
@@ -162,8 +151,8 @@ static inline void st_lerp_to(StLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
         const s16 *const t = r;                                                         \
         st_lerp_at(l, t[0], t[1], t[2], t[3], a);                                       \
     }
-/* from rect r0 / alpha a0 to rect r1 / alpha a1 in n frames: two commands, each table in
-   its own block (one inline with both rects did not match the phase set-ups) */
+/* from rect r0 / alpha a0 to rect r1 / alpha a1 in n frames: two commands, each table in its own
+   block */
 #define ST_FROM(l, r0, a0, r1, a1, n) ST_AT(l, r0, a0) ST_TO(l, r1, a1, n)
 
 /* clears an interpolator (store order of func_002A6E60) */
@@ -201,10 +190,9 @@ static inline void st_lerp_from(StLerp *l, s16 x0, s16 y0, s16 w0, s16 h0, u8 a0
     l->a0 = a0;
 }
 
-/* n <= -1: put the interpolator at rect r with alpha a at once; else move it there in n
-   frames (n is a u8 field: the test is never true, MWCC keeps it; `n <= -1` gives the
-   original's `slti at, n, 0; beqz at`, `n < 0` a `bgez`). r is read through the pointer:
-   each load waits for the store before it, as in the original */
+/* n <= -1: put the interpolator at rect r with alpha a at once; else move it there in n frames
+   (n is a u8 field: the test is never true, MWCC keeps it; `n <= -1` gives `slti at, n, 0; beqz
+   at`, `n < 0` a `bgez`). r is read through the pointer: each load waits for the store before it */
 static inline void st_lerp_go(StLerp *l, const s16 *r, u8 a, int n)
 {
     if (n <= -1) {
@@ -225,8 +213,8 @@ static inline void st_lerp_go(StLerp *l, const s16 *r, u8 a, int n)
     }
 }
 
-/* sets an interpolator's current rect and alpha, time 0 (the start half of ST_FROM; body
-   order cur, time, a0 - three other orders did not match func_002A44A0 / func_002A5110) */
+/* sets an interpolator's current rect and alpha, time 0 (the start half of ST_FROM; the body
+   order cur, time, a0 matters) */
 static inline void st_lerp_at(StLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 {
     l->cur[0] = x;
@@ -237,10 +225,9 @@ static inline void st_lerp_at(StLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
     l->a0 = a;
 }
 
-/* puts an interpolator at a rect with alpha a at once (value arguments: loaded last to
-   first). The body order matters inside the big scheduled blocks of the phase set-ups
-   (func_002A4A50: cur, tgt, len, time, a0, a1 matched; five other orders and a pointer
-   argument did not), not in func_002A64F0 */
+/* puts an interpolator at a rect with alpha a at once (value arguments: loaded last to first).
+   The body order cur, tgt, len, time, a0, a1 matters inside the big scheduled blocks of the
+   phase set-ups */
 static inline void st_lerp_put(StLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 {
     l->cur[0] = x;
@@ -397,14 +384,14 @@ static void func_0029DD80(void)
 #define ST_X(v) ((v) * 16 + 0x7000)
 #define ST_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 
-/* 1 in n (st_rand): the if / return form keeps the original's materialised 0 / 1 */
+/* 1 in n (st_rand): the if / return form keeps a materialised 0 / 1 */
 static inline int st_one_in(u32 n) { if (st_rand() % n == 0) { return 1; } return 0; }
 
 /* the title logo (lerp 0, image 1), its flash (image 1 again, centred on the logo, while f18C
    is 1: f18D counts 20 frames down, then a 180-frame pause, then a 1-in-100 chance per frame)
    and the "press start" line (lerp 1, image 0, alpha 0x60 + 32 sin(t), t = 6 s period), the
    line's own flash, and image 2 (lerp 2). The centre offset as two plain statements in order
-   (r[0] first): a temporary or an inline reorders the loads (batch 251) */
+   (r[0] first): a temporary or an inline reorders the loads */
 //@ func_0029DE40 0x29de40
 void func_0029DE40(void)
 {
@@ -734,10 +721,9 @@ static void func_0029F470(void)
                   st_fmax(0.0f, 2.0f + -1.0f * (v - 1.0f) * (v - 1.0f)), 1, 2);
 }
 
-/* the save-slot summary panel (x, y, alpha): play mode, name, place, play time and the two
-   level / rank numbers, drawn with the font.c state D_0047C0A4.. saved and restored. The save
-   summary as func_001A5640 fills it (12 bytes; func_0029DD30 reads byte 0xA). The callees are
-   asm; declared here as PartsSugo6.c / MovieTelop.c do (PartsSugo6.c has func_0019D0B0 void) */
+/* the save-slot summary panel (x, y, alpha): play mode, name, place, play time and the two level
+   / rank numbers, drawn with the font.c state D_0047C0A4.. saved and restored. The save summary
+   as func_001A5640 fills it (12 bytes; func_0029DD30 reads byte 0xA). */
 typedef struct {
     int time;       /* 0x0 play time in frames */
     s16 f4;         /* 0x4 */
@@ -750,12 +736,10 @@ typedef struct {
 } StSave;
 extern char *D_00382890[];
 extern char *D_00398228[];
-/* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
-/* func_0030B380: types.h (batch 73) */
 int func_0019CEC0(int a, int b, f32 sc);
 
-/* frames (60 per second) to minutes, seconds, milliseconds: `p != NULL` keeps the original's
-   tests of the callers' stack addresses (a bare `if (p)` is folded away) */
+/* frames (60 per second) to minutes, seconds, milliseconds: `p != NULL` keeps the tests of the
+   callers' stack addresses (a bare `if (p)` is folded away) */
 static inline void st_time(int t, int *ms, int *sec, int *min)
 {
     if (ms != NULL) {
@@ -984,8 +968,8 @@ static void func_002A0180(f32 *out, int i)
     }
 }
 
-/* menu entry i's position while the menu turns (f5 counts 15 frames down). `n >= i` gives the
-   original's `slt v1` (`i <= n` gives `slt at`) */
+/* menu entry i's position while the menu turns (f5 counts 15 frames down). `n >= i` gives `slt v1`
+   (`i <= n` gives `slt at`) */
 //@ func_002A07B0 0x2a07b0
 static void func_002A07B0(f32 *out, int i)
 {
@@ -1345,10 +1329,9 @@ u8 func_002A37A0(void)
     return D_005C1860.f7;
 }
 
-/* menu cursor step (phases 6..12): f7 = (f7 + d) % n with n = 7 entries when f170 == 1, else
-   6; s = direction byte f6 (1 = up, 2 = down). The two tests as one `||`: two separate
-   `if (..) return;` merge the second return into `beqz at, epilogue`, the original keeps
-   `bnez at, body; nop; b epilogue+4; ld ra` (13 other forms tried) */
+/* menu cursor step (phases 6..12): f7 = (f7 + d) % n with n = 7 entries when f170 == 1, else 6;
+   s = direction byte f6 (1 = up, 2 = down). The two tests as one `||`: two separate `if (..)
+   return;` merge the second return into `beqz at, epilogue` */
 #define ST_MENU_STEP(name, s, d)                                                        \
     void name(void)                                                                     \
     {                                                                                   \
@@ -1386,8 +1369,7 @@ ST_MENU_STEP(func_002A37B0, 1, n - 1)
 ST_MENU_STEP(func_002A38E0, 2, 1)
 
 /* resets every interpolator to its rest rect at once (func_002A6680 phase 0, func_002A6910).
-   `static`: func_002A6680 keeps v0 live across it. Natural record order with 5 and 6 last
-   (the last-store order and the first-store order both gave MATCH* = two records swapped) */
+   `static`: func_002A6680 keeps v0 live across it. Record order with 5 and 6 last */
 //@ func_002A3A10 0x2a3a10
 static void func_002A3A10(void)
 {
@@ -1412,8 +1394,8 @@ static void func_002A3A10(void)
     ST_PUT(WL(6), D_0038D500, 0)
 }
 
-/* phase set-ups (func_002A6680): one interpolator command per record, in the original's
-   first-store order (the stores themselves are scheduled into one block) */
+/* phase set-ups (func_002A6680): one interpolator command per record, in first-store order (the
+   stores themselves are scheduled into one block) */
 //@ func_002A44A0 0x2a44a0
 static void func_002A44A0(void)
 {
@@ -1988,8 +1970,7 @@ void func_002A6F30(void)
 }
 
 /* the title object's animated texture (D_005C1830.f4; the same layout as im_manager.c ImAnim /
-   PartsSugo6.c PsAnim - still three local copies) and its callees (tu_00104F90 / the 0x143F80
-   unit, asm; declared as im_manager.c and PartsSugo6.c do) */
+   PartsSugo6.c PsAnim) and its functions */
 typedef struct {
     u8 pad00[8];
     u16 f08;            /* 0x08 width */
@@ -2000,7 +1981,6 @@ typedef struct {
     u8 pad00[8];
     StAnimHdr *f08;     /* 0x08 */
 } StAnim;
-/* func_00143F80: tu_00143B80.h (batch 251) */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
 
 /* draws the title: a random step of the animated texture (f24[2] == 0 stops it), then the
@@ -2031,7 +2011,7 @@ void func_002A6F90(void)
 /* draws pack image 0x41 as a full-width strip at line y (0x66 lines high) with alpha, its
    u range starting at a random point (whole texel + fifteenths). The pack and its entry table
    in a local struct (stored, never read back: SceneStageSel's SsPk), the UV words through a
-   NULL-testing inline (the original's `addiu v0, s3, 0x28; beqz v0`) */
+   NULL-testing inline (`addiu v0, s3, 0x28; beqz v0`) */
 typedef struct { CpBuf *b; CpEnt *e; } StPk;
 static inline void st_uvp(u64 *d, int *v) { if (d != NULL) { *d = SCE_GS_SET_UV(v[0], v[1]); } }
 

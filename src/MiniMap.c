@@ -1,28 +1,19 @@
-/* MiniMap.c -- 0x218550-0x21DBE0 (25 functions, 0x5690 bytes). Written as a staging file in batch 86, promoted in batch 87.
-   The file map's row 0x218C10-0x21DAA0 (21 functions) is too narrow: func_00218550 before it and
-   func_0021DAA0 / func_0021DB60 / func_0021DBB0 after it work on the same map objects
-   (docs/notes/batch86.md "Unit boundary").
-   The battle mini-map: two map objects (one per player, D_0058DBA0[2], 0x290 each; the second
-   one is drawn when D_004E2F70 & 2) with two GS packet buffers each (double-buffered by the
-   scratchpad word SPR 0x150; func_0021DB60 sends the current one). A packet holds the map
-   picture (a textured sprite), up to 48 icons of the map's 12-byte object list (f274 / n27E),
-   five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
-   dynamic quads and the scissor set-up.
-   All 25 functions are C (func_002191D0 batch 257 from study 296; func_0021A820 / func_0021ABF0
-   batch 257 Part B: the distance test as the inline mn_far; func_0021CC70 from study 302;
-   func_00218550 batch 311 Part H from study 322).
-   `static` (batch 97): func_00219CD0 / 0x219F60 / 0x21A460 / 0x21B000 / 0x21B120 - their only
-   caller is func_0021CC70 (func_00219AA0 calls 0x21A460 too); none writes v0, so func_0021CC70
-   keeps v0 free after its first func_00191070 call (guide §6 "Static callee keeps registers").
-   func_0021A820 / func_0021ABF0 static too (batch 257; func_0021CC70's last loops, 95.7% -> 96.8%).
-   Notes: docs/notes/batch86.md. */
+/* MiniMap.c - 0x218550-0x21DBE0: the battle mini-map. Two map objects (one per player,
+   D_0058DBA0[2], 0x290 each; the second one is drawn when D_004E2F70 & 2) with two GS packet
+   buffers each (double-buffered by the scratchpad word SPR 0x150; func_0021DB60 sends the current
+   one). A packet holds the map picture (a textured sprite), up to 48 icons of the map's 12-byte
+   object list (f274 / n27E), five circle fans, the unit markers (three quads per entry of pt[12] /
+   ent[8]), a list of dynamic quads and the scissor set-up.
+
+   The helpers only func_0021CC70 calls are `static`: none writes v0, so func_0021CC70 keeps v0 free
+   after its first func_00191070 call. */
 
 #include "common.h"
-/* types.h declares D_004C7844 / D_004E2FA8 SIZED (batch 87): this unit needs both sized
-   (func_0021C720, func_00219CD0; an incomplete array is hoisted / not ordered against stores) */
+/* types.h declares D_004C7844 / D_004E2FA8 with their sizes: an incomplete array would be hoisted
+   and not ordered against stores (func_0021C720, func_00219CD0) */
 #include "types.h"
 #include "macros.h"
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "linkdata.h"       /* func_001026A0, func_00102D80, func_00102E90 */
 #include "vu0.h"
 #include "MiniMap.h"
@@ -49,8 +40,8 @@ typedef struct {
     u64 pad68;
 } MnStrip;              /* 0x70 */
 
-/* the EOP bit of a GIF tag (byte 1, bit 7) as a 1-bit field: `= 0` gives the original's
-   unfolded `andi rX, zero, 1; sll rX, 7` (func_0021B470) */
+/* the EOP bit of a GIF tag (byte 1, bit 7) as a 1-bit field: `= 0` compiles to an unfolded `andi
+   rX, zero, 1; sll rX, 7` (func_0021B470) */
 typedef struct {
     u8 b0;
     u8 nloop : 7;
@@ -126,7 +117,7 @@ typedef struct {
 } MnEnt;                /* 0x1C */
 
 /* entry of the map's object list (f274) = types.h StageHdrEnt (its pad0[8]: the icon's map
-   rectangle and its texture rectangle; Field.c reads the same tables D_0036FF30 / D_00370030) */
+   rectangle and its texture rectangle) */
 typedef struct {
     u8 x0;              /* 0x0 */
     u8 y1;              /* 0x1 */
@@ -139,8 +130,8 @@ typedef struct {
     u8 pad8[4];         /* 0x8 StageHdrEnt f8 / f9 / fA / fB */
 } MnObj;                /* 0x0C */
 
-/* the flag byte 0x283 (reached through its own pointer: the functions keep m + 0x283 in a
-   register; ScenePreBattle.c / StatePreBattle.c test b2) */
+/* the flag byte 0x283, reached through its own pointer: the functions keep m + 0x283 in a
+   register */
 typedef struct {
     u8 b0 : 1;          /* on (func_00219AA0) */
     u8 b1 : 1;          /* locked */
@@ -187,14 +178,12 @@ typedef char MnMapSize[sizeof(MnMap) == 0x290 ? 1 : -1];
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) MnIVec;
 
 /* ---- other units ---- */
-/* D_004E3070: types.h (batch 245) */
-extern const u8 D_0037BD6C[];               /* .rodata colour r, g, b (func_0021B470; splat labels
-                                               each byte, lui-addressed: arrays) */
+extern const u8 D_0037BD6C[];               /* .rodata colour r, g, b (func_0021B470) */
 extern const u8 D_0037BD6D[];
 extern const u8 D_0037BD6E[];
 
 /* ---- this unit ---- */
-static void func_00218C10(int k, int b);   /* static (batch 89): only this unit calls it; its callers then keep v0 free */
+static void func_00218C10(int k, int b);   /* static: its callers then keep v0 free */
 static void func_00218F10(int k, QVec *c, f32 r);
 void func_002191D0(int k, int on, int b);
 static void func_0021A460(int k, int on);
@@ -209,11 +198,11 @@ static void func_0021DAA0(int k);
 
 /* ---- helpers ---- */
 
-/* the stage word index D_004E2FA8 (= GameState word 0x44F8) is SIZED in types.h (batch 87):
+/* the stage word index D_004E2FA8 (= GameState word 0x44F8) is a sized array in types.h:
    func_00219CD0's loop reads it again after each store through the quad pointer (an incomplete
    array is hoisted out of the loop) */
 
-/* stage word of D_004E2DDC, the != 2 arm first (Field.c stg_dd) */
+/* stage word of D_004E2DDC, the != 2 arm first */
 static inline int mn_dd(void) {
     if (D_004E2DC0[0] != 2) {
         return D_004DEAB0.f432C[0];
@@ -249,8 +238,8 @@ static inline u64 mn_xyz(QVec *p) {
     return mn_scr(&v);
 }
 
-/* GS ST word from two float locals' bits (im_manager.c GS_ST; with `f32 s = 0.0f, t = 0.0f;`
-   the two zeros stay in s-registers like the original's; moved up in batch 89) */
+/* GS ST word from two float locals' bits; with `f32 s = 0.0f, t = 0.0f;` the two zeros stay in
+   s-registers */
 #define MN_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
 
 /* ---- functions ---- */
@@ -629,9 +618,9 @@ static void func_00219CD0(int k, int b) {
 }
 
 /* the map picture's UV / XYZ and the scissor of the current buffer, then the circle fans and the
-   object icons (batch 89). fl.b4 arm: the original reads both s words before computing t - the
-   first s read and the first m->f264 read are volatile (they pin the order), x is defined twice
-   (its colouring); needs func_00218C10 / func_00218F10 static (this function never uses v0) */
+   object icons. fl.b4 arm: both s words are read before t is computed - the first s read and the
+   first m->f264 read are volatile (they pin the order), x is defined twice for its register.
+   func_00218C10 / func_00218F10 are static, so this function never uses v0. */
 //@ func_00219F60 0x219f60
 static void func_00219F60(int k)
 {
@@ -739,9 +728,9 @@ static void func_0021A460(int k, int on) {
     }
 }
 
-/* is the point (x, y) 50 / f244 or farther from the player? The differences come before the
-   radius: the inline's float parameters and both loads are live across the division, which gives
-   the original's FPRs (batch 257; this was the open block of func_0021A820's parked file) */
+/* is the point (x, y) 50 / f244 or farther from the player? The differences come before the radius:
+   the inline's float parameters and both loads are live across the division, which decides the
+   float registers */
 static inline int mn_far(MnMap *m, f32 x, f32 y) {
     f32 dx = x - m->f260;
     f32 dy = y - m->f264;
@@ -975,13 +964,11 @@ static void func_0021B220(int k) {
     }
 }
 
-/* func_0021B470's helpers (batch 95):
-   MN_ST2: an ST word from two float constants through the function's f32 locals s / t (the
-   original's `lui; dsll32; dsrl32` per use: float bits, not a folded 64-bit constant; an inline
-   taking two floats gave 57%);
+/* func_0021B470's helpers:
+   MN_ST2: an ST word from two float constants through the function's f32 locals s / t (`lui;
+   dsll32; dsrl32` per use: float bits, not a folded 64-bit constant);
    MN_YY: the integer screen y of the two corner quads q[0] / q[1];
-   MN_QSET: a quad's colour and texture words in the original's store order (uv0, uv1, then the
-   two XYZ words; uv0, xyz0, uv1, xyz1 gave 97.0%) */
+   MN_QSET: a quad's colour and texture words, stored uv0, uv1, then the two XYZ words */
 #define MN_ST2(a, b) (s = (a), t = (b), MN_ST(s, t))
 #define MN_YY(y) (((y) + 36) * 640 / 480 * 448 / 512)
 #define MN_QSET(q, c, a, b, d, e, x0, x1) (q)->rgbaq = (c); (q)->uv0 = MN_ST2(a, b); \
@@ -990,11 +977,12 @@ static void func_0021B220(int k) {
 /* Second half of the packet set-up for both buffers of map k (after func_0021B220): the A+D block
    at f18A0 with the map scissor, the strip fB3F0, the quads f9E60 / dyn[0x184] / f9C30[6] /
    ent[8][3] / fA630[8] / pt[12][3] / f9E10 / f18F0[32] (texture ids 0x3F2D..0x3F32 of the pack
-   D_004E3070, fixed ST rectangles), the full-screen scissor block at fB470 and the two corner
-   quads q[0] / q[1]. The colour of f9E60 and the XYZ words of q[0] / q[1] are loop-invariant
-   expressions written in the loop: MWCC hoists them and spills them to the stack (0xA0..0xE0);
-   computed before the loop they came out in the wrong place (85.8%). The scissor of fB470[3]
-   goes through a local `v` (the pointer taken after the two calls) (batch 95, 7 runs) */
+   D_004E3070, fixed ST rectangles), the full-screen scissor block at fB470 and the two corner quads
+   q[0] / q[1].
+
+   The colour of f9E60 and the XYZ words of q[0] / q[1] are loop-invariant expressions written in
+   the loop: the compiler hoists them and spills them to the stack (0xA0..0xE0). The scissor of
+   fB470[3] goes through a local `v` (the pointer taken after the two calls). */
 //@ func_0021B470 0x21b470
 static void func_0021B470(int k) {
     MnMap *m = &MN[k];
@@ -1126,9 +1114,6 @@ static void func_0021B470(int k) {
     }
 }
 
-/* the stage object lists D_0039B550 / D_0039BE40 / D_0039BE60 / D_0036FF30 / D_00370030: types.h
-   (batch 87; Field.c func_0018E5C0 reads the same tables) */
-
 /* GS CLAMP register (Sony libgraph form) */
 #define MN_CLAMP(wms, wmt, minu, maxu, minv, maxv) ((u64)(wms) | ((u64)(wmt) << 2) | ((u64)(minu) << 4) | ((u64)(maxu) << 14) | ((u64)(minv) << 24) | ((u64)(maxv) << 34))
 
@@ -1230,9 +1215,9 @@ static void func_0021C3B0(int st) {
     }
 }
 
-/* the stage info table pointer D_004C7844 is SIZED in types.h (batch 87): the original orders
-   its load before the flag-byte store that follows it in func_0021C720 (an incomplete array is
-   never ordered against pointer stores, and MWCC then schedules the store first) */
+/* the stage info table pointer D_004C7844 is a sized array in types.h: its load must stay before
+   the flag-byte store that follows it in func_0021C720 (an incomplete array is never ordered
+   against pointer stores) */
 
 /* stage info record of the map (index 0x54 / 0x55 in game modes 2 / 3) */
 static inline Info64 *mn_info(int st) {
@@ -1376,10 +1361,9 @@ static inline u16 mn_trig(int n) {
     }
     return ((MnPadT *)&D_0043FA4C)[n].trig;
 }
-/* the player arrow: the strip fB3F0 turned by the chara's direction around its map position
-   (a macro: as an inline function its vu0 helpers stay calls; an inline with the asm
-   written in it gave 60.1%); the three float arguments are read FIRST, before the
-   record pointer and the strip address (study 302 Part C) */
+/* the player arrow: the strip fB3F0 turned by the chara's direction around its map position (a
+   macro: in an inline function the vu0 helpers stay calls); the three float arguments are read
+   first, before the record pointer and the strip address */
 #define MN_ARROW(K, X, Z, ANG, V, MAT) { \
     f32 aa = (ANG), az = (Z), ax = (X); \
     MnMap *am = &MN[K]; \

@@ -1,25 +1,21 @@
-/* tu_00197AB0: 0x197AB0-0x19A520 (43 functions). Staging file (batch 134).
-   The script conditions of sc_ctrl.c: a condition is a tree of 0x12-byte nodes (T197Node) -
-   0xFE = any of the children, 0xFF = all of them, any other type (0..0x1F) a leaf test whose
-   arguments are the node's eight halfwords. func_0019A470(node, mode) evaluates a tree into
-   the nodes' result bytes (0 = no, 1 / 2 = player 1 / 2 only, 3 = yes) and returns the number
-   of nodes it took; sc_ctrl.c's func_00182190 / func_00185F60 call it (mode 0 = test, 1 = keep a
-   result that is already set, 2 = re-test only the latched kinds 0xE..0x19 whose "again"
-   argument is set). The leaves read sc_ctrl.c's .bss (D_004C7840 block, D_004C7954 table, the
-   flag bytes at 0x4CA8C8), the game state D_004DEAB0 (players, the 0x2548 records, the words
-   from 0x4E2F70) and the unit block D_004E5BE0 (units, groups, entries).
-   Only func_0019A470 is called from outside (sc_ctrl.c); everything else is static - several
-   callers keep t-registers across calls of func_00197AB0 / func_00197C10 / func_00198010
-   (docs/notes/batch134.md "Linkage").
-   All 43 in C.
-   Functions tagged "//@ name 0xADDR"; promote.py placeholders for the asm ones. */
+/* tu_00197AB0.c - 0x197AB0-0x19A520: the script conditions of sc_ctrl.c. A condition is a tree
+   of 0x12-byte nodes (T197Node) - 0xFE = any of the children, 0xFF = all of them, any other type
+   (0..0x1F) a leaf test whose arguments are the node's eight halfwords. func_0019A470(node,
+   mode) evaluates a tree into the nodes' result bytes (0 = no, 1 / 2 = player 1 / 2 only, 3 =
+   yes) and returns the number of nodes it took; sc_ctrl.c's func_00182190 / func_00185F60 call
+   it (mode 0 = test, 1 = keep a result that is already set, 2 = re-test only the latched kinds
+   0xE..0x19 whose "again" argument is set). The leaves read sc_ctrl.c's .bss (D_004C7840 block,
+   D_004C7954 table, the flag bytes at 0x4CA8C8), the game state D_004DEAB0 (players, the 0x2548
+   records, the words from 0x4E2F70) and the unit block D_004E5BE0 (units, groups, entries). All
+   but func_0019A470 are static: several callers keep t-registers across calls of func_00197AB0 /
+   func_00197C10 / func_00198010. */
 
 #include "common.h"
-#include "types.h"          /* Unit88 / Rec6C / Big4E5BE0 D_004E5BE0, GameState D_004DEAB0, D_004E2F70, D_004E2DC0 / DC4 / DF0, D_004E2FA8, D_004E18C5, D_004E186E, D_004E2FC1 / C2 / C3, Flags16 D_0058E0B3 */
+#include "types.h"
 #include "macros.h"         /* MAX */
 #include "tu_00197AB0.h"    /* T197Node (tag), func_0019A470 */
 #include "tu_001F2180.h"    /* func_001F4960 / 0x1F4A20 (Unit88 *: the calls cast T197Unit *) */
-#include "sc_ctrl.h"         /* func_00185E20 (batch 169) */
+#include "sc_ctrl.h"         /* func_00185E20 */
 
 /* ---- types ---- */
 
@@ -55,7 +51,7 @@ typedef struct {
 } T197Unit; /* 0x88 */
 
 /* the two halfwords at 0x80 of an entry of Big4E5BE0.e (types.h Obj4F5940, 0xC0; read through
-   its data bytes, which gives the original's `base + i * 0xC0 + 0xFDE0`) */
+   its data bytes, which gives `base + i * 0xC0 + 0xFDE0`) */
 typedef struct {
     s16 max;            /* 0x80 */
     s16 cur;            /* 0x82 */
@@ -94,7 +90,7 @@ extern T197Tbl D_004C7954;
 /* the unit block through a pointer (the same base register as the unit's address) */
 #define T197_UB     ((Big4E5BE0 *)&D_004E5BE0)
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u8 *D_004CA8AC[];        /* sc_ctrl.c: pointer, byte table at +0x2C */
 extern u8 D_004CA8C8[];         /* sc_ctrl.c flag bytes (func_00187540) */
@@ -104,20 +100,19 @@ extern u8 D_004CA8CC[];
 extern u8 D_004CA8CD[];         /* (ItemModel.c: a counter) */
 extern u8 D_004E2FB9[];         /* sc_ctrl.c flag bytes */
 extern u8 D_004E2FBA[];
-extern u32 D_004E2F84[];        /* the number of D_004E2F88 values (sc_ctrl.c: int, ScenePreBattle.c: u32) */
+/* the number of D_004E2F88 values (sc_ctrl.c: int, ScenePreBattle.c: u32) */
+extern u32 D_004E2F84[];
 extern int D_004E2F88[];        /* = GameState + 0x44D8 (sc_ctrl.c's GsX.f44D8) */
 
 /* ---- functions of other units ---- */
 
 u32 func_00185D60(u32 id, int a);                   /* sc_ctrl.c */
-/* func_00185E20: sc_ctrl.h (batch 169) */
 int func_00185E40(u32 id);                          /* sc_ctrl.c */
 int func_00182B70(void);                            /* sc_ctrl.c */
 u8 *func_0018AEE0(int id);                          /* sc_ctrl.c (ScEnt *, 0x170) */
-f32 func_0018C890(f32 *a, f32 *b);                  /* tu_0018C480.c (V2 *): squared x / z distance */
+f32 func_0018C890(f32 *a, f32 *b);  /* tu_0018C480.c (V2 *): squared x / z distance */
 int func_002BABF0(int i);                           /* ObjAction.c */
 
-/* parked (asm in the build for now, so not static): */
 static int func_00197C10(T197Unit *u, u16 *a, int big);
 u8 func_00199120(u16 *a);
 static u8 func_00199510(u16 *a);

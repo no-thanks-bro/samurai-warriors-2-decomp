@@ -1,28 +1,24 @@
-/* tu_0034D1E0: written from scratch as a staging file (batch 222), promoted in batch 223. The
-   file map's row 0x34D1E0-0x3524F0 (25 functions); data rows: .rodata 0x399F50-0x39A270 (cut
-   there in batch 223: from 0x39A270 on the items are tu_003524F0's), .data 0x36FD00-0x36FD40
-   (func_00351E80's ids[] template), .sdata 0x39C318-0x39C320 (the initialiser template of
-   func_0034E8B0's local table), .bss 0x5F3EB0-0x5F4204 (one work block, T34DWork below).
-   Boundary: docs/notes/batch222.md, "Unit boundary".
-   From this C object (config/units.csv): .rodata 0x399F50-0x39A270 (batch 233: the jump table
-   of func_0034D1E0, the tables D_00399FC0 / D_0039A000 / D_0039A0B0 / D_0039A140 defined below
-   in address order between the functions, "%d" of func_0034F0C0, func_0034FAA0's two strings,
-   the jump tables of func_0034FAA0 / func_00350730), the .data and .sdata templates. The asm
-   users of labels inside the tables (D_00399FC4 .. D_00399FD4, D_0039A001, D_0039A0A8 / 0A9,
-   D_0039A14C) are written as base + offset by config/reloc_addrs.txt.
+/* tu_0034D1E0.c - 0x34D1E0-0x3524F0: the page drawing of the treasures state.
 
-   The page drawing of the treasures state (StateTreasures.c, which calls this unit through
-   func_0034D1E0 .. func_00352320 with its LINKDATA parts files W.f0D8 .. W.f0F4): the page
-   change set-up func_0034D1E0 (it sets the interpolators of the work block and the busy flag
-   W.busy that StateTreasures.c waits on as D_005F41F8), the frames, cards and lists of the
-   eight pages, each part placed by a Bullet.c interpolator (func_001B4EF0), and the treasure
-   counts of the .rodata table D_0039A000 (StateTreasures.c reads it too). */
+   StateTreasures.c calls this unit through func_0034D1E0 .. func_00352320 with its LINKDATA parts
+   files W.f0D8 .. W.f0F4: the page change set-up func_0034D1E0 (it sets the interpolators of the
+   work block and the busy flag W.busy that StateTreasures.c waits on as D_005F41F8), the frames,
+   cards and lists of the eight pages, each part placed by a Bullet.c interpolator (func_001B4EF0),
+   and the treasure counts of the .rodata table D_0039A000 (StateTreasures.c reads it too).
+
+   Data of this unit:
+     .rodata 0x399F50-0x39A270: the jump table of func_0034D1E0, the tables D_00399FC0,
+             D_0039A000, D_0039A0B0, D_0039A140 defined below in address order between the
+             functions, "%d" of func_0034F0C0, func_0034FAA0's two strings, the jump
+             tables of func_0034FAA0 / func_00350730
+     .data   0x36FD00-0x36FD40 (func_00351E80's ids[])
+     .sdata  0x39C318-0x39C320 (func_0034E8B0's local table)
+     .bss    0x5F3EB0-0x5F4204 (one work block, T34DWork below) */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "types.h"          /* D_004DEAB0, func_00105980 / 0x105A20, func_001077D0, the windows
-                               func_0030DBC0 / 0x30E9A0 / 0x30EE30, func_0030B420, func_00120820 */
-#include "tu_0030B0B0.h"  /* batch 257 */
+#include "types.h"
+#include "tu_0030B0B0.h"
 #include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
@@ -119,13 +115,13 @@ extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_002C2160.c) 
 extern u8 D_004E189E[];         /* (StateShop.c) */
 extern u8 D_004E18A5[];         /* (StateShop.c) */
 extern u8 D_004E187F[];
-extern char *D_003826E0[];      /* .rodata record names (another unit's row) */
+extern char *D_003826E0[];      /* .rodata record names (another unit's) */
 
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(T34DLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-/* tu_0030BFF0.c, not in its header: ScenePreBattle.c (which includes it) and tu_002ED2E0.c
-   declare their own views of func_00315300 / func_00317F30 */
+/* tu_0030BFF0.c (ScenePreBattle.c and tu_002ED2E0.c declare their own views of func_00315300 /
+   func_00317F30) */
 void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);
 void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);
 void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b);
@@ -134,7 +130,7 @@ void func_002FAD10(int k, CpBuf *b, int x, int y, int z, int c, u8 a);  /* tu_00
 void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
                    u8 c, u8 sel);                                        /* tu_002F9D10.c */
 
-/* ---- this unit (the functions StateTreasures.c calls are in tu_0034D1E0.h) ---- */
+/* ---- this unit ---- */
 
 static void func_0034DEF0(u64 *p, int x, int y, int z, int w, int h, int alpha, int k);
 static void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k);
@@ -151,7 +147,7 @@ static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int
 static void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur);
 static void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur);
 
-typedef enum { T34D_0 } T34DIdx;    /* loop counter (guide section 6, rule (A)) */
+typedef enum { T34D_0 } T34DIdx;    /* loop counter: the enum keeps the constant-init guard */
 
 /* ---- functions ---- */
 
@@ -177,7 +173,7 @@ static inline void t34d_to(T34DLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
-/* both rects and alphas at once (func_0034D1E0's lerp[0]: this body order; at + to: 98.4%) */
+/* both rects and alphas at once (func_0034D1E0's lerp[0]: in this body order) */
 static inline void t34d_from(T34DLerp *l, s16 x0, s16 y0, s16 w0, s16 h0, s16 x1, s16 y1, s16 w1,
                              s16 h1, u8 a0, u8 a1, u8 n)
 {
@@ -420,7 +416,7 @@ void func_0034E760(CpBuf *b) {
     func_001B1890(b, 0x32, r[0], r[1], 0, r[2], r[3], a, 0, 0);
 }
 
-/* the page title (image 0x25 + the page's entry of the .sdata template) */
+/* the page title (image 0x25 + the page's entry of the .sdata table) */
 //@ func_0034E8B0 0x34E8B0
 void func_0034E8B0(CpBuf *b, int page) {
     s16 r[4];
@@ -461,7 +457,7 @@ void func_0034E960(CpBuf *b, u8 cur) {
         W.busy = 0;
     }
     i = 0;
-    if (cnt > 0) {      /* the loop guarded twice (guide: `int i = 0; if (n > 0) { for (; ...` */
+    if (cnt > 0) {      /* the loop guarded twice */
         for (; i < cnt; i++) {
             e = (CpEnt *)((u8 *)b + 0x10);
             img = t34d_img(b, e, i + 0x1B);
@@ -571,8 +567,7 @@ void func_0034F3C0(CpBuf *pk, CpBuf *pb, void *unused, CpBuf *pc, int dir, int *
     W.busy = !func_001B4EF0(&W.lerp[9], r, &a, 0, 1.0f);
     for (i = 0; i < 4; i++) {
         n = i + id * 4;
-        /* h assigned twice: the bit is computed before a is loaded (guide 6, "Scheduling
-           order of independent chains") */
+        /* h assigned twice: the bit is computed before a is loaded */
         h = 0;
         h = (T34D_GS->bits[n >> 3] & (u8)(1 << (n % 8))) != 0;
         func_0034EE60(n, pk, pb, r[0], r[1] + i * 24, r[2], r[3], 0, a, h, i == cur && dir == 3);
@@ -689,7 +684,7 @@ static int func_0034F7B0(u8 k, int j) {
 }
 
 /* how many of character k's treasures are open (by the game state's record k). Global although
-   only func_0034FA70 calls it: static, its caller keeps cur in a1 across the call (33.3%) */
+   only func_0034FA70 calls it: with a static its caller keeps cur in a1 across the call */
 //@ func_0034F9B0 0x34f9b0
 u8 func_0034F9B0(int k) {
     int lv = T34D_GS->rec[k][2];
@@ -896,10 +891,10 @@ static void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f,
     }
 }
 
-/* character id k (0 .. 0x19) -> row of D_0039A000 (0 .. 0x17; 6 and 12 have none: 0x18).
-   The int m with the default 0 set before the switch is what gives the original's a0 = 0 in
-   the delay slot of the range test and the empty case 0 (a switch with returns: 77.7%). The
-   caller tests 0x1A first, outside the inline (jtbl_0039A200 has 26 entries). */
+/* character id k (0 .. 0x19) -> row of D_0039A000 (0 .. 0x17; 6 and 12 have none: 0x18). The int
+   m with the default 0 set before the switch gives the a0 = 0 in the delay slot of the range
+   test and the empty case 0. The caller tests 0x1A first, outside the inline (jtbl_0039A200 has
+   26 entries). */
 static inline u8 t34d_chr(int k) {
     int m = 0;
     switch (k) {
@@ -970,8 +965,8 @@ void func_00350730(CpBuf *pa, CpBuf *pb, void *pc, int *l, int dir, u8 e, u8 cur
 }
 
 /* upload the 0x36 images of the pack b (16 per row of 64 x 72 texels) into W.tex, CLUTs from
-   0x2540 on. The loop guarded twice (`if (i < 0x36) { for (; ...`, with the enum counter of
-   rule (A) both guards stay) and the entry table through t34d_img's u32 index */
+   0x2540 on. The loop is guarded twice (`if (i < 0x36) { for (; ...`; the enum counter keeps
+   both guards) and the entry table goes through t34d_img's u32 index */
 //@ func_00350B30 0x350B30
 void func_00350B30(CpBuf *b) {
     T34DIdx i;
@@ -1006,7 +1001,8 @@ static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int
     func_00105A20(p, a);
 }
 
-/* func_00351000 (tu_0034D1E0, 0xC30) - MATCH, batch 288 (study): the parked file's best version with loop 2's cursor-arm texture call result named (`u64 g;` declared after ti; `g = func_00104B00(img, 0x1D00, 1); tex = func_00107000(g, func_00104E20(img, 0x3FFC, 1));`): the named local passed straight to a call is numbered among the declared locals after ti (tools/regwhatif.py: number r199 after r49 and before r84; declared after ti, p or k all match, before ti does not; g inside the call's argument list does not). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0034D1E0.c --variants staging/fixes/tu_0034D1E0__func_00351000.c */
+/* In loop 2 the texture call's result has a name of its own (g, declared after ti): this sets
+   its register. */
 //@ func_00351000 0x351000
 static void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur) {
     void *img;

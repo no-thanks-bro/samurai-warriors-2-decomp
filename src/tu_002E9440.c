@@ -1,33 +1,27 @@
-/* tu_002E9440: written from scratch as a staging file (batch 154), promoted in batch 155. The file map's row
-   0x2E9440-0x2EBD50 (41 functions); boundary: docs/notes/batch154.md, "Unit boundary".
+/* tu_002E9440.c - 0x2E9440-0x2EBD50: the 3D sound-effect layer above SeManager.c. Sounds placed on
+   "objects" that follow a position, heard by up to two listeners (the players' cameras), played
+   through the sound library's 3D objects (func_00114xxx) and SeManager.c's play / set / stop calls
+   (func_00244890 / func_002447F0 / func_00244840). Also the stage's ambient sounds and the two
+   crossfaded background loops (SeManager's queue D_0059AAB8: lists p3C / p40 / p44, loop slots
+   0x4C.. and 0x5C..).
 
-   The 3D sound-effect layer above SeManager.c: sounds placed on "objects" that follow a
-   position, heard by up to two listeners (the players' cameras), played through the
-   sound library's 3D objects (func_00114xxx, asm library code before the game) and
-   SeManager.c's play / set / stop calls (func_00244890 / func_002447F0 / func_00244840).
-   Also the stage's ambient sounds and the two crossfaded background loops (SeManager's
-   queue D_0059AAB8: lists p3C / p40 / p44, loop slots 0x4C.. and 0x5C..).
+   Objects (0x107): 0x00..0x8E the battle entries (D_004E5BE0.e[], func_002EBC40), 0x8F..0xF2 the
+   stage's ambient sources (the queue's list), 0xF3..0x106 dynamic (func_002EA000, a position copied
+   into the work block's pos[]). Voices (100): a playing sound of an object.
 
-   Objects (0x107): 0x00..0x8E the battle entries (D_004E5BE0.e[], func_002EBC40), 0x8F..0xF2
-   the stage's ambient sources (the queue's list), 0xF3..0x106 dynamic (func_002EA000, a
-   position copied into the work block's pos[]). Voices (100): a playing sound of an object.
-
-   Data of this unit:
-     .rodata 0x38F0C0-0x38F4D8  the sound lengths per bank (f32 tables, read by
-                                func_002E98B0 only) - kept as externs, no range needed
-     .bss    0x5C5E20-0x5CEBB0  the work block Se3Work D_005C5E20 (one struct; splat's labels
-                                D_005C5EB0 / 5EC0 / 5F50 / 5F60 / 9CB0 / CC870 / CD270 /
-                                CE9E0 / CEA60 / CEA64 are members of it) */
+   Data:
+   .rodata 0x38F0C0-0x38F4D8  the sound lengths per bank (f32 tables, func_002E98B0)
+   .bss    0x5C5E20-0x5CEBB0  the work block Se3Work D_005C5E20 */
 
 #include "common.h"
-#include "types.h"          /* QVec, Chara, D_00484350, D_004E2F70, D_004E5BE0, Rec240 D_004C4130, func_00191510 */
+#include "types.h"
 #include "macros.h"         /* SPR, MIN, MAX */
-#include "vu0.h"            /* vu0Distance / vu0Distance2 / vu0Normalize / vu0OuterProduct / vu0ScaleVector / vu0AddVector */
+#include "vu0.h"
 #include "SeManager.h"      /* func_00244840, func_00244890 */
 #include "StgAmbient.h"     /* D_0058E1A0 */
-#include "tu_002E9440.h"    /* this unit's functions other units call */
-#include "tu_0031DDD0.h"    /* func_0031DDD0 / func_0031DE70 (batch 245) */
-#include "tu_00114ED0.h"    /* func_00115040 (batch 265) */
+#include "tu_002E9440.h"
+#include "tu_0031DDD0.h"    /* func_0031DDD0 / func_0031DE70 */
+#include "tu_00114ED0.h"    /* func_00115040 */
 
 /* ---- types ---- */
 
@@ -195,7 +189,7 @@ extern f32 D_0038F400[];        /* bank 7 / 0x99..0xB4 */
 extern f32 D_0038F4C0[];        /* bank 8 */
 extern Se3Cam *D_0058D380[];    /* .bss ev_config's camera pointer (tu_001DEA00.c: TdeCam *) */
 extern int D_004E2E50[];        /* .bss game state word: two players */
-extern int D_004E2FB4[];        /* .bss game state word: the stage set's mode (StgAmbient.c) */
+extern int D_004E2FB4[];        /* .bss game state word: the stage set's mode */
 
 void func_001145F0(Se3Lis *l);
 void func_00114650(Se3Lis *l);
@@ -209,8 +203,7 @@ void func_00245100(void);                   /* SeManager.c */
 void func_001FA780(void *g);                /* SecretsScene.c: ground probe */
 int func_00190910(void *pos, int mask);     /* tu_00190780 (StgAmbient.c) */
 
-/* this unit's functions, as they are called before their definitions (the others are in
-   tu_002E9440.h) */
+/* this unit's functions, as they are called before their definitions */
 int func_002EA880(int se);
 static int func_002EA910(u32 obj, int se, int flag);
 static void func_002E9440(Se3Obj *o, Se3Voice *v, int k);
@@ -317,12 +310,12 @@ static void func_002E9440(Se3Obj *o, Se3Voice *v, int k) {
     }
 }
 
-/* the per-frame update of the 100 voices: follow the source (func_00114C80), pitch and pan
-   offsets (bank 1 gets a random pitch / volume once), clamp, play or update, count down.
-   Matched in batch 155 (48.5% in batch 154): `o` block-local in the loop (o s3 above the
-   hoisted c1 s2), c1 a pointer to the bit byte set in the for-init after i / v, the switch
-   re-reading v->se through a volatile (the original loads it twice), the cases in the order
-   0x125, 0x124, 0x127, 0x126, D_004E2F70[0] read at its two uses, `p += o->f5C` first. */
+/* the per-frame update of the 100 voices: follow the source (func_00114C80), pitch and pan offsets
+   (bank 1 gets a random pitch / volume once), clamp, play or update, count down.
+
+   `o` is block-local in the loop; c1, a pointer to the bit byte, is set in the for-init after i /
+   v; the switch reads v->se again through a volatile; the cases stand in the order 0x125, 0x124,
+   0x127, 0x126. */
 //@ func_002E94F0 0x2e94f0
 static void func_002E94F0(void) {
     Se3B19C *c1;
@@ -812,11 +805,10 @@ int func_002EA880(int se) {
     return se3_remap(se);
 }
 
-/* plays sound se on object obj: positionless sounds at once; bank 1 / 2 sounds once per frame
-   (bits in the queue; object 0 may repeat a bank-1 sound), then the bank remap and the voice.
-   Matched in batch 155 (85.1% in batch 154): the doubled test gives the original's
-   `beqz a0; bnez a0` pair, and case 2 falls into `default:` / `set:` (one shared `ok = 1`,
-   which the default's branch copies into its delay slot). */
+/* plays sound se on object obj: positionless sounds at once; bank 1 / 2 sounds once per frame (bits
+   in the queue; object 0 may repeat a bank-1 sound), then the bank remap and the voice. The doubled
+   test gives a `beqz a0; bnez a0` pair, and case 2 falls into `default:` / `set:` (one shared `ok =
+   1`). */
 //@ func_002EA910 0x2ea910
 static int func_002EA910(u32 obj, int se, int flag) {
     Se3Queue *q;

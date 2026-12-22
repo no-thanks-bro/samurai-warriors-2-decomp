@@ -1,11 +1,8 @@
-/* tu_0024C7F0 (0x24C7F0-0x24D360; its .rodata D_00389CA0 stays asm data, reached through the
- * extern): the level pick for a character of kind 0x3C and the guard motion -
- * func_0024C7F0 (static: the twin of tu_0024BF70's func_0024BF70 without the 0x800 test),
- * func_0024CA70 and func_0024D1D0 (both called from tu_00151020.c's act_pick). Assembled by
- * batch 281 Part C from the parked files of batch 254 / 282 and study 290 Part C.
- * func_0024C7F0 must stay static and defined above its callers: func_0024D1D0 matches only so
- * (it keeps t9 / t8 across the four calls); func_0024CA70 matches with it extern or static.
- */
+/* tu_0024C7F0.c - 0x24C7F0-0x24D360: the level pick for a character of kind 0x3C and the guard
+ * motion - func_0024C7F0 (the twin of tu_0024BF70.c's func_0024BF70 without the 0x800 test),
+ * func_0024CA70 and func_0024D1D0 (both called from tu_00151020.c's act_pick). func_0024C7F0
+ * must stay static and defined above its callers: func_0024D1D0 keeps t9 / t8 across the four
+ * calls. Data: .rodata D_00389CA0. */
 #include "common.h"
 #include "types.h"          /* Chara, Act, D_004DEAB0 */
 #include "tu_0024A2C0.h"    /* func_0024A690 */
@@ -14,7 +11,7 @@
 #include "vu0.h"            /* vu0CopyVector */
 
 extern u32 D_005BD9C0[];        /* .bss [143] type bits per character (tu_00151020.c) */
-extern u16 D_00389CA0[];        /* .rodata u16[3] 0x389CA0 (this row's only data, only user) */
+extern u16 D_00389CA0[];        /* .rodata u16[3] 0x389CA0 */
 
 /* the SPR LCG (tu_00151020.c's rand_sp) */
 inline u32 rand_sp(void) {
@@ -66,7 +63,7 @@ typedef struct {
     u16 f1C;            /* 0x1C flags */
 } T24BAtk;
 
-/* the game state through a cast view (one base register; types.h's D_004DEAB0 note) */
+/* the game state through a cast view (one base register) */
 #define T24B_GS ((GameState *)&D_004DEAB0)
 
 /* the current action, its attack record, the motion set's records */

@@ -1,5 +1,5 @@
-/* StateConfig.h - StateConfig.c functions other C units use (batch 29), and the two work
-   types the options-screen windows of tu_002F9D10.c take (batch 169). */
+/* StateConfig.h - functions of StateConfig.c used by other units, and the two work types the
+   options-screen windows of tu_002F9D10.c take. */
 #ifndef STATECONFIG_H
 #define STATECONFIG_H
 

@@ -1,16 +1,9 @@
-/* tu_0033A180: written from scratch as a staging file (batch 264). The file map's row
-   tu_0033A180 (0x33A180-0x33A640, 4 functions). Boundary: docs/notes/batch264.md, "Unit
-   boundary: tu_0033A180".
-
-   The battle entries' routine of event mode 3 (tu_0020A1F0's func_0020CBF0 switches on
-   D_004E2DC8[0] when D_004E2F70 bit 3 is set: 0 tu_0033B5C0 func_0033B5C0, 1 func_0033B6D0,
-   2 tu_00339C10 func_00339CF0, 3 here, 4 tu_0033A640, 5 tu_0033AAC0; tu_002413E0's
-   func_00243C80 calls func_0033A5E0 too). The entry view T33A1E is tu_0020A1F0.c's T20AE.
-   func_0033A5E0 (k = 1: func_0033A370, the hunt for the nearest entry of record 0x1FA; k = 0:
-   the side of the map the character stands on, func_0033A180, picks the player entry
-   func_0033A1E0 targets).
-
-   No data of its own. */
+/* tu_0033A180.c - 0x33A180-0x33A640: the battle entries' routine of event mode 3 (func_0020CBF0
+   switches on D_004E2DC8[0] when D_004E2F70 bit 3 is set: 0 func_0033B5C0, 1 func_0033B6D0, 2
+   func_00339CF0, 3 here, 4 tu_0033A640.c, 5 tu_0033AAC0.c; func_00243C80 calls func_0033A5E0
+   too). func_0033A5E0 (k = 1: func_0033A370, the hunt for the nearest entry of record 0x1FA; k =
+   0: the side of the map the character stands on, func_0033A180, picks the player entry
+   func_0033A1E0 targets). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, D_004E5BE0, func_00191510 */
@@ -51,18 +44,18 @@ typedef struct T33A1E {
 
 #define T33A1_E(k) ((T33A1E *)&D_004E5BE0.e[k])
 
-extern T33A1E D_004F5C40[];         /* = D_004E5BE0.e[4] (a splat label; tu_002413E0.c) */
+extern T33A1E D_004F5C40[];         /* = D_004E5BE0.e[4] */
 
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T33A1E *e);                       /* tu_001F6F20.c (T1F6E *) */
 void func_0020AA80(T33A1E *e);                      /* tu_0020A1F0.c (T20AE *) */
-void func_0020D840(T33A1E *e, int k);               /* tu_0020A1F0.c, parked */
+void func_0020D840(T33A1E *e, int k);               /* tu_0020A1F0.c */
 void func_0020D9E0(T33A1E *e, u32 m);               /* tu_0020A1F0.c */
 int func_0020EE40(T33A1E *e);                       /* tu_0020A1F0.c */
 void func_00210220(T33A1E *e);                      /* tu_0020A1F0.c */
 void func_00242A10(T33A1E *e, u16 t);               /* tu_002413E0.c (T241E *) */
-void func_00278750(T33A1E *e, int k);               /* tu_00277F50 (asm; tu_0020A1F0.c) */
+void func_00278750(T33A1E *e, int k);               /* tu_00277F50.c */
 
 /* ---- this unit ---- */
 
@@ -71,7 +64,7 @@ static void func_0033A1E0(int side, T33A1E *e);
 static void func_0033A370(T33A1E *e);
 void func_0033A5E0(T33A1E *e, int k);
 
-/* ---- helpers (tu_0020A1F0.c's / tu_002B79A0.c's forms) ---- */
+/* ---- helpers ---- */
 
 /* the game's LCG on the scratchpad seed: the result is read back from the seed, so a second
    roll starts from the stored value in a register */
@@ -115,8 +108,7 @@ static inline f32 t33a1_max(f32 a, f32 b) {
 
 /* ---- functions ---- */
 
-/* 0 when the x / z point lies in the strip of map cells 10..14 (x in 1000 units), else 1
-   (`c < 10 || c >= 15` returning 1 gives the other branch sense, 82.6%) */
+/* 0 when the x / z point lies in the strip of map cells 10..14 (x in 1000 units), else 1 */
 //@ func_0033A180 0x33a180
 static int func_0033A180(T33A1XZ *p) {
     u8 c = (int)p->x / 1000;

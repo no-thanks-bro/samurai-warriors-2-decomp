@@ -1,31 +1,25 @@
-/* tu_0027B5C0: written from scratch as a staging file (batch 220). The file map's rows
-   tu_0027B5C0 (0x27B5C0-0x27C0C0, 20 functions) and tu_0027C0C0 (0x27C0C0-0x27C110, one
-   function) as one unit 0x27B5C0-0x27C110: func_0027C0C0 is the only user of the command
-   table D_0036C990, and the table holds the eight command handlers 0x27B910 .. 0x27BE90 of
-   this row (docs/notes/batch220.md, "Unit boundary - tu_0027B5C0").
+/* tu_0027B5C0.c - 0x27B5C0-0x27C110: the sound commands of the battle's event scripts
+   (tu_001DEA00.c's TdeScr; the side index D_0039C5C0 = 0 / 1): per side a list of 16 sound slots
+   (T27BSnd, 0x20) and one record (T27BCtl, 0x20) of the point the event's listener follows, both
+   allocated from the event heap (func_0027B5C0, by func_0027C040 at the event's start).
+   func_0027C0C0 is the class handler (tu_001DEA00.c's class table D_00368FD0) that runs opcode
+   f08[5] of the command through D_0036C990: a sound at a script point (0x27B910) or at a model's
+   bone (0x27BAC0), the listener mode (0x27BC30), SeManager's func_00244F10(0) (0x27BCA0), a sound
+   without a position (0x27BDE0), and end / stop a sound by id (0x27BCC0 / 0x27BD50 / 0x27BE90).
+   tu_001DEA00.c also calls func_0027B860 (the script's sound word f4C), the per-frame steps
+   (func_0027C020: time down; func_0027BF20: the listener on the camera's eye / at, then free the
+   slots whose time is up) and the end (func_0027BFC0).
 
-   The sound commands of the battle's event scripts (tu_001DEA00.c's TdeScr; the side index
-   D_0039C5C0 = 0 / 1): per side a list of 16 sound slots (T27BSnd, 0x20) and one record
-   (T27BCtl, 0x20) of the point the event's listener follows, both allocated from the event
-   heap (func_0027B5C0, by func_0027C040 at the event's start). func_0027C0C0 is the class
-   handler (tu_001DEA00's class table D_00368FD0) that runs opcode f08[5] of the command
-   through D_0036C990: a sound at a script point (0x27B910) or at a model's bone (0x27BAC0),
-   the listener mode (0x27BC30), SeManager's func_00244F10(0) (0x27BCA0), a sound without
-   a position (0x27BDE0), and end / stop a sound by id (0x27BCC0 / 0x27BD50 / 0x27BE90).
-   tu_001DEA00 also calls func_0027B860 (the script's sound word f4C), the per-frame steps
-   (func_0027C020: time down; func_0027BF20: the listener on the camera's eye / at, then
-   free the slots whose time is up) and the end (func_0027BFC0).
-
-   Data (all extern):
-     .data  0x36C820 D_0036C820[92]   the sound ids of the script's sound numbers (words)
-            0x36C990 D_0036C990[8]    the command table (this unit's handlers)
-     .sbss  0x39C700 D_0039C700[2]    the listener record of each side
-            0x39C708 D_0039C708[2]    the sound slots of each side */
+   Data:
+    .data 0x36C820 D_0036C820[92], the sound ids of the script's sound numbers (words)
+    .data 0x36C990 D_0036C990[8], the command table
+    .sbss 0x39C700 D_0039C700[2], the listener record of each side
+    .sbss 0x39C708 D_0039C708[2], the sound slots of each side */
 
 #include "common.h"
 #include "types.h"          /* QVec, Chara, D_0039C5C0, func_002EACD0 */
 #include "vu0.h"
-#include "SeManager.h"      /* func_00244140, func_00244840, func_00244890, func_002445C0, func_00244F10 */
+#include "SeManager.h"
 #include "tu_002E9440.h"    /* func_002E9ED0 */
 
 /* ---- types ---- */
@@ -83,7 +77,7 @@ typedef struct {
 
 typedef void (*T27BCmd)(T27BScr *s);
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern T27BCtl *D_0039C700[2];      /* .sbss the listener record of each side */
 extern T27BSnd *D_0039C708[2];      /* .sbss the sound slots of each side */
@@ -97,7 +91,7 @@ extern Chara *D_004F5A14[];         /* .bss D_004E5BE0.e[1].f14 */
 
 /* ---- functions of other units ---- */
 
-u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one argument (u8 kind / size: batch 259) */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one argument */
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 int func_002EA880(int se);                          /* tu_002E9440.c: the bank remap */
 void *func_001E89A0(u16 k);                         /* tu_001E2F60.c: model k (E2Mi *) */
@@ -270,8 +264,6 @@ void func_0027BAC0(T27BScr *s) {
 }
 
 /* command 2: the listener mode */
-/* matched in batch 259 with no change of its own: parked by batch 220 at 92.0% (the record in
-   a3, not a2) until func_001DE8F0's prototype took its kind / size as u8 */
 //@ func_0027BC30 0x27bc30
 void func_0027BC30(T27BScr *s) {
     T27BCtl *q = D_0039C700[D_0039C5C0];

@@ -1,15 +1,10 @@
-/* tu_0029D080: written from scratch as a staging file (batch 256). The file map's row
-   tu_0029D080 (0x29D080-0x29DAD0, 13 functions), between PartsSugo6.c and SceneTitle.c.
-   Boundary: docs/notes/batch256.md, "Unit boundary: tu_0029D080".
-
-   Not board-game code: thirteen tests of the characters' special moves. Each takes a
-   character (types.h Chara), returns 0 unless it is a player (f14E < 2) whose battle entry
-   (D_004E5BE0.e[f178], byte 0xB2 = the character id) is one of a pair of ids, and then
-   tests the current action (Mov.f30: id, flags), its attack record (Atk.f28, frames f05 ..
-   f06), the musou gauge of the entry (0x86 / 0x88) or a second argument. The callers are
-   the action code (tu_00151020, tu_00167600, tu_0020A1F0, tu_0024A750, MotionManager.c).
-
-   Data used: D_004E5BE0 (types.h Big4E5BE0, its battle entries e[]) - extern. */
+/* tu_0029D080.c - 0x29D080-0x29DAD0: thirteen tests of the characters' special moves. Each takes
+   a character (types.h Chara), returns 0 unless it is a player (f14E < 2) whose battle entry
+   (D_004E5BE0.e[f178], byte 0xB2 = the character id) is one of a pair of ids, and then tests the
+   current action (Mov.f30: id, flags), its attack record (Atk.f28, frames f05 .. f06), the musou
+   gauge of the entry (0x86 / 0x88) or a second argument. The callers are the action code
+   (tu_00151020.c, tu_00167600.c, tu_0020A1F0.c, tu_0024A750.c, MotionManager.c). No data of its
+   own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, D_004E5BE0 */

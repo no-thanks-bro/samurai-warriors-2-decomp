@@ -1,7 +1,4 @@
-/* tu_00100DE0.h - display, vsync and DMA packets (tu_00100DE0.c, 0x100DE0-0x1023E0; batch 234,
- * promoted in batch 235): the functions other C units call, with the definitions' types.
- * include/types.h includes this header (four of these were declared there before).
- */
+/* tu_00100DE0.h - display, vsync and DMA packets (tu_00100DE0.c, 0x100DE0-0x1023E0). */
 #ifndef TU_00100DE0_H
 #define TU_00100DE0_H
 

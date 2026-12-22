@@ -1,13 +1,10 @@
-/* tu_00289490: written from scratch as a staging file (batch 228). The file map's row
-   0x289490-0x289F90 (13 functions); no data of its own (the file map gives the row no
-   .rodata / .data / .bss row). Boundary: docs/notes/batch228.md, "Unit boundary".
+/* tu_00289490.c - 0x289490-0x289F90: board-game (sugoroku) queries.
 
-   Board-game (sugoroku) queries on the game block D_005BE140 (sugoroku.h; its owner is
-   tu_0028AFD0.c): the squares a player owns (count, price sum, the list of an area),
-   the rank order of the players by money (func_00289970, sugoroku.h), the squares a side
-   piece may be moved to (func_00289E20, with the path search of tu_0033BE60.c) and the
-   move of a side piece (func_00289490). Callers: tu_0027C110.c, tu_00327170.c,
-   tu_00329680.c, tu_0033BE60.c, PartsSugo6.c.
+   They read the game block D_005BE140 (sugoroku.h, tu_0028AFD0.c): the squares a player owns
+   (count, price sum, the list of an area), the rank order of the players by money (func_00289970,
+   sugoroku.h), the squares a side piece may be moved to (func_00289E20, with the path search of
+   tu_0033BE60.c) and the move of a side piece (func_00289490). Callers: tu_0027C110.c,
+   tu_00327170.c, tu_00329680.c, tu_0033BE60.c, PartsSugo6.c.
 
    Data used (all extern, other units'):
      .bss    0x5BE140            the board-game block (players from 0x2E48, squares from
@@ -247,7 +244,7 @@ int func_00289970(int j, int *ord) {
     int m[4];
     int i;
     int k;
-    int v;   /* declared before b: b gets the lower register (batch 96) */
+    int v;   /* declared before b: b gets the lower register */
     int b;
     int t;
     m[0] = T289_GAME->pl[D_005C127A.ord[0]].money;

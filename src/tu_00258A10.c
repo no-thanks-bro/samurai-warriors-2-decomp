@@ -1,20 +1,14 @@
-/* tu_00258A10: 0x258A10-0x25CDA0 (88 functions, all C). Group 1 (0x258A10-0x25ADF0, 45
-   functions: batch 128, promoted in batch 127) and group 2 (0x25ADF0-0x25CDA0, 43 functions:
-   batch 132, docs/notes/batch132.md; merged in batch 131).
-   One source file: the 13 file-map rows tu_00258A10 ... tu_0025A2A0 (docs/notes/batch128.md,
-   "Unit boundary").
-   A character's timed "aura" effects: each character has 4 records of 0xB0
-   (D_005A5080[143][4], T258Rec) with a type 0..0x17 (0x18 = free), the bit mask of its
-   running types (D_005BD9C0[143]) and their count (D_005A4FF0[143]).
-   - func_0025C020 (called from many units) starts type k on a character and dispatches to
-     the type's start function through func_0025B760 (a switch on the type);
-     func_0025BC30 runs each type's step, func_0025BA30 restarts a type that is waiting
-     (f28 = 1), func_0025BDC0 runs the end test of the types that have one;
-   - per type a family of static functions in this file: a start function (returns 1 when
-     the effects were created; 0 and f28 = 1 when the effect budget D_0039C534 is too low,
-     or 0 and the record freed), a step function and sometimes an end test. Several
-     families are a 0x20 wrapper around a function that is also called directly (the
-     dispatcher's restart case);
+/* tu_00258A10.c - 0x258A10-0x25CDA0: a character's timed "aura" effects: each character has 4
+   records of 0xB0 (D_005A5080[143][4], T258Rec) with a type 0..0x17 (0x18 = free), the bit mask of
+   its running types (D_005BD9C0[143]) and their count (D_005A4FF0[143]).
+   - func_0025C020 (called from many units) starts type k on a character and dispatches to the
+     type's start function through func_0025B760 (a switch on the type); func_0025BC30 runs each
+     type's step, func_0025BA30 restarts a type that is waiting (f28 = 1), func_0025BDC0 runs the
+     end test of the types that have one;
+   - per type a family of static functions in this file: a start function (returns 1 when the
+     effects were created; 0 and f28 = 1 when the effect budget D_0039C534 is too low, or 0 and the
+     record freed), a step function and sometimes an end test. Several families are a 0x20 wrapper
+     around a function that is also called directly (the dispatcher's restart case);
    - T258_END frees a record: clears its type bit, marks it free, counts it down. */
 
 #include "common.h"
@@ -24,8 +18,8 @@
 #include "effect.h"         /* func_001CEB30, func_001CE720 */
 #include "tu_00234E40.h"    /* func_00235B70, func_00235E10, func_00236940, func_00236950 */
 #include "SecretsScene.h"   /* func_001FA700 */
-#include "tu_00258A10.h"    /* the unit's own functions other units call */
-#include "tu_0024A2C0.h"    /* func_0024A690 (batch 243) */
+#include "tu_00258A10.h"    /* the unit's own functions */
+#include "tu_0024A2C0.h"    /* func_0024A690 */
 
 /* ---- types ---- */
 
@@ -89,8 +83,8 @@ extern T258Fx *D_0039C6F0;          /* .sbss the camera effect of 0x25CCE0 / 0x2
 /* ---- other units ---- */
 int func_00277FD0(Chara *c);                        /* tu_00277F50.c: level */
 
-/* clear type bit k of character c. The u32 parameter numbers k before the constant 1
-   (with an int k, or the expression written out, the two swap registers) */
+/* clear type bit k of character c. The u32 parameter gives k the lower register than the
+   constant 1 (an int k swaps them) */
 static inline void t258_clr(Chara *c, u32 k) {
     D_005BD9C0[c->f14E] &= ~(1 << k);
 }
@@ -1434,7 +1428,7 @@ void func_0025C020(int k, Chara *c) {
             D_005A4FF0[c->f14E]++;
         }
         if (st->type != 0x18) {
-            /* the volatile read numbers the index before the table address (a2 / a1) */
+            /* the volatile read puts the index before the table address (a2 / a1) */
             u8 j = *(volatile u8 *)&c->f14E;
             u32 *p = D_005BD9C0;
             p += j;
@@ -1447,7 +1441,7 @@ void func_0025C020(int k, Chara *c) {
 /* per frame: step, restart or end-test every running record of every character */
 //@ func_0025C1A0 0x25c1a0
 void func_0025C1A0(void) {
-    /* declaration order st, j, i, ..., bits, c gives s4, s3, s2, s1, s0 */
+    /* st, j, i, ..., bits, c declared in this order: s4, s3, s2, s1, s0 */
     T258Rec *st = D_005A5080[0];
     u32 j;
     u32 i;
@@ -1457,7 +1451,7 @@ void func_0025C1A0(void) {
     for (i = 0; i < 143; i++, bits++, c++) {
         if (*bits != 0) {
             for (j = 0; j < 4; j++, st++) {
-                /* volatile: the original loads the type again in each arm (no CSE) */
+                /* volatile: the type is loaded again in each arm */
                 if (*(volatile int *)&st->type != 0x18) {
                     if (c->f11C != 0 && st->f28 == 0) {
                         func_0025BC30(st, c);

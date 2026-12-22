@@ -1,20 +1,14 @@
-/* tu_0033AAC0: written from scratch as a staging file (batch 264). The file map's row
-   tu_0033AAC0 (0x33AAC0-0x33B5C0, 6 functions) with its jump table jtbl_00399470 (the file
-   map's .rodata row tu_0033AAC0, 0x399470-0x3994A0). Boundary: docs/notes/batch264.md, "Unit
-   boundary: tu_0033AAC0".
+/* tu_0033AAC0.c - 0x33AAC0-0x33B5C0: the battle entries' routine of event mode 5 (func_0020CBF0
+   calls func_0033B430(e, 1) for D_004E2DC8[0] == 5; func_00241300 calls it too). The field is two 5
+   x 5 grids of 1000-unit cells, one per side (side 0: x cells 10..14, side 1: x cells 30..34; z
+   cells 50..54) with four blocked cells (1, 1), (1, 3), (3, 1), (3, 3): func_0033AAF0 maps a
+   position to (side, x, z) and func_0033AAC0 back to map cells. k = 0: by its unit's kind byte
+   (f7F) the entry steps to a free neighbour cell at random (func_0033AB90, kinds 3..6) or away from
+   the player of the side (func_0033AE50, kinds 0..2 near, the others far); k = 1: func_0033B190,
+   the hunt for the nearest entry of record 0x1FC (tu_0033A180.c's func_0033A370 with another record
+   and attack).
 
-   The battle entries' routine of event mode 5 (tu_0020A1F0's func_0020CBF0 calls
-   func_0033B430(e, 1) for D_004E2DC8[0] == 5; tu_00241190's func_00241300 calls it too). The
-   field is two 5 x 5 grids of 1000-unit cells, one per side (side 0: x cells 10..14, side 1:
-   x cells 30..34; z cells 50..54) with four blocked cells (1, 1), (1, 3), (3, 1), (3, 3):
-   func_0033AAF0 maps a position to (side, x, z) and func_0033AAC0 back to map cells. k = 0:
-   by its unit's kind byte (f7F) the entry steps to a free neighbour cell at random
-   (func_0033AB90, kinds 3..6) or away from the player of the side (func_0033AE50, kinds
-   0..2 near, the others far); k = 1: func_0033B190, the hunt for the nearest entry of record
-   0x1FC (tu_0033A180's func_0033A370 with another record and attack).
-
-   The entry view T33AAE is tu_0020A1F0.c's T20AE. Data: .rodata 0x399470-0x3994A0 (the
-   switch's table, from C). */
+   Data: .rodata 0x399470-0x3994A0 (the switch's jump table). */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88, D_004E5BE0, func_00191510 */
@@ -57,7 +51,7 @@ typedef struct T33AAE {
 
 #define T33AA_E(k) ((T33AAE *)&D_004E5BE0.e[k])
 
-extern T33AAE D_004F5C40[];         /* = D_004E5BE0.e[4] (a splat label; tu_002413E0.c) */
+extern T33AAE D_004F5C40[];         /* = D_004E5BE0.e[4] */
 
 /* ---- functions of other units ---- */
 
@@ -70,7 +64,7 @@ int func_0020EE40(T33AAE *e);                       /* tu_0020A1F0.c */
 int func_0020F9B0(T33AAE *e);                       /* tu_0020A1F0.c */
 void func_0020FB70(T33AAE *e, T33AAXZ *p);          /* tu_0020A1F0.c */
 void func_00210220(T33AAE *e);                      /* tu_0020A1F0.c */
-void func_00278750(T33AAE *e, int k);               /* tu_00277F50 (asm; tu_0020A1F0.c) */
+void func_00278750(T33AAE *e, int k);               /* tu_00277F50.c */
 
 /* ---- this unit ---- */
 
@@ -81,7 +75,7 @@ static void func_0033AE50(int side, T33AAE *e, int x, int z, int tx, int tz, int
 static void func_0033B190(T33AAE *e);
 void func_0033B430(T33AAE *e, int k);
 
-/* ---- helpers (tu_0020A1F0.c's / tu_002B79A0.c's forms) ---- */
+/* ---- helpers ---- */
 
 /* the game's LCG on the scratchpad seed: the result is read back from the seed, so a second
    roll starts from the stored value in a register */
@@ -153,11 +147,9 @@ static int func_0033AAF0(T33AAXZ *p, int *x, int *z) {
     return side;
 }
 
-/* a step to a random free neighbour cell (not a blocked one); while it runs (fBC 0x10000)
-   wait for the arrival and stop. The forms (with func_0033AE50): one if / else (an early
-   `return` gives `b epilogue+4; ld ra`), `i <= 1` for the `slti at` loop tests (`< 2` gives
-   `slti v0`), cx / cz both set in the inner loop (MWCC hoists cx itself), one `&&` test of
-   the bounds and the distance, `(int)out[k]` (a bare u8 gives the unsigned float conversion) */
+/* a step to a random free neighbour cell (not a blocked one); while it runs (fBC 0x10000) wait
+   for the arrival and stop. `i <= 1`, not `< 2`: the loop tests are then a `slti at`;
+   `(int)out[k]`: a bare u8 gives the unsigned float conversion */
 //@ func_0033AB90 0x33ab90
 static void func_0033AB90(int side, T33AAE *e, int x, int z) {
     u8 out[2];
@@ -169,7 +161,7 @@ static void func_0033AB90(int side, T33AAE *e, int x, int z) {
     int found;
     int nx;
     int nz;
-    /* i, j, cx, cz declared first (found / nx / nz first: 89.3%) */
+    /* i, j, cx, cz declared first, for their registers */
     if (e->fBC & 0x10000) {
         if (func_0020F9B0(e)) {
             t33aa_stop(e->f14);

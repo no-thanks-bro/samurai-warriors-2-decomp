@@ -1,17 +1,15 @@
-/* tu_0019BA20: written from scratch in staging (batch 238). The file map's row
-   0x19BA20-0x19CBE0 (10 functions; .rodata 0x377B80-0x377BA0 = the jump table of
-   func_0019BA20); boundary: docs/notes/batch238.md, "Unit boundary".
+/* tu_0019BA20.c - 0x19BA20-0x19CBE0: places a stage's units (.rodata 0x377B80-0x377BA0: the jump
+   table of func_0019BA20).
 
-   The placing of a stage's units from its set-up block (sc_ctrl.c's func_001851C0 calls
-   func_0019CB90): the 0x20-byte records at D_004C794C.f4 (sc_ctrl.c's ScRec20, tu_001BF8E0.c's
-   T1BFW; the block's word 0 holds their count + 4 - the last four are the two players' own
-   units and their escorts). func_0019C8B0 places the two players (unit slots 0 / 1), func_0019C590
-   the escort of player i next to him (slot i + 2), func_0019C3F0 the records that name a fixed
-   unit slot (from slot 4 on), func_0019C050 the troops - for each record the tile ids of its
-   soldiers (func_0019BC50: gate / camp tiles, then func_0019B6D0's terrain fill) and a place
-   for each beside the record's point (sc_ubase.c's func_0019A780) -, func_0019CAE0 lists the
-   placed units. func_0019BD90 is the id of a record's unit (random for the kinds 0x1A2 /
-   0x1A3 / 0x1FC), func_0019BF30 its flag bits. */
+   The units come from the stage's set-up block (sc_ctrl.c's func_001851C0 calls func_0019CB90): the
+   0x20-byte records at D_004C794C.f4 (sc_ctrl.c's ScRec20, tu_001BF8E0.c's T1BFW; the block's word
+   0 holds their count + 4 - the last four are the two players' own units and their escorts).
+   func_0019C8B0 places the two players (unit slots 0 / 1), func_0019C590 the escort of player i
+   next to him (slot i + 2), func_0019C3F0 the records that name a fixed unit slot (from slot 4 on),
+   func_0019C050 the troops - for each record the tile ids of its soldiers (func_0019BC50: gate /
+   camp tiles, then func_0019B6D0's terrain fill) and a place for each beside the record's point
+   (sc_ubase.c's func_0019A780) -, func_0019CAE0 lists the placed units. func_0019BD90 is the id of
+   a record's unit (random for the kinds 0x1A2 / 0x1A3 / 0x1FC), func_0019BF30 its flag bits. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -98,7 +96,7 @@ typedef struct {
 extern u8 *D_004CA8AC[];        /* .bss: a byte table (sc_ctrl.c) */
 extern int D_004CA8B8[];        /* .bss: the troops of side 1 (sc_ctrl.c) */
 extern u32 D_004FC480[];        /* .bss: the first unit slot of the troops (tu_001BF8E0.c) */
-extern int D_004FC4C0[];        /* .bss: the most units a side had (tu_001BF8E0.c; parked func_0019C050) */
+extern int D_004FC4C0[];        /* .bss: the most units a side had (tu_001BF8E0.c) */
 
 /* ---- other units' functions ---- */
 
@@ -107,10 +105,9 @@ void func_0019B6D0(T19BW *w, int *p, u32 n, int flag);  /* tu_0019AD10 */
 void func_001C1E70(T19BW *w, T19BU *u, Rec6C *g);       /* tu_001BF8E0.c (T1BFW *, T1BFU *) */
 void func_001C2770(T19BW *w, T19BU *u, int id, u32 f);  /* tu_001BF8E0.c */
 void func_001F9FC0(T19BU *u);                           /* tu_001F6F20.c */
-int func_0019A520(u32 i);                               /* sc_ubase.c (sc_ubase.h) */
+int func_0019A520(u32 i);
 
-/* this unit's functions still in asm (parked; static once they match - only func_0019CB90
-   calls them) */
+/* static functions, called by func_0019CB90 */
 void func_0019C050(u32 m);
 static void func_0019C3F0(void);
 

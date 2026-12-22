@@ -1,20 +1,17 @@
-/* tu_00352680: written from scratch as a staging file (batch 230). The file map's row
-   0x352680-0x352ED0 (6 functions). Boundary: docs/notes/batch230.md, "Unit boundary:
-   tu_003524F0 / tu_00352680".
-
-   A pool of eight screen effects of 0x70 bytes (D_00614230): func_00352BB0 starts one for
-   player p's character (its kind k picks the effect ids of D_0036FD40 / D_0036FD90): up to
-   four effects at the character's screen position; func_00352E70 (each frame) moves each one
-   along a cubic Bezier curve from there to the player's gauge on the screen (D_005BE100 /
-   D_005BE0E0), starts the arrival effects and frees the slot (func_00352700).
-   func_00352680 takes a free slot, func_00352B50 resets the pool.
+/* tu_00352680.c - 0x352680-0x352ED0
+   A pool of eight screen effects of 0x70 bytes (D_00614230): func_00352BB0 starts one for player
+   p's character (its kind k picks the effect ids of D_0036FD40 / D_0036FD90): up to four effects at
+   the character's screen position; func_00352E70 (each frame) moves each one along a cubic Bezier
+   curve from there to the player's gauge on the screen (D_005BE100 / D_005BE0E0), starts the
+   arrival effects and frees the slot (func_00352700). func_00352680 takes a free slot,
+   func_00352B50 resets the pool.
 
    Data used:
      .data   0x36FD40-0x36FF30  D_0036FD40 (ids [5][4]), D_0036FD90 (base ids), six QVec[4]
-                                control point tables D_0036FDB0 .. D_0036FEF0 - extern
-     .sdata  0x39C320 / 0x39C328 the free count D_0039C320, the part list D_0039C328 - extern
-     .sbss   0x39C844           the first free slot D_0039C844 - extern
-     .bss    0x614230-0x6145B0  the pool D_00614230[8] - extern */
+                                control point tables D_0036FDB0 .. D_0036FEF0
+     .sdata  0x39C320 / 0x39C328 the free count D_0039C320, the part list D_0039C328
+     .sbss   0x39C844           the first free slot D_0039C844
+     .bss    0x614230-0x6145B0  the pool D_00614230[8] */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -49,7 +46,7 @@ typedef struct {
     QVec r[4];
 } T3526Mat;
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern T3526E D_00614230[8];        /* .bss */
 extern u32 D_0039C844;              /* .sbss the first free slot */
@@ -74,7 +71,7 @@ void func_00352B50(void);
 void func_00352BB0(int p, int k);
 void func_00352E70(void);
 
-/* the effect id i of kind k (the u8 index: the original's `andi 0xFF`) */
+/* the effect id i of kind k (the u8 index masks it) */
 static inline int T3526_ID(int k, u8 i)
 {
     return D_0036FD40[k][i];
@@ -115,8 +112,7 @@ static void func_00352700(T3526E *e)
 }
 
 /* one frame of entry e: the control points copied with vu0CopyVector and the matrix with
-   vu0CopyMatrix (the original's lq / sq through a2..t1); v, w, m, m2 declared in that order
-   for the stack layout */
+   vu0CopyMatrix; v, w, m, m2 are declared in that order for the stack layout */
 //@ func_00352740 0x352740
 static void func_00352740(T3526E *e)
 {
@@ -204,9 +200,8 @@ void func_00352B50(void)
     }
 }
 
-/* start the effects of kind k for player p's character. The two tests as if-blocks (early
-   returns move the epilogue's lwc1 restores, guide section 6), the locals at the top in this
-   order and the matrix pointer set in the loop's for-init (the original's LICM'd address) */
+/* start the effects of kind k for player p's character. The two tests are if-blocks (early returns
+   move the restores of the epilogue), the matrix pointer is set in the loop's for-init */
 //@ func_00352BB0 0x352BB0
 void func_00352BB0(int p, int k)
 {

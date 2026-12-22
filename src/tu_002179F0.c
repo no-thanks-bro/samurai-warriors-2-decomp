@@ -1,11 +1,11 @@
+/* tu_002179F0.c - 0x2179F0-0x217CC0: a moving 2D element and the full-screen GS set-up of the
+ * secrets scenes. */
+
 #include "common.h"
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, func_001051D0 / func_00105490 (GS packet) */
 #include "MotionManager.h"  /* MmCam, func_0017A1F0 */
 #include "vu0.h"
-
-/* tu_002179F0.c - 0x2179F0-0x217CC0: a moving 2D element (tu_0025CDA0.c's T25CEl) and the
- * full-screen GS set-up of the secrets scenes (batch 217: the whole unit in C). */
 
 typedef QVec Vec;
 typedef struct { Vec a; Vec b; f32 f20; } O217;

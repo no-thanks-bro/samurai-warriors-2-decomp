@@ -1,23 +1,19 @@
-/* tu_00221B50: written from scratch as a staging file (batch 262). The file map's row
-   tu_00221B50 (0x221B50-0x223270, 12 functions), between the one-function row tu_00221AA0
-   (after src/StgAmbient.c) and src/im_main.c. Boundary: docs/notes/batch262.md, "Unit
-   boundary: tu_00221B50".
-
-   The swing trails: four slots D_005906B0[4] (0x1D00 each) of a ribbon of 64 points that
-   follows a matrix turning about Y / Z (a weapon arc, an element effect on a character).
-   func_00221C40 starts a set of slots from one of the seven definitions D_00369BA0[7]
-   (func_00222FF0 at a position, func_00223040 on a character - tu_002488C0.c registers
-   them there), func_002222B0 steps one, func_00222810 writes one into the VU1 packet
-   (two buffers by the frame parity SPR 0x150), func_002230E0 draws them all,
-   func_00221BD0 / func_00223250 end one, func_00222F60 clears them (effect.c).
+/* tu_00221B50.c - 0x221B50-0x223270
+   The swing trails: four slots D_005906B0[4] (0x1D00 each) of a ribbon of 64 points that follows a
+   matrix turning about Y / Z (a weapon arc, an element effect on a character). func_00221C40 starts
+   a set of slots from one of the seven definitions D_00369BA0[7] (func_00222FF0 at a position,
+   func_00223040 on a character - tu_002488C0.c registers them there), func_002222B0 steps one,
+   func_00222810 writes one into the VU1 packet (two buffers by the frame parity SPR 0x150),
+   func_002230E0 draws them all, func_00221BD0 / func_00223250 end one, func_00222F60 clears them
+   (effect.c).
 
    Data used:
      .data   0x369BA0-0x369F60  the definitions D_00369BA0[7] (0x80 each), the VU1 packet
-                                head D_00369F20, a vector D_00369F50 - extern
-     .sdata  0x39C0EC           free slots D_0039C0EC (4) - extern
-     .sbss   0x39C670           the lowest slot that may be free D_0039C670 - extern
-     .bss    0x5906B0-0x597AB0  the slots D_005906B0[4] - extern
-     .rodata D_00378140 / D_003781B0: two byte tables of another unit (extern)
+                                head D_00369F20, a vector D_00369F50
+     .sdata  0x39C0EC           free slots D_0039C0EC (4)
+     .sbss   0x39C670           the lowest slot that may be free D_0039C670
+     .bss    0x5906B0-0x597AB0  the slots D_005906B0[4]
+     .rodata D_00378140 / D_003781B0: two byte tables
      D_00359570: the VU1 micro program (vu1 section) */
 
 #include "common.h"
@@ -99,8 +95,7 @@ typedef struct T221Fx {
     T221Pk pk[2];       /* 0x4C0 by the frame parity SPR 0x150 */
 } T221Fx;
 
-/* the .data vector D_00369F50: a union, copied as lq / sq and twice word by word
-   (decomp_guide §6 "Template double copy") */
+/* the .data vector D_00369F50: a union, copied as lq / sq and twice word by word */
 typedef struct {
     f32 x, y, z, w;
 } T221V4;
@@ -111,8 +106,8 @@ typedef union {
 } T221VU;
 
 /* ---- data ---- */
-/* .data 0x369BA0-0x369F60 and .sdata 0x39C0EC from C (batch 255; only this unit uses them):
-   the seven trail definitions, the VU1 packet head (3 qwords), the matrix's start offset */
+/* .data 0x369BA0-0x369F60 and .sdata 0x39C0EC: the seven trail definitions, the VU1 packet head (3
+   qwords), the matrix's start offset */
 T221Def D_00369BA0[7] = {
     { /* 0 */ {80.0f, 0.0f, 0.0f, 1.0f}, {-80.0f, 0.0f, 0.0f, 1.0f}, {0x3C, 0x64, 0x80, 0x5A},
       3, 3, 29, {0}, 0, 0,
@@ -380,8 +375,8 @@ static int func_00222750(QVec *pos) {
     return 0;
 }
 
-/* the packet pointer is advanced before each copy (a saved copy q, then p += n): the
-   original's addiu chain runs ahead of the lq / sq blocks */
+/* the packet pointer is advanced before each copy (a saved copy q, then p += n), which puts the
+   additions ahead of the lq / sq blocks */
 //@ func_00222810 0x222810
 static u32 *func_00222810(u32 *p, T221Fx *f) {
     f32 s;
@@ -580,8 +575,8 @@ void func_00223080(void) {
     }
 }
 
-/* the packet head: word groups through inlines (the original keeps the +0x10, +0x10, +8, +8
-   pointer chain and the stores on the base) */
+/* the packet head: word groups through inlines (keeps the pointer advancing by +0x10, +0x10, +8, +8
+   and the stores on the base) */
 static inline u32 *t221_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
     p[0] = a;
     p[1] = b;
@@ -596,7 +591,7 @@ static inline u32 *t221_w2(u32 *p, u32 a, u32 b) {
     return p + 2;
 }
 
-/* func_00222750 static and above: p stays in a1 across its call; f declared before i */
+/* func_00222750 is static and above: p stays in a1 across its call; f is declared before i */
 //@ func_002230E0 0x2230E0
 void func_002230E0(void) {
     u32 *p = SPR(u32 *, 0x158);

@@ -142,8 +142,8 @@ def main():
         sys.stderr.write(
             f"{a.src}: the compiled C emits data in {what}, but config/units.csv gives this unit no\n"
             f"  range for it, so it would be linked at the wrong address. String literals and switch\n"
-            f"  jump tables go to .rodata: add the unit's rodata range (tools/rodata_range.py), or\n"
-            f"  for a variable use an extern to the asm-defined symbol. See docs/guide/data.md.\n")
+            f"  jump tables go to .rodata: add the unit's rodata range there, or\n"
+            f"  for a variable use an extern to the asm-defined symbol.\n")
         os.unlink(a.out)
         return 1
     return 0

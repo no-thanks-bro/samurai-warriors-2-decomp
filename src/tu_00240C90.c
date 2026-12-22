@@ -1,11 +1,7 @@
-/* tu_00240C90: written from scratch as a staging file (batch 270). The file map's row
-   tu_00240C90 (0x240C90-0x240CE0, 5 functions), between the row tu_00240BA0
-   (staging/tu_00240BA0.c) and src/tu_00240CE0.c. Boundary: docs/notes/batch270.md,
-   "Unit boundary: tu_00240C90".
-
-   Game mode 6's five handlers (the mode table entry at .rodata 0x3743D8: id, then start /
-   end / update / draw / after-draw at 0x3743DC..0x3743EC, read by tu_00100240.c's mode
-   loop): all empty, the update says "done" (1). No data. */
+/* tu_00240C90.c - 0x240C90-0x240CE0
+   Game mode 6's five handlers (the mode table entry at .rodata 0x3743D8: id, then start / end /
+   update / draw / after-draw at 0x3743DC..0x3743EC, read by tu_00100240.c's mode loop): all empty,
+   the update says "done" (1). */
 
 #include "common.h"
 

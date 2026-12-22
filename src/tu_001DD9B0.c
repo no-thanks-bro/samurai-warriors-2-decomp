@@ -1,14 +1,9 @@
-/* tu_001DD9B0: written from scratch as a staging file (batch 268). The file map's row
-   tu_001DD9B0 (0x1DD9B0-0x1DDC50, 4 functions), between src/tu_001DB650.c and
-   src/tu_001DDC50.c. Boundary: docs/notes/batch268.md, "Unit boundary: tu_001DD9B0"
-   (probably the tail of tu_001DB650.c, the group code).
-
-   The battle's group pool D_004E5BE0.grp (0x70 groups of 0x6C at 0xCE20 = D_004F2A00; types.h
-   Rec6C): its load (func_001DD9B0: the groups from the save block, the member and enemy indexes
-   made pointers again), its save (func_001DDAD0: every pointer made an index, -1 for none), its
-   end (empty) and its start (clear the groups). The same quartet as the unit pool's
-   (staging/tu_00180FF0.c); tu_001BF8E0.c calls them in the order groups, units, entries.
-   No data. */
+/* tu_001DD9B0.c - 0x1DD9B0-0x1DDC50: the battle's group pool D_004E5BE0.grp (0x70 groups of 0x6C
+   at 0xCE20 = D_004F2A00; types.h Rec6C): its load (func_001DD9B0: the groups from the save
+   block, the member and enemy indexes made pointers again), its save (func_001DDAD0: every
+   pointer made an index, -1 for none), its end (empty) and its start (clear the groups). The
+   same quartet as the unit pool's (tu_00180FF0.c); tu_001BF8E0.c calls them in the order groups,
+   units, entries. */
 
 #include "common.h"
 #include "types.h"          /* Big4E5BE0 D_004E5BE0, Rec6C, Unit88, func_00118E30 / func_00118BC0 */

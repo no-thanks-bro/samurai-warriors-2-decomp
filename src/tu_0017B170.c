@@ -1,20 +1,14 @@
-/* tu_0017B170: written from scratch as a staging file (batch 276), promoted in batch 267 (all 6
-   functions C since batch 313, all global). The file map's row
-   tu_0017B170_gs_dma (0x17B170-0x17BFE0, 6 functions), between MotionManager.c and
-   tu_0017BFE0. Boundary: docs/notes/batch276.md, "Unit boundary: tu_0017B170".
-
-   The streamed movie / tune player: func_0017BD10 (types.h `int func_0017BD10(int)`, called by
-   StateInitialize.c, StateDemo.c, StatePostBattle.c, StateTreasures.c, tu_0017C2F0) marks the
+/* tu_0017B170.c - 0x17B170-0x17BFE0: the streamed movie / tune player. func_0017BD10 marks the
    entry id seen (D_004E187F), takes over the frame (its own packet buffer half at SPR 0x150 /
    D_0039C4DC, the font's draw callback set to func_0017B170 and its alignment to 5), starts
-   MovieTelop's subtitles, then plays LINKDATA.CNS entry id through tu_00114ED0's stream
-   player func_001171B0 with two callbacks: func_0017BB80 (per frame: subtitles, the packet
-   end tag, DMA send, flip) and func_0017BC60 (start pressed: skip, when allowed), and gives
-   the frame back. func_0017BA50 / 0x17BB20 write the GS set-up packets, func_0017B170 is
-   the font glyph callback.
+   MovieTelop's subtitles, then plays LINKDATA.CNS entry id through tu_00114ED0.c's stream player
+   func_001171B0 with two callbacks: func_0017BB80 (per frame: subtitles, the packet end tag, DMA
+   send, flip) and func_0017BC60 (start pressed: skip, when allowed), and gives the frame back.
+   func_0017BA50 / 0x17BB20 write the GS set-up packets, func_0017B170 is the font glyph callback.
 
-   Data of this unit: .sbss D_0039C4CC (skippable), D_0039C4D8 (the packet write pointer),
-   D_0039C4DC (the buffer half) - extern (.sbss from C is not solved). */
+   Data:
+   .sbss D_0039C4CC (skippable), D_0039C4D8 (the packet write pointer), D_0039C4DC (the buffer
+   half) */
 
 #include "common.h"
 #include "types.h"          /* func_0017BD10 */
@@ -44,8 +38,7 @@ typedef struct {
     T17BChcr chcr;
 } T17BDmaChan;
 
-/* font.c's FontRec / FontCtx / FontState, the parts the callback reads (tu_001B5390.c's
-   T1B5FRec / T1B5FCtx / T1B5FSt) */
+/* font.c's FontRec / FontCtx / FontState, the parts the callback reads */
 typedef struct {
     u64 tex;            /* 0x00 texture handle */
     u64 clut;           /* 0x08 second handle (-1 = none) */
@@ -118,8 +111,7 @@ void func_00244890(int id, int a1, int a2, int a3, int a4);     /* SeManager.c: 
 
 void func_0017B170(T17BFCtx *c, void *s);
 
-/* writes one A+D qword (value, register) and returns the pointer past it (tu_00100DE0.c's
-   t100_ad) */
+/* writes one A+D qword (value, register) and returns the pointer past it */
 static inline u64 *t17b_ad(u64 *p, u64 v, u64 r) {
     p += 2;
     p[-2] = v;
@@ -127,7 +119,7 @@ static inline u64 *t17b_ad(u64 *p, u64 v, u64 r) {
     return p;
 }
 
-/* the font callbacks' glyph: texture handle of code in rec (tu_001B5390.c's t1b5_gtex) */
+/* the font callbacks' glyph: texture handle of code in rec */
 static inline u64 t17b_gtex(T17BFRec *rec, u32 code, u32 n) {
     if (code & 0x80000000) {
         if ((code & 0x7FFFFFFF) < 0x191) {
@@ -155,8 +147,8 @@ static inline u64 t17b_gtex(T17BFRec *rec, u32 code, u32 n) {
         v = (rec)->f22 * (k / (rec)->cols);                             \
     }
 
-/* size bytes from the packet buffer half D_0039C4DC (include/tu_00104290.h's t104_get with
-   this unit's half); the start of the half when it is full */
+/* size bytes from the packet buffer half D_0039C4DC (tu_00104290.h's t104_get with this unit's
+   half); the start of the half when it is full */
 static inline void *t17b_get(u32 size) {
     u32 used;
     u32 end;

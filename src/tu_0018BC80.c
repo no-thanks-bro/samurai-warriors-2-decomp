@@ -1,20 +1,14 @@
-/* tu_0018BC80: written from scratch as a staging file (batch 266). It holds the five file-map
-   rows tu_0018BC80, tu_0018BDA0, tu_0018C1A0, tu_0018C230 and tu_0018C2C0 (0x18BC80-0x18C480,
-   13 functions), between src/sc_ctrl.c (0x181EC0-0x18BC80) and src/tu_0018C480.c. One file:
-   every function works on sc_ctrl.c's work area (the two unit groups D_004C91F0 = work + 0x19B0,
-   the 24 flag pairs D_004C9328 = work + 0x1AE8) and all callers but one are in sc_ctrl.c.
-   Boundary: docs/notes/batch266.md, "Unit boundary: tu_0018BC80".
+/* tu_0018BC80.c - 0x18BC80-0x18C480: part of sc_ctrl.c's work area: the two unit groups D_004C91F0
+   (work + 0x19B0) and the 24 flag pairs D_004C9328 (work + 0x1AE8). The groups are records of 0x9C
+   (six unit indexes, the count, the message id and the message text built by func_0018BDE0 from the
+   message table and the units' names); also the save / load of the groups and of the flag pairs
+   (func_0018C1A0 / 1E0, func_0018C310 / 380), their reset (func_0018C280, func_0018C400) and the
+   per-frame count of the flag pairs (0x18C2C0).
 
-   The two unit groups (records of 0x9C: six unit indexes, the count, the message id and the
-   message text built by func_0018BDE0 from the message table and the units' names), the save
-   / load of the groups and of the flag pairs (func_0018C1A0 / 1E0, func_0018C310 / 380), their
-   reset (func_0018C280, func_0018C400) and the per-frame count of the flag pairs (0x18C2C0).
-
-   Data used (docs/notes/batch266.md lists them):
-   .rodata 0x377280-0x3772A0 (D_00377280 / 88 / 90, func_0018BDE0's three formats; extern here),
-   .rodata 0x3772A0 (D_003772A0, func_0018C230's default message; extern here),
-   .sdata 0x39BF88-0x39BF8B (D_0039BF88..8A: MWCC's own template of func_0018BDE0's local
-   u8 c[3] = {3, 1, 4}, emitted by the C). */
+   Data:
+   .rodata 0x377280-0x3772A0  D_00377280 / 88 / 90, func_0018BDE0's three formats
+           0x3772A0           D_003772A0, func_0018C230's default message
+   .sdata  0x39BF88-0x39BF8B  the template of func_0018BDE0's local u8 c[3] */
 
 #include "common.h"
 #include "types.h"          /* Unit88, D_004E5BE0, D_00388EC0, stg_cur, func_00118E30, func_00120820,
@@ -24,7 +18,7 @@
 
 /* ---- types ---- */
 
-/* a unit group (0x9C; ScenePreBattle.c PbGrp) */
+/* a unit group (0x9C) */
 typedef struct {
     int id[6];          /* 0x00 unit indexes into D_004E5BE0.unit */
     u8 n;               /* 0x18 entries */
@@ -45,7 +39,7 @@ typedef struct {
 } T18Blk;
 extern T18Blk D_004C7840;
 
-/* a unit's name record (sc_ubase's records as tu_0019D020.c reads them) */
+/* a unit's name record (a view of sc_ubase's records) */
 typedef struct {
     u16 f0;             /* 0x00 family name */
     u16 f2;             /* 0x02 name (index into D_0037E520) */
@@ -67,7 +61,8 @@ extern char D_003772A0[];           /* .rodata func_0018C230's default message *
 
 /* ---- prototypes ---- */
 
-int func_0018BDA0(u16 id);   /* global: static, func_0018BDE0 falls to 66.7% (batch 259) */
+int func_0018BDA0(u16 id);   /* global: func_0018BDE0 depends on the registers a global callee
+                                leaves it */
 static void func_0018C230(T18Grp *g);
 
 /* ---- functions ---- */
@@ -123,7 +118,7 @@ void func_0018BDE0(u32 a, int *b)
     char out[0x80];
     char tmp[0x80];
 
-    /* the group 0 arm stores g again (kept: the original tests a < 0x1F twice) */
+    /* the group 0 arm stores g again: a < 0x1F is tested twice */
     if (a < 0x1F) {
         g = D_004C91F0;
     } else if (a >= 0x1F && a < 0x3F) {
@@ -223,9 +218,8 @@ static void func_0018C230(T18Grp *g)
     func_00120C98(g->msg, D_003772A0);
 }
 
-/* clear both groups. A sweep pragma (tools/pragma_variants.py): the original keeps the group
-   pointer in s0 across the first call; plain C (pointer local, loop, inline, array pointer)
-   folds it to the constant address and builds it again (23%); opt_propagation off matches. */
+/* clear both groups. opt_propagation off keeps the group pointer in s0 across the first call (else
+   it is folded to the constant address and built again) */
 #pragma push
 #pragma opt_propagation off
 //@ func_0018C280 0x18c280

@@ -1,23 +1,18 @@
-/* tu_00300360: 0x300360-0x30B0B0 - one source file (batch 107 merged the file map's 24 units
-   tu_00300360 ... tu_0030AAD0, among them the C units tu_00300360, tu_00300B80 and tu_00302200:
-   func_00300360 and func_00302500 are static callees of tu_00305AE0 / tu_00307DD0 / tu_0030AAD0
-   - the callers keep argument registers across them - and the .bss / .sbss of 0x302200-0x30B0B0
-   lie in reverse text order; docs/notes/batch106.md "Unit boundary", docs/notes/batch107.md).
-   .rodata 0x398070-0x398410 (stays asm), .data 0x36DDE0-0x36DFE0, .bss 0x5E7BD0-0x5EC590,
-   .sbss 0x39C770-0x39C7CC.
-   0x300360-0x302200 (the front; batch 118 in staging, merged by batch 119): a small rigid-body
-   library - quaternion / matrix functions (0x300590, 0x3006E0, 0x3008A0, 0x300980, 0x301FC0),
-   the physics body T305Phys with its cached mass / inertia / inverse inertia (0x300C80-0x300E50),
-   the impulse factor (0x300B80), the contact response (0x300F80), one step (0x3013E0), gravity
-   (0x301510), the ground contact (0x301530) and its impact effect (0x3003E0), stop /
-   apply an impulse (0x301760 / 0x301810), and the shape callbacks of the two .rodata tables
-   D_003981B0 (a box: 0x301AA0, 0x301B30, 0x301B80, 0x301C40) and D_003981A0 (round shapes:
-   0x301E50, 0x301EA0, 0x301F00, 0x305AE0); 0x301D80 is the distance of a point to a box.
-   0x302200-0x305AE0 (the former tu_00302200; batch 101 merged it from three map units, the
-   front was written in staging by batch 104 and merged by batch 105):
-   Stage-object action handlers called through ObjAction.c's type table D_0038DDC0 (types 0, 1, 2,
-   4: init / f14 iterator func_003022A0 / f18 / f1C) and helpers for the other action units
-   (0x305AE0, 0x307DB0, 0x307DD0, 0x308FE0, 0x309000 - all in this file now):
+/* tu_00300360.c - 0x300360-0x30B0B0
+   The stage objects' physics and the action handlers called through ObjAction.c's type table
+   D_0038DDC0.
+
+   0x300360-0x302200: a small rigid-body library - quaternion / matrix functions (0x300590,
+   0x3006E0, 0x3008A0, 0x300980, 0x301FC0), the physics body T305Phys with its cached mass /
+   inertia / inverse inertia (0x300C80-0x300E50), the impulse factor (0x300B80), the contact
+   response (0x300F80), one step (0x3013E0), gravity (0x301510), the ground contact (0x301530) and
+   its impact effect (0x3003E0), stop / apply an impulse (0x301760 / 0x301810), and the shape
+   callbacks of the two tables D_003981B0 (a box: 0x301AA0, 0x301B30, 0x301B80, 0x301C40) and
+   D_003981A0 (round shapes: 0x301E50, 0x301EA0, 0x301F00, 0x305AE0); 0x301D80 is the distance of
+   a point to a box.
+
+   0x302200-0x305AE0: action types 0, 1, 2, 4 (init / f14 iterator func_003022A0 / f18 / f1C) and
+   helpers for the other types:
    - the 32 sound slots D_005EC090 (T302Snd, 0x20; free list D_0039C7C4): init func_00302410
      (ObjAction), alloc func_00302450, free func_003024A0, by id func_003024E0;
    - the camera tests func_00302500 (box) / func_003025D0 (distance), the object sound
@@ -29,18 +24,21 @@
      func_00303080, func_00303190, func_003031A0, func_00303550, func_00303CF0 / func_00303D10;
    - action type 0 (D_005EC050 table, func_00303DE0 / func_00304200 / func_003042D0 /
      func_003043F0).
-   0x305AE0-0x3077F0: action type 15 (batch 106).
-   0x3077F0-0x309350 (batch 110 in staging, merged by batch 111): action types 16-21 of the type
-   table D_0038DDC0 (rows 0x38E0C0 ... 0x38E1B0): 16 cell switches (D_005E8B70 masks), 17 / 21
-   the spawner groups D_0036DDE0 / D_0036DEB0, 18 random effects (D_005E8B30), 19 action slot
-   counters (.sdata table D_0039C288), 20 falling parts (D_005E8310, the physics of
-   func_00301530).
-   0x309350-0x30B0B0 (batch 114 in staging, merged by batch 115): action types 6 / 7 (cell kind
-   switches D_0039C798, StgAmbient's slots through the .data lists D_0036DF80), 9, 10 (the
-   draw-table entry func_003098F0), 22 (objects thrown along a parabola, D_005E8200 /
-   D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists D_005E8110), 28 (object bit
-   rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
-   All C since batch 313. */
+
+   0x305AE0-0x3077F0: action type 15.
+
+   0x3077F0-0x309350: action types 16-21 (table rows 0x38E0C0 ... 0x38E1B0): 16 cell switches
+   (D_005E8B70 masks), 17 / 21 the spawner groups D_0036DDE0 / D_0036DEB0, 18 random effects
+   (D_005E8B30), 19 action slot counters (.sdata table D_0039C288), 20 falling parts (D_005E8310,
+   the physics of func_00301530).
+
+   0x309350-0x30B0B0: action types 6 / 7 (cell kind switches D_0039C798, StgAmbient's slots through
+   the .data lists D_0036DF80), 9, 10 (the draw-table entry func_003098F0), 22 (objects thrown along
+   a parabola, D_005E8200 / D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists
+   D_005E8110), 28 (object bit rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
+
+   Data: .rodata 0x398070-0x398410, .data 0x36DDE0-0x36DFE0, .bss 0x5E7BD0-0x5EC590,
+   .sbss 0x39C770-0x39C7CC. */
 
 #include "common.h"
 #include "types.h"          /* Obj70, Chara D_00484350, Rec240 D_004C4130, GameState, QVec */
@@ -53,29 +51,26 @@
 #include "effect.h"         /* func_001CEB30, func_001CECA0, func_001CE7B0 */
 #include "Stage.h"          /* func_00193780, func_00194CC0 */
 #include "StgAmbient.h"     /* D_0058E1A0, func_00220B60 / C90 / D10 */
-#include "tu_0024EDC0.h"    /* func_0024EC30, func_0024FA50, func_002504A0 / 4C0 (batch 147) */
-#include "tu_002E9440.h"    /* func_002E9E20 / 9ED0 (batch 155) */
-#include "tu_002F3C20.h"    /* func_002F5020 / 50B0 / 5340 (batch 163) */
-#include "tu_00204B00.h"    /* func_002050E0, func_002065B0 (batch 167) */
-#include "tu_002081B0.h"    /* func_00208390, func_002084D0 (batch 181) */
-#include "tu_002105B0.h"    /* func_00210650 / 0670, func_002106B0 (batch 247) */
+#include "tu_0024EDC0.h"    /* func_0024EC30, func_0024FA50, func_002504A0 / 4C0 */
+#include "tu_002E9440.h"    /* func_002E9E20 / 9ED0 */
+#include "tu_002F3C20.h"    /* func_002F5020 / 50B0 / 5340 */
+#include "tu_00204B00.h"
+#include "tu_002081B0.h"
+#include "tu_002105B0.h"    /* func_00210650 / 0670, func_002106B0 */
 
 /* ---- types ---- */
 
-/* 0x300360-0x301FC0 (the old units tu_00300360 / tu_00300B80 had their own Vec with QVec's
-   layout) */
 typedef QVec Vec;
 typedef struct { Vec r[4]; } Mat;
 typedef struct { Vec f00; Vec f10; } PQ301;
 typedef struct { Vec f00; Vec f10; } Seg301;
 typedef struct { u8 pad[0x114]; Seg301 *f114; f32 *f118; } Obj301;
 
-/* the player loop counter (an enum: the loop keeps its constant-init guard) and the camera
-   flag view of D_004C4130 */
+/* the player loop counter (an enum: the loop keeps its constant-init guard) */
 typedef enum { T304_0 } T304Idx;
 typedef struct { u8 pad[0x230]; s8 b0 : 1; s8 rest : 7; u8 pad2[0xF]; } T304Cam;
 
-/* ObjAction.c's running action slot (0x0C bytes, D_005C4820[50]; there `ActSlot`) */
+/* ObjAction.c's running action slot (ActSlot, 0x0C bytes, D_005C4820[50]) */
 typedef struct {
     Obj70 *obj;         /* 0x00 */
     f32 f4;             /* 0x04 timer */
@@ -85,8 +80,8 @@ typedef struct {
     u8 fB;              /* 0x0B */
 } ActSlot;
 
-/* ObjAction.c's OaRec: the func_002081F0 record of an object */
-typedef struct { QVec a; QVec b; } T305Box;   /* the object's size box (batch 106) */
+/* the func_002081F0 record of an object */
+typedef struct { QVec a; QVec b; } T305Box;   /* the object's size box */
 typedef struct { u8 pad[0x10]; T305Box box; } T302ORec;
 
 /* a sound slot (D_005EC090[32], 0x20) */
@@ -162,7 +157,7 @@ typedef struct {
     u16 list[0x15];     /* 0x06 */
 } T302Col;
 
-/* an effect parameter record (0x48) at D_0039C4F0 + 0x10 (tu_00151020.c's Rec48) */
+/* an effect parameter record (0x48) at D_0039C4F0 + 0x10 */
 typedef struct { u8 pad[0x39]; u8 f39; u8 pad3A[0xE]; } T302Fx;
 
 /* func_00191510's x / z pair */
@@ -211,8 +206,7 @@ typedef struct {
     u8 pad3C[4];
 } T302Lift;
 
-/* (0x305AE0-0x3077F0, action type 15; batch 106) the object's size box in its func_002081F0
-   record (T302ORec.box) */
+/* (action type 15) the object's size box in its func_002081F0 record (T302ORec.box) */
 
 /* an entry of the func_002081F0 record (a part of the object) */
 typedef struct {
@@ -300,9 +294,8 @@ typedef struct {
     u8 pad8D[0x33];
 } T305Eff; /* 0xC0 */
 
-/* the physics body of func_003013E0 / func_00301530 / func_00301510 (tu_00300B80's Obj301:
-   f114 / f118); func_00305AE0 is entry 3 of its callback table D_003981A0; members 0x000-0x10F
-   and f128 / f12C named by batch 118 */
+/* the physics body of func_003013E0 / func_00301530 / func_00301510; func_00305AE0 is entry 3 of
+   its callback table D_003981A0 */
 typedef struct {
     Mat m00;            /* 0x000 the body's rotation (func_003006E0 from the quaternion) */
     Mat m40;            /* 0x040 its transpose */
@@ -314,8 +307,7 @@ typedef struct {
     QVec *f118;         /* 0x118 material: x density, y static / z sliding friction, w bounce */
     void **fn;          /* 0x11C D_003981A0 / D_003981B0 */
     f32 f120;           /* 0x120 gravity */
-    f32 f124;           /* 0x124 impact effect scale (func_003003E0; func_00308B80 stores a
-                           float; func_003069D0's 0 is the same sw $zero) */
+    f32 f124;           /* 0x124 impact effect scale (func_003003E0) */
     f32 f128;           /* 0x128 mass (func_00300C80) */
     int f12C;           /* 0x12C 1 = f128, 2 = f80, 4 = m90, 8 = mD0 are valid */
 } T305Phys; /* 0x130 */
@@ -325,7 +317,7 @@ typedef f32 (*T301Mass)(T305Phys *c);
 typedef void (*T301Inertia)(T305Phys *c, QVec *out);
 typedef f32 (*T301Contact)(T305Phys *c, QVec *n, QVec *out);
 
-/* ItemModel.c's ImGnd: the ground probe of func_001FA780 (SecretsScene.c's HitObj, 0x40) */
+/* the ground probe of func_001FA780 (0x40) */
 typedef struct {
     QVec *pos;          /* 0x00 the point to probe */
     u8 f04;             /* 0x04 the ground kind (func_001FA780 sets 12; func_003003E0's row) */
@@ -335,7 +327,7 @@ typedef struct {
     QVec nrm;           /* 0x30 the ground normal */
 } T305Gnd; /* 0x40 */
 
-/* Bullet.c's Hit / Seg: the two hit records of a character (Chara + 0x290, 0x70 each) */
+/* the two hit records of a character (Chara + 0x290, 0x70 each) */
 typedef struct { QVec f00, f10, f20, f30, f40, f50; } T305Seg;
 typedef struct {
     u8 pad00[0x4C];
@@ -348,8 +340,8 @@ typedef struct {
 } T305Hit; /* 0x70 */
 typedef struct { u8 pad[0x290]; T305Hit hit[2]; u8 pad370[0x630 - 0x370]; } T305Chara;
 
-/* (0x3077F0-0x309350, action types 16-21; batch 110) the context of the type 16 / 17
-   iterators func_00307830 / func_00307E00 (0x10) */
+/* (action types 16-21) the context of the type 16 / 17 iterators func_00307830 / func_00307E00
+   (0x10) */
 typedef struct {
     u8 *p;                          /* 0x0 the action entry's data (byte 0 = row / mask index) */
     int (*fn)(u32 id, void *arg);   /* 0x4 ObjAction's per-object test */
@@ -400,9 +392,8 @@ typedef struct {
     u8 pad08[8];
 } T309Par;
 
-/* (0x309350-0x30B0B0, action types 6 / 7, 9, 10, 22, 26-29; batch 114) */
-/* an effect.c record as func_001CEB30 / func_001CECA0 return it (0x120; tu_00257480.c's
-   HxFx, StgAmbient.c's AmbFx) */
+/* (0x309350-0x30B0B0, action types 6 / 7, 9, 10, 22, 26-29) */
+/* an effect.c record as func_001CEB30 / func_001CECA0 return it (0x120) */
 typedef struct {
     u8 pad00[0x38];
     u32 f38;            /* 0x38 flags, 8 = end */
@@ -466,8 +457,8 @@ typedef struct {
 /* ---- data ---- */
 
 /* 0x300360-0x301FC0 */
-extern f32 D_00398070[];            /* .rodata (asm) the three impact levels of func_003003E0 */
-extern int D_00398080[][3];         /* .rodata (asm) effect per ground kind and level */
+extern f32 D_00398070[];            /* .rodata the three impact levels of func_003003E0 */
+extern int D_00398080[][3];         /* .rodata effect per ground kind and level */
 extern int D_0039C4A4;              /* .sbss MotionManager.c */
 /* 0x302200-0x3077F0 */
 extern u8 D_005EC090[];             /* .bss T302Snd[32] */
@@ -481,7 +472,7 @@ extern T302Par D_005EBFC0;          /* .bss */
 extern T302Par D_005EBFF0;          /* .bss */
 extern T302Par D_005EC020;          /* .bss */
 extern const f32 D_00398170[];      /* .rodata {-1.0f, 1.0f} (func_00303E20 only) */
-extern f32 D_00398180[];            /* .rodata 5 floats for func_002E9E20 (func_00304AB0, func_003057F0) */
+extern f32 D_00398180[];  /* .rodata 5 floats for func_002E9E20 (func_00304AB0, func_003057F0) */
 extern int D_0039C7BC;              /* .sbss rows of D_005EBF80 */
 extern T302Row5 D_005EBF80[4];      /* .bss */
 extern T302Lift D_005EBF10;         /* .bss */
@@ -492,13 +483,13 @@ extern T305Node *D_0039C7AC;        /* .sbss the slots waiting for their spawn *
 extern u32 D_0039C7B0;              /* .sbss its length */
 extern T305Work *D_0039C7B4;        /* .sbss free work records */
 extern u32 D_0039C7B8;              /* .sbss number of areas */
-extern int D_0036E760[];            /* .data (tu_0024EDC0, tu_00309960) */
+extern int D_0036E760[];            /* .data (tu_0024EDC0, tu_00300360) */
 extern void *D_003981A0[];          /* .rodata {func_00301E50, func_00301EA0, func_00301F00,
-                                       func_00305AE0} (this unit's row) */
+                                       func_00305AE0} */
 /* 0x3077F0-0x309350 */
 extern u32 D_0039C7A8;              /* .sbss number of D_005E8B70 entries */
 extern u32 D_005E8B70[16];          /* .bss 0x40: type 16's cell masks */
-extern const int D_00398150[];      /* .rodata (asm) per object kind: 1 = never */
+extern const int D_00398150[];      /* .rodata per object kind: 1 = never */
 extern T302Grp D_0036DDE0;          /* .data type 17's spawner group (fn func_00308030) */
 extern T302Grp D_0036DEB0;          /* .data type 21's spawner group (fn func_00309110) */
 extern u8 D_0039C7A4;               /* .sbss type 18's saved byte (effect f96) */
@@ -507,7 +498,7 @@ extern void (*D_0039C288[2])(Obj70 *o);     /* .sdata {NULL, func_00308700} */
 extern T308Body D_005E8310[2][16];  /* .bss */
 extern T308Fall D_005E8B10;         /* .bss */
 extern int D_0039C7A0;              /* .sbss type 20's next body set */
-extern void *D_003981B0[];          /* .rodata (asm) tu_00300B80's callback table */
+extern void *D_003981B0[];          /* .rodata the box shape's callback table */
 extern T309Par D_005E8300;          /* .bss */
 /* 0x309350-0x30B0B0 */
 extern u32 D_0039C79C;              /* .sbss type 22: rows of D_005E8200 */
@@ -531,20 +522,20 @@ extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00196E60
 
 /* ---- functions of other units ---- */
 
-void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_00151020.c (local there) */
+void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);
 int func_00190F50(u8 *cell, u8 k);
-void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* tu_00190780.c: for each cell */
+void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);  /* tu_00190780.c: for each cell */
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */
 void func_001B3A30(Eff *e);                 /* Bullet.c (Bullet *) */
 void func_001B4A30(Eff *e);                 /* Bullet.c (Bullet *) */
 void func_001B4B40(Eff *e);                 /* Bullet.c (Bullet *) */
-int func_001B4BD0(Eff *e, T305Hit *h, QVec *a, QVec *b);   /* Bullet.c (void there, returns v0) */
+int func_001B4BD0(Eff *e, T305Hit *h, QVec *a, QVec *b);   /* Bullet.c (returns v0) */
 void func_001FA780(T305Gnd *g);             /* SecretsScene.c */
 int func_001FCD00(void);                    /* StgTexture.c */
-int func_001FCE50(int a);                   /* StgTexture.c (void there; this caller sets a0 = 0) */
-void func_0024F8B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there: an int prototype moves 0x306F50; batch 147) */
-void func_0024F9B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there) */
+int func_001FCE50(int a);                   /* StgTexture.c (this caller sets a0 = 0) */
+void func_0024F8B0(u16 id, QVec *pos);       /* tu_0024EDC0.c (id masked by the caller) */
+void func_0024F9B0(u16 id, QVec *pos);       /* tu_0024EDC0.c (id masked by the caller) */
 void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */
 void func_00301510(T305Phys *c, f32 dt);    /* this unit (front) */
 int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit */
@@ -609,8 +600,7 @@ static inline int act_on(u8 a1)
     return on;
 }
 
-/* EE abs.s / min.s / max.s through one-instruction inline asm (as amb_min / amb_max in
-   StgAmbient.c) */
+/* EE abs.s / min.s / max.s through one-instruction inline asm */
 static inline f32 fabsf_ee(f32 x)
 {
     f32 r;
@@ -630,8 +620,8 @@ static inline f32 t302_max(f32 a, f32 b)
     return r;
 }
 
-/* vu0.h's vu0Micro20 (sin / cos of x) as a statement macro: through the inline, s and c come
-   back in each other's FPR (func_003008A0, func_00301FC0; batch 118) */
+/* vu0.h's vu0Micro20 (sin / cos of x) as a statement macro: through the inline s and c swap
+   registers (func_003008A0, func_00301FC0) */
 #define T301_MICRO20(x, s, c) __asm__ __volatile__(VU0_NR \
         "mfc1 $9, %2\n" \
         "qmtc2.ni $9, $vf1\n" \
@@ -649,7 +639,7 @@ static inline u32 t302_rand(void)
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* an effect parameter record by index: the index is added after the + 0x10 (tu_00151020.c's fx) */
+/* an effect parameter record by index: the index is added after the + 0x10 */
 static inline T302Fx *t305_fx(T302Fx *t, int i)
 {
     return &t[i];
@@ -657,8 +647,7 @@ static inline T302Fx *t305_fx(T302Fx *t, int i)
 
 /* ---- functions ---- */
 
-/* random in lo..hi (static: the callers in 0x305AE0 / 0x307DD0 / 0x30AAD0 keep their argument
-   registers across it) */
+/* random in lo..hi (static: the callers keep their argument registers across it) */
 //@ func_00300360 0x300360
 static f32 func_00300360(f32 lo, f32 hi)
 {
@@ -809,7 +798,7 @@ void func_00300980(QVec *d, void *m)
         q.z = a[2][1] + a[1][2];
         q.w = a[2][0] - a[0][2];
     } else {
-        /* the original repeats the y case's sum here */
+        /* repeats the y case's sum */
         t = 1.0f - a[0][0] + a[1][1] - a[2][2];
         q.x = a[2][0] + a[0][2];
         q.y = a[2][1] + a[1][2];
@@ -1118,7 +1107,7 @@ f32 func_00301AA0(Obj301 *o) {
 //@ func_00301B30 0x301b30
 f32 func_00301B30(Obj301 *o) {
     Vec t;
-    /* no local for o->f114 here (with one, as in func_00301AA0, v0/v1 swap) */
+    /* no local for o->f114 here (with one, as in func_00301AA0, two registers swap) */
     vu0SubVector(&t, &o->f114->f10, &o->f114->f00);
     return *o->f118 * t.x * t.y * t.z;
 }
@@ -1345,7 +1334,6 @@ static void func_003024A0(u8 id)
     }
 }
 
-/* from src/tu_00302200.c (already C there, batch 101) */
 //@ func_003024E0 0x3024E0
 static u8 *func_003024E0(u8 id) {
     return D_005EC090 + id * 32;
@@ -1646,7 +1634,7 @@ static int func_00302F90(u8 *cell, T302Col *c)
 //@ func_00303010 0x303010
 void func_00303010(void)
 {
-    u32 n;              /* u32 count-down declared before p: the original's a2 / a1 */
+    u32 n;              /* u32 count-down, declared before p for the registers */
     T302Ev *p;
 
     func_00118BC0(D_005EC490, 0x100);
@@ -1895,8 +1883,7 @@ static void func_00303CF0(T302Grp *g, u8 *k, int v)
     r->f01 = v;
 }
 
-/* int, not u8: func_00308180 masks the result itself (andi 0xFF after the call); this
-   function's lbu matches either way */
+/* int, not u8: func_00308180 masks the result itself (andi 0xFF after the call) */
 //@ func_00303D10 0x303D10
 static int func_00303D10(T302Grp *g, u8 *k)
 {
@@ -2084,7 +2071,7 @@ int func_003043F0(Obj70 *o, int st)
     return 0;
 }
 
-/* the wrappers of one parameter block (the fourth family, D_005EBF50, is in the back) */
+/* the wrappers of one parameter block */
 #define T302_F1C(name, P)                                                       \
     void name(Obj70 *o, f32 f) { func_00302950(&P, o, f); }
 #define T302_F00(name, P)                                                       \
@@ -2175,9 +2162,9 @@ int func_003049E0(int i, u8 *data, int st)
     return s == NULL;
 }
 
-/* Is either camera (D_004C4130[i], flag bit 0 of byte 0x230) closer than 5000 to the
-   object's slot vector? The enum counter keeps the loop's constant-init guard. p stays in a1
-   across func_003024E0 because that is a static function defined above (batch 97 / 101). */
+/* Is either camera (D_004C4130[i], flag bit 0 of byte 0x230) closer than 5000 to the object's slot
+   vector? The enum counter keeps the loop's constant-init guard. func_003024E0 is static and above,
+   so p stays in a1 across the call. */
 //@ func_00304AB0 0x304AB0
 int func_00304AB0(ActSlot *p) {
     u8 *q = func_003024E0(p->fB);
@@ -2235,8 +2222,8 @@ int func_00304BE0(Obj70 *o, int st)
             b8 = o->f69 & 8;
             if (act_on(st)) {
                 p->id = snd;
-                /* each count converted in its own block-scoped float (the original's empty
-                   bltz before the u8 -> float diamond, and the addresses recomputed) */
+                /* each count converted in its own block-scoped float (the addresses are
+                   recomputed) */
                 if (!b8) {
                     s->fA++;
                     k = s->fA;
@@ -2356,8 +2343,7 @@ int func_00305220(Obj70 *o, int st)
     int on;
     f32 d;
 
-    /* declared in register order, assigned in this order (the b8 andi lands in the
-       switch's first delay slot) */
+    /* declared in register order, assigned in this order */
     bits = o->f5C;
     ent = h->e;
     v = (QVec *)(SPR(u8 *, 0x1D4) + o->f56 * 32);
@@ -3173,7 +3159,7 @@ int func_00307650(Obj70 *o, int st)
     return 0;
 }
 
-/* ---- 0x3077F0-0x309350: action types 16-21 (batch 110 in staging, merged by batch 111) ---- */
+/* ---- 0x3077F0-0x309350: action types 16-21 ---- */
 
 /* ==== action type 16: cell switches ==== */
 
@@ -3315,8 +3301,8 @@ void func_00307C60(int i, u8 *p, u8 on)
     for (k = 0; k < n; k++) {
         e = &h->f10C[k];
         if (e->fB == *p) {
-            /* types.h's one array (Field.c's spelling): with two externs for 0x58DE18 /
-               0x58E0A8 MWCC moves the second load above the first store */
+            /* one array: with two externs for 0x58DE18 / 0x58E0A8 MWCC moves the second load above
+               the first store */
             if (on == 1) {
                 D_0058DBA0[0x278 + (k >> 3)] |= (u8)(1 << (k % 8));
                 D_0058DBA0[0x508 + (k >> 3)] |= (u8)(1 << (k % 8));
@@ -3590,8 +3576,7 @@ int func_00308650(Obj70 *o, int st)
     case 1:
         return 1;
     }
-    /* one return 0 after the switch (no default: with a default MWCC folds the
-       if into sltu) */
+    /* one return 0 after the switch (with a default MWCC folds the if into sltu) */
     return 0;
 }
 
@@ -3776,7 +3761,7 @@ int func_00308B80(ActSlot *s)
         c.box = func_00210650(*e);
         c.f118 = &D_005E8B10.f00;
         c.fn = D_003981B0;
-        c.f124 = D_005E8B10.f18;    /* f124 first: the original loads 0x18 before 0x14 */
+        c.f124 = D_005E8B10.f18;    /* f124 first: 0x18 is loaded before 0x14 */
         c.f120 = D_005E8B10.f14;
         c.f12C = 0;
         func_00118E30(&cp, c.pos, 0x40);
@@ -3907,8 +3892,7 @@ static void func_00309110(u8 *row, ActSlot *s)
     }
 }
 
-/* ---- 0x309350-0x30B0B0: action types 6 / 7, 9, 10, 22, 26-29 (batch 114 in staging, merged by
-   batch 115) ---- */
+/* ---- 0x309350-0x30B0B0: action types 6 / 7, 9, 10, 22, 26-29 ---- */
 
 /* Stage-object action types of ObjAction.c's type table D_0038DDC0 (rows of 0x30: f00 init
    (data, size), f08 / f0C (i, p, st), f14 iterator (p, fn, arg), f18 step (slot), f1C (object,
@@ -4170,7 +4154,7 @@ u8 func_00309B10(int i)
 
 /* ==== action types 6 / 7: cell kind switches ==== */
 
-/* the f1C of types 6 / 7 (and of tu_00300360 0x304BE0 / 0x3090B0): the object's ids */
+/* the f1C of types 6 / 7: the object's ids */
 //@ func_00309B30 0x309B30
 int func_00309B30(Obj70 *o, int st)
 {
@@ -4740,9 +4724,7 @@ int func_0030AC80(ActSlot *s)
     return 0;
 }
 
-/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139; opt_dead_assignments
-   off and opt_propagation off match too): without it the `r != NULL` test moves above the
-   cell's if / else (97.0%). The pragma may stand for a source spelling nobody has found. */
+/* without the pragma the `r != NULL` test moves above the cell's if / else */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_0030AFA0 0x30afa0

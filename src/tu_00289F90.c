@@ -1,16 +1,12 @@
-/* tu_00289F90: written from scratch as a staging file (batch 228). The file map's row
-   0x289F90-0x28AFD0 (16 functions); data: .rodata 0x38C9A0-0x38C9F0 (the jump tables of
-   func_0028A490 / func_0028A5F0, from C; the file map's row runs to 0x38C9FE, but
-   0x38C9F0 is the square table D_0038C9F0 of the next rows). Boundary:
-   docs/notes/batch228.md, "Unit boundary".
+/* tu_00289F90.c - 0x289F90-0x28AFD0: board-game (sugoroku) rules. Data of this unit: .rodata
+   0x38C9A0-0x38C9F0, the jump tables of func_0028A490 / func_0028A5F0.
 
-   Board-game (sugoroku) rules on the game block D_005BE140 (sugoroku.h; its owner is
-   tu_0028AFD0.c): the squares free to buy or to take, the step test between two
-   squares, the money goal (func_0028AD50, sugoroku.h) and the end test, the turn change,
-   the three chance tests of the special events (func_0028A960 / 0x28AAB0 / 0x28AC00), and
-   two battle set-up helpers on the game state (func_0028A490: the item buff of a player at
-   the battle start; func_0028A5F0: the battle's win flag D_004E2FD9). Callers:
-   tu_0027C110.c, tu_00329680.c, tu_0033BE60.c, PartsSugo6.c, StateBattle.c, tu_00337D30.
+   They work on the game block D_005BE140 (sugoroku.h, tu_0028AFD0.c): the squares free to buy or to
+   take, the step test between two squares, the money goal (func_0028AD50, sugoroku.h) and the end
+   test, the turn change, the three chance tests of the special events (func_0028A960 / 0x28AAB0 /
+   0x28AC00), and two battle set-up helpers on the game state (func_0028A490: the item buff of a
+   player at the battle start; func_0028A5F0: the battle's win flag D_004E2FD9). Callers:
+   tu_0027C110.c, tu_00329680.c, tu_0033BE60.c, PartsSugo6.c, StateBattle.c, tu_00337D30.c.
 
    Data used (all extern, other units'):
      .bss    0x5BE140            the board-game block (players from 0x2E48, squares from
@@ -167,9 +163,8 @@ static inline T28ACell *t28a_cell(int sq) {
     return (T28ACell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
 
-/* player k's home square on the current board; k is u32 (guide section 6 (B): an index with
-   a signedness conversion is not strength-reduced - func_0028A060 computes k * 0x30 in each
-   arm) */
+/* player k's home square on the current board; k is u32: the index is not strength-reduced
+   (func_0028A060 computes k * 0x30 in each arm) */
 typedef enum { T28A_H0 } T28AH;
 static inline int t28a_home(u32 k) {
     T28AH h;
@@ -181,7 +176,7 @@ static inline int t28a_home(u32 k) {
     return h;
 }
 
-/* a 0 / 1 result kept as branches (an enum local, guide section 6) */
+/* a 0 / 1 result kept as branches (an enum local) */
 typedef enum { T28A_NO, T28A_YES } T28ABool;
 
 /* scratchpad LCG (0x7000015C) */
@@ -390,7 +385,7 @@ void func_0028A5F0(int a, int k) {
         } else {
             D_004E2FD9[0] = 2;
         }
-        return; /* the arm's branches join at this return's own b (batch 228) */
+        return; /* the arm's branches join at this return's own b */
     }
     switch (D_004E2DC8[0]) {
     case 0:
@@ -443,15 +438,8 @@ int func_0028A7F0(void) {
     return (D_004E2FD8[0] + 1) * 50;
 }
 
-/* func_0028A820 (tu_00289F90, 0x140) - MATCH, batch 288 (study): the parked file's best version with the second money through the reused local top (`top = T28A_GAME->pl[ord[1]].money; if (T28A_GAME->pl[j].money < top * 3 / 2)`): a second definition of top keeps the ord[1] load in its own statement, numbered before player j's money (tools/regwhatif.py: number r61 (ord[1]) before r60 (j's money)). `top = ord[1]` as the index matches too; a new single-definition local k does not (substituted). func_0028A960 has the same residue (batch 228) - the same form is worth one run there. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00289F90.c --variants staging/fixes/tu_00289F90__func_0028A820.c */
-/* func_0028A820 (tu_00289F90, 0x140): PARKED by batch 228 - best 93.6% (my money vs the second money: a0 / a1 swapped). A --variants
-   file against src/tu_00289F90.c (batch 228 wrote it against staging/tu_00289F90.c).
-
-   Best: "best" 93.6% (5 bad of 78) - registers only: in `pl[j].money < pl[ord[1]].money * 3 /
-   2` the original holds ord[1] in a1 and the player's money in a0 (ours the other way round).
-   Tried (3 runs + one pragma_variants run, --set all: nothing above 93.6%): a T28APl pointer
-   for player j (89.9%), the operands swapped (`> `, 87.2%), `3 * m / 2`, the b1 test through
-   the pointer. func_0028A960 has the same residue (the ord[1] load scheduled earlier). */
+/* top is reused for the second money: ord[1] is then loaded in its own statement, before player
+   j's money */
 
 //@ func_0028A820 0x28a820
 int func_0028A820(int j, int sq) {
@@ -475,25 +463,14 @@ int func_0028A820(int j, int sq) {
     return func_00288B30(j, sq) >= 2;
 }
 
-/* func_0028A960 (tu_00289F90, 0x150) - MATCH, batch 288 Part C (study): the parked best with the ord[1] index loaded into the reused local top before the comparison, top = ord[1]; if (T28A_GAME->pl[j].money < T28A_GAME->pl[top].money * 3 / 2) (tools/regwhatif.py class of func_0028A820: the ord[1] load numbered first). The func_0028A820 form (top = the second money) gives [order] 89.2% here. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00289F90.c --variants staging/fixes/tu_00289F90__func_0028A960.c */
-/* func_0028A960 (tu_00289F90, 0x150): PARKED by batch 228 - best 94.0% (the ord[1] load scheduled after the base). A --variants
-   file against src/tu_00289F90.c (batch 228 wrote it against staging/tu_00289F90.c).
-
-   Best: "best" 94.0% (6 bad of 83) - the original loads ord[1] (`lw a0, 0x34(sp)`) right after
-   j * 3, before the base's addiu, and reuses a0 for the player's money; ours loads it later
-   into v1. What made it (81.9% -> 94.0%): the 0 / 1 result as an enum local (T28ABool r; if /
-   else), which keeps the branches (`sltiu at; beqz; b; li 1; li 0`); the twins func_0028AAB0
-   and func_0028AC00 MATCH with it.
-   Tried (2 runs + one pragma_variants run, --set all: nothing above 94.0%): locals for ord[1],
-   for player j's money, for the second money and a T28APl pointer (all 94.0%), the operands
-   swapped (67.5%). Same residue as func_0028A820. */
+/* top is reused for the ord[1] index: it is then loaded before player j's money */
 
 //@ func_0028A960 0x28a960
 int func_0028A960(int j) {
     int ord[4];
     int top;
     T28ABool r;
-    
+
     if (D_005C127A.f0D.b4) {
         return 0;
     }

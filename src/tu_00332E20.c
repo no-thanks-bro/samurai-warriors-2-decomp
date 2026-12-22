@@ -1,18 +1,11 @@
-/* tu_00332E20: 0x332310-0x337D30 (65 functions). Six functions from early batches, batch
-   142's group (the functions under 0x400, written in staging), merged into the build in
-   batch 143 (docs/notes/batch142.md, docs/notes/batch143.md); the unit starts at 0x332310
-   since batch 145 (the file map's rows tu_00332310 / tu_00332390 / tu_00332500 /
-   tu_00332CF0 joined: func_00332310 is a static callee, the class tables mix the rows -
-   docs/notes/batch143.md "Unit boundary"). All C since batch 313.
+/* tu_00332E20.c - 0x332310-0x337D30
+   Object tasks of the stage objects (Obj70): func_0024EB20 / func_0024EB50 (tu_0024EDC0.c) start a
+   task for an object with a class (.rodata 0x398FD0-0x399350: init / free / update / draw ...
+   function tables of this unit) and an argument; the task record (T33Own) keeps the class's data in
+   f10 and the object in f14. The classes' data come from this unit's free lists (.sbss
+   0x39C7D8-0x39C7F0, .bss 0x5EC810-0x5F2B30) and the single camera slot D_0039C2C8 (.sdata).
 
-   Object tasks of the stage objects (Obj70): func_0024EB20 / func_0024EB50 (tu_0024EDC0)
-   start a task for an object with a class (.rodata 0x398FD0-0x399350: init / free / update /
-   draw ... function tables of this unit) and an argument; the task record (T33Own) keeps the
-   class's data in f10 and the object in f14. The classes' data come from this unit's free
-   lists (.sbss 0x39C7D8-0x39C7F0, .bss 0x5EC810-0x5F2B30) and the single camera slot
-   D_0039C2C8 (.sdata).
-
-   Data of this unit (all extern):
+   Data of this unit:
      .data   0x36E650            the part table T33Tbl (scale, then 0x50-byte entries)
      .rodata 0x398FD0..0x399400  the class tables (function addresses), parameter blocks
                                  of func_00335FE0 (0x40 each), floats
@@ -22,13 +15,13 @@
 
 #include "common.h"
 #include "macros.h"
-#define T_2081B0_U16     /* func_002081B0 takes a u16 id here (types.h) */
+#define T_2081B0_U16     /* func_002081B0 takes a u16 id here */
 #include "types.h"
 #include "vu0.h"
-#include "tu_0024EDC0.h"   /* the task functions func_0024EB20 / EB50, func_0024F210, func_002504F0, func_00250D20 (batch 147) */
-#include "tu_002F3C20.h"   /* func_002F50B0 (batch 163) */
-#include "tu_00204B00.h"   /* func_002065B0 (batch 167) */
-#include "tu_002081B0.h"   /* func_002084D0 (batch 181) */
+#include "tu_0024EDC0.h"   /* the task functions */
+#include "tu_002F3C20.h"   /* func_002F50B0 */
+#include "tu_00204B00.h"
+#include "tu_002081B0.h"
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T33Vec;
 typedef struct { T33Vec r[4]; } T33Mat;
@@ -50,8 +43,7 @@ typedef struct T33Tm {
     u8 pad0E[2];
 } T33Tm;
 
-/* the physics body of tu_00300360's func_003013E0 / func_00301530 / func_00301510
-   (tu_00300360.c's T305Phys, 0x130) */
+/* the physics body of tu_00300360.c (its T305Phys, 0x130) */
 typedef struct {
     T33Mat m00;         /* 0x000 */
     T33Mat m40;         /* 0x040 */
@@ -147,7 +139,7 @@ static inline f32 t33_max(f32 a, f32 b) {
     return r;
 }
 
-/* |x| as a volatile abs.s: the second operand's load stays after the first abs.s (0x334550) */
+/* x| as a volatile abs.s: the second operand's load stays after the first abs.s */
 static inline f32 t33_fabs(f32 x) {
     f32 r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
@@ -164,9 +156,10 @@ static inline u32 t33_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-extern T33Vec *func_002106B0(u16 id);   /* tu_002105B0.h has QVec *: this unit's own vector view */
+extern T33Vec *func_002106B0(u16 id);   /* tu_002105B0.h has QVec *; this unit's own vector type */
 u8 func_002081B0(u16 id, int k);   /* tu_002081B0.c; u16 here, int in types.h */
-void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 (int k there; 0x332D30 needs u8 here - batch 147, local) */
+void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0.c (int k there; func_00332D30 needs u8
+                                                here) */
 
 /* a random float lo..hi (called by func_00335FE0 and func_003372D0 only) */
 //@ func_00332310 0x332310
@@ -227,7 +220,7 @@ typedef struct {
 } T33Hit;
 void func_001FAED0(T33Hit *s, int c);
 
-/* the ground probe of func_001FA780 (SecretsScene.c's HitObj, ItemModel.c's ImGnd; 0x40) */
+/* the ground probe of func_001FA780 (0x40) */
 typedef struct {
     void *f0;           /* 0x00 the point */
     u8 f4;              /* 0x04 the ground kind */
@@ -295,9 +288,8 @@ void func_003324E0(T33Own *w) {
     D_0039C7EC = p;
 }
 
-/* the angle wrap to -pi..pi as an expression (vu0.h's wrap_h is an inline): the compare's
-   constant is built before the angle is loaded (0x332500's second wrap; the inline gives
-   another register for the constant) */
+/* the angle wrap to -pi..pi as an expression (vu0.h's wrap_h is an inline): the compare's constant
+   is built before the angle is loaded */
 #define T33_WRAP(a) ((3.1415927f < (a)) ? (a) - 6.2831855f : ((-3.1415927f >= (a)) ? 6.2831855f + (a) : (a)))
 
 //@ func_00332500 0x332500
@@ -734,8 +726,9 @@ void func_00300980(T33Vec *d, T33Mat *m);
 void func_00300B40(void *m, T33Vec *v, T33Vec *out);
 void func_003004E0(T33Vec *d, T33Vec *a, T33Vec *b);
 void func_00301760(T33Phys *c, T33Vec *r);
-void func_0024F8B0(u16 id, T33Vec *pos);    /* tu_0024EDC0 (int id there; int here moves 0x3340F0 / 0x334DF0 - batch 147, local) */
-void func_0024F9B0(u16 id, T33Vec *pos);    /* tu_0024EDC0 (int id there) */
+void func_0024F8B0(u16 id, T33Vec *pos);    /* tu_0024EDC0.c (int id there; the callers here need
+                                               the u16) */
+void func_0024F9B0(u16 id, T33Vec *pos);    /* tu_0024EDC0.c (int id there) */
 
 /* the parameters of a T33Swing (its fD8): the parts' parameters and the time limit */
 typedef struct { T33Prm *f0; f32 f4; } T33SwArg;
@@ -780,11 +773,10 @@ void func_00301810(T33Phys *c, T33Vec *a, T33Vec *b);      /* (tu_00300360) an i
 void func_003008A0(T33Vec *d, T33Vec *v);
 typedef void (*T33PhysFn)(T33Phys *c, T33Vec *a, T33Vec *b);
 
-/* the start of class D_00399040 (a T33Swing from the free list D_0039C7E0): the body, its
-   hinge axis and target, and for every entry of the object's record near enough to the target
-   a flying part (class D_00399020) with an impulse; the others stay on (f44). k is declared at
-   function scope and `a = {0}` in an inner block (k s1, id s0); func_00301D80 takes &r too
-   (a1 kept from the ApplyMatrix before it) */
+/* the start of class D_00399040 (a T33Swing from the free list D_0039C7E0): the body, its hinge
+   axis and target, and for every entry of the object's record near enough to the target a flying
+   part (class D_00399020) with an impulse; the others stay on (f44). k is declared at function
+   scope and `a = {0}` in an inner block, for the registers */
 //@ func_00333950 0x333950
 T33Swing *func_00333950(T33Own *w, T33A40 *g) {
     T33Mat u;
@@ -934,9 +926,8 @@ void func_003340D0(T33Own *w) {
 }
 
 /* func_00334DF0's sibling: after the time limit the parts fly off (class D_00399020) and 1 is
-   returned; before it the body swings about its axis and is pulled half-way to f80. `o` read
-   before `p` (s5 / s4), `a = {0}` declared after them (the clear loop after their loads), and
-   c.f124 stored before c.f120 */
+   returned; before it the body swings about its axis and is pulled half-way to f80. `o` is read
+   before `p`, `a = {0}` declared after them, and c.f124 stored before c.f120 */
 //@ func_003340F0 0x3340F0
 int func_003340F0(T33Own *w, f32 dt) {
     T33Vec q;
@@ -1334,8 +1325,7 @@ void func_003351F0(T33Own *w) {
     D_0039C6B8 = p;
 }
 
-/* func_00335220: q needs a copy use (`r = q;` read after the calls) to stay a declared local
-   and get s0 / s2 right (batch 286, the colouring capture; applied batch 261) */
+/* q needs a copy use (`r = q;` read after the calls) to stay a declared local */
 void func_003355B0(O33 *o, int k);
 //@ func_00335220 0x335220
 int func_00335220(T33Own *w, f32 dt) {
@@ -1410,7 +1400,9 @@ void func_00335590(T33Own *w) {
     w->f14->f69 &= ~7;
 }
 
-/* func_003355B0 (tu_00332E20, 0x280) - MATCH, batch 288 (study): the parked file's best version with |len| computed by the fabs asm as a statement (macro T33_FABS) into a declared local ab, and the test as an inline on ab (t33_w): a declared local is numbered before the inline expansions, so |len| (fabs_bits' r, numbered at its nested expansion inside t33_z, after vu0Distance's r) moves ahead of len (tools/regwhatif.py: number r36 first, or r34 after r36). Every declaration place of ab matches; the plain test !(0.0001f <= ab) is not materialised ([flow]); fabs_bits / vu0Distance in wrapper inlines become calls. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_003355B0.c */
+/* func_003355B0: |len| is computed by an asm statement (T33_FABS) into a declared local ab, and the
+   test is an inline on ab: a declared local is numbered before the inline expansions, which sets
+   the registers. */
 #include "MotionManager.h"
 extern T33A50 D_0039C2C0;
 extern u8 D_00399020[];
@@ -1476,7 +1468,8 @@ void func_003355B0(O33 *o, int k) {
     }
 }
 
-/* func_00335830 (tu_00332E20, 0x80) - MATCH, batch 288 Part C (study): the parked best (a standalone file) with the vcallms 0x30 block written as an asm statement into a declared local, T33_M30(t, u, s); return t; instead of return vu0Micro30(u, s); (the same instructions as the inline). tools/regwhatif.py: u (coalesced with vu0Micro30's parameter a, r39) must be numbered before vu0Sqrt's values r36 / r37 - with the second inline gone, u keeps its declared number. Every declaration order of u / s / t matches; vu0Sqrt as a statement macro too (with or without the Micro30 macro) gives no change; vu0Micro30(u, vu0Sqrt(...)) makes vu0Sqrt a call. D_00399150 is declared again here because the unit's extern stands below this function. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_00335830.c */
+/* func_00335830: the sine block is an asm statement (T33_M30) into a declared local instead of
+   vu0Micro30, which keeps u ahead of vu0Sqrt's values. */
 extern f32 D_00399150[];
 #ifndef T33_M30
 #define T33_M30(r, a, b) __asm__ __volatile__(VU0_NR \
@@ -1502,7 +1495,7 @@ f32 func_00335830(f32 x) {
 }
 
 extern f32 D_00399150[];
-/* static: its only caller func_00335A50 keeps a1 / v1 across the call (batch 143) */
+/* static: its only caller func_00335A50 keeps a1 / v1 across the call */
 //@ func_003358B0 0x3358b0
 static f32 func_003358B0(f32 x) {
     f32 t = D_00399150[0] + D_00399150[1] * x;
@@ -1541,15 +1534,14 @@ void func_00335A40(T33Own *w) {
 extern T33Vec D_00399130;           /* .rodata: the hinge point of the swinging part */
 extern T33Vec D_00399140;           /* .rodata: its axis */
 extern T33A50 D_0039C2D0;           /* .sdata: the argument of the parts (prm, entry) */
-f32 func_00335830(f32 t);           /* the swing angle at time t (parked, asm) */
+f32 func_00335830(f32 t);           /* the swing angle at time t */
 void func_003008A0(T33Vec *d, T33Vec *v);
 void func_00300590(T33Mat *m, T33Vec *v);
 
-/* the update callback of class D_003990F0 (T33Cam): the part swings about D_00399130 /
-   D_00399140 by func_00335830's angle; from time D_00399150[2] on its parts fly off (class
-   D_00399020) and 1 is returned. func_003358B0 must be static: the original keeps r (a1) and
-   &r->f30 (v1) across its `jal` (62.9% with it global). The two early `return 0`s are nested
-   ifs (`bc1t` to the returns at the end) */
+/* the update callback of class D_003990F0 (T33Cam): the part swings about D_00399130 / D_00399140
+   by func_00335830's angle; from time D_00399150[2] on its parts fly off (class D_00399020) and 1
+   is returned. func_003358B0 must be static: r and &r->f30 stay in registers across its call. The
+   two early `return 0`s are nested ifs */
 //@ func_00335A50 0x335A50
 int func_00335A50(T33Own *w, f32 dt) {
     T33A50 a;
@@ -1675,9 +1667,9 @@ static inline f32 t33_sgn(void) {
 }
 
 /* sparks from every entry of the object's record, thrown away from the hit point v across the
-   object (block b: speed f14, spread f24, push f20 / f28, drop f2C, spin f30); the T33_START
-   family below calls it. pp (the position row) is a local set once: as an expression in the
-   loop MWCC recomputes it and fp is not used */
+   object (block b: speed f14, spread f24, push f20 / f28, drop f2C, spin f30); the T33_START family
+   below calls it. pp (the position row) is a local set once: as an expression MWCC recomputes it in
+   the loop */
 //@ func_00335FE0 0x335fe0
 static void func_00335FE0(T33SpkPrm *b, O33 *o, void *v, u16 id) {
     T33A50 a = {(T33Prm *)b};
@@ -1958,7 +1950,8 @@ void func_00336F40(O33 *o) {
     }
 }
 
-/* func_003372D0 (tu_00332E20, 0x420) - MATCH, batch 288 Part C (study): the parked best with the first length test written as the fabs asm statement T33_FABS(ab, l) into a declared local ab and the test as an inline on ab (t33_s, the if / return 0 / return 1 form of t33_small); the second test stays t33_small(l). tools/regwhatif.py: the length web r34 after the fabs result r46 - the declared local is numbered before the nested inline expansion. Both tests in the new form match too; the !(0.0001f <= a) inline loses the branch layout ([flow]). T33_FABS is the same macro as in the func_003355B0 fix (guarded here). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_003372D0.c */
+/* func_003372D0: the first length test uses T33_FABS into a declared local ab and an inline on ab
+   (t33_s), the second stays t33_small(l); this sets the registers. */
 extern T33A50 D_0039C2E8;   /* .sdata: the argument of the parts below (prm, entry) */
 void *func_00169370(Chara *c, u8 k);                 /* tu_00167600.c: matrix of c's bone k */
 static inline int t33_small(f32 x) {

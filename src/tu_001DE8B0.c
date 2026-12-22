@@ -1,14 +1,12 @@
-/* tu_001DE8B0: written from scratch as a staging file (batch 268). The file map's row
-   tu_001DE8B0 (0x1DE8B0-0x1DEA00, 4 functions), between src/tu_001DDC50.c and
-   src/tu_001DEA00.c. Boundary: docs/notes/batch268.md, "Unit boundary: tu_001DE8B0".
+/* tu_001DE8B0.c - 0x1DE8B0-0x1DEA00: the end of an event and the argument readers of the event
+   script.
 
-   func_001DE8B0: after an event, the BGM volume back (tu_0031DDD0) and the event bit of the
-   game-state flag word cleared (StateBattle.c). The other three are the event script's
-   argument readers (tu_001DEA00.c, tu_001E2F60.c, im_manager.c, tu_0027B5C0.c):
-   func_001DE8F0 copies one argument of a kind (0..8) from the stream and returns the stream
-   past it, func_001DE990 reads a command's start time, func_001DE9D0 is the number of the
-   highest set bit plus one. func_001DE8F0's switch owns the jump table jtbl_0037AF20
-   (.rodata 0x37AF20-0x37AF50). */
+   func_001DE8B0: after an event, the BGM volume back (tu_0031DDD0.c) and the event bit of the
+   game-state flag word cleared (StateBattle.c). The other three are the argument readers
+   (tu_001DEA00.c, tu_001E2F60.c, im_manager.c, tu_0027B5C0.c): func_001DE8F0 copies one argument of
+   a kind (0..8) from the stream and returns the stream past it, func_001DE990 reads a command's
+   start time, func_001DE9D0 is the number of the highest set bit plus one. func_001DE8F0's switch
+   owns the jump table jtbl_0037AF20 (.rodata 0x37AF20-0x37AF50). */
 
 #include "common.h"
 #include "types.h"          /* D_004E2F70, func_001DE990 */
@@ -23,10 +21,9 @@ void func_001DE8B0(void)
     D_004E2F70[0] &= ~0x10000000;
 }
 
-/* copy one argument of kind a from p to dst; returns p + b. a and b are u8: the entry's two
-   andi say nothing (an int with casts gives the same code here), but func_001DE990 below
-   loads its byte arguments in the original's order only with u8 parameters (53.3% with int;
-   the callers in other units declare int - see docs/notes/batch268.md) */
+/* copy one argument of kind a from p to dst; returns p + b. a and b are u8 for func_001DE990
+   below: only then it loads its byte arguments in this order (callers in other units declare
+   int) */
 //@ func_001DE8F0 0x1DE8F0
 u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b)
 {

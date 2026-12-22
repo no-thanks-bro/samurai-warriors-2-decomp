@@ -1,25 +1,24 @@
-/* tu_00260250: written from scratch as a staging file (batch 206), promoted in batch 205.
-   The file map's row 0x260250-0x268030 (16 functions); its .rodata 0x38BC40-0x38BC80 (the
-   s16 position tables D_0038BC40 / D_0038BC50 / D_0038BC60) and .bss 0x5BE0E0-0x5BE120 stay
-   extern (no rodata column); boundary: docs/notes/batch206.md, "Unit boundary".
+/* tu_00260250.c - 0x260250-0x268030
+   A player's part of the battle HUD frame: each of the two frame buffers of tu_001FEBA0 (T1FEBuf,
+   0xDDD0) holds one part of 0xC40 bytes per player at 0x83D0 / 0x9010 (T260Part). tu_001FEBA0's
+   func_00204350 sets the parts up at the start of a battle (func_00262770, func_002645E0,
+   func_00265BD0), its func_00204790 fills them in each frame (func_00264A70, func_00267350). The
+   unit's front (func_00260250 .. func_00262740) holds their helpers: a row of four item icons with
+   their sprites (func_00260250 / func_00260E80, cleared by func_00260650, filled in each frame by
+   func_00260760 / func_00261270, which keep the icons' centres in the .bss row D_005BE0E0 /
+   D_005BE100), colour blinks (func_00261870, func_00261B50, func_00262140), an icon that pops in
+   when a count grows (func_00261DB0) and one that slides in (func_00262240, started by
+   func_00262740). Each player has a record of 0x1C bytes in the HUD block at D_00583100 + 0x350
+   (T260Pl; tu_001A1EB0.c sets its item bytes at +0x14).
 
-   A player's part of the battle HUD frame: each of the two frame buffers of tu_001FEBA0
-   (T1FEBuf, 0xDDD0) holds one part of 0xC40 bytes per player at 0x83D0 / 0x9010 (T260Part).
-   tu_001FEBA0's func_00204350 sets the parts up at the start of a battle (func_00262770,
-   func_002645E0, func_00265BD0), its func_00204790 fills them in each frame
-   (func_00264A70, func_00267350). The unit's front (func_00260250 .. func_00262740) holds
-   their helpers: a row of four item icons with their sprites (func_00260250 / func_00260E80,
-   cleared by func_00260650, filled in each frame by func_00260760 / func_00261270, which keep
-   the icons' centres in the .bss row D_005BE0E0 / D_005BE100), colour blinks (func_00261870,
-   func_00261B50, func_00262140), an icon that pops in when a count grows (func_00261DB0) and
-   one that slides in (func_00262240, started by func_00262740). Each player has a record of 0x1C
-   bytes in the HUD block at D_00583100 + 0x350 (T260Pl; tu_001A1EB0.c sets its item bytes
-   at +0x14). All data is extern. */
+   Data:
+     .rodata 0x38BC40-0x38BC80 the s16 position tables D_0038BC40 / D_0038BC50 / D_0038BC60
+     .bss    0x5BE0E0-0x5BE120 the icons' centres */
 
 #include "common.h"
-#include "types.h"          /* QVec, D_004E2F70, func_00102090, func_00107040 */
+#include "types.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "vu0.h"
 #include "tu_00260250.h"   /* func_00262740 */
 
@@ -37,7 +36,7 @@ typedef struct {
     u64 pad48;
 } T260Quad;             /* 0x50 */
 
-/* a row of four item icons: a frame and two sprites per icon (func_00260250 / 0650 / 0E80) */
+/* a row of four item icons: a frame and two sprites per icon */
 typedef struct {
     T260Quad f000;      /* 0x000 */
     T260Quad f050[4][2];/* 0x050 */
@@ -173,7 +172,7 @@ extern int D_005BE100[2][4];    /* .bss: their x (tu_00352680's func_00352740 re
 /* ---- other units' functions ---- */
 
 
-/* min.s through asm (as tu_001FEBA0's t1fe_min) */
+/* min.s through asm */
 static inline f32 t260_min(f32 a, f32 b) {
     f32 r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -273,8 +272,7 @@ static void func_00260650(int k, T260Row *q) {
     }
 }
 
-/* func_00260760: func_00261270 for func_00260250's row (its frame first). Stamped from
-   func_00261270's template. */
+/* func_00261270 for func_00260250's row (its frame first) */
 //@ func_00260760 0x260760
 static void func_00260760(int k, T260Row *q, int x, int y) {
     T260Quad *s;
@@ -362,10 +360,9 @@ static void func_00260E80(T260Row *q, int k, int x, int y) {
     }
 }
 
-/* func_00261270: the item row's icons each frame - frames placed (their centres kept in
-   D_005BE100 / D_005BE0E0 for tu_00352680), the item image of every slot with a non-zero
-   byte f14[i], pulsing in 30 frames (byte 2) or 60 frames (otherwise); the bytes are cleared
-   after. First compile. */
+/* the item row's icons each frame - frames placed (their centres kept in D_005BE100 / D_005BE0E0
+   for tu_00352680.c), the item image of every slot with a non-zero byte f14[i], pulsing in 30
+   frames (byte 2) or 60 frames (otherwise); the bytes are cleared after */
 //@ func_00261270 0x261270
 static void func_00261270(int k, T260Row *q, int x, int y) {
     T260Quad *s;
@@ -454,13 +451,11 @@ static void func_00261B50(T260Quad *q, int n) {
     }
 }
 
-/* func_00261DB0: player k's pop-in icon (the part's quad fBD0). When the timer f1A is 0 and
-   the count n grew past f19, f19 = n and the timer starts at 180; frames 180..121 shrink it
-   (alpha 128 * (1 - t), size 16 * (1 + 4t)), frames 120..0 pulse it by vu0Micro00 (sine) of
-   pi * f1A / 120 (returns 1). `n <= r->f19` (the original's `slt at`), the timer through the
-   int local c (a signed cvt.s.w), v.x / v.y before v.z / v.w as in func_00262240, and the
-   column as `14.0f * (f32)(r->f19 - 1)` with no local (a local m swaps the two FPRs of the
-   madd.s and drops a nop; batch 209). */
+/* player k's pop-in icon (the part's quad fBD0). When the timer f1A is 0 and the count n grew past
+   f19, f19 = n and the timer starts at 180; frames 180..121 shrink it (alpha 128 * (1 - t), size 16
+   * (1 + 4t)), frames 120..0 pulse it by vu0Micro00 (sine) of pi * f1A / 120 (returns 1). The timer
+   goes through the int local c (a signed conversion), v.x / v.y are set before v.z / v.w, and the
+   column has no local (one swaps two registers). */
 //@ func_00261DB0 0x261db0
 static int func_00261DB0(T260Part *p, int n, int k, int x, int y) {
     T260Pl *r = &D_00583100.pl[k];
@@ -519,10 +514,10 @@ static void func_00262140(T260Quad *q) {
     q->rgbaq = SCE_GS_SET_RGBAQ(c, c, c, 0x80, 0x3F800000);
 }
 
-/* func_00262240: the slide-in icon at 0xB60 (60 frames, the record's f18 set by
-   func_00262740): 30 frames sliding in from the right and fading in, 30 frames growing and
-   fading out; returns 1 when idle or in the second half. q is set after the position; the
-   size as a sum, then `16.0f * (f32)s` (a plain product swaps the mul.s operands). */
+/* the slide-in icon at 0xB60 (60 frames, the record's f18 set by func_00262740): 30 frames sliding
+   in from the right and fading in, 30 frames growing and fading out; returns 1 when idle or in the
+   second half. q is set after the position; the size is a sum, then `16.0f * (f32)s` (a plain
+   product swaps the operands). */
 //@ func_00262240 0x262240
 static int func_00262240(T260Part *p, int n, int k, int x, int y) {
     T260Pl *r = &D_00583100.pl[k];
@@ -732,9 +727,9 @@ void func_00262770(T260Part *p, int k) {
     func_00260250(k, &p->f000, -16, 16);
 }
 
-/* func_002645E0: player k's part at the start of a battle - every sprite gets its texture
-   header and cleared vertices (the draws fill them in), the record's f18..f1A cleared, then
-   the item row (func_00260650). First compile. */
+/* player k's part at the start of a battle - every sprite gets its texture header and cleared
+   vertices (the draws fill them in), the record's f18..f1A cleared, then the item row
+   (func_00260650) */
 //@ func_002645E0 0x2645e0
 void func_002645E0(T260Part *p, int k) {
     T260Quad *q;
@@ -1155,7 +1150,7 @@ void func_00265BD0(T260Part *p, int k) {
 
 /* draws player pl's gauge panel each frame: the mount's life bar when there is one, the musou and
    life bars with their frames and colours, the item row and the musou stock icons - func_00264A70
-   at the other place, without the quarter disc; the panel's rows are dy lower for the second player */
+   at the other place, without the quarter disc; the rows are dy lower for the second player */
 //@ func_00267350 0x267350
 void func_00267350(T260Part *p, T260E *e) {
     int pl;

@@ -1,26 +1,22 @@
-/* tu_00100DE0: written from scratch as a staging file (batch 234). The file map's row
-   tu_00100DE0_gs_dma (0x100DE0-0x1023E0, 35 functions; the unit drops the `_gs_dma` suffix).
-   Boundary: docs/notes/batch234.md, "Unit boundary: tu_00100DE0".
+/* tu_00100DE0.c - 0x100DE0-0x1023E0: the display. The GS double buffer D_0043F130 (libgraph's
+   sceGsDBuffDc) for the two screen modes (func_00100FC0: mode 0 = 512 x 448 frame, mode 1 = 512 x
+   224 field), the screen offset (func_00100EA0), the copy packets that draw the frame buffer into
+   the display buffer (func_001017A0, sent each frame by func_00101C60), the vsync interrupt
+   (func_00102120: field, frame counter D_0039C3A4, flip when a frame is ready), the frame wait
+   (func_001020B0), the DMA packet double buffer D_0039C3F8[2] with its write pointer in the
+   scratchpad (0x70000150 = which half, 0x70000158 = the write pointer), the timers and the start-up
+   (func_001023B0).
 
-   The display: the GS double buffer D_0043F130 (libgraph's sceGsDBuffDc) for the two
-   screen modes (func_00100FC0: mode 0 = 512 x 448 frame, mode 1 = 512 x 224 field), the
-   screen offset (func_00100EA0), the copy packets that draw the frame buffer into the
-   display buffer (func_001017A0, sent each frame by func_00101C60), the vsync
-   interrupt (func_00102120: field, frame counter D_0039C3A4, flip when a frame is ready),
-   the frame wait (func_001020B0), the DMA packet double buffer D_0039C3F8[2] with its write
-   pointer in the scratchpad (0x70000150 = which half, 0x70000158 = the write pointer), the
-   timers and the start-up (func_001023B0).
-
-   Data used:
-     .data   0x35D600-0x35D6A0  D_0035D600, the GS init packet (10 qwords) - extern
-     .sdata  0x39BF00           the DMAC handler id D_0039BF00 (-1) - extern
-     .sbss   0x39C384-0x39C400  the unit's words D_0039C384 .. D_0039C3FC - extern
-     .bss    0x39D900-0x43F460  the copy packets D_0039D900 (2 x 0x990) / D_0039EC20
-                                (0x510), the DMA packet halves D_0039F130 / D_003EF130
-                                (0x50000 each), the double buffer D_0043F130 (0x330) - extern */
+   Data:
+   .data   0x35D600-0x35D6A0  D_0035D600, the GS init packet (10 qwords)
+   .sdata  0x39BF00           the DMAC handler id (-1)
+   .sbss   0x39C384-0x39C400  the unit's words
+   .bss    0x39D900-0x43F460  the copy packets D_0039D900 (2 x 0x990) / D_0039EC20 (0x510), the DMA
+                              packet halves D_0039F130 / D_003EF130 (0x50000 each), the double
+                              buffer D_0043F130 (0x330) */
 
 #include "common.h"
-#include "tu_00100DE0.h"   /* this unit's functions other units call (batch 235) */
+#include "tu_00100DE0.h"
 
 /* ---- types: libgraph (Sony SDK names) ---- */
 
@@ -277,8 +273,8 @@ static void func_00102260(void);
 #define T100_SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define T100_REG(T, a) (*(volatile T *)(a))
 
-/* the DMA packet write pointer at SPR 0x158 (the macros of StgTexture.c: the 32-bit stores
-   reload the pointer, the 64-bit ones do not) */
+/* the DMA packet write pointer at SPR 0x158 (the 32-bit stores reload the pointer, the 64-bit ones
+   do not) */
 #define T100_PKT_SP T100_SPR(u32 *, 0x158)
 #define T100_PKT32(v) (*T100_PKT_SP++ = (v))
 #define T100_PKTDMA(w0, w1) do { u32 *_p = T100_PKT_SP; _p[0] = (w0); _p[1] = (w1); T100_PKT_SP = _p + 2; } while (0)
@@ -340,10 +336,9 @@ u32 func_00100FB0(void) {
 }
 
 //@ func_00100FC0 0x100FC0
-/* opt_dead_assignments off (the pragma sweep): without it the giftag's two stores are made
-   sp-relative (sd 0x40(sp)) instead of through the packet pointer s0; the PMODE fields are a
-   loop (unrolled: disp[1] through one base register, its ALP byte direct) in the order
-   EN1 EN2 MMOD SLBG ALP (120 orders tried, batch 234) */
+/* opt_dead_assignments off keeps the giftag's two stores on the packet pointer s0 (else
+   sp-relative); the PMODE fields are a loop (unrolled: disp[1] through one base register, its ALP
+   byte direct) in the order EN1 EN2 MMOD SLBG ALP */
 #pragma push
 #pragma opt_dead_assignments off
 static void func_00100FC0(int mode) {
@@ -619,8 +614,8 @@ static void func_00101FF0(void) {
     T100_SPR(u32 *, 0x158) = p + 4;
 }
 
-/* not static (only func_00102260 calls it): as a static callee, func_00102260 keeps its
-   lui 0x7000 across the call (95.3%) */
+/* not static, although only func_00102260 calls it: around a static callee, func_00102260 would
+   keep its lui 0x7000 across the call */
 //@ func_00102040 0x102040
 void func_00102040(u8 *buf, int size) {
     D_0039C3AC = 0;
@@ -636,7 +631,7 @@ void func_00102040(u8 *buf, int size) {
     D_0039C3AC = 1;
 }
 
-/* the vsync counter (include/types.h calls it "random number [I]") */
+/* the vsync counter */
 //@ func_00102090 0x102090
 int func_00102090(void) {
     return D_0039C3A4;

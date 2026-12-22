@@ -1,17 +1,11 @@
-/* tu_00323850: written from scratch as a staging file (batch 270). The file map's row
-   tu_00323850 (0x323850-0x323930, 2 functions), between src/saveload.c and
-   src/SceneMugenSel.c. Boundary: docs/notes/batch270.md, "Unit boundary: tu_00323850".
-
-   The two prices of a stage at a floor (types.h's func_00323850 / func_003238C0: ScenePreBattle,
-   SceneMugenSel, StateShop, tu_002BBF00, StatePostBattle): the stage record's base value
-   (s16 0 / 2 of the 34-byte record at D_00378680 + 0x1E60, SceneMugenSel.c's MsSt) grows by
-   5% per floor, at most six times the base. No data of its own (.rodata extern). */
+/* tu_00323850.c - 0x323850-0x323930: the two prices of a stage at a floor. The stage record's base
+   value (s16 0 / 2 of the 34-byte record at D_00378680 + 0x1E60) grows by 5% per floor, at most six
+   times the base. No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* D_00378680, func_00323850, func_003238C0 */
 
-/* the 34-byte stage records at D_00378680 + 0x1E60 (SceneMugenSel.c MsSt, StateShop.c ShopSt)
-   seen from here: the two base prices */
+/* the 34-byte stage records at D_00378680 + 0x1E60 seen from here: the two base prices */
 typedef struct {
     s16 f0;             /* 0x00 base of func_00323850 */
     s16 f2;             /* 0x02 base of func_003238C0 */
@@ -22,8 +16,6 @@ typedef struct {
     T323St st[1];       /* 0x1E60 */
 } T323Tbl;
 #define T323_ST(i) (&((T323Tbl *)D_00378680)->st[i])
-
-/* ---- this unit ---- */
 
 //@ func_00323850 0x323850
 int func_00323850(int a, u8 b)

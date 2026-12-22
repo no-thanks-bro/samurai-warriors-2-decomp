@@ -1,5 +1,5 @@
-/* tu_001DB650.c (the battle unit groups, batch 113): the functions other C units call.
-   Groups are types.h's Rec6C (D_004E5BE0.grp[]), units its Unit88. */
+/* tu_001DB650.h - the battle unit groups (tu_001DB650.c): the functions other units call. Groups
+   are types.h's Rec6C (D_004E5BE0.grp[]), units its Unit88. */
 #ifndef TU_001DB650_H
 #define TU_001DB650_H
 
@@ -15,7 +15,7 @@ void func_001DC1B0(Rec6C *g, f32 v);
 void func_001DC200(Rec6C *g, int a);
 void func_001DC260(Rec6C *g, int a);
 void func_001DC2C0(Rec6C *g, int a);
-void func_001DC320(Rec6C *g, u64 *pt, u16 *v);   /* (batch 221; sc_ctrl.c 0x189F80) */
+void func_001DC320(Rec6C *g, u64 *pt, u16 *v);   /* (sc_ctrl.c 0x189F80) */
 void func_001DC370(Rec6C *g, Unit88 *t);
 void func_001DC3B0(Rec6C *g);
 void func_001DC460(Rec6C *g);

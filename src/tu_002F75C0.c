@@ -1,16 +1,10 @@
-/* tu_002F75C0 (0x2F75C0-0x2F9D10): the flag-driven behaviours of the battle entries that
-   tu_0020A1F0.c's func_0020C590 picks by e->f68->f28 (4: func_002F98A0, 8: func_002F9C50,
-   0x10: func_002F7A50, 0x20: func_002F8110, 0x40: func_002F8970, 0x80: func_002F9270). Each
-   entry routine takes the target entry (itself for officers, fB8 & 0x180, else its unit's
-   battle entry), clears the state field unless the entry is busy (fBC & 0x10000), and switches
-   on the target's distance class f7C: 0 / 1 to the unit's own routine, 2 / 3 to func_002F9C10
-   (stop and drop the 0x210000 flags).
-
-   Batch 160 (harness-only): the small functions from scratch (docs/notes/batch160.md).
-   Batch 163: promoted into the build; the 12 remaining functions decompiled, 11 match
-   (with the VU0 pair func_002F8220 / func_002F8B30, copies of tu_0020A1F0.c's turn code);
-   func_002F8690 (parked at 93.9% in batch 163) matches since batch 165: all 21 are C.
-   Data: none of its own (game state owned elsewhere). */
+/* tu_002F75C0.c - 0x2F75C0-0x2F9D10: the flag-driven behaviours of the battle entries that
+   tu_0020A1F0.c's func_0020C590 picks by e->f68->f28 (4: func_002F98A0, 8: func_002F9C50, 0x10:
+   func_002F7A50, 0x20: func_002F8110, 0x40: func_002F8970, 0x80: func_002F9270). Each entry
+   routine takes the target entry (itself for officers, fB8 & 0x180, else its unit's battle
+   entry), clears the state field unless the entry is busy (fBC & 0x10000), and switches on the
+   target's distance class f7C: 0 / 1 to the unit's own routine, 2 / 3 to func_002F9C10 (stop and
+   drop the 0x210000 flags). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Act, Mov, QVec, D_004E5BE0 */
@@ -64,13 +58,13 @@ void func_0020EC00(T2F7E *e);           /* tu_0020A1F0.c */
 void func_0020DB80(T2F7E *e);           /* tu_0020A1F0.c */
 int func_0020F9B0(T2F7E *e);            /* tu_0020A1F0.c */
 int func_00240E20(T2F7E *e);            /* tu_00240CE0.c (T240E *) - the reach test */
-int func_001FC110(void *a, void *b);    /* StgTexture.c (void there; tu_001F6F20.c's declaration) */
+int func_001FC110(void *a, void *b);    /* StgTexture.c (void there) */
 void func_0020FB30(T2F7E *e, QVec *p);  /* tu_0020A1F0.c */
 void func_0020FE90(T2F7E *e, QVec *p, int k, f32 dir); /* tu_0020A1F0.c */
 void func_0020D840(T2F7E *e, int k);    /* tu_0020A1F0.c */
 void func_0020D890(T2F7E *e);           /* tu_0020A1F0.c */
 int func_001FC140(void *a, void *b);    /* StgTexture.c (void there) */
-int func_001FC170(QVec *a, QVec *b);    /* StgTexture.c; tu_00240CE0.c's declaration */
+int func_001FC170(QVec *a, QVec *b);    /* StgTexture.c */
 extern const u8 D_00397FE0[][7];        /* .rodata per entry kind (tu_0020A1F0.c: u8, not const) */
 
 /* ---- this unit ---- */
@@ -78,7 +72,7 @@ extern const u8 D_00397FE0[][7];        /* .rodata per entry kind (tu_0020A1F0.c
 static int func_002F8690(T2F7E *e);
 static void func_002F9C10(T2F7E *e);
 
-/* ---- helpers (staging/tu_002F5C40.c's forms) ---- */
+/* ---- helpers ---- */
 
 static inline u32 t2f7_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
@@ -122,7 +116,7 @@ static inline f32 t2f7_fabs_m(f32 x) {
     return r;
 }
 
-/* a percent chance as a materialised 0 / 1 (tu_0020A1F0.c's t20a_chance) */
+/* a percent chance as a materialised 0 / 1 */
 static inline int t2f7_chance(u32 n) {
     if (t2f7_rand() % 100 < n) {
         return 1;
@@ -409,13 +403,12 @@ void func_002F8110(T2F7E *e) {
 }
 
 /* Turns the character toward its target (called by tu_0020A1F0.c's func_0020D2C0 when the
- * record's f28 has 0x40; 0x80 calls 0x2F8B30): with f7F 1..6 the aim point moves sideways
- * (along the normal of the line, on the side away from the unit leader) by
- * ((f7F + 1) / 2) * 30; then a turn of 4 degrees per step (times m.f6C) toward it inside
- * +-45 degrees, and with flag 1 the pitch m.f60 (clamped to +-30 degrees).
- * A copy of tu_0020A1F0.c's turn code; the leader through an entry pointer local (a member
- * written directly folds 0xFD60 + 0x14 into one offset). 0x2F8B30 is the same for f7F 1..4 /
- * 6..9 with ((f7F % 5 + 1) / 2) * 40. Batch 163. */
+ * record's f28 has 0x40; 0x80 calls 0x2F8B30): with f7F 1..6 the aim point moves sideways (along
+ * the normal of the line, on the side away from the unit leader) by ((f7F + 1) / 2) * 30; then a
+ * turn of 4 degrees per step (times m.f6C) toward it inside +-45 degrees, and with flag 1 the
+ * pitch m.f60 (clamped to +-30 degrees). The leader goes through an entry pointer local (a
+ * member written directly folds 0xFD60 + 0x14 into one offset). 0x2F8B30 is the same for f7F
+ * 1..4 / 6..9 with ((f7F % 5 + 1) / 2) * 40. */
 //@ func_002F8220 0x2f8220
 void func_002F8220(T2F7E *e) {
     T2F7Bool has = e->f08 != NULL;
@@ -508,8 +501,7 @@ static int func_002F8690(T2F7E *e) {
         return 0;
     }
     {
-        /* the record pointer as a real local first: its load is numbered before the row's
-           (batch 165) */
+        /* the record pointer as a local first: its load then comes before the row's */
         UBaseRec *u = e->f68;
         const u8 *row = D_00397FE0[e->f7B];
         u32 n;

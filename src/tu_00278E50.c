@@ -1,28 +1,25 @@
-/* tu_00278E50: written from scratch as a staging file (batch 220). The file map's row
-   0x278E50-0x27B5C0 (14 functions); its .rodata 0x38C150-0x38C320 is six jump tables (four
-   of the two large asm functions, two of this file's C), its .sbss the two step bytes
-   D_0039C6F4 / D_0039C6F8. Boundary: docs/notes/batch220.md, "Unit boundary - tu_00278E50".
+/* tu_00278E50.c - 0x278E50-0x27B5C0: two game states of the state table at .rodata 0x374300
+   (entries of 0x24 bytes: the state number, then seven handlers): state 3 is 0x278E50 (start),
+   0x278F30 (end), 0x278FD0 (step, large), 0x27A440, 0x27A450 (draw), 0x278F80 (restart), 0x278FC0;
+   state 4 is the same layout from 0x27A4B0 (0x27A620 is its large step). Both load SceneTitle's /
+   SceneCharaSel's / SceneStageSel's parts when they come from mode 0x11 or 0x12 (D_0039C894.prev)
+   and free them at the end unless the next mode is 1; the step byte (D_0039C6F4 / D_0039C6F8)
+   chooses which scene the draw handler draws (the character choice, or the stage choice). The table
+   words are plain data, so the handlers are static.
 
-   Two game states of the state table at .rodata 0x374300 (tu_00100240's row; entries of
-   0x24 bytes: the state number, then seven handlers): state 3 is 0x278E50 (start),
-   0x278F30 (end), 0x278FD0 (step, large), 0x27A440, 0x27A450 (draw), 0x278F80 (restart),
-   0x278FC0; state 4 is the same layout from 0x27A4B0 (0x27A620 is its large step). Both
-   load SceneTitle's / SceneCharaSel's / SceneStageSel's parts when they come from mode 0x11
-   or 0x12 (D_0039C894.prev) and free them at the end unless the next mode is 1; the step
-   byte (D_0039C6F4 / D_0039C6F8) chooses which scene the draw handler draws (the character
-   choice, or the stage choice). The table words are plain data (no relocation), so the
-   handlers are static as in StateShop.c (batch 221: tools/static_scan.py, sha1 OK). */
+   Data: .rodata 0x38C150-0x38C320 (six jump tables), .sbss the two step bytes D_0039C6F4 /
+   D_0039C6F8. */
 
 #include "common.h"
 #include "types.h"          /* D_0039C894, func_001BF590 */
 #include "tu_0017BFE0.h"    /* func_0017C170 */
 #include "SceneTitle.h"     /* func_002A6910 / 6A80 / 6CD0 / 6D50 / 6DE0 / 6E60 / 6F30 */
 #include "SceneCharaSel.h"  /* func_002AF330 / F3A0 / F460 / F680 */
-#include "SceneStageSel.h"  /* func_002B6AE0 / 6B50 / 6C40 / 6D50; func_002B4FB0 .. 6C90 (batch 229) */
+#include "SceneStageSel.h"  /* func_002B6AE0 / 6B50 / 6C40 / 6D50; func_002B4FB0 .. 6C90 */
 #include "SeManager.h"      /* func_00244890 */
 #include "StateShop.h"      /* func_002E60D0 */
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u8 D_0039C6F4;               /* .sbss state 3's step */
 extern u8 D_0039C6F8;               /* .sbss state 4's step */
@@ -62,8 +59,8 @@ static inline void t278_mode_step(void) {
         D_0039C894.next = D_0039C894.req;
     }
 }
-/* types.h's ready_4E5BCE() with the byte read twice (StateShop.c's sh_ready): its `u8 x`
-   copy gets an `andi 0xFF` where the original reuses the loaded byte (case 11) */
+/* types.h's ready_4E5BCE() with the byte read twice: its `u8 x` copy gets an `andi 0xFF` where
+   the loaded byte is reused (case 11) */
 static inline int t278_ready(void) {
     if (D_004E5BCE[0] == 0 || D_004E5BCE[0] == 0xFF) {
         return 0;
@@ -137,7 +134,8 @@ static void func_00278F80(void) {
 static void func_00278FC0(void) {
 }
 
-/* func_00278FD0 (tu_00278E50, 0x1470) - MATCH, batch 288 (study): the parked file's best version with case 3's store index reloaded into id (`id = T278_TBL->st[k].last; G278->r2150[id].f8 = 2;`, a second definition of id): the load is then numbered before the constant 2 (tools/regwhatif.py: r204 after r210). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00278E50.c --variants staging/fixes/tu_00278E50__func_00278FD0.c. To make it C: tu_00278E50's .rodata row must start at 0x38C150 (its three jump tables; see the parked file's header below). */
+/* state 3: step. In case 3 the store's index is reloaded into id (`id = T278_TBL->st[k].last;
+   G278->r2150[id].f8 = 2;`): the load then comes before the constant 2. */
 u8 func_002B5120(void);
 extern u8 D_005C1CD8[];
 void func_0022AF20(u8 k);
@@ -682,12 +680,11 @@ static void func_0027A5E0(void) {
 static void func_0027A610(void) {
 }
 
-/* state 4: step - the phase switch on D_0039C6F8 (StateShop.c's func_002DD770 is its twin):
-   the character choice (phases 0-7, SceneCharaSel) and the stage choice (8-12, SceneStageSel).
-   Batch 229, 3 runs: the second test of `CDA == 1 || CDA == 2` is spelled through a cast (one
-   spelling for both is fused into a range test `addiu -1; sltiu 2`); the flag word D_004E2F70
-   is updated before the two stores (its `lw` comes first); the mode word is read back through
-   the member D_004DEAB0.f4310 after stg_cur() (a second symbol: MWCC loads it again). */
+/* state 4: step - the phase switch on D_0039C6F8 (StateShop.c's func_002DD770 is its twin): the
+   character choice (phases 0-7, SceneCharaSel) and the stage choice (8-12, SceneStageSel). The
+   second test of `CDA == 1 || CDA == 2` goes through a cast (one spelling for both is fused into
+   a range test); the mode word is read back through the member D_004DEAB0.f4310 after stg_cur()
+   (a second symbol: it is loaded again). */
 //@ func_0027A620 0x27A620
 static int func_0027A620(void) {
     int rep;

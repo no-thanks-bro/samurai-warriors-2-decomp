@@ -1,11 +1,8 @@
-/* tu_0024BF70 (0x24BF70-0x24C7F0, no data): the level pick of the guard / special actions of a
- * character kind < 0x3C - func_0024BF70 (static: the animation of the last motion record of a
- * kind that fits the current action at the character's level) and its only caller
- * func_0024C240 (tu_00151020.c's act_pick). Assembled by batch 281 Part C from the parked
- * files of batch 282 and study 290 Part C. func_0024BF70 must stay static and defined above
- * func_0024C240: func_0024C240 matches only so (it keeps the func_001C5E80 result in t9 across
- * the eight calls; with func_0024BF70 extern it is 97.8%).
- */
+/* tu_0024BF70.c - 0x24BF70-0x24C7F0: the level pick of the guard / special actions of a
+ * character kind < 0x3C: func_0024BF70 (the animation of the last motion record of a kind that
+ * fits the current action at the character's level) and its only caller func_0024C240
+ * (tu_00151020.c's act_pick). func_0024BF70 must stay static and defined above func_0024C240,
+ * which keeps the func_001C5E80 result in t9 across the eight calls. */
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, D_004DEAB0 */
 #include "tu_0024A2C0.h"    /* func_0024A500 */
@@ -63,7 +60,7 @@ inline int t24b_lv(T24BRec *r, int lv) {
 }
 
 /* the animation of the last record of kind `kind` that fits the current action at c's level,
-   def if none (study 290 Part C: `Act *a` loaded before ms; t24b_lv shifts by its own lv) */
+   def if none (`Act *a` is loaded before ms) */
 //@ func_0024BF70 0x24bf70
 static u16 func_0024BF70(Chara *c, u16 def, int kind) {
     Act *a = T24B_A(c);

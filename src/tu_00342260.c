@@ -1,29 +1,27 @@
-/* tu_00342260: a C unit since batch 173 (written from scratch in staging, batch 174). The file map's row
-   0x342260-0x343710 (15 functions); boundary: docs/notes/batch174.md, "Unit boundary".
+/* tu_00342260.c - 0x342260-0x343710
+   The stage's weather / sky layer: the per-stage switch table D_0036F370 (167 four-byte entries,
+   indexed by the stage id kept in D_0039C2F4; 0xA7 = none) picks which of the three effect systems
+   run - byte 2 != 1: tu_00348540 (func_003488E0 / 89A0 / 8A30 / 9590), byte 1 != 2: tu_00346AD0
+   (func_00346ED0 / 7570 / 7600 / 8050), byte 0 != 6: this unit's own screen layer (func_00342A70 /
+   2A80 set its kind D_0039C2F0; func_00342A90 / func_00342FA0 draw it, the second with the z
+   buffer). func_00342260 places a point 30000 units from the camera along the stage's direction
+   vector D_0036E8C0[f2].
 
-   The stage's weather / sky layer: the per-stage switch table D_0036F370 (167 four-byte
-   entries, indexed by the stage id kept in D_0039C2F4; 0xA7 = none) picks which of the
-   three effect systems run - byte 2 != 1: tu_00348540 (func_003488E0 / 89A0 / 8A30 / 9590),
-   byte 1 != 2: tu_00346AD0 (func_00346ED0 / 7570 / 7600 / 8050), byte 0 != 6: this unit's
-   own screen layer (func_00342A70 / 2A80 set its kind D_0039C2F0; func_00342A90 /
-   func_00342FA0 draw it, the second with the z buffer). func_00342260 places a point
-   30000 units from the camera along the stage's direction vector D_0036E8C0[f2].
-
-   Data: D_0036E800 / D_0036E8C0 / D_0036F330 / D_0036F370 (the unit's .data row
-   0x36E800-0x36F610, game tables) stay extern; the two .sdata words D_0039C2F0 / D_0039C2F4
-   (0x39C2F0-0x39C2F8) are defined here with their values. */
+   Data:
+     .data  0x36E800-0x36F610 game tables D_0036E800 / D_0036E8C0 / D_0036F330 / D_0036F370
+     .sdata 0x39C2F0-0x39C2F8 D_0039C2F0 / D_0039C2F4 */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* QVec, Rec240 D_004C4130, Info64 D_004C7844, stg_cur, D_004E2DC0, D_004E2F70, func_00106D10 */
-#include "tu_00342260.h"    /* this unit's functions other units call (batch 173) */
-#include "tu_00346AD0.h"    /* func_00346ED0 / 7570 / 7600 / 8050 (batch 179) */
-#include "tu_00348540.h"    /* func_003488E0 / 89A0 / 8A30 / 9590 (batch 179) */
+#include "types.h"
+#include "tu_00342260.h"
+#include "tu_00346AD0.h"    /* func_00346ED0 / 7570 / 7600 / 8050 */
+#include "tu_00348540.h"    /* func_003488E0 / 89A0 / 8A30 / 9590 */
 #include "vu0.h"
 
 /* ---- data ---- */
 
-/* one byte per effect system, 1 / 2 / 6 = off (see the header); f3 unused here */
+/* one byte per effect system, 1 / 2 / 6 = off; f3 unused here */
 typedef struct {
     u8 f0;
     u8 f1;
@@ -46,7 +44,7 @@ extern QVec D_0036E8C0[];       /* .data stage direction vectors (Info64.f2 pick
 extern u32 D_0036F330[4][4];   /* .data the ST words of the four corners */
 extern T342Stg D_0036F370[];    /* .data 0xA7 entries */
 extern u64 D_003689F0[];        /* .data TEX0 per texture id (effect.c) */
-extern int D_0039C3F0;          /* .sbss tu_00100DE0_gs_dma: odd field (tu_00234E40.c) */
+extern int D_0039C3F0;          /* .sbss tu_00100DE0.c: odd field */
 
 int D_0039C2F0 = 6;             /* .sdata screen layer kind */
 int D_0039C2F4 = 0xA7;          /* .sdata current stage id (0xA7 = none) */
@@ -54,9 +52,6 @@ int D_0039C2F4 = 0xA7;          /* .sdata current stage id (0xA7 = none) */
 /* ---- callees ---- */
 
 float func_001FA700(void *p);   /* SecretsScene.c: ground height under p */
-/* tu_00348540: start (gets the kind byte: 343410 loads it into $a0), end, step, draw (gets
-   the caller's first argument: 3435A0 keeps it in $a0 over the test) - include/tu_00348540.h;
-   tu_00346AD0: the same four for the second system - include/tu_00346AD0.h (batch 179) */
 
 /* ---- this unit ---- */
 
@@ -65,8 +60,6 @@ static void func_00342A70(int k);
 static void func_00342A80(void);
 static void func_00342A90(void);
 static void func_00342FA0(void);
-/* func_00343150 / 31D0 / 3290 / 33F0 (batch 179) and func_00343410 / 34B0 / 3530 / 35A0 /
-   3660: include/tu_00342260.h */
 
 /* packet steps (as tu_00234E40.c) */
 static inline u64 *t342_ad(u64 *q, u64 d, u64 a) {
@@ -81,8 +74,8 @@ static inline u32 *t342_w2(u32 *p, u32 a, u32 b) {
     return p + 2;
 }
 
-/* a clip-space point outside -w..w on any axis (the second test as !(x <= w): c.le.s;
-   `w < x` gives c.lt.s / bc1f) */
+/* a clip-space point outside -w..w on any axis (the second test as !(x <= w): `w < x` compares the
+   other way) */
 static inline int t342_out(QVec *v) {
     f32 w = v->w;
     if (v->x < -w || !(v->x <= w)) {
@@ -103,9 +96,9 @@ static inline int t342_out(QVec *v) {
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
 #define SCE_GS_SET_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
 
-/* the eye point (camera side + 0x1C0) as the ground point under it, moved 30000 along the
-   stage's direction; the source address in two steps (a two-definition local) so that &e is
-   formed after side is used and takes $a0 for the copy and the call (batch 173) */
+/* the eye point (camera side + 0x1C0) as the ground point under it, moved 30000 along the stage's
+   direction; the source address is formed in two steps (a two-definition local), so that &e comes
+   after side is used */
 //@ func_00342260 0x342260
 void func_00342260(int side, QVec *out) {
     QVec e;
@@ -131,12 +124,11 @@ void func_00342260(int side, QVec *out) {
     vu0AddVector(out, &e, &s);
 }
 
-/* the screen layer: two camera-facing quads (sizes / colours of kind D_0039C2F0) at the
-   ground point 30000 along the stage's direction (func_00342260's computation, here for
-   the current camera), as triangle strips; a vertex whose last three points include one
-   outside the clip volume gets the ADC bit. Locals declared from the highest frame slot
-   down; j, vq, tp, p, k declared in that order give their registers; `p += 12` in both
-   branches of the ADC store (batch 173) */
+/* the screen layer: two camera-facing quads (sizes / colours of kind D_0039C2F0) at the ground
+   point 30000 along the stage's direction (func_00342260's computation, here for the current
+   camera), as triangle strips; a vertex whose last three points include one outside the clip volume
+   gets the ADC bit. Locals are declared from the highest frame slot down; j, vq, tp, p, k in that
+   order for their registers; `p += 12` in both branches of the ADC store */
 //@ func_003423D0 0x3423D0
 static void func_003423D0(void) {
     QVec c;

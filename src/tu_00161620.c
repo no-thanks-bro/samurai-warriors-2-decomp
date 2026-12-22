@@ -1,12 +1,9 @@
-/* tu_00161620: 0x161620-0x164810 (22 functions). The battle camera of a player: the 0xF0
-   record D_004C3F50[side] (types.h Rec0F0; seen here as T161Rec) drives its camera
-   D_004C4130[side] (types.h Rec240, MotionManager.c's MmCam; seen here as T161Cam).
-   func_001645D0 (StateBattle.c, once per frame) picks the mode: the fixed view
-   (func_00163BB0), a held character (func_00163D30), an event (func_00164090), a two-point
-   view (func_00164400) or the normal follow (func_00163940); func_00162870 moves the
-   camera's at / eye towards the wanted points.
-   All 22 are C (func_00161920 since batch 179). Batch 135 added func_00162DC0 and
-   func_001623E0, both static (all their callers are in this file). */
+/* tu_00161620.c - 0x161620-0x164810: the battle camera of a player: the 0xF0 record
+   D_004C3F50[side] (types.h Rec0F0; seen here as T161Rec) drives its camera D_004C4130[side]
+   (types.h Rec240, MotionManager.c's MmCam; seen here as T161Cam). func_001645D0 (StateBattle.c,
+   once per frame) picks the mode: the fixed view (func_00163BB0), a held character
+   (func_00163D30), an event (func_00164090), a two-point view (func_00164400) or the normal
+   follow (func_00163940); func_00162870 moves the camera's at / eye towards the wanted points. */
 
 #include "common.h"
 #include "types.h"
@@ -14,10 +11,10 @@
 #include "model.h"          /* func_0014D930 */
 #include "tu_00161620.h"
 #include "tu_00258A10.h"    /* func_0025CD50 */
-#include "tu_002DB8E0.h"    /* func_002DBC30 / 0x2DBC80 / 0x2DBCD0 (batch 251) */
-#include "tu_002DBD20.h"    /* func_002DBD20 / 0x2DBDE0 / 0x2DBE10 (batch 251) */
+#include "tu_002DB8E0.h"    /* func_002DBC30 / 0x2DBC80 / 0x2DBCD0 */
+#include "tu_002DBD20.h"    /* func_002DBD20 / 0x2DBDE0 / 0x2DBE10 */
 
-typedef QVec Vec;  /* include/types.h */
+typedef QVec Vec;
 
 /* ---- types ---- */
 
@@ -81,7 +78,7 @@ struct T161Rec {
     f32 f30;            /* 0x30 its time */
     u8 pad34[2];
     u16 f36;            /* 0x36 */
-    f32 f38;            /* 0x38 the pitch offset (func_00161920; batch 179: f32) */
+    f32 f38;            /* 0x38 the pitch offset (func_00161920) */
     union {
         int f3C;        /* 0x3C (cleared as a word by func_00161FA0) */
         struct {
@@ -99,7 +96,7 @@ struct T161Rec {
     QVec fE0;           /* 0xE0 */
 }; /* 0xF0 */
 
-/* the ray test of func_001FB4C0 (StgTexture, asm) */
+/* the ray test of func_001FB4C0 (StgTexture.c) */
 typedef struct {
     QVec *a;            /* 0x00 */
     QVec *b;            /* 0x04 */
@@ -150,7 +147,6 @@ extern u8 D_0039C200;               /* .sdata (k 1) */
 extern f32 D_0039C744;              /* .sbss */
 
 /* ---- other units ---- */
-/* func_0014D930: model.h (batch 135) */
 void func_00147D80(T161Ev *e, T161Key *k, f32 t);  /* tu_00147B30 */
 int func_00164F30(Chara *c, int k);            /* tu_00164810 (returns 0 / 1; its T165Ch view) */
 void func_00166280(Chara *c);                   /* tu_001652F0 */
@@ -164,8 +160,7 @@ void func_00203970(int side);                   /* tu_001FEBA0 */
 void func_002DC500(T161Rec *r, f32 dt);         /* tu_002DC210 */
 void func_002DC680(T161Rec *r, Chara *o);       /* tu_002DC670 */
 
-/* ---- this file: func_00161920 and two static C functions (batch 135;
-   func_00161FA0 calls func_00162DC0 above its definition) ---- */
+/* ---- this unit ---- */
 static int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k);
 static void func_001623E0(T161Rec *r, QVec *out, f32 a, f32 b, f32 c);
 static int func_00162DC0(T161Rec *r, QVec *eye, QVec *at, f32 *h, int k);
@@ -272,12 +267,11 @@ static void func_001617E0(QVec *a, QVec *b, f32 *lo, f32 *h) {
     }
 }
 
-/* func_00161920 (batch 179): limit the camera's pitch. Rotates the eye about the at point by
+/* func_00161920: limit the camera's pitch. Rotates the eye about the at point by
    the pitch r->f38 (moved by at most 0.1 degree per call towards the slope of the ground
    between them) plus the action's pitch, keeps the eye 50 above the lowest ground, raises the
    at point by r->f14 and drops both by h for the eye-drop mode. Returns 1 when the eye was
-   pushed up. Matched with #pragma opt_returnloopdepthinstatementvalue on: without it k and ret
-   swap s0 / s5 and the epilogue restores f20 one slot early (97.9%). */
+   pushed up. Without #pragma opt_returnloopdepthinstatementvalue on, k and ret swap s0 / s5. */
 //@ func_00161920 0x161920
 #pragma push
 #pragma opt_returnloopdepthinstatementvalue on
@@ -416,7 +410,7 @@ static f32 func_00161F20(Chara *c, int k, f32 x) {
 
 //@ func_00161FA0 0x161fa0
 void func_00161FA0(T161Rec *r, Chara *c, T161Cam *cam) {
-    
+
     Chara *h = c->m.fA8;
     QVec eye;
     QVec pos;
@@ -967,13 +961,13 @@ static void func_00163D30(T161Rec *r, f32 dt) {
     T161Ray ray1;
     T161Ray ray2;
     T161Ray ray3;
-    
+
     f32 h;
-    
+
     vu0SubVector(&d, &c->f90, &o->f90);
     vu0ScaleVector(&d, &d, 0.5f);
     vu0AddVector(&mid, &d, &o->f90);
-    
+
     mid.y = func_002DBDE0(&mid, 1) - 100.0f;
     vu0OuterProduct(&side, &d, &D_00377170);
     vu0Normalize(&side, &side);

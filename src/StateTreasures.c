@@ -1,25 +1,13 @@
-/* StateTreasures.c -- 0x1EE660-0x1F0AA0 (17 functions, 0x2440 bytes).
-   Written as a staging file in batch 78, promoted in batch 81: the treasures state (state table
-   entry at .rodata 0x3745F8: init func_001F0120, exit func_001F0410, update func_001F0490,
-   func_001F06A0, draw func_001F06B0). It loads eight LINKDATA files, builds two lists of
-   characters (W.list[0] from the flag bits of the game state, W.list[1] by func_00318330),
-   counts each character's items, and runs eight pages (W.f0FC; func_001EE660 requests a page,
-   func_001EE6F0 switches to it) whose input handlers are func_001EEB30 .. func_001EFE30; the
-   pages are drawn by tu_0034D1E0 (asm).
-   Notes: docs/notes/batch78.md, docs/notes/batch81.md.
+/* StateTreasures.c - 0x1EE660-0x1F0AA0: the treasures state (state table entry at .rodata 0x3745F8:
+   init func_001F0120, exit func_001F0410, update func_001F0490, func_001F06A0, draw func_001F06B0).
+   It loads eight LINKDATA files, builds two lists of characters (W.list[0] from the flag bits of
+   the game state, W.list[1] by func_00318330), counts each character's items, and runs eight pages
+   (W.f0FC; func_001EE660 requests a page, func_001EE6F0 switches to it) whose input handlers are
+   func_001EEB30 .. func_001EFE30; the pages are drawn by tu_0034D1E0.c.
 
-   Status: 17 of 17 functions in C (--data clean: the nine C rodata items): all 15 under 0x400
-   bytes, func_001EF4C0 (0x430) and func_001EED10 (0x6C0; study 296 Part C, applied in batch
-   257 Part E - its three jump tables come from C). No statics, no pragmas.
-
-   Data (docs/notes/batch78.md):
-     .bss    0x582A40-0x582B70: ONE work block `TrWork W` (D_00582A40). func_001F0120 reaches
-             the per-character counts as `%lo(D_00582A40)` + i + 0x108, every other label of the
-             range is a constant member
-     .rodata 0x37B110-0x37B340 (all of the unit's .rodata): the jump tables of func_001EE660,
-             func_001EE6F0, func_001EED10 (three), func_001F0490, func_001F06B0 (two) and
-             "StateTreasures.c" D_0037B2C0 (func_001F0120); the message table D_00388EC0
-             (types.h) and the treasure tables D_0039A000 / D_0039A001 are externs */
+   Data:
+   .bss    0x582A40-0x582B70: one work block `TrWork W` (D_00582A40)
+   .rodata 0x37B110-0x37B340: the unit's jump tables and "StateTreasures.c" (func_001F0120) */
 
 #include "common.h"
 #include "macros.h"
@@ -31,10 +19,6 @@
 #include "SceneTitle.h"     /* func_002A6F90 */
 #include "tu_002F9D10.h"    /* func_002F9D10 */
 #include "tu_0034D1E0.h"    /* the page drawing (its lists are `int *`: the calls cast &W.list[k]) */
-
-/* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad_rep, ready_4E5BCE, D_005EC5D8,
-   func_0030C0C0 / 0x30C100 / 0x30C130, func_001BF590, func_0017BD10, func_001AD6D0,
-   D_00388EC0: include/types.h */
 
 /* ---- types ---- */
 
@@ -70,9 +54,7 @@ typedef struct {
     u8 pad128[8];
 } TrWork;               /* 0x130 */
 
-/* The item records are types.h's direct members D_004DEAB0.chara[i].r[j] (GcItem); the cast
-   view TrGs / TrChara / TrItem of batch 78 was dropped at the promotion (batch 81: the only
-   user, func_001F0120, matches either way). */
+/* ---- data ---- */
 
 /* ---- data ---- */
 
@@ -85,8 +67,7 @@ extern u8 D_004E187F[];         /* bit array (one bit per treasure id) */
 
 /* ---- functions ---- */
 
-/* other units (asm) */
-/* func_002F9D10: tu_002F9D10.h */
+/* other units */
 void func_00318330(void *p);        /* StateConfig.c has the same declaration */
 
 /* this unit */
@@ -118,7 +99,7 @@ static inline void mode_step(void) {
     }
 }
 
-/* the category of a character id j (0..25; 6 and 12 = 0x18), StateShop.c SHOP_CAT */
+/* the category of a character id j (0..25; 6 and 12 = 0x18) */
 #define TR_CAT(t, j)                                                            \
     t = 0;                                                                      \
     switch (j) {                                                                \
@@ -423,9 +404,8 @@ static void func_001EF3D0(void)
     }
 }
 
-/* page 7: a number in tens / units (0xFF = the tens column); func_002F9D10(6) redraws it.
-   The redundant `if (W.f127)` in the 0x4000 arm is the original's (`beqz a0` on the byte
-   loaded at the top) */
+/* page 7: a number in tens / units (0xFF = the tens column); func_002F9D10(6) redraws it. The
+   redundant `if (W.f127)` in the 0x4000 arm gives the `beqz a0` on the byte loaded at the top */
 //@ func_001EF4C0 0x1ef4c0
 static void func_001EF4C0(void)
 {

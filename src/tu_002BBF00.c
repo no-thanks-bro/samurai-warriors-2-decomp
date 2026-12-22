@@ -1,16 +1,16 @@
 #include "common.h"
-#include "macros.h"           /* MIN; macros.h .. font.h: func_002C04C0 needs them */
-#include "types.h"            /* (batch 117; func_002C04C0 in C since batch 261) */
+#include "macros.h"           /* MIN */
+#include "types.h"
 #include "vu0.h"
 #include "font.h"             /* func_001475B0 / 0x146630, D_0047C0A4 .. D_0047C0CC */
-#include "ScenePreBattle.h"   /* D_005C5420 (batch 75) */
-#include "tu_002BBF00.h"      /* D_005C4D40, func_002BC070 (batch 141) */
-#include "tu_0030BFF0.h"      /* func_0030C740 (batch 219) */
-#include "cmnparts.h"         /* func_001B0250 / 0x1B03C0 / 0x1AEA40 (func_002BE460, batch 287) */
+#include "ScenePreBattle.h"   /* D_005C5420 */
+#include "tu_002BBF00.h"      /* D_005C4D40, func_002BC070 */
+#include "tu_0030BFF0.h"      /* func_0030C740 */
+#include "cmnparts.h"         /* func_001B0250 / 0x1B03C0 / 0x1AEA40 (func_002BE460) */
 #include "tu_0019D020.h"      /* func_0019D220 .. func_0019D370 (func_002BE460) */
 #include "tu_0030B0B0.h"      /* func_0030B750 (func_002BE460) */
 
-/* ---- types (batch 121) ---- */
+/* ---- types ---- */
 
 /* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.h StLerp, ScenePreBattle.c PbLerp) */
 typedef struct {
@@ -54,7 +54,7 @@ typedef struct {
 } TbTblSt;
 
 /* D_00378680's chara rows (0x20 at +0x1550) seen as a struct: the row offset stays in the load's
-   displacement (StatePostBattle.c's batch 83 note) */
+   displacement */
 typedef struct {
     u8 f0;
     u8 f1;          /* +0x1551 kind of the rank page (func_002C0190) */
@@ -145,8 +145,8 @@ static inline int tb_mark(int p, int i) {
     D_0047C0A8[0] = c;                                                                  \
     D_0047C0AC[0] = c;                                                                  \
     D_0047C0B0[0] = c;
-/* the same as volatile stores: MWCC drops a TB_COL whose words a later TB_COL overwrites with
-   nothing in between; the original keeps both (func_002BE460's item block, then the bars) */
+/* the same as volatile stores: the compiler drops a TB_COL whose words a later TB_COL overwrites
+   with nothing in between; both are needed here (func_002BE460's item block, then the bars) */
 #define TB_COLV(c)                                                                      \
     *(volatile int *)D_0047C0A4 = c;                                                    \
     *(volatile int *)D_0047C0A8 = c;                                                    \
@@ -158,9 +158,6 @@ static inline int tb_mark(int p, int i) {
 
 /* ---- data ---- */
 
-/* func_002DA990: ScenePreBattle.h (batch 87) */
-/* D_005C5420: ScenePreBattle.h (batch 75) */
-/* D_005C4D40: tu_002BBF00.h (batch 141) */
 extern u32 D_005C4D30[];        /* .bss step counter of the window animation */
 extern TbLerp D_005C4AE4;       /* .bss interpolators */
 extern TbLerp D_005C4B0C;
@@ -172,14 +169,14 @@ extern TbPos D_0036CCF0[];      /* .data lists of func_002BCC40 */
 extern TbPos D_0036CD20[];
 extern const TbRect D_0038E3A0[];     /* .rodata texel rectangles (func_002BCC40, func_002BD0F0) */
 extern u8 D_005C4D14[];         /* .bss the cursor's blink object (func_0030C1B0) */
-extern const TbRect D_0038E440[2];    /* .rodata the two rectangles of texture 0x3F6E (func_002C1570) */
+/* .rodata the two rectangles of texture 0x3F6E (func_002C1570) */
+extern const TbRect D_0038E440[2];
 extern const TbIcon D_0038E470[12];   /* .rodata the icons of texture 0x3EE5 (func_002BEE40) */
 extern TbLerp D_005C4C9C;       /* .bss interpolator (func_002C1570) */
 extern TbLerp D_005C4A80;       /* .bss interpolators (func_002BDA50) */
 extern TbLerp D_005C4A94;
 extern TbLerp D_005C4B70;
-extern TbPos D_003983F0[];      /* .rodata icon table {u, v, texture - 0x3F53} (6 users; ScenePreBattle.c
-                                   reads it as its PbPos) */
+extern TbPos D_003983F0[];      /* .rodata icon table {u, v, texture - 0x3F53} */
 extern TbPos D_0036CC40[];      /* .data lists of func_002BDFE0 (mode 1 / other) */
 extern TbPos D_0036CC90[];
 extern TbLerp D_005C4ABC;       /* .bss interpolators (func_002BDFE0) */
@@ -189,7 +186,6 @@ extern TbLerp D_005C4CD8;       /* .bss interpolator (func_002BFA60) */
 extern TbLerp D_005C4C88;       /* .bss interpolator (func_002BC070) */
 extern f32 D_005C4D2C[];        /* .bss angle (func_002C04C0; func_002BC070 clears it) */
 extern char *D_003814F0[];      /* .rodata stage name table (by Info64.f04) */
-/* D_0047C0B8: font.h (batch 171) */
 extern int D_0036CD40[];        /* .data template (func_002BD6C0) */
 extern int D_0036CD70[];        /* .data template (func_002BD6C0) */
 extern int D_0036CBC0[][4][2];  /* .data positions, 4 per kind (func_002C0190) */
@@ -203,24 +199,18 @@ extern int D_0036CDE0[];
 extern int D_0036CE00[];
 extern int D_0036CE30[];
 extern char *D_0037F7F0[];      /* .rodata record names (ScenePreBattle.c) */
-/* D_0036D180 / 190 / 1A0 (the gradient bars): ScenePreBattle.h (batch 121) */
 
 /* ---- other units ---- */
 
 int func_001B4EF0(TbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-/* func_002D17C0, func_002D1A40, func_002CFE10: ScenePreBattle.h (batch 121) */
 void func_002CA5A0(int a, u8 r0, u8 r1, int p);
 void func_002CAA70(int a, u8 r0, u8 r1, int p);
 void func_002CAFD0(int a, u8 r0, u8 r1, int p);
-/* func_002D6F20, func_002D0970, func_002D0070: ScenePreBattle.h (batch 129) */
-/* func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
-/* func_0030C740: tu_0030BFF0.h (batch 219) */
-void func_0031B040(int a, int y, int b, u8 c, int d);          /* (asm; ScenePreBattle.c) */
+void func_0031B040(int a, int y, int b, u8 c, int d);          /* ScenePreBattle.c */
 int func_00311B60(int ch, int i);       /* tu_0030BFF0 (ScenePreBattle.c's view) */
 int func_00310510(u8 ch, u8 i);         /* tu_0030BFF0 (ScenePreBattle.c's view) */
-/* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 
-/* ---- this unit (all C since batch 287; the ones used above their definition) ---- */
+/* ---- this unit (the functions used above their definition) ---- */
 
 static void func_002BCC40(TbPos *t, u8 n, int sel, int k);
 static void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off);
@@ -230,7 +220,7 @@ void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, struct T2C
 static void func_002BE460(int x, int y, int w, int h, int k, int p, int f);
 static void func_002BEE40(int x, int y, int z, int w, u8 a, int n);
 
-/* ======================================================================= functions ==== */
+/* functions */
 
 /* kind k of player p's character grew in the battle (the snapshot's count < the count now; bit 7
    of the count bytes is a flag). The snapshot through a record pointer, the game state as a cast
@@ -291,10 +281,9 @@ static inline void tb_to(TbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
-/* the window set-up of step a (tu_0023C8C0.c): the step counter cleared, the interpolators of the
-   windows that slide in (the cases in ascending order: the compare chain tests them from 20
-   down), the sounds (func_002CDBF0) and the cursor blink; matched at the first compile in
-   ScenePreBattle.c func_002CDBF0's form (batch 287) */
+/* the window set-up of step a (tu_0023C8C0.c): the step counter cleared, the interpolators of
+   the windows that slide in (the cases in ascending order: the compare chain tests them from 20
+   down), the sounds (func_002CDBF0) and the cursor blink */
 //@ func_002BC070 0x2bc070
 void func_002BC070(int a)
 {
@@ -404,8 +393,8 @@ void func_002BCAC0(void)
 
 /* the cursor bar at entry sel, then the n entries of list t (texel rectangles of texture
    0x3F60), each sliding in from x = -160 two frames after the one before it, entry sel at full
-   brightness (ScenePreBattle.c's PB_SLIDE with the texture of this unit). The ALPHA packet in
-   its own variable g: with p reused, the loop's p took s2 and the i * 2 IV s3 (swapped) */
+   brightness (ScenePreBattle.c's PB_SLIDE with the texture of this unit). The ALPHA packet has
+   its own variable g, for the loop's s-registers */
 //@ func_002BCC40 0x2bcc40
 static void func_002BCC40(TbPos *t, u8 n, int sel, int k)
 {
@@ -436,11 +425,11 @@ static void func_002BCC40(TbPos *t, u8 n, int sel, int k)
     }
 }
 
-/* the two-selection sibling of func_002BCC40: the ALPHA packet, two cursor bars (func_0030C330 for
-   sel[0] / sel[1], each dark while off[j] is set; ScenePreBattle.c's func_002D9870 draws the same
-   pair), then the sliding entries; an entry of kind 6 is bright when it is sel[0], the others when
-   they are sel[0] or sel[1]. `opt_dead_assignments off`: the original keeps the u8 move of `a` at
-   the end of each arm (plain C sinks the two identical moves into the join; 7 bad) */
+/* the two-selection sibling of func_002BCC40: the ALPHA packet, two cursor bars (func_0030C330
+   for sel[0] / sel[1], each dark while off[j] is set; ScenePreBattle.c's func_002D9870 draws the
+   same pair), then the sliding entries; an entry of kind 6 is bright when it is sel[0], the
+   others when they are sel[0] or sel[1]. `opt_dead_assignments off` keeps the u8 move of `a` at
+   the end of each arm (else the two are merged behind the arms) */
 #pragma push
 #pragma opt_dead_assignments off
 //@ func_002BD0F0 0x2BD0F0
@@ -567,11 +556,10 @@ void func_002BDA50(int k, int c)
 }
 
 /* the side page of the pre-battle screen: the list l (when it has entries), the sliding entry
-   list (D_0036CC40 in restore mode, else D_0036CC90; func_002BD0F0 when D_004E2F70 bit 2 is set),
-   the gauge, the team, the stage name centred over the team, the strength bar. D_005C4D40 =
-   any interpolator still moving. The x of the name as a two-definition local (`x = r[0]; x = x
-   - w;`: the result stays in r[0]'s register, a1), the stage record through a block-local
-   pointer, the mode tests through D_004DEAB0.f4310 (stg_cur() reads D_004E2DC0) */
+   list (D_0036CC40 in restore mode, else D_0036CC90; func_002BD0F0 when D_004E2F70 bit 2 is
+   set), the gauge, the team, the stage name centred over the team, the strength bar. D_005C4D40
+   = any interpolator still moving. The x of the name is set in two steps (`x = r[0]; x = x -
+   w;`) so that it stays in r[0]'s register */
 //@ func_002BDFE0 0x2bdfe0
 void func_002BDFE0(u8 *sel, struct PbList *l, struct PbTeam *t, int *p)
 {
@@ -639,15 +627,12 @@ void func_002BDFE0(u8 *sel, struct PbList *l, struct PbTeam *t, int *p)
     func_002D0070(r[0], r[1], 0);
 }
 
-/* player p's character page in the window (x, y, w, h) at alpha k (f != 0: only the window):
-   the name, the character's emblem (a cmnparts object), ten labels, the level and the second
-   value (colour 1 when func_00311B60 says so), the title, a rule, the selected item's name, the
+/* player p's character page in the window (x, y, w, h) at alpha k (f != 0: only the window): the
+   name, the character's emblem (a cmnparts object), ten labels, the level and the second value
+   (colour 1 when func_00311B60 says so), the title, a rule, the selected item's name, the
    player's own item (f43D0), the first marked kind of the game list (bit 6 / 7 by player), five
-   value bars with their numbers from the second on. ScenePreBattle.c func_002D6170 /
-   func_002D6610's form; matched in 7 runs: the early return (with `if (f == 0) { ... }` a
-   padding nop before the epilogue), `for (i = 0, sel = 0x10; ...)` (sel = 0x10 as a statement
-   before the loop sets its constant one slot early), the TB_COL(5) before the bars as volatile
-   stores (else MWCC drops the item block's last TB_COL(5)), lv read before e */
+   value bars with their numbers from the second on. The TB_COL(5) before the bars is a volatile
+   store, else the compiler drops the item block's last TB_COL(5) */
 //@ func_002BE460 0x2be460
 static void func_002BE460(int x, int y, int w, int h, int k, int p, int f)
 {
@@ -757,12 +742,10 @@ void func_002BEDC0(int k)
     D_005C4D40[0] = !done;
 }
 
-/* the item window's three icons of texture 0x3EE5 (records of D_0038E470: 11 at x, 10 at
-   x + 0x4D, kind n's at x + 0x5E; 0x10 texels high, drawn 1.2 times as wide), then for n != 0
-   the same three once more additively with alpha a. Batch 245 (3 runs): the right edge of each
-   sprite in an int local assigned just before its XYZ word (as a plain expression, or assigned
-   earlier, the `or` of the word takes its operands in the other order and two saved registers
-   swap) */
+/* the item window's three icons of texture 0x3EE5 (records of D_0038E470: 11 at x, 10 at x +
+   0x4D, kind n's at x + 0x5E; 0x10 texels high, drawn 1.2 times as wide), then for n != 0 the
+   same three once more additively with alpha a. The right edge of each sprite is an int local
+   assigned just before its XYZ word, for the operand order of the word's `or` */
 //@ func_002BEE40 0x2BEE40
 static void func_002BEE40(int x, int y, int z, int w, u8 a, int n)
 {
@@ -871,9 +854,8 @@ static void func_002BF6C0(int x, int y, int z, int w, int alpha, int k)
 /* player p's page of new items: the window (func_002BEE40), then the kind-0x28 cell if it grew
    and a 4 x 10 grid of cells (one texture per column) for the kinds that grew; each cell is grey
    0x80 when its count byte is new (tb_new), else 0x4A, with a glow sprite (func_002BF6C0).
-   `opt_loop_invariants off`: the original computes x * 16 / x - 0xD again in the inner loop;
-   (int) of u32 x / y keeps y * 640 from being strength-reduced (guide section 6 "Loop pragmas
-   as plain C" (B)); `(int)a` = the sign-extended alpha of the first RGBAQ */
+   `opt_loop_invariants off` keeps x * 16 / x - 0xD inside the inner loop; (int) of u32 x / y
+   keeps y * 640 a multiplication; `(int)a` = the sign-extended alpha of the first RGBAQ */
 //@ func_002BFA60 0x2BFA60
 void func_002BFA60(int p, u8 side)
 {
@@ -1029,30 +1011,13 @@ void func_002C0490(int p0, u8 p1, u8 p2, u8 p3, int p4, struct PbTeam *t) {
     D_005C4D40[0] = D_005C5420[0];
 }
 
-/* func_002C04C0 - MATCH: the form `direct` below inside `#pragma opt_optimizecontrolflow off`
- * (found by batch 277's pragma sweep, applied in batch 261; the pragma keeps loop 2's close as
- * the original has it). History of the parked attempt (batch 117, harness: 98.9%):
- * Draws the pre-battle message window: the frame, then for sel 1 the last two entries of the
+/* Draws the pre-battle message window: the frame, then for sel 1 the last two entries of the
  * entry list D_004C7970 (sc_ctrl.c ScEnts), for sel 0 the last two lines of the log ring t->f4,
- * a marker on the map at the entry's point (p1 == 1, unless the stage hides it) and a scroll bar.
- * Two forms, each one difference short (12 runs):
- * - `split` (best): case 0's two loops in the inline t2c_list0 - case 0 is exact, but case 1's
- *   loop then swaps i and r/sv (ours i s5, r s0; original i s0, r s5). Its counter is a single
- *   web once the other loops use the inline's variables; a second web (`i = 0; e[i]` in the
- *   n == 1 arm), a separate entry pointer, block locals, a loop-1 inline, the declaration order
- *   did not move it.
- * - `direct` (14 bad): every loop in place (goto loops, enum counter) - all registers right, but
- *   loop 2 (the middle arm of `if n == 1 / else if f1100 < 0x10 / else`) closes with
- *   `slti at; beqz join; nop; b body; lw a2` instead of `slti v0; bnez body; nop; b join; nop`
- *   (the body's first load moved into the back branch), and the 8-align pads shift. Miniatures
- *   with the same arm do not invert; a do-while(0), an explicit goto join, the if shape do not help.
- * Solved on the way: `ok = 1;` as a statement after the declarations puts the shape B matrix copy
- * in the original's order (as an initializer the copy's address registers interleave differently);
- * `str`, `buf`, `m`, `dm`, `pos` declared in that order give the frame; `f50[m - 1u]` keeps the -1
- * out of the load; the f30 / f28 select as an inline returning the pointer keeps the original's
- * `b; nop` join; `f32 *q = ...pt; q[0] > 0 || q[1] > 0` gives the delay-slot `addiu a1`.
- * Lead: a form that gives loop 1's counter a second web without code (or the inversion's trigger).
- */
+ * a marker on the map at the entry's point (p1 == 1, unless the stage hides it) and a scroll
+ * bar. `opt_optimizecontrolflow off` keeps the closing branches of the second loop as they are.
+ * `ok = 1;` is a statement after the declarations for the order of the matrix copy; `str`,
+ * `buf`, `m`, `dm`, `pos` are declared in that order for the frame; `f50[m - 1u]` keeps the -1
+ * out of the load. */
 
 typedef struct { f32 x, y, z, w; } T2CV4u;
 typedef union { f32 v[4]; T2CV4u a; T2CV4u b; } T2CVec;
@@ -1094,7 +1059,7 @@ typedef struct {
     u32 f1100;          /* 0x1100 count */
     u32 f1104;          /* 0x1104 head */
 } T2CLog;
-typedef struct T2CSrc {     /* the tag: src declares func_002C04C0 with struct T2CSrc * (batch 129) */
+typedef struct T2CSrc {     /* the tag of func_002C04C0's parameter */
     T2CEnts *f0;
     T2CLog *f4;
 } T2CSrc;
@@ -1115,7 +1080,7 @@ extern T2CMB D_0036CE50;        /* .data matrix template */
 extern T2CEnts D_004C7970;      /* .bss (sc_ctrl.c ScEnts) */
 extern char *D_00381FA0[];      /* .rodata name table */
 extern char D_0038E510[];       /* .rodata format */
-/* D_005C4D2C: at the top (batch 287) */
+/* D_005C4D2C: at the top */
 extern int D_005C4D34[];        /* .bss stage record index */
 int func_002CEE80(QVec *out, void *pos);        /* ScenePreBattle.c */
 void func_00205BD0(int k, T2CMat *m);
@@ -1175,7 +1140,8 @@ static inline void t2c_rot(T2CMat *d, T2CMB *m, f32 r)
         D_0047C0B0[0] = 5;                                                      \
         D_0047C0CC[0] = sv;                                                     \
     }
-/* the unit point of entry r: its last unit's f30 / f28 pair (`- 1u` keeps the -1 out of the load) */
+/* the unit point of entry r: its last unit's f30 / f28 pair (`- 1u` keeps the -1 out of the
+   load) */
 static inline f32 *t2c_upt(T2CEnt *r)
 {
     Unit88 *u = &D_004E5BE0.unit[r->f50[r->m - 1u]];
@@ -1394,11 +1360,10 @@ void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, T2CSrc *t,
 }
 #pragma pop
 
-/* the message page: the step counter (at most 14), the cursor bar at entry sel, the two
-   entries (texel rectangles of texture 0x3F6E) sliding in from the left as in func_002BCC40,
-   then the message window at its interpolator's place. The .rodata rectangles are `const`: the
-   original reads u / v / h before the RGBAQ store and does not re-read u / v for the second
-   corner (a non-const table is re-read after each packet store) */
+/* the message page: the step counter (at most 14), the cursor bar at entry sel, the two entries
+   (texel rectangles of texture 0x3F6E) sliding in from the left as in func_002BCC40, then the
+   message window at its interpolator's place. The .rodata rectangles are `const`: a non-const
+   table is read again after each packet store */
 //@ func_002C1570 0x2c1570
 void func_002C1570(int sel, struct T2CSrc *t, u8 p1, u8 p, u8 u)
 {

@@ -1,5 +1,5 @@
-/* tu_00234E40 (0x234E40-0x236970): the full-screen flash / fade effect next to effect.c.
-   Functions other C units call (batch 101; moved from effect.c / tu_00257480.c). */
+/* tu_00234E40.h - the full-screen flash / fade effect (tu_00234E40.c): the functions other units
+   call. */
 #ifndef TU_00234E40_H
 #define TU_00234E40_H
 

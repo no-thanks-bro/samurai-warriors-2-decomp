@@ -1,4 +1,4 @@
-/* FlagModel.h - FlagModel.c functions other C units use (SceneTitle.c; batch 56). */
+/* FlagModel.h - functions of FlagModel.c. */
 #ifndef FLAGMODEL_H
 #define FLAGMODEL_H
 

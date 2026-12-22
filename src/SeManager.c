@@ -1,32 +1,27 @@
-/* SeManager.c -- 0x243FC0-0x245B50 (50 functions, 0x1B90 bytes).
-   Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Sound-effect manager: SE banks (table D_0036A9B0) uploaded to SPU2 RAM, SE files from
-   LINKDATA.ANS entry 40 (0x28), per-character voice banks, stage SE list.
-   Status: 50/50 MATCH with the harness defaults (func_00245560 since batch 97); func_00245190 in batch 313. Variables stay extern; the
-   DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
+/* SeManager.c - 0x243FC0-0x245B50: the sound-effect manager: SE banks (table D_0036A9B0) uploaded
+   to SPU2 RAM, SE files from LINKDATA.ANS entry 40 (0x28), per-character voice banks, the stage's
+   SE list.
 
    Data of this unit:
-     .rodata 0x389820 int[11], 0x389850 int[11]  (func_00244740)      -- defined under DEFINE_DATA
-             0x389880 "SeManager.c" (0xC)       (emitted by func_002445E0, 3 uses, 1 copy)
-             0x389890 int[28], 0x389900 int[28]  (func_002453E0)      -- defined under DEFINE_DATA
-     .data   0x36A9B0 SeBank[181] (0x1974) + 4 bytes to 0x36C328 -- extern (not defined)
-     .sdata/.sbss 0x39C678 int (gp) -- also used by im_manager.c (0x229260) -> global
-     .bss    0x59AA90 SeMgr (0x28, only this unit), 0x59AAB8 SeQueue (>= 0x6C, also used by
-             tu_002E9440 -> global). The rest of the unit .bss range (to 0x5A1C04) is not
-             referenced by this unit. */
+    .rodata 0x389820 int[11], 0x389850 int[11] (func_00244740), 0x389880 "SeManager.c", 0x389890
+      int[28], 0x389900 int[28] (func_002453E0); all but the string are defined only under
+      DEFINE_DATA
+    .data 0x36A9B0 SeBank[181] (0x1974)
+    .sdata/.sbss 0x39C678 int (also used by im_manager.c)
+    .bss 0x59AA90 SeMgr (0x28), 0x59AAB8 SeQueue (also used by tu_002E9440.c) */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "SeManager.h"
-#include "tu_00114ED0.h"    /* the sound / CD service (batch 265) */
-#include "tu_00118010.h"    /* the stream side of the sound service (batch 265) */
-extern void func_00118000(int);     /* tu_00114ED0: u16 (u16) there; the u16 view masks the argument (func_002446F0) */
+#include "tu_00114ED0.h"    /* the sound / CD service */
+#include "tu_00118010.h"    /* the stream side of the sound service */
+extern void func_00118000(int);     /* u16 (u16) in tu_00114ED0.c; the u16 view masks the
+                                       argument (func_002446F0) */
 #include "tu_0017BFE0.h"
-#include "tu_002E9440.h"    /* func_002EB920 / BB80 / BBD0 / BC00 / BC40 / BD00 (batch 155) */
-#include "tu_0031DDD0.h"    /* func_0031DEE0 / func_0031DEF0 (batch 245) */
+#include "tu_002E9440.h"    /* func_002EB920 / BB80 / BBD0 / BC00 / BC40 / BD00 */
+#include "tu_0031DDD0.h"    /* func_0031DEE0 / func_0031DEF0 */
 
-/* SeBank (one SE bank, 0x24 bytes): include/SeManager.h since batch 265 */
 #define SE_NUM_BANKS 0xB5
 #define SE_NO_SLOT 15
 
@@ -44,7 +39,7 @@ typedef struct {
     SeFile e[1]; /* 0x08 */
 } SeFileTbl;
 
-/* 0x59AA90 (.bss, 0x28 bytes, referenced only by this unit) */
+/* 0x59AA90 (.bss, 0x28 bytes) */
 typedef struct {
     int f00;          /* 0x00 */
     int f04;          /* 0x04 */
@@ -87,7 +82,6 @@ typedef struct {
     int f68;      /* 0x68 */
 } SeQueue;
 
-/* Unit88 / Big4E5BE0 D_004E5BE0 (unit block), Chara, GameState D_004DEAB0: include/types.h */
 
 extern SeBank D_0036A9B0[SE_NUM_BANKS];
 /* Indexing through a cast of the base keeps the member offset in the load
@@ -107,7 +101,7 @@ typedef struct {
 extern Obj4CA8AC *D_004CA8AC[];
 
 
-#ifdef DEFINE_DATA /* -DDEFINE_DATA: .rodata tables defined here (checked against the ELF) */
+#ifdef DEFINE_DATA /* -DDEFINE_DATA: .rodata tables defined here */
 /* 0x389820, 0x389850: per sound-library-group settings for func_00244740 */
 const int D_00389820[11] = { 2, 100, 30, 40, 3, 50, 1, 20, 10, 4, 5 };
 const int D_00389850[11] = { 10, 20, 30, 10, 10, 10, 10, 20, 10, 5, 5 };
@@ -129,8 +123,6 @@ extern const int D_00389900[28];
 extern void func_00244AD0(int, int);
 extern void func_0016BB80(void *);
 extern void func_0020DA00(void *);
-
-
 
 
 static void func_002445E0(int id, u8 *buf, int wait);
@@ -685,9 +677,8 @@ static inline int voice_bank(int c) {
     return c + 0x23;
 }
 
-/* func_00245560 (batch 97, from batch 96's fix file): one counter k for all three loops (the
-   unit loop is k's later web, batch 96's register numbering rule) and `w = list` in the unit
-   loop's for-init after p. */
+/* func_00245560: one counter k for all three loops and `w = list` in the unit loop's for-init
+   after p, for the registers. */
 //@ func_00245560 0x245560
 static void func_00245560(void) {
     int list[15];

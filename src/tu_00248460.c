@@ -1,13 +1,9 @@
-/* tu_00248460: written from scratch as a staging file (batch 270). The file map's row
-   tu_00248460 (0x248460-0x2486C0, 5 functions), between src/tu_00245B90.c and
-   src/sc_sysmsg.c. Boundary: docs/notes/batch270.md, "Unit boundary: tu_00248460".
-
-   The battle message queue: 64 records of 8 bytes at 0x4C9530 (= sc_ctrl.c's work area
-   D_004C7840 + 0x1CF0, right after its request queue f1BE8), id 0x15 = free. func_002484A0
-   posts a message (sc_ctrl.c, tu_001DB650.c; while the battle flag word has bit 2 set only
-   the kinds 1, 0xC, 0xD, 0x11, 0x12, none with bit 3) and hands its slot to sc_ctrl.c's
-   func_00182550; func_00248590 / func_00248600 load / save the queue from / into a save
-   block, func_00248670 empties it. No data of its own (.bss extern). */
+/* tu_00248460.c - 0x248460-0x2486C0: the battle message queue. 64 records of 8 bytes at 0x4C9530 (=
+   sc_ctrl.c's work area D_004C7840 + 0x1CF0, right after its request queue f1BE8), id 0x15 = free.
+   func_002484A0 posts a message (while the battle flag word has bit 2 set only the kinds 1, 0xC,
+   0xD, 0x11, 0x12, none with bit 3) and hands its slot to sc_ctrl.c's func_00182550; func_00248590
+   / func_00248600 load / save the queue from / into a save block, func_00248670 empties it. No data
+   of its own. */
 
 #include "common.h"
 #include "types.h"          /* D_004E2F70, func_002484A0, func_00118E30 */
@@ -25,14 +21,10 @@ typedef struct {
 } T248Blk;
 extern T248Blk D_004C7840;
 
-/* sc_ctrl.c (its own prototype has `u8 d`; the caller here passes its int argument
-   unmasked) */
-int func_00182550(int a, u32 b, int c, int d, int e); /* keeps its view: the definition (sc_ctrl) has (int a, u32 b, int c, u8 d, int e); with it func_002484A0 falls to 98.3% (batch 263) */
+/* sc_ctrl.c (`u8 d` there; the caller here passes its int argument unmasked) */
+int func_00182550(int a, u32 b, int c, int d, int e);
 
-/* ---- this unit ---- */
-
-/* the first free record, 0x40 = none. static (only func_002484A0 calls it): the caller keeps
-   m in a3 across the call only so (global: 68.9%) */
+/* the first free record, 0x40 = none. static: the caller keeps m in a3 across the call only so */
 //@ func_00248460 0x248460
 static u32 func_00248460(void)
 {
@@ -56,8 +48,8 @@ void func_002484A0(u16 *m, int a, int b)
         return;
     }
     if (D_004E2F70[0] & 4) {
-        /* a switch with ascending cases: the original's descending beq chain and its `b` to
-           the exit (an || chain inverts the last compare, 84.7%) */
+        /* a switch with ascending cases gives a descending chain of beq and a `b` to the exit (an
+           || chain inverts the last compare) */
         switch (*m) {
         case 1:
         case 0xC:
@@ -106,8 +98,8 @@ u8 *func_00248600(u8 *p)
 void func_00248670(void)
 {
     u32 i;
-    T248Msg *m = D_004C7840.msg;    /* the pointer starts the store pointer at 0x4C9530 (the
-                                       member form keeps 0x1CF0 in each sh: 55.6%) */
+    T248Msg *m = D_004C7840.msg;    /* the pointer starts at 0x4C9530 (the member form keeps 0x1CF0
+                                       in each sh) */
 
     for (i = 0; i < 0x40; i++, m++) {
         m->id = 0x15;

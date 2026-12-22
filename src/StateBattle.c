@@ -1,21 +1,14 @@
-/* StateBattle.c -- 0x1D8470-0x1DB650 (33 functions, 0x31E0 bytes).
-   The battle state (state-table entries at .rodata 0x374400.., the per-frame update, the start /
-   end set-ups). Written from scratch in staging (batch 59, docs/notes/batch59.md), promoted into
-   the build in batch 60 (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR".
+/* StateBattle.c - 0x1D8470-0x1DB650: the battle state (state-table entries at .rodata 0x374400, the
+   per-frame update, the start / end set-ups).
 
-   Status: all 33 functions MATCH (func_001D9880 0x560 added in batch 65, func_001D8B50 0x3D0 VU0
-   in batch 81 from batch 80's fix file, func_001D9530 in batch 309). `static`: func_001D8970 (its caller
-   func_001D9300 passes dt on to func_001D8B50 in f12 without reloading it). No pragmas.
-   Globals called from outside: the state table in .rodata 0x374400..0x3744DC (asm data) and
-   func_001D8860 / 0x1D8900 / 0x1D9150 / 0x1DA950 / 0x1DABD0 (StateDemo.c, include/StateBattle.h)
-   / 0x1DB2E0 / 0x1DB380.
+   func_001D8970 is `static`: its caller func_001D9300 passes dt on to func_001D8B50 in f12 without
+   reloading it.
 
-   Data the C emits (config/units.csv rodata 0x37AEE8-0x37AF20): the string "StateBattle.c"
-   (func_001D9530) and jtbl_0037AF00 (func_001DA050, 8 words).
-   Data used through externs:
-     .bss  0x581C70-0x581C80  D_00581C70, the unit's work block (BtlWork, 0x10)
-     .sbss 0x39C590-0x39C5A0  D_0039C590 (f32[2] timers), D_0039C598 (u32[2] counters)
-     .rodata 0x37AE40          D_0037AE40 (u8[0xA7] table of func_001D8A10, kept extern) */
+   Data:
+   .bss    0x581C70-0x581C80  D_00581C70, the unit's work block (BtlWork, 0x10)
+   .sbss   0x39C590-0x39C5A0  D_0039C590 (f32[2] timers), D_0039C598 (u32[2] counters)
+   .rodata 0x37AE40           D_0037AE40 (u8[0xA7] table of func_001D8A10)
+           0x37AEE8-0x37AF20  "StateBattle.c" (func_001D9530), the jump table of func_001DA050 */
 
 #include "common.h"
 #include "macros.h"
@@ -33,28 +26,26 @@
 #include "StgTexture.h"   /* func_001FCB90 */
 #include "ev_config.h"    /* func_00217750 */
 #include "tu_001DDC50.h"  /* func_001DE640 / 0x1DE780 / 0x1DE880 */
-#include "Field.h"        /* func_0018C9A0 / 0x18CB40 / 0x18CBC0 (batch 67) */
-#include "ModelManager.h" /* func_001C55F0 (batch 67) */
-#include "RelayCamera.h"  /* func_00343B20 .. func_00343F20 (batch 67) */
-#include "tu_00161620.h"  /* func_00161FA0 (batch 67), func_001645D0 (batch 127) */
-#include "DistantView.h"  /* func_0023AC90 .. func_0023BA50 (batch 67) */
-#include "ModelSugo6.h"   /* func_002E8A90 / 0x2E8CA0 / 0x2E9140 (batch 67) */
-#include "PartsSugo6.h"   /* func_00292EA0 / 0x293B20 / 0x29C000 (batch 67) */
-#include "StateDemo.h"    /* func_001C5F10 / 0x1C5F90 / 0x1C5FC0 (batch 67) */
-#include "sc_ctrl.h"      /* func_00181F90 .. func_00185AC0 (batch 67) */
-#include "MiniMap.h"      /* func_0021CB20 / 0x21CBC0 / 0x21DA50 / 0x21DB60 (batch 87) */
-#include "StgAmbient.h"   /* func_0021F700 / 0x21F920 / 0x21F9B0 / 0x21FE00 (batch 89) */
+#include "Field.h"        /* func_0018C9A0 / 0x18CB40 / 0x18CBC0 */
+#include "ModelManager.h" /* func_001C55F0 */
+#include "RelayCamera.h"  /* func_00343B20 .. func_00343F20 */
+#include "tu_00161620.h"  /* func_00161FA0, func_001645D0 */
+#include "DistantView.h"  /* func_0023AC90 .. func_0023BA50 */
+#include "ModelSugo6.h"   /* func_002E8A90 / 0x2E8CA0 / 0x2E9140 */
+#include "PartsSugo6.h"   /* func_00292EA0 / 0x293B20 / 0x29C000 */
+#include "StateDemo.h"    /* func_001C5F10 / 0x1C5F90 / 0x1C5FC0 */
+#include "sc_ctrl.h"      /* func_00181F90 .. func_00185AC0 */
+#include "MiniMap.h"      /* func_0021CB20 / 0x21CBC0 / 0x21DA50 / 0x21DB60 */
+#include "StgAmbient.h"   /* func_0021F700 / 0x21F920 / 0x21F9B0 / 0x21FE00 */
 #include "StateBattle.h"
-#include "tu_001D5740.h"   /* func_001D83F0 (batch 117; was in types.h) */
-#include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 (batch 167) */
-#include "tu_002DBD20.h"   /* func_002DBF60 (batch 251) */
-#include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 (batch 173) */
-#include "sugoroku.h"      /* func_0028A490 (batch 227) */
-#include "tu_0024A2C0.h"   /* func_0024A580 (batch 243) */
-#include "tu_0031DDD0.h"   /* func_0031DFC0 / func_0031EAC0 (batch 245) */
+#include "tu_001D5740.h"   /* func_001D83F0 */
+#include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 */
+#include "tu_002DBD20.h"   /* func_002DBF60 */
+#include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 */
+#include "sugoroku.h"      /* func_0028A490 */
+#include "tu_0024A2C0.h"   /* func_0024A580 */
+#include "tu_0031DDD0.h"   /* func_0031DFC0 / func_0031EAC0 */
 #include "tu_0028AFD0.h"    /* func_0028AFD0, func_0028C210 */
-
-/* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
 /* ---- types ---- */
 
@@ -77,16 +68,11 @@ extern BtlWork D_00581C70;
    loads): types.h GameState, GsPlayer f08 / f0C / f42 */
 #define BGS ((GameState *)&D_004DEAB0)
 
-/* the pads at 0x43FA00 (Pad68 D_0043FA00[]) and padn_ok / padn_trig: types.h */
-
 /* MotSet (tu_00151020.c) as far as this unit reads it */
 typedef struct {
     u8 pad0[0x1C];
     u8 f1C;         /* 0x1C character id */
 } BtlMot;
-
-/* the two cameras at 0x4C4130 (Rec240 D_004C4130[]) and the two 0xF0 records at 0x4C3F50
-   (Rec0F0 D_004C3F50[]): types.h */
 
 #define CH(k) ((Chara *)((u8 *)D_00484350 + (k) * 0x630))
 
@@ -95,9 +81,6 @@ typedef struct {
 extern f32 D_0039C590[2];       /* .sbss timers */
 extern u32 D_0039C598[2];       /* .sbss counters (<= 9999) */
 extern int D_0039C4C4;          /* .sbss */
-/* D_0039C650, D_0039C640 (tested for NULL), D_0039BF80, D_0039C890, D_004E2F80, D_004E2FAC
-   (int: compared signed here), D_004C4130 (Rec240), D_004C3F50 (Rec0F0): types.h;
-   D_0057E1B0: effect.h (batch 60) */
 extern const u8 D_0037AE40[];   /* .rodata u8[0xA7] */
 extern u8 D_004E5973[];
 extern u8 D_004E5A9B[];
@@ -108,22 +91,13 @@ extern void *D_0057E58C[];
 
 /* ---- functions ---- */
 
-/* other units (func_001BF220 / func_00102380 / func_0015FFF0: types.h; func_00177A20 /
-   func_00177C30 / func_00178CC0 / func_00179AD0: MotionManager.h; func_001CF320 /
-   func_001CF4E0: effect.h; func_001FCB90: StgTexture.h; func_00217750: ev_config.h;
-   func_002A8790 / func_002A8CB0: SceneTitle.h; func_001FA2B0 .. func_001FA660:
-   SecretsScene.h; func_001DE640 / 0x1DE780 / 0x1DE880: tu_001DDC50.h). Batch 67 moved the
-   56 functions of other C units (defined there, or INCLUDE_ASM in a C unit) to the owners'
-   headers included above; the camera functions take MotionManager.h's MmCam (cast). Left
-   here: the functions of asm-only units. */
+/* ---- functions of other units ---- */
 void func_00204730(void);
 void func_00255030(void);
-/* func_001A4460: types.h (batch 77; int) */
 void func_002AF830(void);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_001C32E0(void);
-/* func_00343410 / 34B0 / 3530 / 35A0: tu_00342260.h (batch 173; func_00343530 was in types.h) */
 void func_00221AA0(void);
 void func_00204A20(void);
 void func_001A4F70(void);
@@ -131,14 +105,13 @@ void func_00204350(void);
 void func_00254E80(void);
 void func_001DE8B0(void);       /* tu_001DE8B0 */
 
-/* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
+/* ---- this unit ---- */
 static void func_001D8B50(f32 t);
 static int func_001D9530(f32 dt);
 static void func_001D92C0(void);
 static void func_001DA460(void);
 static void func_001DA510(void);
 static void func_001DA680(int a, int b);
-/* func_001DA950: StateBattle.h (batch 123) */
 void func_001DAA90(void);
 
 /* ---- helpers ---- */
@@ -163,9 +136,8 @@ static inline void mode_step(void) {
     }
 }
 
-/* the stage info record's texture set of the current stage; the mode word is read again
-   through its block (D_004DEAB0.f4310, a second symbol for D_004E2DC0: MWCC loads it again,
-   as the original does after stg_cur()) */
+/* the stage info record's texture set of the current stage; the mode word is read through its block
+   (D_004DEAB0.f4310, a second symbol for D_004E2DC0), so that it is loaded again after stg_cur() */
 static inline int stg_f2(void) {
     int k = stg_cur();
     Info64 *r;
@@ -177,8 +149,6 @@ static inline int stg_f2(void) {
     r = &D_004C7844[0][k];
     return r->f2;
 }
-
-/* padn_ok / padn_trig (the pads at 0x43FA00 by index): types.h (batch 60) */
 
 /* flag word bits 0x400000 set, 0x800000 and 0x2000000 clear (a macro: an inline returning
    the `&&` materialises 0/1) */
@@ -326,14 +296,15 @@ static void func_001D8A10(void) {
     }
 }
 
-/* func_001D8B50 (0x3D0, VU0; batch 80 fix file, applied in batch 81): per player i (0, 1) whose camera
-   flag (D_004C4130[i] + 0x230 bit 0) is set: unless the unit flags (D_004E5BE0.e[i] + 0xB8) have 0x10
-   or 2, the analog stick bytes 8 / 9 of the pad (-0x80, negated; |v| > 0x40 = used, / 128) go into
-   a zeroed vector, flipped unless the pad bit 3 of 0x64 is set; a squared xz length (vu0Distance2XZ
-   against the scratchpad vector) over 0.0001 passes it to func_002DBF60; then func_001645D0(&D_004C3F50[i],
-   t, 60.0f). What the C needed (docs/notes/batch80.md): `QVec v = {0};` (the NULL-tested byte clear
-   loop), `(u32)i` for e[i] / CH(i) (no IVs), `btl_ly((u32)k)` (the pad address recomputed), the
-   bit-3 byte pointer formed before padn_ok. */
+/* The camera sticks (VU0): per player i (0, 1) whose camera flag (D_004C4130[i] + 0x230 bit 0) is
+   set: unless the unit flags (D_004E5BE0.e[i] + 0xB8) have 0x10 or 2, the analog stick bytes 8 / 9
+   of the pad (-0x80, negated; |v| > 0x40 = used, / 128) go into a zeroed vector, flipped unless the
+   pad bit 3 of 0x64 is set; a squared xz length (vu0Distance2XZ against the scratchpad vector) over
+   0.0001 passes it to func_002DBF60; then func_001645D0(&D_004C3F50[i], t, 60.0f).
+
+   `QVec v = {0};` gives the byte clear loop with its NULL test, `(u32)i` keeps e[i] / CH(i) from
+   being reduced to stepped pointers, `btl_ly((u32)k)` recomputes the pad address, and the bit-3
+   byte pointer is formed before padn_ok. */
 /* the cameras' flag byte at 0x230 (types.h Rec240 = QVec m[4] + pad) */
 typedef struct {
     QVec m[4];
@@ -357,9 +328,7 @@ typedef struct {
     u8 f65;             /* 0x65 */
     u8 pad66[2];
 } BtlPad;
-int func_0011BAB0(int x);                       /* abs (owner asm; im_manager.c has the same) */
-/* func_002DBF60: tu_002DBD20.h (batch 251; was `(int a, QVec *v)`) */
-/* func_001645D0: tu_00161620.h (batch 127) */
+int func_0011BAB0(int x);                       /* abs */
 /* stick bytes of pad k, 0x80 = centre when the pad is not ready */
 static inline u8 btl_lx(int k)
 {
@@ -1038,7 +1007,7 @@ void func_001DABD0(void) {
 static void func_001DAD20(void) {
     int r;
     if (!func_00102930(0)) {
-        *(volatile int *)&D_0039C894.next = 0x19;  /* not forwarded (the original stores and reloads it) */
+        *(volatile int *)&D_0039C894.next = 0x19;  /* not forwarded: stored, then loaded again */
         D_0039C894.req = D_0039C894.cur;
         mode_step();
         return;
@@ -1077,7 +1046,7 @@ static void func_001DAFC0(void) {
 //@ func_001DAFD0 0x1DAFD0
 static void func_001DAFD0(void) {
     if (!func_00102930(0)) {
-        *(volatile int *)&D_0039C894.next = 0x19;  /* not forwarded (the original stores and reloads it) */
+        *(volatile int *)&D_0039C894.next = 0x19;  /* not forwarded: stored, then loaded again */
         D_0039C894.req = D_0039C894.cur;
         mode_step();
         return;

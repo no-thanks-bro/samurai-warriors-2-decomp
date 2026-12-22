@@ -1,8 +1,6 @@
-/* Stage.c -- 0x191570-0x1961E0 (72 functions, 0x4C70 bytes).
-   Stage / field grid code: the scratchpad holds the stage work area (SPR 0x7E0..0x8A0,
-   0xB54..0xBA0); see docs/notes/batch11.md (structs) and batch12.md (large functions).
-   Promoted from staging/Stage.c in batch 15. All C since batch 313. func_00195130 / func_001954B0 match only with
-   func_00194F50 as a static C function in front of them. */
+/* Stage.c - 0x191570-0x1961E0: stage / field grid code. The scratchpad holds the stage work area
+   (SPR 0x7E0..0x8A0, 0xB54..0xBA0). func_00194F50 is static and stands in front of func_00195130
+   / func_001954B0, which keep registers across the call. */
 
 #include "common.h"
 #include "types.h"
@@ -10,10 +8,10 @@
 #include "linkdata.h"
 #include "vu0.h"
 #include "macros.h"
-#include "tu_00196E60.h"   /* func_00196EE0, func_00197070 / 7210 / 7620 / 7980 (batch 131) */
-#include "tu_0024EDC0.h"   /* func_0024F1C0, func_00250690 (batch 147) */
-#include "tu_00204B00.h"   /* func_00205930 (batch 167) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "tu_00196E60.h"   /* func_00196EE0, func_00197070 / 7210 / 7620 / 7980 */
+#include "tu_0024EDC0.h"   /* func_0024F1C0, func_00250690 */
+#include "tu_00204B00.h"   /* func_00205930 */
+#include "tu_003524F0.h"    /* func_003525B0 */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -84,9 +82,7 @@ typedef struct {
 typedef struct { u8 data[0x1E90]; } Rec1E90;
 extern Rec1E90 D_004CAE20[2][5];
 
-/* the type of a slot counter whose loop keeps its constant-init guard: an enum-typed counter
-   (guide §6 "Loop pragmas as plain C (batch 90)"; it replaced opt_propagation off in
-   func_00193AB0) */
+/* the type of a slot counter whose loop keeps its constant-init guard: an enum-typed counter */
 typedef enum { STG_SLOT0 } StgSlot;
 extern u32 *D_0039C4EC;
 
@@ -95,7 +91,7 @@ Blk *func_00194830(int i, int x, int z);
 Cell *func_00194800(int x, int z);
 void *func_00194940(int x, int z);
 int func_00193770(void);
-int func_001938B0(Vec *v);   /* (batch 169: func_00193620 called it without a prototype) */
+int func_001938B0(Vec *v);   /* (func_00193620 called it without a prototype) */
 
 void func_001FCA60(void);
 void func_001FC4D0(void);
@@ -713,8 +709,7 @@ static inline int stg_ddc(void) {
     return D_004E2DDC[D_004E2FA8[0] % 5];
 }
 
-/* the arguments are passed through unchanged (a0-a2 stay live: the original's a3 for the
-   D_004E2FA8 load) */
+/* the arguments are passed through unchanged (a0-a2 stay live) */
 //@ func_00193260 0x193260
 static u8 func_00193260(int k, int m, u8 *pt) {
     u8 r = 0;
@@ -739,8 +734,7 @@ static inline int ge1(f32 x) {
     return x >= 1.0f;
 }
 
-/* the explicit "return;" ending the first two arms keeps the last sb out of the b's delay
-   slot (sb; b exit; ld ra / nop), as in the original */
+/* the explicit "return;" ending the first two arms keeps the last sb out of the b's delay slot */
 //@ func_00193370 0x193370
 static void func_00193370(int mode, u8 *a) {
     Vec *v = (Vec *)(a + 0x1C0);
@@ -808,8 +802,8 @@ f32 func_00193780(int i) {
     return ((f32 *)0x70000B7C)[i];
 }
 
-/* the float compare is materialised (li 1/li 0, xori) through the inline; the early
-   "return i" (not break) gives the original's "bnez inc; nop; b exit" */
+/* the float compare is materialised (li 1/li 0, xori) through the inline; the early "return i"
+   (not break) gives "bnez inc; nop; b exit" */
 static inline int ge_f(f32 t, f32 x) {
     return !(t < x);
 }
@@ -868,7 +862,7 @@ static void func_00193990(int k, u8 *a) {
     vu0MulMatrix((Mat *)0x70000990 + k, a + 0x80, (Mat *)0x70000910 + k);
 }
 
-/* the StgSlot counter keeps the original's unfolded loop guard (slti at, s0(=0), 10) */
+/* the StgSlot counter keeps the loop guard unfolded (slti at, s0(=0), 10) */
 //@ func_00193AB0 0x193ab0
 static void func_00193AB0(int a) {
     StgSlot i;
@@ -952,8 +946,8 @@ static void func_00193D20(void) {
     }
 }
 
-/* "(u32)(w - 5) + 0x43F": the cast keeps the original's separate addiu -5 / addiu 0x43F
-   (plain "w - 5 + 0x43F", an inline or a local are folded to + 0x43A) */
+/* "(u32)(w - 5) + 0x43F": the cast keeps the two additions separate (plain "w - 5 + 0x43F" is
+   folded to + 0x43A) */
 //@ func_00193E10 0x193e10
 static void func_00193E10(void) {
     if (D_004E2DC0[0] == 2) {
@@ -1063,11 +1057,8 @@ void func_001943A0(void) {
     func_00196A90();
 }
 
-/* func_00194420 (batch 97, from batch 96's fix file): both relocation loops use ONE counter j
-   (j's later web), and k gets an earlier web from a call result after j's first web, so the
-   mode-2 loop's colours follow batch 96's register numbering rule.
-   STG_RELOC: a LINKDATA-style block: word 0 = count, words 1.. = offsets made absolute
-   (j = the caller's counter, shared by both loops). */
+/* STG_RELOC: a LINKDATA-style block: word 0 = count, words 1.. = offsets made absolute (j = the
+   caller's counter, shared by both loops of func_00194420 for the registers). */
 #define STG_RELOC(h, j) for (j = 0; j < (h)[0]; j++) { (h)[j + 1] += (u32)(h); }
 //@ func_00194420 0x194420
 void func_00194420(void) {
@@ -1156,7 +1147,6 @@ void func_001946E0(u8 *out, int x, int z) {
     out[1] = MIN(SPR(u8, 0x841) - 1, z);
 }
 
-/* taken from staging/vu0/Stage__func_00194760.c (VU0 study) */
 //@ func_00194760 0x194760
 void func_00194760(Vec *v) {
     vu0ClampVector(v, v, (Vec *)0x70000830, 0.0001f);
@@ -1175,7 +1165,7 @@ Cell *func_00194800(int x, int z) {
     return &SPR(Cell *, 0x7F0)[x + (SPR(u8, 0x840) + 1) * z];
 }
 
-/* the inline's own return gives the original's "bnez exit; nop; b exit; li v0,0" */
+/* the inline's own return gives "bnez exit; nop; b exit; li v0,0" */
 #pragma push
 #pragma opt_rebuildconditionals off
 static inline Blk *blk_used(Blk *b) {
@@ -1383,7 +1373,8 @@ static void func_00194DE0(void) {
     func_00193770();
 }
 
-/* sets the 2 x 2 cells at each of the four corners x0 / x1, z0 / z1 in the bit rows; ox, oz = the area's first cell */
+/* sets the 2 x 2 cells at each of the four corners x0 / x1, z0 / z1 in the bit rows; ox, oz =
+   the area's first cell */
 static inline void markA(u32 *bits, int x0, int z0, int x1, int z1, u8 ox, u8 oz) {
     x0 -= ox;
     x1 -= ox;
@@ -1436,9 +1427,8 @@ static inline void mark2(u32 *bits, int x, int z) {
     bits[z + 1] |= 3 << x;
 }
 
-/* marks the cells of the area r that the camera sees, at the height of each cell;
-   the embedded "(z = r[1])" puts the 500.0f constant before the r[] loads (lui a2 early,
-   as the original); "z = r[1]; p.z = 500.0f * z;" loads it late into a1 */
+/* marks the cells of the area r that the camera sees, at the height of each cell; the embedded
+   "(z = r[1])" puts the 500.0f constant before the r[] loads */
 //@ func_00195130 0x195130
 static void func_00195130(Cam *c, u8 *r, u32 *bits, f32 ymax) {
     Vec q;

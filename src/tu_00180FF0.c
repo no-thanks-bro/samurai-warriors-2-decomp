@@ -1,20 +1,15 @@
-/* tu_00180FF0: written from scratch as a staging file (batch 260). The file map's row
-   tu_00180FF0 (0x180FF0-0x181470, 4 functions), after the asm row tu_0017DAE0. Boundary:
-   docs/notes/batch260.md, "Unit boundary: tu_00180FF0" (probably the tail of the unit file
-   tu_0017DAE0, as the group pool's four functions 0x1DD9B0-0x1DDC50 follow tu_001DB650).
-
+/* tu_00180FF0.c - 0x180FF0-0x181470
    The battle's unit pool D_004E5BE0.unit (0x184 slots of 0x88; types.h Unit88): its load
-   (func_00180FF0: the slots from the save block, the indexes there made pointers again), its
-   save (func_001811C0: the slots into the save block with every pointer made an index, -1
-   for none; a unit that walks a route (flag 0x20000) is stepped once, func_0017FE10, and
-   taken off its route when that is done), its end (empty) and its start (clear the slots,
-   the next unit to update D_004FC484 = 0, the unit limit SPR 0x160 by the mode bit 1 of
-   D_004E2F70). Called by tu_001BF8E0.c (func_001C3350 / 0x1C39D0 / 0x1C3D80 / 0x1C3DB0) in
-   the order groups (tu_001DD9B0), units, entries (tu_00181970). No data. */
+   (func_00180FF0: the slots from the save block, the indexes there made pointers again), its save
+   (func_001811C0: the slots into the save block with every pointer made an index, -1 for none; a
+   unit that walks a route (flag 0x20000) is stepped once, func_0017FE10, and taken off its route
+   when that is done), its end (empty) and its start (clear the slots, the next unit to update
+   D_004FC484 = 0, the unit limit SPR 0x160 by the mode bit 1 of D_004E2F70). Called by
+   tu_001BF8E0.c (func_001C3350 / 0x1C39D0 / 0x1C3D80 / 0x1C3DB0) in the order groups (tu_001DD9B0),
+   units, entries (tu_00181970). */
 
 #include "common.h"
-#include "types.h"          /* Big4E5BE0 D_004E5BE0, Sc4C794C D_004C794C, D_004E2F70,
-                               func_00118E30 / func_00118BC0 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 
@@ -31,7 +26,7 @@ typedef struct T180U {
     struct T180U *f00;  /* 0x00 group leader */
     T180W *f04;         /* 0x04 */
     UBaseRec *f08;      /* 0x08 unit-base record */
-    UBaseRec *f0C;      /* 0x0C its original record */
+    UBaseRec *f0C;      /* 0x0C its base record */
     u32 f10;            /* 0x10 group */
     u32 f14;            /* 0x14 index into D_004E5BE0.e */
     struct T180U *f18;  /* 0x18 the unit it fights */
@@ -58,9 +53,9 @@ void func_0017FE10(T180U *u);   /* tu_0017DAE0.c: one step along the route */
 
 /* ---- this unit ---- */
 
-/* load the unit slots from the save block at src; returns the end of the block. sc, a
-   pointer local, keeps &D_004C794C in s0 with the member's 4 in the load (the cast view
-   T180_SC->w hoists &D_004C794C + 4: 99.1%) */
+/* load the unit slots from the save block at src; returns the end of the block. sc, a pointer
+   local, keeps &D_004C794C in s0 with the member's 4 in the load (T180_SC->w hoists &D_004C794C +
+   4) */
 //@ func_00180FF0 0x180FF0
 u8 *func_00180FF0(u8 *src)
 {

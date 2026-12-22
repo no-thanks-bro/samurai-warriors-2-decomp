@@ -1,14 +1,8 @@
-/* tu_00241190: the file map's row 0x241190-0x2413E0 (2 functions), a small C unit of its own
-   since batch 157 (the C was drafted in batch 158, docs/notes/batch158.md "What remains";
-   no evidence ties it to tu_00240CE0 before it or tu_002413E0 after it).
-
-   The officers' fight routine of character kind 7 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T2411E = tu_002413E0.c's T241E, tu_00240CE0.c's T240E):
-   tu_0020A1F0's func_0020C430 calls the dispatcher func_00241300, which switches on the
-   distance class e->f7C (0..3) as the other kind files do. A thin routine over the helpers
-   of the rows 0x2B6E30-0x2B9xxx (func_002B82D0 / 8410 / 8450 / 8730) and tu_002413E0's.
-
-   No data of its own. */
+/* tu_00241190.c - 0x241190-0x2413E0: the officers' fight routine of character kind 7 (the battle
+   entries of D_004E5BE0.e[], types.h Obj4F5940; here the view T2411E): func_0020C430 calls the
+   dispatcher func_00241300, which switches on the distance class e->f7C (0..3) as the other kind
+   files do. A thin routine over the helpers func_002B82D0 / 8410 / 8450 / 8730 and
+   tu_002413E0.c's. No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Unit88, D_004E2F70, D_004E2DC8 */
@@ -54,16 +48,16 @@ void func_002B82D0(T2411E *e);                      /* tu_002B8110.c */
 void func_002B8410(T2411E *e);
 void func_002B8450(T2411E *e, int k);               /* tu_0020A1F0.c has (T20AE *, int) */
 void func_002B8730(T2411E *e);                      /* tu_002B8110.c */
-void func_0033B430(T2411E *e, int k);               /* tu_0033AAC0.c; tu_0020A1F0.c has (T20AE *, int) */
+void func_0033B430(T2411E *e, int k);  /* tu_0033AAC0.c; tu_0020A1F0.c has (T20AE *, int) */
 
 /* ---- this unit ---- */
 
 static void func_00241190(T2411E *e);
 void func_00241300(T2411E *e);
 
-/* ---- helpers (tu_002413E0.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form */
+/* the game's LCG on the scratchpad seed */
 static inline u32 t2411_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;

@@ -1,13 +1,11 @@
-/* tu_0024A750: written from scratch in staging (batch 334: func_0024A750, batch 336 Part C: func_0024AAE0).
-   The file map's row tu_0024A750 (0x24A750-0x24BF70, 2 functions, both C), between src/tu_0024A2C0.c and
-   src/tu_0024BF70.c.
+/* tu_0024A750.c - 0x24A750-0x24BF70: the next action of a character kind < 0x3C whose action does
+   not have flag 0x8000000 (tu_00151020.c's act_pick; tu_0024BF70.c is the same for the actions with
+   that flag): func_0024A750, the animation of the last motion record of a kind that fits the
+   current action at a level, and its only caller func_0024AAE0, which goes from the buttons (Chara
+   f13C) and the current action to the next action id.
 
-   The next action of a character kind < 0x3C whose action does not have flag 0x8000000 (tu_00151020.c's act_pick;
-   tu_0024BF70.c is the same for the actions with that flag): func_0024A750, the animation of the last motion record
-   of a kind that fits the current action at a level, and its only caller func_0024AAE0, which goes from the
-   buttons (Chara f13C) and the current action to the next action id.
-
-   Data: .rodata D_00389C98 (four u16 ids, only func_0024AAE0), left in asm. The type views are tu_0024BF70.c's. */
+   Data: .rodata D_00389C98 (four u16 ids, only func_0024AAE0). The type views are
+   tu_0024BF70.c's. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, D_004DEAB0, D_004C3F50 */
@@ -51,8 +49,8 @@ typedef struct {
     int f40;            /* 0x40 */
 } T24BMov;
 
-/* the float at 0xE0 of a character (in types.h's pad0D0). Through the member's own address: a cast view of the
-   whole Chara puts c + 0xE0 into a register before the loop */
+/* the float at 0xE0 of a character (in types.h's pad0D0). Through the member's own address: a
+   cast view of the whole Chara puts c + 0xE0 into a register before the loop */
 #define T24B_FE0(c) (((QVec *)&(c)->pad0D0[0x10])->x)
 
 /* the counter at 0x190, unsigned here (types.h: s16) */
@@ -83,7 +81,8 @@ int func_0029D400(Chara *c);            /* tu_0029D080.c */
 int func_0029D4D0(Chara *c);            /* tu_0029D080.c */
 int func_0029D5C0(Chara *c);            /* tu_0029D080.c */
 
-/* |a| through the EE abs.s instruction (volatile: func_0024AAE0 keeps the abs.s before the constant's lui) */
+/* |a| through the EE abs.s instruction (volatile: func_0024AAE0 keeps the abs.s before the
+   constant's lui) */
 inline float t24b_fabs(float a) {
     float r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(a));
@@ -106,7 +105,8 @@ inline int t24b_lv(T24BRec *r, int lv) {
 
 /* ---- functions ---- */
 
-/* the animation of the last record of kind `kind` that fits the current action at level lv, def if none */
+/* the animation of the last record of kind `kind` that fits the current action at level lv, def
+   if none */
 //@ func_0024A750 0x24a750
 static u16 func_0024A750(Chara *c, u16 def, int kind, int lv) {
     T24BMov *mv = (T24BMov *)&c->m;
@@ -155,7 +155,8 @@ static u16 func_0024A750(Chara *c, u16 def, int kind, int lv) {
                 }
             } else if (id == 11) {
                 if ((a->f18 & 4) && (a->f18 & 0x20)) {
-                    int air = c->m.b9C_1 ? c->m.f44 <= 0.0f : 0; /* the ?: gives the original's branches, && does not */
+                    /* the ?: gives branches, && does not */
+                    int air = c->m.b9C_1 ? c->m.f44 <= 0.0f : 0;
                     if (air && t24b_fabs(c->f40.y - T24B_FE0(c)) <= 50.0f) {
                         continue;
                     }
@@ -229,7 +230,8 @@ inline u32 t24a_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* action 0x45 may start: button bit 0x10, f44 <= 0, and func_0029D2A0 or the flags 0x20 and 0x1000 of the action */
+/* action 0x45 may start: button bit 0x10, f44 <= 0, and func_0029D2A0 or the flags 0x20 and
+   0x1000 of the action */
 inline int t24a_f10(Chara *c) {
     Mov *mv = &c->m;
     if (c->f13C & 0x10) {
@@ -251,7 +253,7 @@ inline int t24a_f8(Act *a) {
     return (a->f18 & 8) && !(a->f18 & 0x20);
 }
 
-/* the cleared bit goes through a parameter (the original builds `andi v0, zero, 1`) */
+/* the cleared bit goes through a parameter (it gives `andi v0, zero, 1`) */
 inline void t24a_b7(Mov *mv, int v) {
     mv->b9C_7 = v;
 }
@@ -268,8 +270,8 @@ inline f32 t24a_angle(f32 a, f32 b) {
     return a;
 }
 
-/* the next action id of c (tu_00151020.c's act_pick); *f = 1: start it at once. m != 0 leaves out the motion
-   records of the buttons */
+/* the next action id of c (tu_00151020.c's act_pick); *f = 1: start it at once. m != 0 leaves
+   out the motion records of the buttons */
 //@ func_0024AAE0 0x24aae0
 u16 func_0024AAE0(Chara *c, int *f, int m) {
     Mov *mv = &c->m;

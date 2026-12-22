@@ -1,17 +1,15 @@
-/* tu_00257480 -- 0x257480-0x258A10 (11 functions). Written in staging (batch 98), promoted in batch 99.
-   Hit / weapon effects by table: func_00257A50 (called by Bullet.c with an id 0..0x82, the
-   position, the direction and the character) starts up to two effect.c records from the id's
-   rows of the .rodata tables 0x389D80-0x38AD40, plus a third one or three placed 120 degrees
-   apart around the direction; an id whose group byte is not 0x10 also gets a slot.
-   - 64 slots D_005A4320[64] (HxSlot, 0x20): position / direction pointers, a fade value, two
-     vector pool indices, a tu_002ECBE0 handle and the group; alloc func_00257520, free
-     func_00257590, init func_00257940, step func_00258760 (effect.c), draw func_002588C0 /
-     func_00258940 (effect.c's group 13 draw).
+/* tu_00257480.c - 0x257480-0x258A10: hit / weapon effects by table. func_00257A50 (called by
+   Bullet.c with an id 0..0x82, the position, the direction and the character) starts up to two
+   effect.c records from the id's rows of the .rodata tables 0x389D80-0x38AD40, plus a third one or
+   three placed 120 degrees apart around the direction; an id whose group byte is not 0x10 also gets
+   a slot.
+   - 64 slots D_005A4320[64] (HxSlot, 0x20): position / direction pointers, a fade value, two vector
+     pool indices, a tu_002ECBE0.c handle and the group; alloc func_00257520, free func_00257590,
+     init func_00257940, step func_00258760, draw func_002588C0 / func_00258940.
    - 16 group records D_005A42E0[16]: the effect.c record (FxN2) shared by a group's slots.
-   - 64 pooled vectors D_005A4B20[64] with the used bytes D_005A4F20[64]: alloc
-     func_00257480, free func_00258710 (effect.c too); func_00258570 (Bullet.c) moves the
-     position / direction of up to two records and a slot into the pool.
-   Notes: docs/notes/batch98.md, docs/notes/batch99.md. */
+   - 64 pooled vectors D_005A4B20[64] with the used bytes D_005A4F20[64]: alloc func_00257480, free
+     func_00258710; func_00258570 (Bullet.c) moves the position / direction of up to two records and
+     a slot into the pool. */
 
 #include "common.h"
 #include "types.h"
@@ -20,7 +18,7 @@
 #include "vu0.h"
 #include "tu_00257480.h"
 #include "tu_00234E40.h"     /* func_00235B70 */
-#include "tu_002ECBE0.h"     /* the trails func_002ECC40 / ECD50 / ECDB0 / ECEE0 (batch 181) */
+#include "tu_002ECBE0.h"     /* the trails func_002ECC40 / ECD50 / ECDB0 / ECEE0 */
 
 /* ---- types ---- */
 
@@ -64,7 +62,7 @@ typedef struct {
     u8 grp;             /* 0x1F index of D_005A42E0, 0x10 = none */
 } HxSlot;
 
-/* the up vector template: copied whole and twice element-wise (guide §6 "Template double copy") */
+/* the up vector template: copied whole and twice element-wise */
 typedef struct { f32 x, y, z, w; } HxV4;
 typedef union { f32 a[4]; QVec q; HxV4 s; } HxVU;
 
@@ -172,7 +170,7 @@ static void func_00257590(HxSlot *s) {
     }
 }
 
-/* outside the view volume (clip space: |x|, |y|, |z| > w; = ItemModel.c's im_clip_out) */
+/* outside the view volume (clip space: |x|, |y|, |z| > w) */
 static inline int hx_clip_out(QVec *v) {
     if (v->x < -v->w || v->x > v->w) {
         return 1;
@@ -206,7 +204,7 @@ static u32 *func_00257650(u32 *p, HxSlot *s) {
         }
         if (!c && !(n->f38 & 0xC)) {
             r = func_001D2E10(n->f34, s->pos);
-            /* two words, p += 2, two words: the original keeps the s2 + 8, + 8 chain */
+            /* two words, p += 2, two words: keeps the chain of pointer steps */
             p[0] = 0x10000005;
             p[1] = 0;
             p += 2;
@@ -220,7 +218,7 @@ static u32 *func_00257650(u32 *p, HxSlot *s) {
             vu0Normalize(&m[0], &m[0]);
             vu0Normalize(&m[1], &m[1]);
             q = &m[4];
-            p = (u32 *)(q + 1); /* before the copy (a3 / a0 of the original) */
+            p = (u32 *)(q + 1); /* before the copy, for its register */
             vu0CopyVector(q, (void *)0x700000C0);
             SPR(int, 0xD64) = 0;
             p = func_001D1480(p, n, s->t, r);
@@ -526,11 +524,11 @@ void func_00258710(u32 k) {
 
 //@ func_00258760 0x258760
 void func_00258760(void) {
-    HxSlot *s;          /* declared first: s2, i s1, bits s0 (batch 96's numbering rule) */
+    HxSlot *s;          /* declared first: s2, i s1, bits s0 */
     u32 i;
     u32 bits = 0;
     for (i = 0; i < 0x40; i++) {
-        s = &D_005A4320[(int)i];  /* (int): the original recomputes the address each pass */
+        s = &D_005A4320[(int)i];  /* (int): the address is recomputed each pass */
         if (s->used) {
             bits |= 1 << s->grp;
             if (s->snd < 0x30) {

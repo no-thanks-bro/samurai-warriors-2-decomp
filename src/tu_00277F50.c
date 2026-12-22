@@ -1,18 +1,12 @@
-/* tu_00277F50: written from scratch as a staging file (batch 230). The file map's rows
-   tu_00277F50 (0x277F50-0x278980, 13 functions) and tu_00278980 (0x278980-0x278E50, 3
-   functions) as one file: func_00278750 sets a battle entry's command script (the tables
-   at 0x38BCF8, the row's .rodata) and runs it at once through func_00278BB0, the script
-   step of the second row; the second row has no data of its own. Boundary:
-   docs/notes/batch230.md, "Unit boundary: tu_00277F50".
+/* tu_00277F50.c - 0x277F50-0x278E50: helpers on a character's battle entry.
 
-   Helpers on a character's battle entry (D_004E5BE0.e[o->f178], types.h Obj4F5940; here
-   the view T277E): the musou gauge unit and level (func_00277F70 / func_00277FD0 /
-   func_00277F50 / func_00278060), two float tables (func_002780C0 / func_002780E0), the
-   "troops low" test (func_00278100) and the voice ids built on it (func_00278190 /
-   func_00278290), two action timing tests (func_00278310 / func_00278360), the per-frame
-   pass over the 143 characters (func_002785B0), and the command scripts of the battle
-   entries (func_00278750 sets one, func_00278BB0 runs it to the next wait; func_00278A30
-   the condition commands, func_00278980 the distance test to the target entry).
+   The entry is D_004E5BE0.e[o->f178] (types.h Obj4F5940; here the view T277E). The helpers: the
+   musou gauge unit and level (func_00277F70 / func_00277FD0 / func_00277F50 / func_00278060), two
+   float tables (func_002780C0 / func_002780E0), the "troops low" test (func_00278100) and the voice
+   ids built on it (func_00278190 / func_00278290), two action timing tests (func_00278310 /
+   func_00278360), the per-frame pass over the 143 characters (func_002785B0), and the command
+   scripts of the battle entries (func_00278750 sets one, func_00278BB0 runs it to the next wait;
+   func_00278A30 the condition commands, func_00278980 the distance test to the target entry).
 
    Data used:
      .data   0x36C7E0-0x36C820  the float tables D_0036C7E0 / D_0036C7F0 and the voice id
@@ -23,7 +17,7 @@
 
 #include "common.h"
 #include "macros.h"         /* MIN, SPR */
-#include "types.h"          /* Chara, Mov, Act, Atk, D_004E5BE0, D_004DEAB0, D_00484350, D_004E2F70, GameState */
+#include "types.h"
 #include "vu0.h"            /* vu0Distance2XZ, vu0SubVector, vu0InnerProduct */
 
 /* ---- types ---- */
@@ -242,9 +236,9 @@ f32 func_002780E0(int k)
     return D_0036C7F0[k];
 }
 
-/* o's troops are low: under a quarter of the maximum (at most 50). `> 1` keeps the first
-   compare in $at (`>= 2` gives a value compare); the second test through the enum boolean is
-   the original's materialised `slt v0; beqz` */
+/* o's troops are low: under a quarter of the maximum (at most 50). `> 1` keeps the first compare
+   in $at (`>= 2` gives a value compare); the second test goes through the enum boolean (`slt v0;
+   beqz`) */
 //@ func_00278100 0x278100
 int func_00278100(Chara *o)
 {

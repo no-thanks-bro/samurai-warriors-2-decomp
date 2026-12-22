@@ -1,7 +1,4 @@
-/* tu_00250FD0.h - the battle HUD markers (src/tu_00250FD0.c, batch 166 / 167): the functions
-   other units call. C callers: PartsSugo6.c (func_00251250), ItemModel.c (func_002513E0),
-   StateBattle.c (func_002526A0 / 252940 / 252D40); the rest are called by tu_001FEBA0
-   (asm). */
+/* tu_00250FD0.h - the battle HUD markers (tu_00250FD0.c). */
 #ifndef TU_00250FD0_H
 #define TU_00250FD0_H
 

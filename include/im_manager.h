@@ -1,6 +1,5 @@
-/* im_manager.h - im_manager.c's manager object and the functions other C units call
-   (im_main.c). The record (struct ImRec, 0xC8) and key (struct ImKey) types stay in
-   im_manager.c. */
+/* im_manager.h - im_manager.c's manager object and the functions other units call. The record
+   (struct ImRec, 0xC8) and key (struct ImKey) types stay in im_manager.c. */
 #ifndef IM_MANAGER_H
 #define IM_MANAGER_H
 

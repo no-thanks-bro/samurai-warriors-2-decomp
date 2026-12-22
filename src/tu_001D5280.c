@@ -1,10 +1,6 @@
-/* tu_001D5280: written from scratch as a staging file (batch 268). The file map's row
-   tu_001D5280 (0x1D5280-0x1D5740, 2 functions), between the staged tu_001D34B0
-   (staging/tu_001D34B0.c) and src/tu_001D5740.c. Boundary: docs/notes/batch268.md,
-   "Unit boundary: tu_001D5280".
-
-   func_001D5280 draws a random voice / reaction index (0x10 rarest .. 0x17 most of the time)
-   from the scratchpad LCG; func_001D5310 is its only caller. No data. */
+/* tu_001D5280.c - 0x1D5280-0x1D5740: func_001D5280 draws a random voice / reaction index (0x10
+   rarest .. 0x17 most of the time) from the scratchpad LCG; func_001D5310 takes a character out
+   of the battle. */
 
 #include "common.h"
 #include "types.h"
@@ -75,9 +71,8 @@ void func_001F9E20(u8 *c, u8 side, u8 n);           /* tu_001F6F20 */
  * out of its unit's entry list; a voice (f185, else a random one of func_001D5280) is played
  * at its position; with mode 0x180 and members left (f74) the rest of the list goes to the
  * unit func_001F4F70 picks (renumbered behind it, the member counts summed, at most 9) or,
- * when there is none, stays with the unit led by the next entry; with no members left the
- * unit is cleared. Batch 261 (6 runs: n an int, the clamp as `t > 9 ? 9 : t`, the slot
- * index an enum local). */
+ * when there is none, stays with the unit led by the next entry; with no members left the unit is
+ * cleared. */
 //@ func_001D5310 0x1d5310
 void func_001D5310(Chara *o)
 {

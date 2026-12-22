@@ -1,6 +1,6 @@
-/* tu_002DBD20.h - the battle camera helpers of tu_002DBD20.c (batch 251) that other C units
-   call (tu_00161620.c, StateBattle.c). The camera is an incomplete type here: its layout
-   (`struct T2DBCam`) stays in the unit; StateBattle.c passes its record's word at the call. */
+/* tu_002DBD20.h - the battle camera helpers of tu_002DBD20.c that other units call. The camera
+   is an incomplete type here: its layout (`struct T2DBCam`) stays in the unit; StateBattle.c
+   passes its record's word at the call. */
 #ifndef TU_002DBD20_H
 #define TU_002DBD20_H
 

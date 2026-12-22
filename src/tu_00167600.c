@@ -1,15 +1,12 @@
-/* tu_00167600: written from scratch in staging (batch 183), promoted in batch 184 with the
-   functions still in asm as INCLUDE_ASM lines. The file map's row 0x167600-0x16B1C0 (30
-   functions; .data 0x363010-0x363040 stays asm data - only func_00168AD0 uses it); boundary:
-   docs/notes/batch185.md, "Unit boundary".
+/* tu_00167600.c - 0x167600-0x16B1C0: character motion helpers of MotionManager.c: the weapon
+   trails (func_00167600), the part matrices of a character's model (func_00169350 /
+   func_00169370 / func_001692B0), the grab link between two characters (func_0016AF20 /
+   func_0016AF70 / func_0016B030) and the motion speed factor (func_0016B040), the hit tests
+   (func_00169580 block, func_00169A70 hit, func_0016ABA0 immune, func_0016A740 / func_0016A910 /
+   func_0016AA40 the body tests), the pick-up rolls (func_001693F0, func_0016A1A0, func_0016A420)
+   and a hit's outcome (func_00169C30).
 
-   Character motion helpers of MotionManager.c: the weapon trails (func_00167600), the part
-   matrices of a character's model (func_00169350 / func_00169370 / func_001692B0), the grab
-   link between two characters (func_0016AF20 / func_0016AF70 / func_0016B030) and the motion
-   speed factor (func_0016B040), the hit tests (func_00169580 block, func_00169A70 hit,
-   func_0016ABA0 immune, func_0016A740 / func_0016A910 / func_0016AA40 the body tests) and the
-   pick-up rolls (func_001693F0, func_0016A1A0, func_0016A420), and a hit's outcome
-   (func_00169C30). All 30 in C (func_00168AD0 last, batch 313). */
+   Data: .data 0x363010-0x363040, used by func_00168AD0 - an extern. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, QVec */
@@ -134,11 +131,9 @@ typedef struct {
     u32 f2C;            /* 0x2C */
 } T167Mot;
 
-/* Chara words: f120 / f140 / f144 / f168 / f184 / f18B are types.h members since batch 184
-   (batch 183 read them through the pad arrays - a cast view of the whole object, `((View
-   *)o)->f168` or `*(f32 *)((u8 *)o + 0x168)`, makes MWCC keep the word's address in a register
-   when it is used more than once, func_001699F0). f194 is s16 in types.h; this unit loads it
-   lhu, so it keeps its own u16 view. */
+/* Chara.f194 is s16 in types.h; this unit loads it lhu, so it keeps its own u16 view. The other
+   words are read through types.h's members: a cast view of the whole object makes MWCC keep a
+   word's address in a register when it is used more than once */
 
 /* a unit block record D_004E5BE0.e[] (Obj4F5940, 0xC0) as func_001693F0 reads it */
 typedef struct {
@@ -212,7 +207,8 @@ static inline f32 t167_fabs(f32 x) {
 
 /* ---- functions of other units ---- */
 
-int func_0016E910(T167Rec *r, int side, f32 f);  /* tu_0016E910 (its T16ERec view; f widens the trail): side = Chara.f14E, for func_00211110; keeps its view: the definition (tu_0016E910) has (T16ERec *r, u8 side, f32 f); with it func_00167600 falls to 73.9% (batch 261) */
+int func_0016E910(T167Rec *r, int side, f32 f);  /* tu_0016E910.c (its T16ERec view; f widens the
+                                                    trail): side = Chara.f14E, for func_00211110 */
 void func_002111B0(T167Trail *t);               /* tu_00210B60 */
 void func_00211A80(QVec *a, QVec *b, u8 k, int n);  /* tu_00211A80 */
 T167Trail *func_00211090(void);
@@ -226,8 +222,9 @@ int func_00152330(Chara *o);
 void func_001D8900(int i, int n);
 void func_00155610(Chara *o, Chara *p, T167Mot *m, int v);
 void *func_0014FBE0(void *mdl, u8 k);
-void func_00150F80(Chara *o);                   /* tu_0014FF00 (model.h has the same; this file does not include it:
-                                                   func_00168AD0 declares func_0014FD40(void *)) */
+void func_00150F80(Chara *o);                   /* tu_0014FF00.c (as in model.h, which this file
+                                                   does not include: func_00168AD0 declares
+                                                   func_0014FD40(void *)) */
 int func_001C5EC0(u8 k);
 int func_0029D4D0(Chara *o);
 int func_0029D760(Chara *o, T167Mot *m);
@@ -255,7 +252,7 @@ void func_0016DCC0(T167Wpn *w, void *m, int b, int upd, int upd2, f32 p, f32 q);
 void func_0016F120(T167Wpn *w, int on, void *a, void *b, int c);    /* tu_0016E9E0.c */
 void func_0016F540(T167Wpn *w, int on, void *a, void *b);           /* tu_0016E9E0.c */
 int func_00211A50(void);                                            /* tu_00210B60.c */
-extern int D_00363010[12];  /* .data of this unit (asm): the model part of each effect slot */
+extern int D_00363010[12];  /* .data of this unit: the model part of each effect slot */
 
 /* this unit, defined below */
 void *func_00169350(Chara *o, u8 k);
@@ -290,11 +287,9 @@ static void func_00167600(int side, T167Rec *r, int on, f32 f)
     }
 }
 
-/* the trails of weapon w's blades. The tests read the blade into p (batch 185): p's first web
-   must come before the first loop's counter i, so that the last loop's reuses of both are
-   numbered p first - the counter i then gets the lowest s-register (guide §6 "Register
-   numbering"); with the w->r50[1] test written without p the last loop's counter and blade
-   swap (94.2%) */
+/* the trails of weapon w's blades. The tests read the blade into p: the last loop's counter i
+   then gets the lowest s-register; with the w->r50[1] test written without p the last loop's
+   counter and blade swap */
 //@ func_001676C0 0x1676C0
 static int func_001676C0(int side, T167Wpn *w, int on, int on2, f32 f, int follow, u16 mask)
 {
@@ -680,7 +675,7 @@ extern Chara *D_004C3F70[];   /* .bss (tu_00161620's records; not gp-relative) *
 extern Chara *D_004C3F74[];
 extern u32 D_005BD9C0[];    /* .bss, per side (tu_00151020.c) */
 extern int D_0039C4A8;      /* .sbss */
-extern QVec D_00484300;     /* .bss (types.h) */
+extern QVec D_00484300;
 
 void func_0025C5E0(u8 ch, u8 v);                     /* tu_00258A10.c */
 void func_002AF950(Chara *o);                        /* tu_002AF810.c (T2AFChr *) */
@@ -867,8 +862,8 @@ void func_00168AD0(Chara *o, int k)
     T8_PKT32(0);
 }
 
-/* the origin of part k of o's model in world space (the matrix applied to (0, 0, 0, 1),
-   divided by w). k is an int: the original masks it (andi) for func_0014FBE0's u8 */
+/* the origin of part k of o's model in world space (the matrix applied to (0, 0, 0, 1), divided
+   by w). k is an int, masked (andi) for func_0014FBE0's u8 */
 //@ func_001692B0 0x1692B0
 void func_001692B0(Chara *o, QVec *v, int k)
 {
@@ -1004,7 +999,7 @@ static int func_00169580(Chara *o, Chara *p, T167Mot *m)
     if (o->b19E_0) {
         T167Tr *t = &e->f80;
         u8 lo;
-        
+
         if ((lo = t->f2 < MIN(t->f0 / 4, 50))) {
             return 1;
         }
@@ -1080,8 +1075,8 @@ static void func_001699F0(Chara *o, s16 k)
 }
 
 /* o is hit by p: mark the part p hit, link o to its attacker, and start the grab of p when p
-   is in a grab action (0x87..0x8A) and free. mv is reused for &p->m (batch 185: a pointer
-   local of its own or the plain p->m.fA0 keep the offset in the displacement, 97.3%) */
+   is in a grab action (0x87..0x8A) and free. mv is reused for &p->m (a pointer local of its own or
+   the plain p->m.fA0 keep the offset in the displacement) */
 //@ func_00169A70 0x169A70
 void func_00169A70(Chara *o, Chara *p, T167Mot *m, int on, int v)
 {
@@ -1115,10 +1110,8 @@ void func_00169A70(Chara *o, Chara *p, T167Mot *m, int on, int v)
 
 /* p's hit on o (MotionManager.c's five hit handlers): the tests of tu_00151020.c in turn
    (guard, counter, block ...), else the damage (func_001D37B0) or the knock-down, the pad
-   rumble of a player, and o's last attacker / hit sound class. Batch 187: the result's tests
-   are an if chain (a switch compiles to a beq tree), the f157 / f194 test an int flag, the
-   bytes passed on the stack ints read x first (the asm callee func_001694F0 between keeps
-   a3 / t0: it is a static C function above) */
+   rumble of a player, and o's last attacker / hit sound class. The result's tests are an if chain
+   (a switch compiles to a beq tree); the bytes passed on the stack are ints, x read first. */
 //@ func_00169C30 0x169c30
 int func_00169C30(Chara *o, Chara *p, T167Mot *m, QVec *pos, s16 *out, int v)
 {
@@ -1285,8 +1278,8 @@ void func_0016A1A0(Chara *o, u8 v)
 
 /* o picks up a random item: 10% troops + 50, 40% attack x2, 40% defence x2, 10% the third
    boost (600 frames each); then o's 0x14C = v. The record pointers t / q are taken before the
-   roll and the troop maximum read into mx (batch 185: with t / q after the roll 64.9%, with
-   t->f0 read twice the maximum and n swap registers, 92.2%) */
+   roll and the troop maximum read into mx (with t->f0 read twice the maximum and n swap
+   registers) */
 //@ func_0016A420 0x16A420
 void func_0016A420(Chara *o, u8 v)
 {
@@ -1350,8 +1343,8 @@ void func_0016A690(Chara *o)
 }
 
 /* does blade r's sweep (the quad of its last and current base / tip) hit o's body? out = the
-   tip. pos declared before q (stack order); the last argument read into rad first (batch 185:
-   as a plain argument its load came after the other one's, 98.1%) */
+   tip. pos declared before q (stack order); the last argument read into rad first (as a plain
+   argument its load comes after the other one's) */
 //@ func_0016A740 0x16A740
 static int func_0016A740(Chara *o, T167Rec *r, QVec *out)
 {
@@ -1401,7 +1394,7 @@ int func_0016A820(T167Wpn *w, void *a, void *b)
 
 /* is point p within r (xz) of o's body and within half its height + r (y)? out = the point
    on o's cylinder towards p, at p's height. s before h, and the height read into a block
-   local (batch 185: `h = 0.5f * c->f80.y` swaps the registers of 0.5 and the height; `h =
+   local (`h = 0.5f * c->f80.y` swaps the registers of 0.5 and the height; `h =
    c->f80.y; h = 0.5f * h` swaps the mul.s operands); t167_fabs volatile (else the h + r sum is
    scheduled above the abs.s) */
 //@ func_0016A910 0x16A910
@@ -1472,7 +1465,7 @@ int func_0016AA40(Chara *o, QVec *p, void *unused, QVec *out, f32 r, f32 hr)
     return 0;
 }
 
-/* kind 0x3C..0x3F (as branches: the `||` returned as a value gave 93.2%) */
+/* kind 0x3C..0x3F, as branches (not the `||` returned as a value) */
 static inline int t167_boss(Chara *o) {
     if (o->f118 == 0x3C || T167_IN(o->f118, 0x3D, 3)) {
         return 1;

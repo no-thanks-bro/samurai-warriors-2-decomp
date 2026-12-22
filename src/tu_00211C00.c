@@ -1,23 +1,19 @@
-/* tu_00211C00: written from scratch in staging (batch 159), promoted in batch 161. The file map's row
-   0x211C00-0x212E40 (8 functions); boundary: docs/notes/batch159.md, "Unit boundary".
+/* tu_00211C00.c - 0x211C00-0x212E40: the floor-height tests of a point against the stage objects.
 
-   The floor-height tests of a point against the stage objects (Obj70, SPR 0x1D0): for every
-   object of the grid cells around the point (func_00194A50 lists, seen-bits in OBJ_SEEN)
-   whose kind matches, the point is tested against the object's box (SPR 0x1D4, 0x20 bytes
-   each; a flat top) or against each shape box of its record (func_002081F0 entries,
-   func_00210670 boxes each, func_00210690 their kinds: 4 = flat, 0..3 = a ramp turned k
+   For every object (Obj70, SPR 0x1D0) of the grid cells around the point (func_00194A50 lists,
+   seen-bits in OBJ_SEEN) of the wanted kind, the point is tested against the object's box (SPR
+   0x1D4, 0x20 bytes each; a flat top) or against each shape box of its record (func_002081F0
+   entries, func_00210670 boxes each, func_00210690 their kinds: 4 = flat, 0..3 = a ramp turned k
    quarter turns). func_002121D0 lands the hit record T211Hit (SecretsScene.c's HitObj) on the
    highest floor below it; func_002126F0 / func_00212BE0 return the lowest floor height
-   (SecretsScene.c's func_001FA700 / func_001FA740).
-
-   No data of its own (no .rodata / .data / .bss; tools/rodata_range.py --staging). */
+   (SecretsScene.c's func_001FA700 / func_001FA740). */
 
 #include "common.h"
-#include "types.h"          /* Obj70, ObjNode, QVec, Rec2081F0, D_004E2F70, func_002081B0 / 81F0 / 82B0, func_00118920 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "vu0.h"            /* vu0CopyVector, vu0Normalize */
 #include "ObjAction.h"      /* OBJ_SEEN */
-#include "tu_00212E40.h"    /* T212Box, T212Ent, func_00210670 / 0690, func_00208310 / 8340 (compared unmasked) */
+#include "tu_00212E40.h"
 
 /* ---- types ---- */
 
@@ -144,7 +140,7 @@ static int func_00211CD0(T211Hit *h, T212Box *b, int k, u8 m) {
         d = b->a.z - b->b.z;
         t = (b->b.z - h->f0->z) / d;
         n.x = 0.0f;
-        n.y = b->a.x - b->b.x;     /* x in the original too */
+        n.y = b->a.x - b->b.x;     /* x, not z */
         n.z = hy;
         n.w = 1.0f;
     } else if (k == 2) {
@@ -158,7 +154,7 @@ static int func_00211CD0(T211Hit *h, T212Box *b, int k, u8 m) {
         d = b->a.z - b->b.z;
         t = (h->f0->z - b->a.z) / d;
         n.x = 0.0f;
-        n.y = b->a.x - b->b.x;     /* x in the original too */
+        n.y = b->a.x - b->b.x;     /* x, not z */
         n.z = -hy;
         n.w = 1.0f;
     }

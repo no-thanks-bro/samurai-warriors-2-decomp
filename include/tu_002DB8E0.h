@@ -1,5 +1,5 @@
-/* tu_002DB8E0.h - the camera springs of tu_002DB8E0.c (batch 251) that tu_00161620.c calls:
-   a point / a float / an angle pulled towards a target (stiffness, time step). */
+/* tu_002DB8E0.h - the camera springs of tu_002DB8E0.c: a point / a float / an angle pulled towards
+   a target (stiffness, time step). */
 #ifndef TU_002DB8E0_H
 #define TU_002DB8E0_H
 

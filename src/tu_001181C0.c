@@ -1,18 +1,14 @@
-/* tu_001181C0: written from scratch as a staging file (batch 274). The file map's row
-   tu_001181C0 (0x1181C0-0x118310, 5 functions), between tu_001181A0_sound and
-   tu_00118310_dma_gs. Boundary: docs/notes/batch274.md, "Unit boundary: tu_001181C0".
-
-   The C runtime's start-up and exit hooks that the game's main (tu_001029F0) calls: the
-   static constructors (a table of function pointers - empty in this game, all four bounds
-   are the same linker address) and the global destructor chain (records registered at run
-   time, each called with -1).
+/* tu_001181C0.c - 0x1181C0-0x118310
+   The C runtime's start-up and exit hooks that main calls: the static constructors (a table of
+   function pointers - empty in this game, all four bounds are the same linker address) and the
+   global destructor chain (records registered at run time, each called with -1).
 
    Data of this unit:
-     .bss 0x472680-0x472690  D_00472680, the head of the destructor chain - kept as an extern */
+     .bss 0x472680-0x472690  D_00472680, the head of the destructor chain */
 
 #include "common.h"
 
-/* a runtime library file: built without the project's -flag no_branch_likely (func_00118220's bnel) */
+/* a runtime library file: compiled with branch-likely instructions (func_00118220's bnel) */
 #pragma no_branch_likely off
 
 /* a registered destructor */
@@ -25,8 +21,7 @@ typedef struct T118Dtor {
 /* .bss */
 extern T118Dtor *D_00472680[];      /* the chain's head (one word, reached with lui) */
 
-/* .rodata: the linker's constructor / exception table bounds (all at 0x39BE80; the three
-   names other than D_0039BE80 are `// ld:` lines of config/symbol_addrs.txt, batch 265) */
+/* .rodata: the linker's constructor / exception table bounds (all at 0x39BE80) */
 extern void (*D_0039BE80[])(void);     /* the constructors: start */
 extern void (*_rt_ctors_end[])(void);  /* the constructors: end */
 extern u8 _rt_tbl_start[];             /* the second table (func_00118300): start */

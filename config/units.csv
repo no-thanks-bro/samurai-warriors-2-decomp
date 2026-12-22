@@ -1,22 +1,12 @@
-# C translation units (read by configure.py). One line per unit that is built from C.
+# C translation units, one line per unit (read by configure.py). Every other unit comes from
+# config/file_map.csv and is assembled from asm/<unit>.s.
 #
-# Every other unit comes from config/file_map.csv (tools/segmap.py output, not edited
-# by hand) and is assembled from asm/<unit>.s. This table is ours: which units are C,
-# where their source lives, and which data the C object provides. Keep each text
-# range equal to a file_map.csv .text unit (configure.py prints a note otherwise);
-# when the map changes, see docs/decomp_guide.md "When unit boundaries change".
-#
-#   name   src/<name>.c (file_map name without ".c"; tu_<ADDR> when no real name is known)
-#   lang   c (asm = force an asm unit with these bounds, rarely needed)
-#   text   vram range start-end of the unit's code (from file_map.csv)
+#   name   src/<name>.c; tu_<ADDR> when the original file name is unknown
+#   lang   c
+#   text   address range start-end of the unit's code (equal to its file_map.csv row)
 #   rodata, data, sdata
-#          vram range of data in that section that the C OBJECT provides (empty =
-#          stays in the shared asm data files). Needed when a C function makes the
-#          compiler emit data: switch jump tables and string literals (.rodata).
-#          Asm functions of the unit whose data lies inside the range get it moved
-#          into their INCLUDE_ASM file automatically (re-run configure.py).
-#          Get the range with: tools/dk.sh python3 tools/rodata_range.py <name>
-#          See docs/decomp_guide.md "Functions that own data".
+#          address range of the data in that section that the C object provides
+#          (empty = none; the data then stays in the shared asm data files)
 #
 # name,lang,text,rodata,data,sdata
 tu_00100240,c,0x100240-0x100840,,,

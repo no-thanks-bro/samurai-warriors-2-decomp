@@ -1,11 +1,8 @@
-/* tu_00288B80: written from scratch as a staging file (batch 228). The file map's row
-   0x288B80-0x288D20 (2 functions); no data of its own (0.4f is built with lui / ori).
-   Boundary: docs/notes/batch228.md, "Unit boundary".
+/* tu_00288B80.c - 0x288B80-0x288D20: two helpers of the board game (sugoroku).
 
-   Two helpers of the board game (sugoroku): func_00288B80 clears the marks and the path of
-   the path search (tu_002889A0) before a search (callers: tu_0027C110.c, tu_00289F90,
-   tu_00329680.c, tu_0033BE60.c); func_00288C90 is the price a square fetches (0.4 of its
-   price; 0 from level 6 on) (callers: tu_00288D20, tu_0033BE60.c).
+   func_00288B80 clears the marks and the path of the path search (tu_002889A0) before a search
+   (callers: tu_0027C110.c, tu_00289F90, tu_00329680.c, tu_0033BE60.c); func_00288C90 is the price a
+   square fetches (0.4 of its price; 0 from level 6 on) (callers: tu_00288D20, tu_0033BE60.c).
 
    Data used (all extern, other units'):
      .bss    0x5BE140   the board-game block (sugoroku.h; squares from 0x2F08, the path at

@@ -1,14 +1,9 @@
-/* tu_0017CEA0: written from scratch as a staging file (batch 260). 0x17CEA0-0x17D360, five
-   functions: the last function of the file map's row tu_0017C2F0 (func_0017CEA0) and the rows
-   tu_0017CF00 and tu_0017D0C0. Boundary: docs/notes/batch260.md, "Unit boundary:
-   tu_0017CEA0".
-
-   The characters' search grid of MotionManager.c (two of them, D_004C2120 and D_004C02F0): a
-   tree of up to 0xA0 nodes, each a character's position with a size, four children by the
-   quadrant of x / z; a "big" item goes into an extra list of eight instead. func_0017CEA0
-   clears it, func_0017CFA0 adds an item, func_0017D2C0 lists the items near a box (min x, max
-   x, min z, max z) into a list of 160 with the count after it (MotionManager.c's ChList).
-   No data. */
+/* tu_0017CEA0.c - 0x17CEA0-0x17D360: the characters' search grid of MotionManager.c (two of
+   them, D_004C2120 and D_004C02F0): a tree of up to 0xA0 nodes, each a character's position with
+   a size, four children by the quadrant of x / z; a "big" item goes into an extra list of eight
+   instead. func_0017CEA0 clears it, func_0017CFA0 adds an item, func_0017D2C0 lists the items
+   near a box (min x, max x, min z, max z) into a list of 160 with the count after it
+   (MotionManager.c's ChList). No data. */
 
 #include "common.h"
 #include "types.h"          /* QVec */
@@ -17,7 +12,6 @@
 
 /* ---- types ---- */
 
-/* T17Node, T17Grid, T17List and the global prototypes: include/tu_0017CEA0.h (batch 253) */
 
 /* the unit's enum, a boolean */
 typedef enum { T17_FALSE, T17_TRUE } T17Bool;
@@ -126,9 +120,9 @@ static inline void t17_add(T17List *l, void *it)
     }
 }
 
-/* list the items of n's subtree near the box. The item through t17_add (written out, its
-   load comes after the count test: 98.4%); each box test sets the enum ok in an if / else
-   (the original's materialised 0 / 1) */
+/* list the items of n's subtree near the box. The item goes through t17_add (written out, its
+   load comes after the count test); each box test sets the enum ok in an if / else (a
+   materialised 0 / 1) */
 //@ func_0017D0C0 0x17D0C0
 static void func_0017D0C0(T17Grid *g, T17List *l, T17Node *n, f32 *box)
 {

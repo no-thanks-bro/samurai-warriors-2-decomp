@@ -1,8 +1,7 @@
-/* tu_00143B80.h - the IPU picture player of tu_00143B80.c (batch 251): a picture file is a
-   header (width, height, number of frames) and a table of IPU-compressed frames; a player
-   object decodes a queued frame into one of its two buffers and draws the other one.
-   PartsSugo6.c, SceneTitle.c, im_manager.c (the animated textures) and tu_00106300.c (the
-   engine's init / exit) call it; their own views of the object cast at the call. */
+/* tu_00143B80.h - the IPU picture player of tu_00143B80.c: a picture file is a header (width,
+   height, number of frames) and a table of IPU-compressed frames; a player object decodes a queued
+   frame into one of its two buffers and draws the other one. Callers cast their own views of the
+   object. */
 #ifndef TU_00143B80_H
 #define TU_00143B80_H
 

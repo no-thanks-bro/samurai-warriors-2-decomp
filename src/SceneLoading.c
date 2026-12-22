@@ -1,25 +1,19 @@
-/* SceneLoading.c -- 0x354200-0x355230 (13 functions, 0x1030 bytes).
-   Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. 2 of 13 functions use VU0 (func_00354240, func_003542E0), written with
-   include/vu0.h (batch 10).
-   Status: 13/13 MATCH (--data clean).
-   func_00354B20 matches since batch 257 (study 296: #pragma opt_serializeassignments on for it
-   alone; static, its only caller is func_00355010).
-   Loading screen: six animated sprite layers (Layer, 0x34 bytes) in a block allocated by
+/* SceneLoading.c - 0x354200-0x355230
+   The loading screen: six animated sprite layers (Layer, 0x34 bytes) in a block allocated by
    func_00354F90, two LINKDATA files (BNS 0xA2 + a, 0x89 + b), drawn by the VU0 function
    func_003542E0 through func_00354DE0.
 
    Data of this unit:
-     .rodata 0x39B5E0 jump table of func_00354B20 (6 entries, from C since batch 257),
-             0x39B5F8 "SceneLoading.c" (func_00355010; units.csv range 0x39B5E0-0x39B610)
-     .bss    0x614730 Load (0x10) -- extern */
+     .rodata 0x39B5E0 jump table of func_00354B20 (6 entries), 0x39B5F8 "SceneLoading.c"
+             (func_00355010)
+     .bss    0x614730 Load (0x10) */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"
 #include "vu0.h"
-#include "SceneLoading.h"  /* this unit's functions other units call (checked against it, batch 75) */
+#include "SceneLoading.h"
 
 /* 0x34 bytes, six in the block Load.layer */
 typedef struct {
@@ -68,7 +62,7 @@ static u32 func_00354200(u16 n)
     return v;
 }
 
-/* rotate (*x, *y) by a around (cx, cy); same code as im_manager func_002236C0 */
+/* rotate (*x, *y) by a around (cx, cy) */
 //@ func_00354240 0x354240
 static void func_00354240(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
     f32 dx = *x - cx;
@@ -85,7 +79,7 @@ typedef struct { int x, y, z, w; } __attribute__((aligned(16))) SlIVec;
 #define SL_LERP(a, b, t) ((a) + (t) * ((b) - (a)))
 /* GS ST word from two floats' bits (as im_manager.c) */
 #define SL_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
-/* GS XYZ of the screen point (*x, *y), as im_xyz2 of im_manager.c; v / iv are the caller's */
+/* GS XYZ of the screen point (*x, *y); v / iv are the caller's */
 static inline u64 sl_xyz(SlVec *v, SlIVec *iv, f32 *x, f32 *y)
 {
     v->x = *x;

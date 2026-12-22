@@ -1,26 +1,20 @@
-/* tu_001BF8E0: written from scratch (staging file of batch 198). The file map's row
-   0x1BF8E0-0x1C40D0 (24 functions; the old row tu_001C3350 0x1C3350-0x1C40D0 joined in
-   batch 211, its four functions written in staging by batch 210); .rodata
-   0x377DD0-0x377DF0 (the jump table of func_001C0930, C since batch 201: the units.csv
-   rodata column); boundary: docs/notes/batch198.md, "Unit boundary", and
-   docs/notes/batch210.md, "Unit boundary: tu_001C3350".
-
+/* tu_001BF8E0.c - 0x1BF8E0-0x1C40D0
    The battle's unit / entry pool: the 0x184 unit slots D_004E5BE0.unit (types.h Unit88, here
    T1BFU), the 0x70 groups D_004E5BE0.grp (Rec6C) and the battle entries D_004E5BE0.e (types.h
-   Obj4F5940, 0xC0, here T1BFE; the last 15 at D_004FB4C0 are the officers' pool). A unit is
-   given its battle entries (func_001C1470: up to ten soldiers, func_001C0930 sets each up,
-   func_001C0380 its stats), an entry is made from a unit template (func_001BFC90), a unit
-   is created next to another one (func_001C0060, func_001BFAD0) and joined to a group
-   (func_001C1E70). All data is extern. */
+   Obj4F5940, 0xC0, here T1BFE; the last 15 at D_004FB4C0 are the officers' pool). A unit is given
+   its battle entries (func_001C1470: up to ten soldiers, func_001C0930 sets each up, func_001C0380
+   its stats), an entry is made from a unit template (func_001BFC90), a unit is created next to
+   another one (func_001C0060, func_001BFAD0) and joined to a group (func_001C1E70).
+
+   Data: .rodata 0x377DD0-0x377DF0 (the jump table of func_001C0930). */
 
 #include "common.h"
-#include "types.h"          /* Unit88, Rec6C, Big4E5BE0 D_004E5BE0, Chara, QVec, D_004E2F70,
-                               D_004CA8C0 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "tu_001652F0.h"     /* func_001659B0 */
 #include "vu0.h"            /* wrap_h (func_001C3350) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "tu_003524F0.h"    /* func_003525B0 */
 
 /* ---- types ---- */
 
@@ -53,7 +47,7 @@ typedef struct {
     u8 f1D;             /* 0x1D level (func_001C0930) */
     u8 f1E;             /* 0x1E number of soldiers */
     u8 pad1F;
-    u16 f20;            /* 0x20 the original record's index (sc_ubase.h D_004C7850) */
+    u16 f20;            /* 0x20 the base record's index (sc_ubase.h D_004C7850) */
     u8 pad22[0x28 - 0x22];
     u32 f28;            /* 0x28 flags */
 } T1BFRec; /* 0x2C */
@@ -85,7 +79,7 @@ typedef struct T1BFU {
     struct T1BFU *f00;  /* 0x00 group leader */
     T1BFW *f04;         /* 0x04 */
     T1BFRec *f08;       /* 0x08 unit-base record */
-    T1BFRec *f0C;       /* 0x0C its original record */
+    T1BFRec *f0C;       /* 0x0C its base record */
     u32 f10;            /* 0x10 group (index into D_004E5BE0.grp, < 0x70) */
     u32 f14;            /* 0x14 index into D_004E5BE0.e (flag 0x20000) */
     struct T1BFU *f18;  /* 0x18 the unit it fights */
@@ -233,7 +227,7 @@ typedef struct {
 } T1BFSq;
 #define T1BF_SQ     ((T1BFSq *)D_0038C9F0)
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern u8 D_004FB4C0[];         /* .bss: D_004E5BE0.e[0x7A] (15 entries; sc_ctrl.c) */
 extern u32 D_004FC480[];        /* .bss: D_004E5BE0 + 0x168A0, the first unit slot to search */
@@ -284,8 +278,9 @@ void func_001914B0(void *out, void *pos);
 void func_00191510(void *xz, void *pos);
 void func_00190F10(QVec *out, u32 k);                   /* tu_00190780.c */
 u32 func_00190F40(void);                                /* tu_00190780.c */
-int func_00164F30(Chara *c, int k);                    /* tu_00164810 (returns 0 / 1; its T165Ch view) */
-void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h); /* tu_001652F0 */
+int func_00164F30(Chara *c, int k);  /* tu_00164810 (returns 0 / 1; its T165Ch view) */
+/* tu_001652F0 */
+void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
 int func_001F80E0(int a);                               /* tu_001F6F20.c */
 u8 func_001F97F0(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */
 u8 func_001F9850(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */
@@ -493,7 +488,8 @@ void func_001BFAD0(T1BFU **p, T1BFU *src) {
     D_004CA8C0[0] = 1;
 }
 
-/* func_001BFC90 (tu_001BF8E0, 0x3C4) - MATCH, batch 288 (study): the parked file's version g with the declarations of pos and g swapped (`u32 f; u32 g; int k; QVec *pos;`): tools/regwhatif.py said swap r37 (pos) / r39 (g), both multi-definition locals that keep declaration order; g's later version (after batch 198's 720-order sweep, which had no g) was never put before pos. Orders 0321 / 3021 / 3201 / 3210 of (f, pos, k, g) match. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001BF8E0.c --variants staging/fixes/tu_001BF8E0__func_001BFC90.c */
+/* makes a battle entry from a unit template. The locals are declared f, g, k, pos: the order sets
+   the registers of pos and g. */
 //@ func_001BFC90 0x1bfc90
 T1BFE *func_001BFC90(T1BFU *t, T1BFE *src) {
     QVec xz;
@@ -719,12 +715,11 @@ static void func_001C0880(T1BFE *e) {
     }
 }
 
-/* func_001C0930: matched in batch 201. Sets entry e up as a soldier of unit u from record r:
-   its kind (f7A, a jump table for the 0x60 kinds), its level (f7B, 0..19), its character
-   (func_00165450) and its place; a flag entry (0x80) is made too. The rate at +0x58 is set
-   through a block pointer (`p = &e->f38`: the original stores through `0x20(p)` in both arms);
-   q is enum-typed (an int 0 / 1 is if-converted to sltu / xori); the call result of
-   func_00190F40 is held in a named local (else the add's operands swap). */
+/* Sets entry e up as a soldier of unit u from record r: its kind (f7A, a jump table for the 0x60
+   kinds), its level (f7B, 0..19), its character (func_00165450) and its place; a flag entry (0x80)
+   is made too. The rate at +0x58 is set through a block pointer (`p = &e->f38`); q is enum-typed
+   (an int 0 / 1 is if-converted); the call result of func_00190F40 is held in a named local (else
+   the add's operands swap). */
 //@ func_001C0930 0x1c0930
 static void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k) {
     T1BFXZ xz;
@@ -1158,16 +1153,13 @@ void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g) {
     u->f10 = g - D_004F2A00;
 }
 
-/* func_001C1F90 (0x7D4, batch 201; template, 2 runs): each frame of the battle start, a new
-   unit for each side whose timer T1BF_SIDE->t ran out, while the side has fewer units than
-   its limit (its share of the sides' values T1BF_GS->f44D8 times the most units it had): it
-   joins a group found near the side's cell (func_001DCC30) or a new one (func_001DCBA0), is
-   made from the group leader's W record (or a fresh one) at a free cell, and the side's
-   count and most-units grow. Matching forms: the timer test as a materialised T1BFBool, the
-   timer value as product and sum in two statements (`r = 6.0f * (r * r);` then `+ base`: one
-   expression fuses to adda / madd), the limit computed in each arm of `i == 0`, and the
-   spill slots by declaration order (flag 0xF0, kind 0xE0, n 0xD0: the first declared highest;
-   g declared before u for s4 / s3). */
+/* each frame of the battle start, a new unit for each side whose timer T1BF_SIDE->t ran out, while
+   the side has fewer units than its limit (its share of the sides' values T1BF_GS->f44D8 times the
+   most units it had): it joins a group found near the side's cell (func_001DCC30) or a new one
+   (func_001DCBA0), is made from the group leader's W record (or a fresh one) at a free cell, and
+   the side's count and most-units grow. The timer value is product and sum in two statements (one
+   expression fuses to adda / madd), the limit is computed in each arm of `i == 0`, and the
+   declaration order sets the stack slots. */
 //@ func_001C1F90 0x1c1f90
 static void func_001C1F90(void) {
     int id;
@@ -1594,17 +1586,14 @@ void func_001C32E0(void) {
     }
 }
 
-/* the load of the pool (the reverse of func_001C39D0): the slot pointers, the list, its
-   count, then per player the flag entry - a = 0 makes it again from a template on the stack
-   (func_001BFC90) at the saved place and turn, with the record D_004C7850[0][0x24E + i] of
-   kind k - 0x23C, grabbed (func_0016AF70) or set as the side's flag entry; the per-side
-   counters; with a = 0 the escort entry is put back at its place, the units 2 and 3 of a
-   finished duel are taken away and every unit is updated (func_001F9FC0).
-   The source pointer is set in four statements (one statement of nested calls keeps a in
-   s1 and src in s0: 83.7%); the kind byte through the u8 local v set before the flag test
-   (98.1% without: the subtraction after the test); y = rot.y after func_001659F0 (the
-   store of 0x54 below the call); (int) i in the indexes (no strength-reduced pointers)
-   (batch 210, staging/tu_001C3350.c) */
+/* the load of the pool (the reverse of func_001C39D0): the slot pointers, the list, its count, then
+   per player the flag entry - a = 0 makes it again from a template on the stack (func_001BFC90) at
+   the saved place and turn, with the record D_004C7850[0][0x24E + i] of kind k - 0x23C, grabbed
+   (func_0016AF70) or set as the side's flag entry; the per-side counters; with a = 0 the escort
+   entry is put back at its place, the units 2 and 3 of a finished duel are taken away and every
+   unit is updated (func_001F9FC0). The source pointer is set in four statements, the kind byte
+   through the u8 local v set before the flag test, y = rot.y after func_001659F0, and (int)i in the
+   indexes keeps the loop free of strength-reduced pointers. */
 //@ func_001C3350 0x1C3350
 void func_001C3350(int a)
 {
@@ -1784,8 +1773,8 @@ u8 *func_001C39D0(u8 *dst)
     }
     func_00118E30(dst, &D_004E5BE0.n, 4);
     dst += 4;
-    /* `(int)i` keeps the index out of strength reduction (the base is computed in each pass);
-       the test through the enum materialises `sltu; beqz` (plain `e != NULL`: one `beqz`) */
+    /* `(int)i` keeps the index out of strength reduction (the base is computed in each pass); the
+       test through the enum is materialised before the branch */
     for (i = 0; i < 2; i++) {
         e = T1BF_SIDE->flag[(int)i];
         if ((T1BFBool)(e != NULL)) {
@@ -1837,10 +1826,9 @@ void func_001C3D80(void)
     func_00181410();
 }
 
-/* the stage list of chapter s (D_00378680 + 0x1400, 14-byte rows: up to six stages below
-   0x54, the last stage at 6; SceneStageSel.c reads the same rows): the place of stage k in
-   it, -1 when it is not there. The returns of the inline give the original's `bne; nop;
-   b` (a `goto` out of the loop: one `beq`) */
+/* the stage list of chapter s (D_00378680 + 0x1400, 14-byte rows: up to six stages below 0x54, the
+   last stage at 6; SceneStageSel.c reads the same rows): the place of stage k in it, -1 when it is
+   not there. */
 static inline int t1bf_find(int k, int s) {
     u8 *tb = D_00378680 + s * 14 + 0x1400;
     int i;
@@ -1861,8 +1849,7 @@ static inline int t1bf_find(int k, int s) {
 
 /* the pool's start: clear it, the view distance 7500, the entry limit SPR 0x164 (0x8F, less
    by the difficulty D_004E18C5) and the unit size factor D_004FC4EC */
-/* opt_rebuildconditionals off (batch 210's pragma sweep; without it 95.0%: the stage
-   search's k / i in a1 / a2 instead of a3 / a1, whatever the declarations and inline forms) */
+/* without the pragma the stage search's k / i get other registers */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_001C3DB0 0x1C3DB0

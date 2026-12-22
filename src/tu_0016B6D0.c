@@ -1,14 +1,7 @@
-/* tu_0016B6D0: written from scratch in batch 210 (staging), promoted in batch 211. The file
-   map's row 0x16B6D0-0x16B970 (2 functions, no data of its own); boundary: docs/notes/batch210.md,
-   "Unit boundary: tu_0016B6D0" (most likely the tail of tu_0016B1C0.c: the same musou
-   gauge record in the same unfolded view, the same clamp).
-
-   The musou gauge spend (func_0016B6D0: n points off the gauge of character o's unit
-   record D_004E5BE0.e[o->f178]) and the gauge's frame step (func_0016B830, called by
-   tu_001652F0's func_00165DC0): a running musou attack spends one point a frame and ends
-   when the gauge is empty. The types are tu_0016B1C0.c's, with the same names and the
-   same definitions (a merge drops these copies; batch 211 kept the unit separate - the
-   hint is weak and no function needs the merge). */
+/* tu_0016B6D0.c - 0x16B6D0-0x16B970: the musou gauge. The spend (func_0016B6D0: n points off the
+   gauge of character o's unit record D_004E5BE0.e[o->f178]) and the gauge's frame step
+   (func_0016B830, called by tu_001652F0.c's func_00165DC0): a running musou attack spends one point
+   a frame and ends when the gauge is empty. No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, D_004E5BE0, D_0039C4A8 */
@@ -77,7 +70,7 @@ static int func_0016B6D0(Chara *o, int n)
     s = &T16BE(o)->f80;
     v = s->f8 - n;
     if (v <= 0) {
-        /* an s16 zero: the clamp re-extends its MIN as in the other arm (a plain 0: 83.7%) */
+        /* an s16 zero: the clamp sign-extends its MIN again, as in the other arm */
         v = 0;
         s->f8 = MAX(MIN(s->f6, v), 0);
         return 1;

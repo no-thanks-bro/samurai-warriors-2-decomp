@@ -1,6 +1,6 @@
-/* tu_0023A040.h - the memory-card layer of tu_0023A040.c (batch 253; written from scratch in
-   batch 258): one libmc command at a time on port 0. saveload.c sets the command and its
-   arguments and polls func_0023A810 every frame; tu_00106300.c calls the init. */
+/* tu_0023A040.h - the memory-card layer of tu_0023A040.c: one libmc command at a time on port 0.
+   saveload.c sets the command and its arguments and polls func_0023A810 every frame;
+   tu_00106300.c calls the init. */
 #ifndef TU_0023A040_H
 #define TU_0023A040_H
 

@@ -1,12 +1,7 @@
-/* tu_0016BB80: written from scratch as a staging file (batch 266). The file map's row
-   tu_0016BB80 (0x16BB80-0x16BDA0, 5 functions), between the asm row tu_0016B970 and src/Weapon.c
-   (0x16BDA0). Boundary: docs/notes/batch266.md, "Unit boundary: tu_0016BB80".
-
-   Small character helpers: stop the character's sound (func_0016BB80), a flag bit
-   (func_0016BBD0), the musou gain factor by the officer's kind (func_0016BBE0), a motion set's
-   kind lookup (func_0016BCF0) and the pad vibration unless switched off (func_0016BD30).
-
-   Data used: none of its own (the float constants are immediates). */
+/* tu_0016BB80.c - 0x16BB80-0x16BDA0: small character helpers. Stop the character's sound
+   (func_0016BB80), a flag bit (func_0016BBD0), the musou gain factor by the officer's kind
+   (func_0016BBE0), a motion set's kind lookup (func_0016BCF0) and the pad vibration unless switched
+   off (func_0016BD30). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, D_00484350, D_004E5BE0, D_004E2F70 */
@@ -29,12 +24,12 @@ typedef struct {
     u8 b2 : 1;          /*      bit 2 */
 } T16BChE8;
 
-/* a word of the unit block record D_004E5BE0.e[i] (Obj4F5940, 0xC0; tu_0016B1C0.c T16B_B8) */
+/* a word of the unit block record D_004E5BE0.e[i] (Obj4F5940, 0xC0) */
 #define T16B_E(i, ofs) (*(u32 *)&D_004E5BE0.e[i].data[ofs])
 
 /* ---- functions of other units ---- */
 
-int func_001C5EA0(int i);                       /* tu_001C5DE0 (staging) */
+int func_001C5EA0(int i);                       /* tu_001C5DE0.c */
 
 /* ---- functions ---- */
 
@@ -55,10 +50,9 @@ int func_0016BBD0(Chara *o)
     return ((T16BChE8 *)o)->b2;
 }
 
-/* the musou gain factor of character o: by its kind (f15A) and the officer's rank (f196),
-   halved by bit 27 of the unit block word 0xBC. A sweep pragma (tools/pragma_variants.py):
-   plain C stays at 80% in every declaration / statement order (the f15A / f15B loads and
-   their registers swapped); opt_dead_assignments off matches. */
+/* the musou gain factor of character o: by its kind (f15A) and the officer's rank (f196), halved by
+   bit 27 of the unit block word 0xBC. opt_dead_assignments off decides the registers of the f15A /
+   f15B loads */
 #pragma push
 #pragma opt_dead_assignments off
 //@ func_0016BBE0 0x16bbe0

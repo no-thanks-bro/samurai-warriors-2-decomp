@@ -1,18 +1,16 @@
-/* cmnparts.c -- 0x1AE940-0x1B2E80 (40 functions, 0x4540 bytes): the common UI-parts drawing API
-   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30; batch 241: 34; batch 303: 38; batch 311: 39;
-   batch 313: all 40.
-   Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py; docs/notes/batch50.md, batch52.md.
+/* cmnparts.c - 0x1AE940-0x1B2E80: the common UI-parts drawing API (sprites of pack images, glyphs
+   with outlines, texture handles).
 
-   Data of this unit (all still owned by the asm side / splat):
-     .bss    0x4E2FE0-0x4E3090  the work block D_004E2FE0 (CpWork below)
-     .rodata 0x377D30           "cmnparts.c" (D_00377D30; also used by asm functions -> extern)
-     .data   0x363610-0x3636B0  tables of func_001B0250 / func_001B0B10 */
+   Data of this unit:
+    .bss 0x4E2FE0-0x4E3090: the work block D_004E2FE0 (CpWork below)
+    .rodata 0x377D30 "cmnparts.c"
+    .data 0x363610-0x3636B0: tables of func_001B0250 / func_001B0B10 */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"     /* SCE_GS_SET_RGBAQ / UV / XYZ */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "cmnparts.h"
 #include "vu0.h"         /* the VU0 vector inlines (func_001AF990 / func_001B04F0) */
 
@@ -33,7 +31,7 @@ typedef struct {
     u8 time;        /* 0x13 */
 } CpLerp;
 typedef struct {
-    u8 f00[0x28];   /* 0x00 D_004E2FE0 (not used by the functions in C) */
+    u8 f00[0x28];   /* 0x00 D_004E2FE0 (not used) */
     CpLerp lerp[5]; /* 0x28-0x8B D_004E3008..: four window parts (func_001B2660) + one image
                        (func_001B2840 / func_001B29D0), drawn by func_001B2AA0 */
     u8 f8C;         /* 0x8C D_004E306C */
@@ -53,8 +51,8 @@ int func_0019CDF0(int a);
 int func_001B4EF0(CpLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 extern int D_0039C3C8; /* .sbss: 1 = the texture goes to VRAM 0x1320 instead of 0x1D00 */
 
-/* interpolator set-up as func_001B2660 / func_001B2840 write it (the store order MWCC
-   schedules from depends on this statement order: all FROMs, then all TOs, parts 0, 2, 1, 3) */
+/* interpolator set-up of func_001B2660 / func_001B2840 (the instruction order depends on this
+   statement order: all FROMs, then all TOs, parts 0, 2, 1, 3) */
 #define CP_LERP_FROM(l, x, y, w, h, a) \
     (l).cur[0] = (x);                  \
     (l).cur[1] = (y);                  \
@@ -70,7 +68,7 @@ extern int D_0039C3C8; /* .sbss: 1 = the texture goes to VRAM 0x1320 instead of 
     (l).a1 = (b);                       \
     (l).len = (n)
 
-/* .data of the asm side (0x361E70.., the font state; 0x363610-0x3636B0 this unit) */
+/* .data: 0x361E70.. the font state (font.c), 0x363610-0x3636B0 this unit */
 typedef struct {
     u64 tex;        /* 0x00 D_00361E70: texture handle */
     u64 tex2;       /* 0x08 D_00361E78: second texture handle (-1 = none) */
@@ -90,8 +88,7 @@ extern CpFont D_00361E70;
 extern u64 D_00361E78[];
 extern u16 D_00361E98[];
 extern u16 D_00361E9A[];
-/* the template vectors as a 3-member union: copied by name, lq/sq + two lwc1/swc1 copies
-   (guide section 6, template double copy; batch 68) */
+/* the template vectors as a 3-member union: copied by name, lq/sq + two lwc1/swc1 copies */
 typedef struct { f32 x, y, z, w; } CpV4u;
 typedef union { f32 a[4]; QVec q; CpV4u s; } __attribute__((aligned(16))) CpVU;
 extern CpVU D_00363610; /* template vector (func_001B0250) */
@@ -104,10 +101,8 @@ extern CpVU D_00363660; /* template vector (func_001B0B10) */
 extern CpOfs D_00363670[8]; /* outline offsets (func_001B0C70) */
 
 /* Copies the 0x87 images of pack 1/8 (0x1600 bytes each, after a 0x40-byte header) into one
-   buffer. The original recomputes i * 0x1600 and &e[i] in every iteration: the (u32)
-   conversion of i in both does that (batch 90; it replaced opt_strength_reduction off); the
-   first store is written to the global directly
-   (through w it uses the base register), the loop reads w->buf. */
+   buffer. The (u32) conversions of i keep i * 0x1600 and &e[i] computed in every iteration; the
+   first store is written to the global directly, the loop reads w->buf. */
 //@ func_001AE940 0x1ae940
 static void func_001AE940(void) {
     CpTex *w = &D_004E2FE0.tex;
@@ -136,11 +131,11 @@ CpObj *func_001AEA40(int a, int b, int c, int d, int e, int f, int g, int h) {
     return o;
 }
 
-/* the parts object's sprite (o->f120 packet words 4-8: RGBAQ, UV, XYZ2, UV, XYZ2) at x, y,
-   depth z, size w x h, alpha a; U0 / V0 .. U1 / V1 the texel corners (f != 0: mirrored).
-   y is scaled 640 / 480 * 448 / 512 like func_001B0E20's; YF the screen form: CP_YN (g != 0)
-   or CP_YD (through the divisor at scratchpad 0x154, like func_001B0E20). The constant UV
-   words go before both XYZ words (batch 241: the order of the original's stores) */
+/* the parts object's sprite (o->f120 packet words 4-8: RGBAQ, UV, XYZ2, UV, XYZ2) at x, y, depth
+   z, size w x h, alpha a; U0 / V0 .. U1 / V1 the texel corners (f != 0: mirrored). y is scaled
+   640 / 480 * 448 / 512 like func_001B0E20's; YF the screen form: CP_YN (g != 0) or CP_YD
+   (through the divisor at scratchpad 0x154, like func_001B0E20). The constant UV words go before
+   both XYZ words */
 #define CP_YS(v) ((v) * 640 / 480 * 448 / 512)
 #define CP_YN(v) (((v) << 3) + 0x7900)
 #define CP_YD(v) (((v) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000)
@@ -151,8 +146,8 @@ CpObj *func_001AEA40(int a, int b, int c, int d, int e, int f, int g, int h) {
     o->f150 = SCE_GS_SET_XYZ((x << 4) + 0x7000, YF(CP_YS(y)), 0xFFFE - z);                   \
     o->f160 = SCE_GS_SET_XYZ(((w + x) << 4) + 0x7000, YF(CP_YS(h) + CP_YS(y)), 0xFFFE - z)
 
-/* parts object set-up (func_001AEA40): both packets, the texture header (GIF tag by g) and
-   the sprite (batch 241: MATCH in 1 run) */
+/* parts object set-up (func_001AEA40): both packets, the texture header (GIF tag by g) and the
+   sprite */
 //@ func_001AEAF0 0x1aeaf0
 void func_001AEAF0(CpObj *o, int x, int y, int z, int w, int h, int a, int f, int g) {
     func_00104560(o);
@@ -201,7 +196,7 @@ void func_001AF1F0(CpObj *o, u16 c, int sel) {
     }
 }
 
-/* the sprite of func_001AEAF0 again, without the packet set-up (batch 241: MATCH in 2 runs) */
+/* the sprite of func_001AEAF0 again, without the packet set-up */
 //@ func_001AF330 0x1af330
 void func_001AF330(CpObj *o, int x, int y, int z, int w, int h, int a, int f, int g) {
     if (f == 0) {
@@ -236,7 +231,7 @@ void func_001AF930(CpObj *o, int a) {
 
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) CpIVec;
 extern u8 D_00376C80[][4]; /* .rodata: glyph colours (r, g, b, -) */
-/* GS ST word from two floats' bits (stack locals read back with lwu; as im_manager.c) */
+/* GS ST word from two floats' bits (stack locals read back with lwu) */
 #define CP_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
 /* the font texture for character code c (bit 31 set: c & 0x7FFFFFFF indexes the cell table;
    below 0x191 they are in the first texture) */
@@ -292,7 +287,7 @@ static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, f32 sx, 
     p[3] = cp_font_tex(c);
     p[4] = SCE_GS_SET_RGBAQ(D_00376C80[col][0], D_00376C80[col][1], D_00376C80[col][2], alpha,
                             0x3F800000);
-    c = id | 0x80000000; /* set again: the second web gives the original's registers */
+    c = id | 0x80000000; /* set again, for the registers */
     if (c & 0x80000000) {
         u16 *g = (u16 *)((u8 *)fn->cell + (c & 0x7FFFFFFF) * 4);
         tu = g[0];
@@ -419,7 +414,7 @@ int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, in
     p[3] = cp_font_tex(c);
     p[4] = SCE_GS_SET_RGBAQ(D_00376C80[col][0], D_00376C80[col][1], D_00376C80[col][2], alpha,
                             0x3F800000);
-    c = id | 0x80000000; /* set again: the second web gives the original's registers */
+    c = id | 0x80000000; /* set again, for the registers */
     if (c & 0x80000000) {
         u16 *g = (u16 *)((u8 *)fn->cell + (c & 0x7FFFFFFF) * 4);
         tu = g[0];
@@ -499,8 +494,7 @@ void func_001B0D90(int a, int x, int y, int z, int k, int col, int ocol, int alp
 
 /* the sprite primitive: texture upload, then an RGBAQ / UV / XYZ2 sprite packet; texel rectangle
    (u, v)-(u + uw, v + vh) (-1 = the image size - 1), size w x h (-1 = the image size), y scaled
-   640/480 * 448/512 and divided by the SPR 0x154 word (as SceneChapterTitle.c 0x355230);
-   c != 0: (x, y) is the centre */
+   640/480 * 448/512 and divided by the SPR 0x154 word; c != 0: (x, y) is the centre */
 //@ func_001B0E20 0x1b0e20
 void func_001B0E20(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
                    int uw, int vh, u8 *col, int b, int c) {
@@ -650,13 +644,12 @@ static inline f32 cp_max(f32 a, f32 b) {
 #define CP_UV(t) (((t) << 4) | 8)
 #define CP_X(v) (((v) << 4) + 0x7000)
 
-/* the flash of SceneTitle.c's logo (batch 287: MATCH in 8 runs): texture tex, texel rect uv
-   (u, v, w, h) drawn at the screen rect r (x, y, w, h), depth z, layer b, between two ALPHA
-   packets, as two quads split at w = uv[2] * clamp(t), t = (k % n) / (n / 3) - 1: black
-   (c0) on the outer edges, grey a (c1) at the split, a = 255 for 0 <= t <= 1 and falling off
-   on both sides. Matching forms: p[4] = c0 before c1 is computed and `w = fw` after p[7]
-   (anything else schedules the colour block differently and puts z in s7); the last UV word
-   written with the v term first (SCE_GS_SET_UV gives the other `or` operand order there) */
+/* the flash of SceneTitle.c's logo: texture tex, texel rect uv (u, v, w, h) drawn at the screen
+   rect r (x, y, w, h), depth z, layer b, between two ALPHA packets, as two quads split at w =
+   uv[2] * clamp(t), t = (k % n) / (n / 3) - 1: black (c0) on the outer edges, grey a (c1) at the
+   split, a = 255 for 0 <= t <= 1 and falling off on both sides. p[4] = c0 stands before c1 is
+   computed and `w = fw` after p[7] for the instruction order; the last UV word has the v term
+   first for the operand order of its `or` */
 //@ func_001B1B30 0x1b1b30
 void func_001B1B30(s16 *r, s16 *uv, int z, int b, u64 tex, int k, int n) {
     u64 *p;

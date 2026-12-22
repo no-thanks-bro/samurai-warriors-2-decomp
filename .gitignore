@@ -1,4 +1,4 @@
-# Copyrighted game data — never commit
+# Copyrighted game data - never commit
 *.iso
 *.ISO
 *.bin
@@ -12,7 +12,7 @@ SLUS_*
 SLES_*
 SLPM_*
 
-# Generated disassembly contains the game's code — keep local only
+# Generated disassembly contains the game's code - keep local only
 /asm/
 
 # Tooling
@@ -27,12 +27,10 @@ __pycache__/
 *.map
 .ninja_*
 
-# Agent scratch (contains game code)
-/scratch_segmap/
-/scratch*/
+# The original compiler, never commit
 /tools/compilers/
 
 # Generated build files
 /build.ninja
-# ...but the splat config named after the ELF is ours (no game data)
+# ...but the splat config named after the ELF holds no game data
 !/config/SLUS_*.yaml

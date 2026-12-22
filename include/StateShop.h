@@ -1,6 +1,6 @@
 #ifndef STATESHOP_H
 #define STATESHOP_H
-/* StateShop.c (0x2DD390-0x2E6190) functions other C units call (batch 77). */
+/* StateShop.h - functions of StateShop.c (0x2DD390-0x2E6190). */
 
 #include "common.h"
 

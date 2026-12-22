@@ -1,8 +1,7 @@
-/* tu_00353EC0 (0x353EC0-0x354200, one function): written in batch 270, parked standalone in batch
-   263, matched in batch 332 (Part J). Between tu_00352ED0.c and SceneLoading.c.
+/* tu_00353EC0.c - 0x353EC0-0x354200: the step of a battle entry whose unit has flag 0x200.
 
-   Data: .rodata 0x39B5C0-0x39B5E0 from C (the jump table jtbl_0039B5C0, 6 entries); the two
-   weight rows D_00370000 (.data, 0x30 bytes) stay extern. */
+   Data: .rodata 0x39B5C0-0x39B5E0 (the jump table jtbl_0039B5C0), .data D_00370000 (the two weight
+   rows, 0x30 bytes). */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec */
@@ -29,7 +28,7 @@ typedef struct T353E {
 } T353E; /* 0xC0 */
 extern T353E D_004F5940[];          /* .bss = D_004E5BE0.e (tu_0020A1F0.c's second symbol) */
 
-/* the two weight rows, copied word by word into a local (guide §6, the lwc1 / swc1 copy) */
+/* the two weight rows, copied word by word into a local (lwc1 / swc1) */
 typedef struct {
     int v[2][6];
 } T353W;
@@ -41,9 +40,9 @@ int func_0020EE40(T353E *e);
 void func_00210220(T353E *e);
 void func_00278750(T353E *e, int k);    /* tu_00277F50 */
 
-/* ---- helpers (tu_0020A1F0.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed (tu_0020A1F0.c's t20a_rand) */
+/* the game's LCG on the scratchpad seed */
 static inline u32 t353_rand(void)
 {
     u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
@@ -80,8 +79,7 @@ static inline void t353_state(T353E *e, u8 k)
    stop the character and take the first live entry from index 4 on as the target (none, or its
    unit flagged 2: drop the unit's flag and the target); closer than 600 to it pick an action at
    random from one of the two weight rows (by the entry's flag 0x200), else walk (func_00210220).
-   `i = sum = 0` in one statement keeps the original's unfolded `&w.v[k][i]` set-up (as in
-   SceneMugenSel.c's func_00325E50). */
+   `i = sum = 0` in one statement keeps the set-up of `&w.v[k][i]` unfolded. */
 
 //@ func_00353EC0 0x353EC0
 void func_00353EC0(T353E *e)

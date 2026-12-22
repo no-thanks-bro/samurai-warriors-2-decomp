@@ -1,15 +1,8 @@
-/* tu_0015FE20: written from scratch as a staging file (batch 266). The file map's row
-   tu_0015FE20 (0x15FE20-0x15FFD0, 5 functions), between the asm row tu_0015FB70 and the
-   staged tu_0015FFD0 (staging/tu_0015FFD0.c). Boundary: docs/notes/batch266.md, "Unit
-   boundary: tu_0015FE20".
-
-   A small game state of its own (the five entries have no callers: they sit in the state
-   table in .data, like StateInitialize.c's): two empty entries, the update (waits for the
-   BGM fade, restores the sound volumes and requests mode 1, then steps the mode block),
-   the init (soft reset off, BGM fade, LINKDATA reads finished, the battle / player resets,
-   the vsync callback cleared) and the exit (soft reset on again).
-
-   Data used: none of its own. */
+/* tu_0015FE20.c - 0x15FE20-0x15FFD0: a small game state of its own (the five entries sit in the
+   state table in .data, like StateInitialize.c's): two empty entries, the update (waits for the
+   BGM fade, restores the sound volumes and requests mode 1, then steps the mode block), the init
+   (soft reset off, BGM fade, LINKDATA reads finished, the battle / player resets, the vsync
+   callback cleared) and the exit (soft reset on again). */
 
 #include "common.h"
 #include "types.h"
@@ -28,14 +21,14 @@ void func_00245B60(void);
 
 /* ---- helpers ---- */
 
-/* request mode m unless one is pending (staging/tu_0015FFD0.c tt_mode_req) */
+/* request mode m unless one is pending (as tu_0015FFD0.c tt_mode_req) */
 static inline void t15e_mode_req(int m) {
     if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
         D_0039C894.next = m;
     }
 }
 
-/* advance the mode block (staging/tu_0015FFD0.c tt_mode_step) */
+/* advance the mode block (as tu_0015FFD0.c tt_mode_step) */
 static inline void t15e_mode_step(void) {
     if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
         D_0039C894.prev = D_0039C894.cur;

@@ -1,23 +1,15 @@
-/* ObjAction.c -- 0x2B9890-0x2BBF00 (46 functions, 0x2670 bytes).
-   Batch 5 decomp (harness), promoted into the real build in batch 7; functions tagged
-   "//@ name 0xADDR" for tools/mwcc_try.py.
-   Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
-   per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 46/46 MATCH (harness defaults, --data clean; func_002B9B40 last, batch 313;
-   func_002BA650 batch 39, func_002BA400 batch 42, func_002BB4A0
-   batch 85 with batch 84's colour rule); the
-   VU0 functions func_002BA170 / func_002BA210 use include/vu0.h (batches 9-10). Batch 7 added
-   func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
+/* ObjAction.c - 0x2B9890-0x2BBF00. Stage-object actions: a table of 30 action types (D_0038DDC0,
+   0x30 bytes each, callbacks), per-stage action entries (D_0039C71C, 3 bytes), 50 running action
+   slots (D_005C4820). func_002BA170 / func_002BA210 are VU0 code (include/vu0.h).
 
-   Data of this unit:
-     .rodata 0x38E360-0x38E37C from this C object (units.csv): 0x38E360 u8[5] {0,1,2,3,0}
-             (func_002BA030), 0x38E368 u8[5] {0,1,2,3,0} (func_002BA080) -- function-local
-             static const tables; 0x38E370 "ObjAction.c" (func_002BB7F0)
-             0x38E37C "" (user unknown, not emitted; stays in the asm data)
-             0x38DDB0 u8[16] {0x11, 0...} (func_002BA400, index a0-1; extern D_0038DDAF, asm data)
-             0x38DDC0 ActType[30] (0x5A0, function pointers into other units) -- extern
-     .sbss   0x39C71C..0x39C744 (10 objects, all extern)
-     .bss    0x5C1F20 u8[0x100], 0x5C2020 u8[0x2800], 0x5C4820 ActSlot[50] -- extern */
+   Data:
+   .rodata 0x38DDB0 u8[16] {0x11, 0...} (func_002BA400, index a0 - 1)
+           0x38DDC0 ActType[30] (0x5A0, function pointers into other units)
+           0x38E360 u8[5] {0,1,2,3,0} (func_002BA030), 0x38E368 the same (func_002BA080):
+                    function-local tables
+           0x38E370 "ObjAction.c" (func_002BB7F0)
+   .sbss   0x39C71C..0x39C744 (10 objects)
+   .bss    0x5C1F20 u8[0x100], 0x5C2020 u8[0x2800], 0x5C4820 ActSlot[50] */
 
 #include "common.h"
 #include "linkdata.h"
@@ -25,11 +17,9 @@
 #include "ObjAction.h"
 #include "Field.h"
 #include "vu0.h"
-#include "tu_0024EDC0.h"   /* func_00250F30 / func_00250F60 (batch 147) */
-#include "StgTexture.h"     /* func_001FD2A0 (batch 169) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
-
-/* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
+#include "tu_0024EDC0.h"   /* func_00250F30 / func_00250F60 */
+#include "StgTexture.h"     /* func_001FD2A0 */
+#include "tu_003524F0.h"    /* func_003525B0 */
 
 /* 0x0C bytes, table D_005C4820 */
 typedef struct {
@@ -73,19 +63,16 @@ typedef struct {
     void *f2C;
 } ActType;
 
-/* the type of a loop counter (or local) that MWCC must not reduce or propagate: an enum-typed
-   counter keeps its loop's constant-init guard and recomputes every access it indexes, an
-   enum local is not constant-propagated (guide §6 "Loop pragmas as plain C (batch 90)"; it
-   replaced opt_propagation / opt_strength_reduction / opt_loop_invariants off in
-   func_002BA400, func_002BA650, func_002BB4A0) */
+/* the type of a loop counter (or local) that the compiler must not reduce or propagate: an
+   enum-typed counter keeps its loop's constant-init guard and recomputes every access it indexes,
+   an enum local is not constant-propagated */
 typedef enum { OA_E0 } OaIdx;
 
 extern const ActType D_0038DDC0[];
-/* the cast keeps the member offset in the load (lw 0x28(v1)), docs/notes/pilot1.md 12 */
+/* the cast keeps the member offset in the load (lw 0x28(v1)) */
 #define ACT_TYPE(t) (((ActType *)D_0038DDC0)[t])
 
 #define OBJ_ARRAY (*(Obj70 **)0x700001D0)
-/* OBJ_SEEN (the scratchpad bit array, 0x50 bytes): ObjAction.h */
 
 extern ActEnt *D_0039C71C;
 extern u8 D_0039C720[4];
@@ -102,11 +89,11 @@ extern u8 D_005C1F20[];
 extern u8 D_005C2020[];
 extern ActSlot D_005C4820[];
 
-/* func_00190350: Field.h */
 extern void func_0030AB90(void);
 extern u8 *func_0030AAB0(void);
 extern u8 *func_0030AAC0(void);
-extern int func_00309B10(int); /* keeps its view: the definition (tu_00300360) returns u8; with it func_002BA400 falls to 98.6% (batch 261) */
+extern int func_00309B10(int); /* declared int: func_002BA400 uses the result unmasked (the
+                                  definition in tu_00300360.c returns u8) */
 extern void func_00302410(void);
 extern void func_00303010(void);
 extern void func_00307DB0(void);
@@ -125,7 +112,6 @@ int func_002BAE20();
 int func_002BACF0();
 static void func_002BB7F0(void);
 static void func_002BB8D0(void);
-/* func_002BBB60: ObjAction.h (batch 123) */
 
 /* bit n of the bit arrays D_0039C734 / D_0039C738 (bit 0 is never set) */
 static inline int bit734(int n)
@@ -184,9 +170,8 @@ static inline int act_on(u8 a1)
 
 static void func_002BA8C0(Obj70 *o, int a1, int a2);
 
-/* 0<->1, 2<->3 for the flipped entries. The redundant `default: kk = a;` (int parameter
-   re-narrowed) gives the original's `b join; nop` default + `b next; andi a1,a1,0xFF` join
-   (docs/notes/research1.md, pattern 2; applied in batch 7) */
+/* 0<->1, 2<->3 for the flipped entries. The redundant `default: kk = a;` (int parameter narrowed
+   again) gives the switch its own default block and the `andi a1,a1,0xFF` at the join. */
 static inline u8 flip_dir(int a)
 {
     u8 kk = a;
@@ -479,14 +464,13 @@ int func_002BA210(Obj70 *o, u8 *p) {
     return 1;
 }
 
-/* 0x38DDB0 u8[16] {0x11, 0...}, indexed a0 - 1: reached through splat's label for the folded
-   -1 (a function-local static const would put 16 bytes into this C object's .rodata range) */
+/* 0x38DDB0 u8[16] {0x11, 0...}, indexed a0 - 1: reached through the label one byte before it, for
+   the folded -1 */
 extern const u8 D_0038DDAF[];
 
-/* The 0x54/0x55 override reads the mode word as the GameState member f4310, a second symbol
-   for the D_004E2DC0 that stg_cur() reads, so MWCC loads it again (reread study R1). A cast
-   view keeps the address in a register; it has to be a member. Matched in batch 42 (with
-   opt_propagation / opt_strength_reduction off; since batch 90 the OaIdx counters j / k). */
+/* The 0x54/0x55 override reads the mode word as the GameState member f4310, a second symbol for the
+   D_004E2DC0 that stg_cur() reads, so that it is loaded again. A cast view would keep the address
+   in a register; it has to be a member. */
 //@ func_002BA400 0x2BA400
 void func_002BA400(int a0, int a1)
 {
@@ -545,10 +529,8 @@ u8 func_002BA640(int i)
     return D_0039C720[i];
 }
 
-/* Batch 39: the unlink loop keeps j = 0 for its guard, recomputes j*4 and hoists only the
-   table load, and the 0x100000 mask is a value (its lui comes first). Batch 90: an OaIdx
-   counter j and an OaIdx mask m give that with plain for loops (it replaced three pragmas, a
-   do-while outer loop and the hand-written j loop). */
+/* The unlink loop keeps j = 0 for its guard, recomputes j*4 and hoists only the table load, and the
+   0x100000 mask is a value (its lui comes first): the counter j and the mask m are OaIdx enums. */
 //@ func_002BA650 0x2BA650
 void func_002BA650(void)
 {
@@ -820,8 +802,8 @@ int func_002BAE20(int idx, ActCtx *c)
     return 0;
 }
 
-/* int a1 + switch on (u8)a1: with a u8 parameter func_002BB340's call would mask a1 in the
-   jal delay slot, the original does not */
+/* int a1 + switch on (u8)a1: with a u8 parameter func_002BB340's call would mask a1 in the jal
+   delay slot */
 //@ func_002BAF70 0x2BAF70
 static int func_002BAF70(int mode, int a1)
 {
@@ -941,7 +923,7 @@ int func_002BB320(int i)
     return D_0039C71C[i].type;
 }
 
-/* the redundant `default: k = a1;` gives the original's switch join (research1 pattern 2) */
+/* the redundant `default: k = a1;` shapes the switch join */
 //@ func_002BB340 0x2BB340
 void func_002BB340(int i, int a1)
 {

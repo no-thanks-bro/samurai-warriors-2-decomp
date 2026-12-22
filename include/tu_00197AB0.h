@@ -1,8 +1,8 @@
 #ifndef TU_00197AB0_H
 #define TU_00197AB0_H
 
-/* tu_00197AB0 (the script conditions, batch 133): what other C units call.
-   T197Node (0x12) is defined in tu_00197AB0.c; callers with their own byte view cast. */
+/* tu_00197AB0.h - the script conditions (tu_00197AB0.c). T197Node (0x12) is defined in
+   tu_00197AB0.c; callers with their own byte view cast. */
 typedef struct T197Node T197Node;
 
 /* evaluate the condition tree at n into the nodes' result bytes; returns the number of

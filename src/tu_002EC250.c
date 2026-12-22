@@ -1,22 +1,18 @@
-/* tu_002EC250: written from scratch in staging (batch 159), promoted in batch 161. The file map's row
-   0x2EC250-0x2ECBE0 (16 functions); boundary: docs/notes/batch159.md, "Unit boundary".
-
-   A posed character figure (T2ecObj, 0x270; ModelSugo6.c's SgObjB starts with it): a
-   ModelInst2 of model resource f70 (ModelManager.c's D_0051F8A0[]) with up to four weapons
-   (Weapon.c's Wp, set from weapon set f74), its matrix built from scale f40 / rotation f50 /
-   position f60, a motion (f8C at frame f88) from motion set f78 (D_004C45E8[]), and for a
-   horse (f70 == 0x3C) the object at f250 (tu_002F3AD0). func_002EC600 poses it, func_002EC9A0
-   draws it; the eleven small functions at the end are its accessors (ModelSugo6.c's
+/* tu_002EC250.c - 0x2EC250-0x2ECBE0: a posed character figure (T2ecObj, 0x270; ModelSugo6.c's
+   SgObjB starts with it): a ModelInst2 of model resource f70 (ModelManager.c's D_0051F8A0[]) with
+   up to four weapons (Weapon.c's Wp, set from weapon set f74), its matrix built from scale f40 /
+   rotation f50 / position f60, a motion (f8C at frame f88) from motion set f78 (D_004C45E8[]), and
+   for a horse (f70 == 0x3C) the object at f250 (tu_002F3AD0.c). func_002EC600 poses it,
+   func_002EC9A0 draws it; the eleven small functions at the end are its accessors (ModelSugo6.c's
    func_002E7D30 uses them).
 
-   Data: .rodata 0x38F4F0-0x38F510, the jump table of func_002EC600's switch (from C since batch
-   305); no .data / .bss. All sixteen functions are C. */
+   Data: .rodata 0x38F4F0-0x38F510, the jump table of func_002EC600's switch. */
 
 #include "common.h"
 #include "types.h"          /* QVec, func_00118950 */
 #include "model.h"          /* Model, ModelInst, ModelInst2, func_001499F0 */
 #include "vu0.h"            /* vu0UnitMatrix, vu0Micro50, vu0MulMatrix, vu0CopyMatrix */
-#include "HorseModel.h"     /* func_002F3990 / 3AD0 / 3B40 / 3BC0 (batch 163) */
+#include "HorseModel.h"     /* func_002F3990 / 3AD0 / 3B40 / 3BC0 */
 
 /* ---- types ---- */
 
@@ -203,8 +199,8 @@ void func_002EC2D0(T2ecObj *o, int ch, int mot, int wk) {
     o->f74 = wk;
     o->f78 = mot;
     {
-        /* the Model pointer in e: the entry pointer of the loop below is then a later web of
-           a reused variable (numbered after the compiler's weapon IV: s3 / s4, batch 165) */
+        /* the Model pointer in e, reused as the entry pointer of the loop below, for the
+           s-registers */
         e = (T2ecWe *)&D_0051F8A0[ch].m[0];
         if (D_0051F8A0[ch].m[1].f8) {
             o->f80 = func_001C5990();

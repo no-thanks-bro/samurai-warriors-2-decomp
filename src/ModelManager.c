@@ -1,25 +1,17 @@
-/* ModelManager.c -- 0x1C40D0-0x1C5DE0 (37 functions, 0x1D10 bytes).
-   Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Model manager: per-kind model descriptor tables (.data 0x3636B0, 0x363AB0), loaded model
-   resources, GS texture allocation, and fixed pools of model instances in .bss.
-   Status: 37/37 MATCH with the harness defaults (also with -DDEFINE_DATA); func_001C4330
-   (VU0) with include/vu0.h since batch 10. Model / ModelInst / ModelInst2: include/model.h. Variables stay
-   extern; the DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
+/* ModelManager.c - 0x1C40D0-0x1C5DE0: the model manager: per-kind model descriptor tables, loaded
+   model resources, GS texture allocation, and fixed pools of model instances in .bss.
 
    Data of this unit:
      .rodata 0x377DF0 float[3][4], 0x377E20 float[3][4], 0x377E50 float[4] (func_001C55F0)
-                                                          -- defined under DEFINE_DATA
-             0x377E60 "ModelManager.c" (0xF) -- reached through the extern D_00377E60 (no
-                      rodata range; it could now come from the C object)
+             -- defined under DEFINE_DATA
+             0x377E60 "ModelManager.c" -- reached through the extern D_00377E60
      .data   0x3636B0 MdlDesc[64] (0x400), 0x363AB0 MdlDesc2[206] (0xCE0) -- extern
-             (0x363170.. vec4[10] written by func_001C4330 lies before the file_map range)
      .sbss   0x39C4F4 MdlParam *, 0x39C4F8 / 0x39C500 / 0x39C508 u64 texture handles
      .bss    0x4FC500 MdlTex[18], 0x4FC620 VramState, 0x4FC630 MdlSlot[206],
              0x4FD310 ModelInst2[8], 0x4FE410 ModelInst[16], 0x4FFB10 ModelInst2[2],
-             0x4FFF50 ModelInst[16], 0x501650 ModelInst2[24], 0x504950 ModelInst[183]
-             (+0x80 unreferenced gap), 0x515060 Model[206], 0x517700 ModelInst2[4],
-             0x517F80 ModelInst2[45], 0x51DF20 ModelInst2[12], 0x51F8A0 MdlRes[64]
-             (ends 0x524CA0 = unit .bss end; 14 objects = file_map's 14 items) */
+             0x4FFF50 ModelInst[16], 0x501650 ModelInst2[24], 0x504950 ModelInst[183],
+             0x515060 Model[206], 0x517700 ModelInst2[4], 0x517F80 ModelInst2[45],
+             0x51DF20 ModelInst2[12], 0x51F8A0 MdlRes[64] (ends 0x524CA0) */
 
 #include "common.h"
 #include "linkdata.h"
@@ -28,10 +20,9 @@
 #include "types.h"
 #include "HorseModel.h"
 #include "ModelManager.h"
-#include "StgAmbient.h"     /* D_0039C0E8 (batch 89) */
+#include "StgAmbient.h"     /* D_0039C0E8 */
 #include "vu0.h"
 
-/* Model (0x30), ModelInst (0x170), ModelInst2 (0x220): include/model.h */
 
 /* .data 0x3636B0: 64 descriptors of 16 bytes */
 typedef struct {
@@ -61,7 +52,6 @@ typedef struct {
     int f8;   /* 0x8 */
     int fC;   /* 0xC 0xFFFF = none */
 } MdlSlot;
-/* MDL_NUM_SLOTS (0xCE): include/ModelManager.h (batch 83) */
 
 /* .bss 0x4FC500: 18 entries of 16 bytes */
 typedef struct {
@@ -96,9 +86,8 @@ extern void func_001498C0(ModelInst2 *);
 extern void func_00148E80(ModelInst2 *, int);
 extern void func_00149670(ModelInst2 *, int, u8, int);
 extern void func_00149780(ModelInst2 *, int, int, u8, int, int);
-/* func_00149960 (lights): model.h (batch 46) */
 
-#ifdef DEFINE_DATA /* -DDEFINE_DATA: .rodata tables defined here (checked against the ELF) */
+#ifdef DEFINE_DATA /* -DDEFINE_DATA: the .rodata tables defined here */
 /* 0x377DF0 / 0x377E20 / 0x377E50: default light directions, light colours, ambient
    passed to func_00149960 by func_001C55F0 */
 const float D_00377DF0[3][4] = { { 0, 0, 1, 0 }, { 1, 0, 0, 0 }, { 0, 1, 0, 0 } };
@@ -115,7 +104,6 @@ typedef struct {
     int f0;      /* nonzero = set up */
     u8 pad[0x8C];
 } MdlObjA0;     /* reset by func_001480D0 (init and release) */
-/* MdlObj20 (reset by func_00147B70): include/model.h */
 typedef struct {
     int f0;
     u8 pad[0xC];
@@ -149,10 +137,7 @@ typedef struct {
     u16 w;   /* 0x14 */
     u16 h;   /* 0x16 */
 } TexHdr;
-/* D_00515060 (the Model per MdlDesc2): include/ModelManager.h (batch 83) */
 extern float D_0039C0E4;               /* .sbss/.sdata (gp) */
-/* D_0039C0E8: StgAmbient.h (batch 89) */
-/* func_00148780: model.h (batch 46) */
 extern void func_00147F60(MdlObj10 *);
 extern void func_001487F0(Model *, MdlParam *);
 extern void func_001487C0(Model *, int, int, int, int, int, int);
@@ -173,8 +158,8 @@ static MdlTex *func_001C42A0(int id);
 static MdlSlot *func_001C41E0(int id);
 static void func_001C4220(void);
 
-/* "is set up" helpers: the u32 index keeps MWCC from sharing the index scaling with
-   the caller's int-indexed &D[i] (the original recomputes it after the calls). */
+/* "is set up" helpers: the u32 index keeps MWCC from sharing the index scaling with the caller's
+   int-indexed &D[i] (it is computed again after the calls). */
 static inline u8 slot_ready(u32 i) {
     return D_004FC630[i].f8 != 0;
 }
@@ -183,7 +168,7 @@ static inline u8 mdl_ready(u32 i) {
     return D_00515060[i].f8 != 0;
 }
 
-/* same test with an int index: here the original shares the scaling with &D_00515060[i] */
+/* same test with an int index: shares the scaling with &D_00515060[i] */
 static inline u8 mdl_ready_i(int i) {
     return D_00515060[i].f8 != 0;
 }
@@ -239,9 +224,9 @@ static MdlTex *func_001C42A0(int id) {
     return NULL;
 }
 
-/* .data 0x363120: direction vectors at +0x50 (0x363170, 10 x 16 bytes) set up by
-   func_001C4330 (also read by MotionManager func_00178AA0). &D.v[i] keeps the +0x50 add,
-   D.v[i].x folds it into %lo(D_00363170). */
+/* .data 0x363120: direction vectors at +0x50 (0x363170, 10 x 16 bytes) set up by func_001C4330
+   (also read by MotionManager func_00178AA0). &D.v[i] keeps the +0x50 add, D.v[i].x folds it
+   into %lo(D_00363170). */
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MdlVec;
 typedef struct { u8 pad[0x50]; MdlVec v[10]; } MdlDirTbl;
 extern MdlDirTbl D_00363120;

@@ -1,17 +1,10 @@
-/* tu_002B75C0: written from scratch in staging (batch 240). The file map's row tu_002B75C0
-   (0x2B75C0-0x2B79A0, 4 functions, no data); boundary: docs/notes/batch240.md, "Unit
-   boundary".
-
-   The officers' fight routine of character kind 14 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T2B75E = tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_002B7920, which switches on the
-   distance class e->f7C (0..3) as the other kind files do (the kind's target search is
-   kind 15's func_002B7E10, tu_0020ABD0's func_0020CFF0 calls it for both kinds). The middle
-   class (func_002B76E0) is tu_00240CE0.c's func_00240F30 with a factor for the player's
-   life: the lower the life of the player it fights, the likelier the attack
-   (func_002B75C0). Its helpers func_00240D20 / func_00240DC0 / func_00240E20 are kind 1's.
-
-   No data of its own; everything is game state owned elsewhere. */
+/* tu_002B75C0.c - 0x2B75C0-0x2B79A0: the officers' fight routine of character kind 14 (the battle
+   entries of D_004E5BE0.e[], types.h Obj4F5940; here the view T2B75E). tu_0020ABD0.c's
+   func_0020C430 calls the dispatcher func_002B7920, which switches on the distance class e->f7C
+   (0..3). The middle class (func_002B76E0) has a factor for the player's life: the lower the life
+   of the player it fights, the likelier the attack (func_002B75C0). Its helpers func_00240D20 /
+   func_00240DC0 / func_00240E20 are kind 1's (tu_00240CE0.c), its target search is kind 15's
+   func_002B7E10. No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, Act, Unit88, D_004E5BE0 */
@@ -34,7 +27,7 @@ typedef struct {
     s16 f8;             /* 0x88 musou */
 } T2B75Life;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_002413E0.c's T241E) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0) */
 typedef struct T2B75E {
     struct T2B75E *f00; /* 0x00 */
     struct T2B75E *f04; /* 0x04 */
@@ -83,10 +76,10 @@ static void func_002B7660(T2B75E *e);
 static void func_002B76E0(T2B75E *e);
 void func_002B7920(T2B75E *e);
 
-/* ---- helpers (tu_002F5C40.c's forms) ---- */
+/* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed in tu_001D5740.c's form: the result is read back
-   from the seed, so a second roll starts from the stored value in a register */
+/* the game's LCG on the scratchpad seed: the result is read back from the seed, so a second roll
+   starts from the stored value in a register */
 static inline u32 t2b75_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -106,7 +99,7 @@ static inline void t2b75_state(T2B75E *e, u8 k) {
     e->f7D = k;
 }
 
-/* the character id of its motion set, 0x3E without one (tu_00240CE0.c's t240_id) */
+/* the character id of its motion set, 0x3E without one */
 static inline u8 t2b75_id(Chara *c) {
     return c->f110 ? ((T2B75Mot *)c->f110)->f1C : 0x3E;
 }
@@ -154,7 +147,7 @@ static void func_002B76E0(T2B75E *e) {
         return;
     }
     c = e->f14;
-    /* tu_00240CE0.c's func_00240F30: the materialised `||`, the id read again */
+    /* the `||` is materialised, the id read again */
     k = t2b75_id(c);
     z = k == 0x2C;
     if (!z) {
@@ -179,8 +172,8 @@ static void func_002B76E0(T2B75E *e) {
     } else {
         l = &T2B75_E(0)->f80;
     }
-    /* the cast keeps mul.s + sub.s (plain gives adda.s / msub.s); the `||` above is one
-       return in the original (two ifs give one bnez less) */
+    /* the cast keeps mul.s + sub.s (plain gives adda.s / msub.s); the `||` above shares one
+       return */
     if (l->f2 <= l->f0 / 2) {
         g = (50.0f - (f32)(100.0f * ((f32)l->f2 / (f32)l->f0))) / 50.0f;
     } else {

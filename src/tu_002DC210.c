@@ -1,16 +1,12 @@
-/* tu_002DC210: written from scratch as a staging file (batch 254). The file map's row
-   tu_002DC210 (0x2DC210-0x2DC670, 2 functions). Boundary: docs/notes/batch254.md, "Unit
-   boundary: tu_002DC210".
+/* tu_002DC210.c - 0x2DC210-0x2DC670
+   The event camera of a character's special attack: func_002DC210 (tu_00151020.c's func_001529E0)
+   tries the three key lists of the character's motion record (D_004C45D0[k], MotionManager.c's
+   MmRec m70[3]) and starts the first whose eye / at points at the start times of the table
+   D_0036D620[k] neither hit a wall nor sink 50 under the ground; func_002DC500 (tu_00161620.c's
+   func_00164090) drops the frame onto the ground and turns it round at the first of those times
+   that the running camera passes.
 
-   The event camera of a character's special attack: func_002DC210 (tu_00151020.c's
-   func_001529E0) tries the three key lists of the character's motion record (D_004C45D0[k],
-   MotionManager.c's MmRec m70[3]) and starts the first whose eye / at points at the start
-   times of the table D_0036D620[k] neither hit a wall nor sink 50 under the ground;
-   func_002DC500 (tu_00161620.c's func_00164090) drops the frame onto the ground and turns
-   it round at the first of those times that the running camera passes.
-
-   Data: .data 0x36D620-0x36D730 D_0036D620 (u16 [27][5] + 2 bytes of padding; the row's own, only these two
-   functions use it - defined here since batch 251, the unit's data column). */
+   Data: .data 0x36D620-0x36D730 D_0036D620 (u16 [27][5] + 2 bytes of padding). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Act, QVec, D_0039C4A8 / D_0039C4C8 */
@@ -77,8 +73,8 @@ typedef struct {
 
 /* ---- data ---- */
 extern T2DCMot D_004C45D0[62];          /* .bss (MotionManager.c's MmRec) */
-/* .data 0x36D620-0x36D730 (the unit's data column, batch 251): the start times of each motion
-   record's event cameras, 0xFFFF = none; the row ends with 2 bytes of padding */
+/* .data 0x36D620-0x36D730: the start times of each motion record's event cameras, 0xFFFF = none;
+   ends with 2 bytes of padding */
 u16 D_0036D620[27][5] = {
     { 0x0000, 0x002A, 0x0096, 0xFFFF, 0xFFFF },
     { 0x0000, 0x0025, 0x0097, 0xFFFF, 0xFFFF },

@@ -1,31 +1,30 @@
-/* tu_0024A2C0: written from scratch in staging (batch 242). The file map's row tu_0024A2C0
-   (0x24A2C0-0x24A750, 7 functions); boundary: docs/notes/batch242.md, "Unit boundary".
-
-   Small character helpers other units call (all global):
+/* tu_0024A2C0.c - 0x24A2C0-0x24A750
+   Small character helpers:
    - func_0024A2C0 (tu_00151020's func_0015AEF0): a timer of 1/12 per frame in D_0039C6A4;
-     when it has reached 1.0 a 40% roll starts effect 0x20 on the character, then it restarts;
+     when it has reached 1.0 a roll of 40 in 100 starts effect 0x20 on the character,
+     then it restarts;
    - func_0024A370 (func_0015AEF0): c->f184 from the element bits of an attack's flags;
-   - func_0024A440 (tu_00164C10's func_00164F30): effect 0x1D on a kind-2 character while
+   - func_0024A440 (tu_00164810's func_00164F30): effect 0x1D on a kind-2 character while
      tu_002488C0's record of the character has room;
    - func_0024A500 / func_0024A580 / func_0024A690 / func_0024A700: tests of the current
      action (func_0024A580 = the grab target in front, StateBattle.c's func_001D8F20).
 
-   Data: .sbss D_0039C6A4 (the timer; stays an extern). */
+   Data: .sbss D_0039C6A4 (the timer). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, SecHit, func_0016B230 */
 #include "macros.h"         /* SPR */
-#include "effect.h"         /* int func_001CEF70 (the new effect; batch 243) */
-#include "tu_0024A2C0.h"     /* the unit's own functions (batch 243) */
+#include "effect.h"         /* int func_001CEF70 (the new effect) */
+#include "tu_0024A2C0.h"
 
 /* ---- types ---- */
 
-/* Chara.m (Mov, +0x1E0) as this unit reads it: the int at +0x40 is not in types.h's Mov */
+/* Chara.m (Mov, +0x1E0) as this unit reads it: the int at +0x40 */
 typedef struct {
     u8 pad00[0x30];
     Act *f30;           /* 0x210 current action */
     u8 pad34[0x40 - 0x34];
-    int f40;            /* 0x220 (> 0 / >= 3 tested here) */
+    int f40;            /* 0x220 */
     u8 pad44[0xA8 - 0x44];
     Chara *fA8;         /* 0x288 */
     Chara *fAC;         /* 0x28C */

@@ -1,8 +1,8 @@
 #ifndef TU_0015FB70_H
 #define TU_0015FB70_H
-/* tu_0015FB70.c (0x15FB70-0x15FE20) functions other C units call (batch 259). The
-   definitions' types; tu_001F2180.c (T1F2Chr view) and MotionManager.c (void * views of the
-   motion set, func_0015FD30 / func_0015FD50) keep their own local prototypes. */
+/* tu_0015FB70.h - functions of tu_0015FB70.c (0x15FB70-0x15FE20) used by other units. tu_001F2180.c
+   (T1F2Chr view) and MotionManager.c (void * views of the motion set, func_0015FD30 /
+   func_0015FD50) have their own prototypes. */
 
 #include "common.h"
 #include "types.h"

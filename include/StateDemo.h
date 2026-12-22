@@ -1,11 +1,10 @@
 #ifndef STATEDEMO_H
 #define STATEDEMO_H
-/* StateDemo.c (0x1C5F00-0x1C6780) functions other C units call (batch 67, moved from
-   StateBattle.c's local list). */
+/* StateDemo.h - functions of StateDemo.c (0x1C5F00-0x1C6780). */
 
 #include "common.h"
 
-int func_001C5F00(void);    /* the demo flag D_0039C516 (batch 255: was u8 at the definition - same code; tu_0015FFD0 tests it without an andi) */
+int func_001C5F00(void);    /* the demo flag D_0039C516 */
 void func_001C5F10(void);
 void func_001C5F90(void);
 void func_001C5FC0(void);

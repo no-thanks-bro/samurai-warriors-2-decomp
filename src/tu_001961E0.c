@@ -1,17 +1,12 @@
-/* tu_001961E0: written from scratch as a staging file (batch 268). The file map's row
-   tu_001961E0 (0x1961E0-0x196C20, 6 functions), right after src/Stage.c. Boundary:
-   docs/notes/batch268.md, "Unit boundary: tu_001961E0" (Stage.c's tail by every sign:
-   only Stage.c calls these functions, with the prototypes Stage.c declares; they work on
-   Stage.c's scratchpad work area SPR 0x770..0x870).
-
-   The stage header in the scratchpad: func_00196AA0 copies the stage file's 0x100-byte
-   header to SPR 0x770 and makes its offsets pointers (the grid 0x7F0, the five block maps
-   0x7F4[5] when SPR 0x84C is set, three more tables 0x808 / 0x80C / 0x810), sets the grid's
-   float limits 0x830..0x83C and allocates the two pairs of 0x34F-record buffers SPR
-   0x7E0[2][2] (func_001961E0 fills each record from the header); func_00196250 switches the
-   block maps / tables between the headers of the five sub-stages (SPR 0xB54[5]) by the
-   sub-stage D_004E2FA8[0] % 5; func_00196390 maps a kind 2..5 to its index; func_00196A90 is
-   empty. No data. */
+/* tu_001961E0.c - 0x1961E0-0x196C20
+   The stage header in the scratchpad: func_00196AA0 copies the stage file's 0x100-byte header to
+   SPR 0x770 and makes its offsets pointers (the grid 0x7F0, the five block maps 0x7F4[5] when SPR
+   0x84C is set, three more tables 0x808 / 0x80C / 0x810), sets the grid's float limits 0x830..0x83C
+   and allocates the two pairs of 0x34F-record buffers SPR 0x7E0[2][2] (func_001961E0 fills each
+   record from the header); func_00196250 switches the block maps / tables between the headers of
+   the five sub-stages (SPR 0xB54[5]) by the sub-stage D_004E2FA8[0] % 5; func_00196390 maps a kind
+   2..5 to its index; func_00196A90 is empty. Works on Stage.c's scratchpad work area SPR
+   0x770..0x870. */
 
 #include "common.h"
 #include "types.h"          /* D_004E2FA8, func_00118E30 */
@@ -43,8 +38,8 @@ typedef struct {
 
 /* ---- this unit ---- */
 
-/* fill n records of 0x70 at p with the header's first 0x70 bytes (SPR 0x770). `p++` in the
-   argument puts the increment into the jal's delay slot (p += 0x70 after the call: 76.9%) */
+/* fill n records of 0x70 at p with the header's first 0x70 bytes (SPR 0x770). `p++` in the argument
+   puts the increment into the jal's delay slot */
 //@ func_001961E0 0x1961e0
 static void func_001961E0(T196R70 *p, u32 n)
 {
@@ -55,9 +50,8 @@ static void func_001961E0(T196R70 *p, u32 n)
     }
 }
 
-/* the block maps and tables of the current sub-stage (D_004E2FA8[0] % 5). The loop test
-   `(int)i < 5` on a u32 i keeps the loop rolled (guide §6 "Loop pragmas as plain C" (C); an
-   int i unrolls it 8x: 27.6%) */
+/* the block maps and tables of the current sub-stage (D_004E2FA8[0] % 5). The loop test `(int)i <
+   5` on a u32 i keeps the loop rolled (an int i unrolls it) */
 //@ func_00196250 0x196250
 void func_00196250(void *p)
 {
@@ -90,8 +84,8 @@ void func_00196250(void *p)
     }
 }
 
-/* the index of kind k (2..5): 5..8 when b is set, else 1..4; others 9 / 0. The cases in
-   ascending order give the original's descending compare chain (5, 4, 3, 2) */
+/* the index of kind k (2..5): 5..8 when b is set, else 1..4; others 9 / 0. The cases are in
+   ascending order for the descending compare chain */
 //@ func_00196390 0x196390
 static int func_00196390(int k, int b)
 {
@@ -153,11 +147,10 @@ int func_00193770(void);                            /* Stage.c */
 int func_00190890(u8 *c, int k);                    /* tu_00190780 */
 int func_00190910(QVec *pos, int k);                /* tu_00190780 */
 
-/* Sets every block's and grid vertex's kind index (func_00196390; flag 1 where
- * func_00190910 / func_00190890 hold at its centre / its cell of 10) and marks each grid
- * square whose four corners differ in kind with an edge flag and a direction. Game mode 2
- * only does the blocks of map 0. Batch 261 (4 runs: x declared before z, which numbers the
- * first loop's counters as the original; pos declared before q for the frame). */
+/* Sets every block's and grid vertex's kind index (func_00196390; flag 1 where func_00190910 /
+ * func_00190890 hold at its centre / its cell of 10) and marks each grid square whose four corners
+ * differ in kind with an edge flag and a direction. Game mode 2 only does the blocks of map 0. x is
+ * declared before z for the loop counters' registers, pos before q for the frame. */
 //@ func_00196450 0x196450
 void func_00196450(void)
 {

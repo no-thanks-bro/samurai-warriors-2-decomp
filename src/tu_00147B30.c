@@ -1,15 +1,10 @@
-/* tu_00147B30: 0x147B30-0x14FF00 (65 functions). Group A written in staging (batch 136),
-   merged in batch 135.
-   The model module (model.h's Model / ModelInst / ModelInst2 / MdlObj20 / the 0xA0 resource
-   object): clear / set-up / release of the objects, the GS packets of a model (DMA ref tags
-   into the scratchpad packet at SPR 0x158, double-buffered by the frame index SPR 0x150), the
-   bone records (0x70: two vectors and the matrix built from them by VU0 micro 0x50) and the
-   key streams that animate them (one word per channel: bone index, channel, key width and
+/* tu_00147B30.c - 0x147B30-0x14FF00: the model module (model.h's Model / ModelInst / ModelInst2 /
+   MdlObj20 / the 0xA0 resource object): clear / set-up / release of the objects, the GS packets of
+   a model (DMA ref tags into the scratchpad packet at SPR 0x158, double-buffered by the frame index
+   SPR 0x150), the bone records (0x70: two vectors and the matrix built from them by VU0 micro 0x50)
+   and the key streams that animate them (one word per channel: bone index, channel, key width and
    count; keys are (time, a, b, c, d) cubic segments).
-   The types are this file's own views (prefix T147), with every member the group-A functions
-   touch; the old file's Ent70 / Own148 / Def148 / Obj14F are T147Bone / T147Inst2 /
-   T147Mdl / T147Inst here.
-   Functions tagged "//@ name 0xADDR"; the others are INCLUDE_ASM lines. */
+   The types are this file's own views (prefix T147). */
 
 #include "common.h"
 #include "types.h"          /* func_00118950 (fill), func_00118BC0 (clear) */
@@ -231,8 +226,7 @@ typedef struct {
     u32 fC;
 } T147O10;
 
-/* a vector copied from its .data template by the row and by members (guide, "Template double
-   copy": the array first) */
+/* a vector copied from its .data template by the row and by members */
 typedef struct {
     f32 x, y, z, w;
 } T147V4;
@@ -250,7 +244,7 @@ extern T147VU D_00362D70;   /* .data: a model's front, (0, 0, 1, 0) */
 
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
-void func_00143948(void *d, void *s);                          /* gcclib_00143718 (gcc): copy x, y, z */
+void func_00143948(void *d, void *s);  /* gcclib_00143718 (gcc): copy x, y, z */
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 
 /* this unit, defined below */
@@ -959,8 +953,8 @@ void func_00148E80(T147Inst2 *p, u32 n) {
 }
 
 /* bones a..b of a ModelInst2 back to the rest rotation of its model (w = 1). The second loop,
-   run when there is a second model with bones, copies the same first-model rotations into
-   the same first bone set again (f1E8 / f1F0, not f1EC / f1F4 - so in the original). */
+   run when there is a second model with bones, copies the same first-model rotations into the
+   same first bone set again (f1E8 / f1F0, not f1EC / f1F4), as in the game. */
 //@ func_00148F30 0x148f30
 void func_00148F30(T147Inst2 *p, int a, int b) {
     int i;
@@ -1154,10 +1148,10 @@ static inline void t147_mtx(T147Bone *b, Mat *root, int k) {
 
 /* The bone matrices of a ModelInst2 for frame k, below the root matrix: a copy of the matrix of
    bone f201 of the model it hangs on (f1FC), else m1A0 times the scratchpad matrix at
-   0x70000080. flag 0: the bones a
-   fixed list names, group 2 and group 1 (hanging: func_0014EAC0 after two frames, when b2 is
-   set and the first model shows); 1: a shorter list; 2: none; else group 0.
-   func_0014EAC0's rotation is the parent bone's matrix times the scratchpad one, or m1A0. */
+   0x70000080. flag 0: the bones a fixed list names, group 2 and group 1 (hanging: func_0014EAC0
+   after two frames, when b2 is set and the first model shows); 1: a shorter list; 2: none; else
+   group 0. func_0014EAC0's rotation is the parent bone's matrix times the scratchpad one, or
+   m1A0. */
 //@ func_00149B00 0x149b00
 static void func_00149B00(T147Inst2 *p, int flag, int k) {
     Mat root;
@@ -1358,7 +1352,7 @@ void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t) {
     if (a == NULL) {
         return;
     }
-    b = t147_bonesx(p);    /* chosen twice, as the original's code does */
+    b = t147_bonesx(p);    /* chosen twice */
     b = t147_bonesx(p);
     h = a->f0;
     k = h->keys;
@@ -1677,8 +1671,7 @@ void func_0014E750(T147Inst2 *p) {
                 vu0CopyVector(&w, &u);
             }
             {
-                f32 t; /* the wrapped difference in a local: t * s (an inline call's
-                          result times s gave madd s, t) */
+                f32 t; /* the wrapped difference in a local: the operand order of the madd */
                 t = wrap_h(e->v10.x - w.x);
                 e->v10.x = w.x + t * s;
                 t = wrap_h(e->v10.y - w.y);
@@ -1703,12 +1696,12 @@ static inline f32 t147_max(f32 a, f32 b) {
 }
 
 /* the hanging bones (group 1: sleeves, skirts, hair) of a ModelInst2 for frame k, below the
-   matrix root. First each bone's matrix, made with those of its parents that are not up to
-   date yet, with the last frame's position kept; then each bone is moved: towards its tip in
-   the parent's space (f18 along it, f1C down), out of the body on the side f8C names (the
-   body's angle is the yaw of rot), and to the bone's length from the tip.
-   The `if (0)` block is needed (a switched-off debug copy in the original?): code MWCC
-   removes late keeps the vector's stack slot and turns the loop's label padding off. */
+   matrix root. First each bone's matrix, made with those of its parents that are not up to date
+   yet, with the last frame's position kept; then each bone is moved: towards its tip in the
+   parent's space (f18 along it, f1C down), out of the body on the side f8C names (the body's
+   angle is the yaw of rot), and to the bone's length from the tip. The `if (0)` block is needed:
+   code the compiler removes late keeps the vector's stack slot and turns the loop's label
+   padding off. */
 //@ func_0014EAC0 0x14eac0
 static void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k) {
     T147Mdl *m = T147_MDL(p);

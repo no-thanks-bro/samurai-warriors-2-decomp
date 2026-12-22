@@ -1,41 +1,27 @@
-/* tu_00106300: written from scratch as a staging file (batch 252). The file map's row
-   tu_00106300_cdvd_dma (0x106300-0x106C10, 11 functions; the unit drops the suffix) and the
-   first two functions of the row tu_00106C10_gs (0x106C10-0x106C80): 0x106300-0x106C80,
-   13 functions. Boundary: docs/notes/batch252.md, "Unit boundary: tu_00106300".
+/* tu_00106300.c - 0x106300-0x106C80: the engine's start-up and frame hooks. The ordering table of
+   the DMA packets (ten layer heads in the packet buffer D_0043FC10, sent as REF tags by
+   func_00106300 at the frame start), the IOP start-up (func_001069C0: reboot with IOPRP300.IMG,
+   func_00106820: the modules of MODULES.BIN), the DMA channels (func_001067B0), the engine init /
+   exit called by main (func_00106AE0 / func_00106B60), and the three frame hooks the mode loop
+   calls (func_00106BD0, func_00106C10, func_00106C40: the random seed at SPR 0x15C). The libcdvd /
+   libsif / libkernl callees are declared with the SDK's names in comments.
 
-   The engine's start-up and frame hooks: the ordering table of the DMA packets (ten layer
-   heads in the packet buffer D_0043FC10, sent as REF tags by func_00106300 at the frame
-   start), the IOP start-up (func_001069C0: reboot with IOPRP300.IMG, func_00106820: the
-   modules of MODULES.BIN), the DMA channels (func_001067B0), the engine init / exit
-   called by main (func_00106AE0 / func_00106B60), and the three frame hooks the mode loop
-   calls (func_00106BD0, func_00106C10, func_00106C40: the random seed at SPR 0x15C).
-
-   The libcdvd / libsif / libkernl callees (gcc library code, asm) are declared with the
-   SDK's names in comments.
-
-   Data used:
-     .rodata 0x3747B0-0x3747F0  the two path literals (C, func_00106820 / func_001069C0)
-     .data   0x35D6B0-0x35D6F8  the module table (9 x {offset, size} in qwords): the
-                                template of func_00106820's local initializer (C)
-     .sbss   D_0039C3E0 / D_0039C3E4 (tu_00100DE0's DMA channels) - extern
-     .bss    0x43FC10-0x46FC18  the packet buffer D_0043FC10 (2 x 0x18000), its fill
-                                D_0046FC10 and the layer heads D_0046FC14 (the rows before,
-                                0x104290-0x106300) - extern
-             0x46FC20-0x46FC30  D_0046FC20, the SIF DMA record of func_00106820 - extern */
+   Data:
+   .rodata 0x3747B0-0x3747F0  the two path literals (func_00106820 / func_001069C0)
+   .data   0x35D6B0-0x35D6F8  the module table (9 x {offset, size} in qwords): the template of
+                              func_00106820's local initializer
+   .bss    0x46FC20-0x46FC30  D_0046FC20, the SIF DMA record of func_00106820 */
 
 #include "common.h"
 #include "tu_00100DE0.h"   /* func_001014A0, func_001020A0, func_001020B0, func_00102350, func_001023B0 */
 #include "tu_00100840.h"   /* sceCdlFILE */
 #include "linkdata.h"      /* func_00102D80 (alloc), func_00102E90 (free) */
 #include "tu_00104290.h"   /* the packet buffer and the ordering table */
-#include "tu_00143B80.h"   /* func_00143EA0 / func_00144210 / func_00144270 (batch 251) */
-#include "tu_0023A040.h"   /* func_0023A9C0 (batch 253) */
-#include "tu_00114ED0.h"    /* func_001151E0 (batch 265) */
+#include "tu_00143B80.h"   /* func_00143EA0 / func_00144210 / func_00144270 */
+#include "tu_0023A040.h"   /* func_0023A9C0 */
+#include "tu_00114ED0.h"    /* func_001151E0 */
 
 /* ---- types ---- */
-
-/* the ordering table's records T104Ot / T104Node and the buffer state T104Fill:
-   include/tu_00104290.h */
 
 /* the module table */
 typedef struct {
@@ -80,7 +66,6 @@ typedef struct {
 
 extern T106DmaChan *D_0039C3E0;         /* .sbss the GIF channel (tu_00100DE0) */
 extern T106DmaChan *D_0039C3E4;         /* .sbss the VIF1 channel (tu_00100DE0) */
-/* D_0043FC10 (the packet buffer) / D_0046FC10 (its fill and the layer heads): include/tu_00104290.h */
 extern T106SifDma D_0046FC20;           /* .bss */
 
 /* ---- prototypes ---- */
@@ -108,8 +93,7 @@ void FlushCache(int op);
 int GetThreadId(void);
 int ChangeThreadPriority(int id, int prio);
 
-/* the packet rows before (0x104290-0x106300, asm) */
-/* func_00104320 / func_00104380 (the end / start of the frame's DMA chain): include/tu_00104290.h */
+/* the pads and the packet library (0x103060-0x106300) */
 void func_00104110(void);               /* libmtap / libpad start (tu_00103060) */
 void func_001041F0(void);               /* close all, libpad / libmtap end (tu_00103060) */
 void func_001038F0(void);               /* the pads' frame update (tu_00103060) */
@@ -117,9 +101,7 @@ void func_00103030(void);               /* tu_00102A50 */
 void func_00102980(void);               /* tu_001029F0 */
 void func_001029D0(void);               /* tu_001029F0 */
 void func_00102B50(void);               /* tu_00102A50 */
-/* func_0023A9C0 (the memory-card init): tu_0023A040.h (batch 253) */
 void func_00118550(void);
-/* func_00143EA0 / func_00144210 / func_00144270: tu_00143B80.h (batch 251) */
 
 static void func_00106300(void);
 void func_00106530(void);
@@ -138,8 +120,6 @@ void func_00106C40(f32 dt);
 #define T106_SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
 /* ---- helpers ---- */
-
-/* the packet buffer's alloc inline t104_get: include/tu_00104290.h */
 
 /* empty the buffer and link the ten layer heads (the head pointer is read again after
    every store through it: a member of the D_0046FC10 block) */

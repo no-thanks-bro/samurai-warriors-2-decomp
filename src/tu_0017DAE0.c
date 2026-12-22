@@ -1,22 +1,15 @@
-/* tu_0017DAE0: written from scratch as a staging file (batch 276), promoted in batch 267; all
-   12 functions are C, seven static (func_0017DAE0, the largest, since batch 309). The file map's row
-   tu_0017DAE0 (0x17DAE0-0x180FF0, 12 functions), between tu_0017D360 and tu_00180FF0.
-   Boundary: docs/notes/batch276.md, "Unit boundary: tu_0017DAE0".
-
-   The battle-map units' per-frame pass (types.h Unit88, D_004E5BE0.unit[0x184]; here the
-   view TdaU): func_0017FD00 walks the used units and runs for each its position update
-   (func_0017F9D0: the x / z point of a unit that walks with its soldiers (flag 0x20000) from
-   its leading entry, the map cells, the BGM cue of the unit-base record 0x11), its timers
-   (func_0017F6C0) and the drawing of its markers on the mini-maps (func_0017DAE0). The route helpers
-   tu_001BF8E0.c calls: func_0017FE10 (troops from the soldiers' life), func_0017FF80 (taken
-   off its soldiers), func_0017FFB0 (put on them); the soldiers' move speed (func_0017FFF0)
-   and the per-frame soldier pass func_001808D0 with its steps func_00180290 / 0x180110.
-
-   No data of its own; everything is extern. */
+/* tu_0017DAE0.c - 0x17DAE0-0x180FF0: the battle-map units' per-frame pass (types.h Unit88,
+   D_004E5BE0.unit[0x184]; here the view TdaU): func_0017FD00 walks the used units and runs for
+   each its position update (func_0017F9D0: the x / z point of a unit that walks with its
+   soldiers (flag 0x20000) from its leading entry, the map cells, the BGM cue of the unit-base
+   record 0x11), its timers (func_0017F6C0) and the drawing of its markers on the mini-maps
+   (func_0017DAE0). The route helpers tu_001BF8E0.c calls: func_0017FE10 (troops from the
+   soldiers' life), func_0017FF80 (taken off its soldiers), func_0017FFB0 (put on them); the
+   soldiers' move speed (func_0017FFF0) and the per-frame soldier pass func_001808D0 with its
+   steps func_00180290 / 0x180110. */
 
 #include "common.h"
-#include "types.h"          /* Unit88, UnitCell, Chara, Big4E5BE0 D_004E5BE0, D_004E2F70,
-                               func_00191510, func_001F5DC0 */
+#include "types.h"
 #include "macros.h"         /* MIN, MAX, SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "sc_ctrl.h"        /* func_00182770 */
@@ -148,14 +141,13 @@ int func_00190890(u8 *c, int k);                 /* tu_00190780.c */
 int func_001F8220(u8 *c, TdaC2 *out);            /* tu_001F6F20.c: the gates of c's area */
 void func_001C3260(int on, f32 x);               /* tu_001BF8E0.c */
 void func_001C1470(TdaU *u);                     /* tu_001BF8E0.c: give the unit its soldiers */
-void func_002EB0E0(u32 obj, int se);             /* tu_002E9440.h: a sound on an object */
-int func_001CE720(int p, QVec *pos, QVec *dir, int x);  /* effect.h */
+void func_002EB0E0(u32 obj, int se);             /* a sound on an object */
+int func_001CE720(int p, QVec *pos, QVec *dir, int x);
 void func_001914E0(void *out, void *pos);        /* tu_00190780.c: an area-local x / z to the world */
 
 /* ---- this unit ---- */
 
-/* the s16 min the original inlined; MAX (macros.h) evaluates it twice (tu_001F2180.c's
-   t1f2_lt16, sc_ctrl.c's sc_lt16) */
+/* the s16 min as an inline; MAX (macros.h) evaluates it twice */
 static inline s16 tda_lt16(s16 a, s16 b) {
     return a < b ? a : b;
 }

@@ -2,13 +2,13 @@
 #include "linkdata.h"   /* FileState D_0043F460: the BGM archive's sector and table */
 #include "types.h"           /* D_004E1889 */
 #include "tu_0017BFE0.h"
-#include "tu_00114ED0.h"    /* func_001156E0, func_00115880 (batch 265) */
+#include "tu_00114ED0.h"    /* func_001156E0, func_00115880 */
 int func_001157F0(void);                    /* tu_00114ED0 (u16 there): the stream is busy */
 void func_001157B0(int fade);               /* tu_00114ED0 (u16 there): stop */
 void func_00115810(int vol, int fade);      /* tu_00114ED0 ((int, u16) there): volume */
 
-/* tu_0017BFE0.c - 0x17BFE0-0x17C2F0, the BGM front end over the sound driver (tu_00115xxx):
- * the requested and the playing BGM id (0x28 = none). Batch 217: the whole unit in C. */
+/* tu_0017BFE0.c - 0x17BFE0-0x17C2F0: the BGM front end over the sound driver (tu_00115xxx): the
+ * requested and the playing BGM id (0x28 = none). */
 
 extern u8 D_0039C4D0;           /* .sbss the requested BGM id (0x28 = none) */
 extern u8 D_0039C4D4;           /* .sbss the playing BGM id (0x28 = none) */

@@ -1,16 +1,13 @@
-/* tu_0033B5C0: written from scratch as a staging file (batch 264). The file map's row
-   tu_0033B5C0 (0x33B5C0-0x33BAB0, 2 functions), the row before src/tu_0033BAB0.c. Boundary:
-   docs/notes/batch264.md, "Unit boundary: tu_0033B5C0".
+/* tu_0033B5C0.c - 0x33B5C0-0x33BAB0: the battle entries' routines of event modes 0 and 1.
 
-   The battle entries' routines of event modes 0 and 1 (tu_0020A1F0's func_0020CBF0 switches
-   on D_004E2DC8[0]: 0 func_0033B5C0, 1 func_0033B6D0, 2 tu_00339C10, 3 tu_0033A180, 4
-   tu_0033A640, 5 tu_0033AAC0). func_0033B5C0: a live entry runs the routine of its
-   character kind (8..11, tu_002F5C40 / tu_002F75C0's functions); func_0033B6D0: the entry
-   walks to the best item lying on the field (ItemModel.c's D_005A2450): of the nearest
-   5 - (the player's level byte) items within 125000 the one of the highest kind (16 at once,
-   15, 14, 13), to a point 300 behind it; with none it stands still.
+   tu_0020A1F0's func_0020CBF0 switches on the mode D_004E2DC8[0]: 0 func_0033B5C0, 1 func_0033B6D0,
+   2 tu_00339C10, 3 tu_0033A180, 4 tu_0033A640, 5 tu_0033AAC0. func_0033B5C0: a live entry runs the
+   routine of its character kind (8..11, tu_002F5C40 / tu_002F75C0's functions); func_0033B6D0: the
+   entry walks to the best item lying on the field (ItemModel.c's D_005A2450): of the nearest 5 -
+   (the player's level byte) items within 125000 the one of the highest kind (16 at once, 15, 14,
+   13), to a point 300 behind it; with none it stands still.
 
-   The entry view T33B5E is tu_0020A1F0.c's T20AE. No data of its own. */
+   The entry view T33B5E is tu_0020A1F0.c's T20AE. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, D_004DEAB0, D_0038C9F0 */
@@ -219,7 +216,7 @@ void func_0033B6D0(T33B5E *e) {
             }
         }
     }
-    /* the highest kind of the first 5 - level; the preset 5 and the reused d give the original's registers */
+    /* the highest kind of the first 5 - level; the preset 5 and the reused d set the registers */
     best = 5;
     n = best - level;
     prio = 0;

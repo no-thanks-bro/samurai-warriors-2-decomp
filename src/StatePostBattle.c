@@ -1,27 +1,17 @@
-/* StatePostBattle.c -- 0x22AF30-0x22FAA0 (19 functions, 0x4B70 bytes).
+/* StatePostBattle.c - 0x22AF30-0x22FAA0
    The post-battle state (state 0x12 of the state table at .rodata 0x374588: init
    func_0022D460, exit func_0022DA90, update func_0022DAF0, func_0022F5C0, draw func_0022F5D0).
    It takes the battle result of each player (experience, items, money, the stage record),
-   runs the result pages (W.f04) and draws them through ScenePreBattle-side drawing functions
-   (func_002C....). Written from scratch as a staging file (batch 74), promoted in batch 77.
-   Notes: docs/notes/batch74.md, docs/notes/batch77.md.
+   runs the result pages (W.f04) and draws them through the page functions of tu_002C2160.c.
 
-   Status: 19 of 19 functions MATCH: the small ones func_0022B490 .. func_0022F5C0
-   (func_0022BD20 in batch 311), func_0022BE00 (batch 84's colour rule, applied in batch 85),
-   func_0022AF30 (0x560, batch 83), func_0022C6A0 (0x5E0), func_0022CC80 (0x320), func_0022CFA0
-   (0x4C0), func_0022D460 (0x630), func_0022F5D0 (0x4D0) and func_0022DAF0 (0x1AD0, batch 311).
-   func_0022BEA0 last (batch 313).
-   No pragmas.
-
-   Data (docs/notes/batch74.md):
-     .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The original reaches
-             its per-player arrays from the first label (`%lo(D_00597C20)` + p * size + offset)
-             and every other label of the range is a constant member (`%lo(D_00597C20 + off)`),
-             so it is declared as one struct extern and every access is a member
-     .rodata from C: jtbl_0037BEA0 (func_0022C3E0), "StatePostBattle.c" D_0037BF50 and
-             jtbl_0037BF70 (func_0022D460), the three tables 0x37BFA0, 0x37BFC0, 0x37BFF0
-             (func_0022DAF0); the message table D_00388EC0 (types.h) and
-             the character table D_00378680 are externs */
+   Data:
+     .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The per-player arrays
+             are reached from the first label (`%lo(D_00597C20)` + p * size + offset) and every
+             other label of the range is a constant member (`%lo(D_00597C20 + off)`), so it is
+             declared as one struct and every access is a member
+     .rodata jump table 0x37BEA0 (func_0022C3E0), "StatePostBattle.c" 0x37BF50, jump table
+             0x37BF70 (func_0022D460), the three tables 0x37BFA0, 0x37BFC0, 0x37BFF0
+             (func_0022DAF0) */
 
 #include "common.h"
 #include "macros.h"
@@ -32,14 +22,13 @@
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "saveload.h"       /* func_00323100, func_0031FE60 */
 #include "StateShop.h"      /* func_002E60D0 */
-#include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 (batch 189) */
-#include "tu_003524F0.h"    /* func_00352660 (batch 229; was in types.h) */
-#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213), func_00310490 / 0x310830 (T310Val *;
-                               batch 219) */
+#include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 */
+#include "tu_003524F0.h"
+#include "tu_0030BFF0.h"
 
 /* ---- types ---- */
 
-/* an item record (0x13 bytes; StatePreBattle.c SpbItem, ScenePreBattle.c PbItem) */
+/* an item record (0x13 bytes) */
 typedef struct {
     u8 id;          /* 0x00 */
     u8 f1;          /* 0x01 */
@@ -136,7 +125,7 @@ typedef struct {
     u32 money;          /* 0x238 */
 } SpoSnap;
 
-/* a player's record list (func_00311E40 fills it; StateShop.c ShopPl, StatePreBattle.c SpbPl) */
+/* a player's record list (func_00311E40 fills it) */
 typedef struct {
     u8 data[0x98];
     u8 n;           /* 0x98 */
@@ -266,23 +255,18 @@ extern SpoWork D_00597C20;
 #define W D_00597C20
 
 extern SpoSnap D_004E235C;
-/* D_004E186E, D_004E2FC8, D_004E2F98, D_004E0FF0 (highest floor): types.h (batch 77);
-   D_004E2E80 / D_004E2E88 (D_004DEAB0 + 0x43D0 / 0x43D8, the players' items): types.h (batch 75) */
 extern u8 *D_004CA8AC[];        /* (sc_ctrl.c; SeManager.c: Obj4CA8AC *) */
 extern int D_005C50E0[];
 extern int D_005C50DC[];
 extern int D_005C50BC[];
-/* D_005C5418 (ScenePreBattle.c W.f328): types.h (batch 157) */
 extern u8 D_004E0FF2[];         /* D_004DEAB0 + 0x2542: bit array */
 extern u8 D_004E0FF9[];         /* D_004DEAB0 + 0x2549 */
-extern u32 D_004CA8B8[];        /* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 point pairs; func_0022AF30) */
+/* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 point pairs; func_0022AF30) */
+extern u32 D_004CA8B8[];
 
 /* ---- functions ---- */
 
-/* other units (the func_002C.... page / draw functions are tu_002C2160.c, func_00310490 .. 0x311F70 tu_0030BFF0.c; func_001A6FD0, func_00105670, func_001A4460: types.h, func_00352660:
-   tu_003524F0.h,
-   func_002E60D0: StateShop.h (batch 77)) */
-int func_001A1B40(int p, u32 n, int f);    /* tu_0019E2E0 (batch 269: n is u32 at the definition) */
+int func_001A1B40(int p, u32 n, int f);    /* tu_0019E2E0 (n is u32 at the definition) */
 void func_002C2160(int k);
 void func_002C5EA0(SpoE *e);
 void func_002C5F30(SpoE *e);
@@ -291,7 +275,6 @@ void func_002C72D0(SpoD *d);
 void func_002C6960(SpoD *d);
 void func_002C8960(void);
 void func_001A7570(void);
-/* func_00310830 / func_00310490: tu_0030BFF0.h (batch 219; func_00310BC0: types.h, batch 83) */
 void func_0017C2F0(int a, int b, int c);
 void func_002C2FA0(void *a, void *b, int ch, int d, u32 e);    /* u32 e: W.f30 loaded first */
 void func_002C5FC0(void *a, int p, SpoE *e);
@@ -334,8 +317,7 @@ static inline void mode_step(void) {
     }
 }
 
-/* stage word D_004E2DDC, the != 2 arm first (= StatePreBattle.c spb_dd(), Field.c stg_dd();
-   types.h stg_cur() has the == 2 arm first) */
+/* stage word D_004E2DDC, the != 2 arm first (types.h stg_cur() has the == 2 arm first) */
 static inline int spo_dd(void) {
     if (D_004E2DC0[0] != 2) {
         return D_004E2DDC[0];
@@ -774,7 +756,9 @@ static void func_0022C3E0(int k)
     W.f0C = 2;
 }
 
-/* Result page 5 / 6 / 7 step (W.f04 = W.f08): the stage-clear bonus (func_0017C2F0 / func_0017BD10 by the character table D_00378680 + 0x1400), then the mode request by game mode, or the mode step. (batch 74; MATCH since the batch 75 harness pairing fix) */
+/* Result page 5 / 6 / 7 step (W.f04 = W.f08): the stage-clear bonus (func_0017C2F0 / func_0017BD10
+   by the character table D_00378680 + 0x1400), then the mode request by game mode, or the mode
+   step. */
 
 //@ func_0022C6A0 0x22c6a0
 static void func_0022C6A0(void)
@@ -869,7 +853,8 @@ static void func_0022C6A0(void)
     }
 }
 
-/* Result page handler by W.f04 (jump table jtbl_0037BF30 from C): the page set-ups (func_002C2160 / func_002C5EA0 / ...), the save message (sprintf of D_00388EC0[0x80] / [0x7E] into a 0x100 stack buffer). (batch 74; MATCH since the batch 75 harness pairing fix) */
+/* Result page handler by W.f04: the page set-ups (func_002C2160 / func_002C5EA0 / ...), the save
+   message (sprintf of D_00388EC0[0x80] / [0x7E] into a 0x100 stack buffer). */
 
 //@ func_0022CC80 0x22cc80
 static void func_0022CC80(void)
@@ -1131,7 +1116,7 @@ void func_002C81F0(void);
 extern u8 D_005C50D0[];
 
 /* mark item id as seen; the no-op casts make MWCC compute the byte and the mask again for the
-   store, as the original does */
+   store */
 static inline void spo_seen(int id)
 {
     if (!(D_004E188E[id >> 3] & (u8)(1 << (id % 8)))) {
@@ -1642,7 +1627,8 @@ static void func_0022F5C0(void)
 {
 }
 
-/* The draw (state table, draw slot): the background (func_002C2FA0), three GS packets, the page's draw function by W.f04 (jtbl_0037C030), the help line by page (jtbl_0037C010), func_002C2810. (batch 74; MATCH since the batch 75 harness pairing fix) */
+/* The draw (state table, draw slot): the background (func_002C2FA0), three GS packets, the page's
+   draw function by W.f04 (jtbl_0037C030), the help line by page (jtbl_0037C010), func_002C2810. */
 
 //@ func_0022F5D0 0x22f5d0
 static void func_0022F5D0(void)

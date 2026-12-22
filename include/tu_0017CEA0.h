@@ -1,7 +1,6 @@
-/* tu_0017CEA0.h - the characters' search grid of tu_0017CEA0.c (batch 253; written from
-   scratch in batch 260) that MotionManager.c fills and reads (its two grids D_004C2120 /
-   D_004C02F0): a tree of up to 0xA0 nodes by the quadrant of x / z, plus a list of eight
-   "big" items outside the tree. */
+/* tu_0017CEA0.h - the characters' search grid of tu_0017CEA0.c, which MotionManager.c fills and
+   reads (its two grids D_004C2120 / D_004C02F0): a tree of up to 0xA0 nodes by the quadrant of x
+   / z, plus a list of eight "big" items outside the tree. */
 #ifndef TU_0017CEA0_H
 #define TU_0017CEA0_H
 
@@ -33,8 +32,7 @@ typedef struct {
 } T17List;
 
 void func_0017CEA0(T17Grid *g);                                          /* clear */
-/* add an item: the float before the int, as MotionManager.c's parked
-   func_00177CB0 needs it (same code for the definition, batch 253) */
+/* add an item; the float stands before the int, as its caller func_00177CB0 needs it */
 int func_0017CFA0(T17Grid *g, QVec *p, void *item, f32 s, int big);
 u32 func_0017D2C0(T17Grid *g, T17List *l, f32 *box);                     /* items near a box */
 

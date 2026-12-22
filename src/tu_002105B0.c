@@ -1,28 +1,23 @@
-/* tu_002105B0: written from scratch in staging (batch 248). The file map's rows tu_00210220
-   (without its first function, 0x210220) and tu_002106E0: 0x2105B0-0x210B60, 15 functions
-   that own the scratchpad block SPR 0x180-0x19F (no other function of the game reads it);
-   boundary: docs/notes/batch248.md, "Unit boundary". The function before, func_00210220, is a
-   battle-entry update (src/tu_0020A1F0.c's last function); the next one, 0x210B60, is tu_00210B60's.
-
-   The stage's model set (tu_00196E60's func_00197A10 loads it, func_00197980 frees it):
-   - func_00210A30 relocates the file b (b[0] offsets to b[1..]: three model lists and the
-     shape-box list), puts the lists into SPR 0x180-0x198 and allocates the two box tables
-     SPR 0x190 / 0x194; func_00210960 turns a list's sizes into pointers, func_00210890 fills
-     the box tables, func_00210780 offsets every model's box by its position (func_002106E0)
-     and prepares it (tu_00204B00's func_00207F70); func_002109D0 frees the box tables;
-   - func_002105B0 .. func_002106B0: the readers (a model's info byte, the three model
-     lists, the 12 fixed models after the count, the two box tables). */
+/* tu_002105B0.c - 0x2105B0-0x210B60: the stage's model set, held in the scratchpad block SPR
+   0x180-0x19F (tu_00196E60.c's func_00197A10 loads it, func_00197980 frees it):
+   - func_00210A30 relocates the file b (b[0] offsets to b[1..]: three model lists and the shape-box
+     list), puts the lists into SPR 0x180-0x198 and allocates the two box tables SPR 0x190 / 0x194;
+     func_00210960 turns a list's sizes into pointers, func_00210890 fills the box tables,
+     func_00210780 offsets every model's box by its position (func_002106E0) and prepares it
+     (tu_00204B00.c's func_00207F70); func_002109D0 frees the box tables;
+   - func_002105B0 .. func_002106B0: the readers (a model's info byte, the three model lists, the 12
+     fixed models after the count, the two box tables). */
 
 #include "common.h"
 #include "types.h"          /* func_00118BC0, D_004E2DC0 */
 #include "macros.h"         /* SPR */
 #include "linkdata.h"       /* func_00102D00, func_00102E90 */
-#include "tu_002105B0.h"    /* this unit's functions other units call (batch 247) */
+#include "tu_002105B0.h"
 
 /* ---- types ---- */
 
-/* a model record of the lists (tu_00204B00.c's T204Mdl): the box min / max at 0x50 / 0x60
-   (func_002106B0 returns &f50), its position at 0x90; the header has the typedef */
+/* a model record of the lists: the box min / max at 0x50 / 0x60 (func_002106B0 returns &f50), its
+   position at 0x90; the header has the typedef */
 struct T210Mdl {
     u8 pad00[0x50];
     f32 f50;            /* 0x50 box min x */
@@ -40,7 +35,7 @@ struct T210Mdl {
 
 /* ---- functions of other units ---- */
 
-void func_00207F70(T210Mdl *p, int flag, u16 id);  /* tu_00204B00.c (local there, T204Mdl *) */
+void func_00207F70(T210Mdl *p, int flag, u16 id);  /* tu_00204B00.c (T204Mdl * there) */
 
 /* ---- functions ---- */
 
@@ -185,9 +180,8 @@ void func_002109D0(void) {
     }
 }
 
-/* the list ends (p + 1: the entries after the count) are taken right after each call: the
-   original keeps them in t3 / t2 / a1 across the static callee (proof that func_00210960 is
-   static in this file) */
+/* the list ends (p + 1: the entries after the count) are taken right after each call: they stay in
+   t3 / t2 / a1 across func_00210960, which is static */
 //@ func_00210A30 0x210a30
 void func_00210A30(u8 *a, u32 *b) {
     u32 i;

@@ -1,12 +1,8 @@
-/* tu_001A7EA0: written from scratch as a staging file (batch 268). The file map's row
-   tu_001A7EA0 (0x1A7EA0-0x1A8A00, 2 functions), after the row tu_001A7B50. Boundary:
-   docs/notes/batch268.md, "Unit boundary: tu_001A7EA0".
-
-   The scroll bar (types.h: func_001A8860): eight sprite packets from the common parts
-   textures 0x3F25 (one), 0x3F26 (one) and 0x3F27 (six; func_001A8860 fetches the 0x3F28
-   handle without using it), filled by func_001A7EA0 (given the first packet; it writes the
-   eight 0x50-byte packets in a row, the last three with the 0x3F28 handle) and sent
-   (func_00105A20). No data. */
+/* tu_001A7EA0.c - 0x1A7EA0-0x1A8A00
+   The scroll bar (func_001A8860): eight sprite packets from the common parts textures 0x3F25 (one),
+   0x3F26 (one) and 0x3F27 (six; func_001A8860 fetches the 0x3F28 handle without using it), filled
+   by func_001A7EA0 (given the first packet; it writes the eight 0x50-byte packets in a row, the
+   last three with the 0x3F28 handle) and sent (func_00105A20). */
 
 #include "common.h"
 #include "types.h"          /* D_004E3070, func_00107040, func_00105980 / 0x105A20, func_001A8860 */
@@ -29,12 +25,11 @@
     p[k + 6] = SCE_GS_SET_XYZ(T1A7_PX(xa), T1A7_PY(ya), 0xFFFE - z);              \
     p[k + 8] = SCE_GS_SET_XYZ(T1A7_PX(xb), T1A7_PY(yb), 0xFFFE - z);
 
-/* the scroll bar at x, y (height h; w unused): the up arrow (0x3F25), the down arrow at
-   y + h - 0x10 (0x3F26), the track's top cap, body and bottom cap (0x3F27) over the h - 0x24
-   lines l between, and the thumb (0x3F28: cap, body, cap) at top = y + 0x10 + l * pos / n,
-   l * vis / n lines long. Each y goes through T1A7_Y by itself. Batch 261 (5 runs): sprite 3's
-   second y is the named local b set right before its store - a local set earlier is computed
-   early, the expression written three times is folded to l + (y + 0x14) in sprite 4 */
+/* the scroll bar at x, y (height h; w unused): the up arrow (0x3F25), the down arrow at y + h -
+   0x10 (0x3F26), the track's top cap, body and bottom cap (0x3F27) over the h - 0x24 lines l
+   between, and the thumb (0x3F28: cap, body, cap) at top = y + 0x10 + l * pos / n, l * vis / n
+   lines long. Each y goes through T1A7_Y by itself; sprite 3's second y is the named local b, set
+   right before its store so that it is not computed early or folded. */
 //@ func_001A7EA0 0x1a7ea0
 static void func_001A7EA0(u64 *p, int x, int y, int z, int w, int h, int a, int n, int vis, int pos)
 {

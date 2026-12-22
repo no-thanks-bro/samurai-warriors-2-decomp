@@ -1,16 +1,14 @@
-/* tu_00181470: written from scratch as a staging file (batch 260). The file map's row
-   tu_00181470 (0x181470-0x181970, 2 functions) with its .sbss row 0x39C4E0-0x39C4EC
-   (D_0039C4E0, extern here). Boundary: docs/notes/batch260.md, "Unit boundary: tu_00181470"
-   (perhaps one file with the next row, tu_00181970: the same battle entries).
+/* tu_00181470.c - 0x181470-0x181970: the battle entries' per-frame pass (func_001818A0, called by
+   func_001C32E0). A player's entry (0x60000: the two players, 0xC: the two escorts) gets its
+   mini-map marker (func_00181470), an escort counts its life block down, every other entry is
+   stepped (func_0020D2C0). func_00181470 moves the player's marker quad of the player's own map
+   (D_0058DBA0[side], MiniMap.c's MnMap; the second map only in the two-player mode, D_004E2F70 bit
+   1), hidden when it is outside the map's circle; for an escort it turns the escort's map on once
+   (func_00219AA0) when its unit is flagged 0x4000000, and clears the once-flag D_0039C4E0[k]
+   otherwise.
 
-   The battle entries' per-frame pass (func_001818A0, called by tu_001BF8E0.c's
-   func_001C32E0): a player's entry (0x60000: the two players, 0xC: the two escorts) gets its
-   mini-map marker (func_00181470), an escort counts its life block down, every other entry
-   is stepped (func_0020D2C0, tu_0020A1F0.c). func_00181470 moves the player's marker quad of
-   the player's own map (D_0058DBA0[side], MiniMap.c's MnMap; the second map only in the
-   two-player mode, D_004E2F70 bit 1), hidden when it is outside the map's circle; for an
-   escort it turns the escort's map on once (func_00219AA0) when its unit is flagged
-   0x4000000, and clears the once-flag D_0039C4E0[k] otherwise. */
+   Data:
+   .sbss 0x39C4E0-0x39C4EC  D_0039C4E0 */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, D_004E2F70, D_0058DBA0, func_00191510 */
@@ -45,7 +43,7 @@ typedef struct {
     u8 padA[0x18 - 0xA];
 } T181Life;
 
-/* a battle entry (0xC0; tu_001BF8E0.c's T1BFE), what this file reads */
+/* a battle entry (0xC0), what this file reads */
 typedef struct T181E {
     u8 pad00[0xC];
     struct T181E *f0C;  /* 0x0C grab partner */
@@ -228,8 +226,8 @@ static void func_00181470(T181E *e)
     }
 }
 
-/* the entries' per-frame pass. The life block through l (kept in a1 for the store, the
-   tu_0020A1F0.c form) */
+/* the entries' per-frame pass. The life block is reached through l, which stays in a1 for the
+   store */
 //@ func_001818A0 0x1818A0
 void func_001818A0(void)
 {

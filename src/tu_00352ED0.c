@@ -1,23 +1,19 @@
-/* tu_00352ED0: written from scratch as a staging file (batch 230). The file map's row
-   0x352ED0-0x353EC0 (11 functions). Boundary: docs/notes/batch230.md, "Unit boundary:
-   tu_00352ED0".
+/* tu_00352ED0.c - 0x352ED0-0x353EC0: the stage objects of two special stages (game modes 2 and 4:
+   D_004E2DC8[0]), sorted into two halves of the map (func_00352ED0: the stripe of the object's x)
+   and placed on a grid of cells (func_00352F50 / func_00353030 / func_003530B0). func_00353CC0 (at
+   the stage start) places every stage object (func_00353990) and fills the table D_006145B0 per
+   half, then deals the objects' ids at random: mode 2 (func_00353590 / func_00353370), mode 4
+   (func_00353520 / func_003537D0). func_00353130 is the hit of such an object: it reports the kind
+   and the free cells to func_00346500 (tu_00343F40.c).
 
-   The stage objects of two special stages (game modes 2 and 4: D_004E2DC8[0]), sorted into
-   two halves of the map (func_00352ED0: the stripe of the object's x) and placed on a grid
-   of cells (func_00352F50 / func_00353030 / func_003530B0). func_00353CC0 (Stage.c, at the
-   stage start) places every stage object (func_00353990) and fills the table D_006145B0
-   per half, then deals the objects' ids at random: mode 2 (func_00353590 / func_00353370),
-   mode 4 (func_00353520 / func_003537D0). func_00353130 (tu_0024EDC0.c) is the hit of such
-   an object: it reports the kind and the free cells to func_00346500 (tu_00343F40.c).
-
-   Data used:
-     .data   0x36FF90-0x370000  the permutation table D_0036FF90 and two vector templates
-                                D_0036FFE0 / D_0036FFF0 - extern here
-     .rodata 0x39B568-0x39B598  D_0039B568 (a float per half), D_0039B570 (the cell kinds,
-                                3 x 3), D_0039B598 (a float per half) - extern here
-     .rodata 0x39B5A0-0x39B5B8  the jump table of func_00353130 (from C)
-     .sbss   0x39C848-0x39C84E  the three ids D_0039C848[3] - extern
-     .bss    0x6145B0-0x614730  the object table D_006145B0[2][48] - extern */
+   Data:
+   .data   0x36FF90-0x370000  the permutation table D_0036FF90 and two vector templates
+                              D_0036FFE0 / D_0036FFF0
+   .rodata 0x39B568-0x39B598  D_0039B568 (a float per half), D_0039B570 (the cell kinds, 3 x 3),
+                              D_0039B598 (a float per half)
+           0x39B5A0-0x39B5B8  the jump table of func_00353130
+   .sbss   0x39C848-0x39C84E  the three ids D_0039C848[3]
+   .bss    0x6145B0-0x614730  the object table D_006145B0[2][48] */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -54,7 +50,7 @@ typedef struct {
     int v[6][3];
 } T352Perm; /* 0x48 */
 
-/* a vector template copied whole and element by element (batch 68's union) */
+/* a vector template copied whole and element by element */
 typedef struct {
     f32 x, y, z, w;
 } T352V4;
@@ -68,9 +64,8 @@ typedef union {
 
 extern Obj70 *D_006145B0[2][48];    /* .bss the objects of each half */
 extern u16 D_0039C848[3];           /* .sbss three ids (labels D_0039C848 / 84A / 84C) */
-extern int D_0036FF90[];            /* .data a T352Perm, copied through a cast (a T352Perm
-                                       extern is 16-aligned: lq / sq instead of the original's
-                                       lw / sw pair loop) */
+extern int D_0036FF90[];            /* .data a T352Perm, copied through a cast (a T352Perm extern
+                                       would be 16-aligned and copied with lq / sq) */
 extern T352VU D_0036FFE0;           /* .data */
 extern T352VU D_0036FFF0;           /* .data */
 extern const f32 D_0039B568[2];     /* .rodata */
@@ -91,8 +86,8 @@ void func_00353CC0(void);
 
 /* ---- functions ---- */
 
-/* the half of the map position p lies in: 0 or 1 by stripes of x. One result variable
-   (returns: the last test materialised); `20000.0f > x` is `c.le.s 20000, x; bc1t` */
+/* the half of the map position p lies in: 0 or 1 by stripes of x. One result variable: with returns
+   the last test would be materialised */
 //@ func_00352ED0 0x352ED0
 static int func_00352ED0(QVec *p)
 {
@@ -110,8 +105,7 @@ static int func_00352ED0(QVec *p)
     return r;
 }
 
-/* the cell kind of object o in half k (x and z each in three bands; `x > b` for the
-   original's `c.le.s x, b; bc1t`) */
+/* the cell kind of object o in half k (x and z each in three bands) */
 //@ func_00352F50 0x352F50
 static int func_00352F50(int k, Obj70 *o)
 {
@@ -151,9 +145,8 @@ static u32 func_003530B0(int k, Obj70 *o)
     return (u32)(100.0f + T352_POS(o)->x - D_0039B598[k]) / 1000;
 }
 
-/* object o was hit: report its kind and the number of free objects of its row. The kind test
-   of mode 4 a switch (its compare chain 0x6C, 0x66, 0x63 ends in a `beq`); 0x60..0x62 an `||`
-   chain (a range test) */
+/* object o was hit: report its kind and the number of free objects of its row. The kind test of
+   mode 4 is a switch, 0x60..0x62 an `||` chain: each gives its own compare chain */
 //@ func_00353130 0x353130
 void func_00353130(Obj70 *o)
 {
@@ -323,8 +316,7 @@ static void func_00353590(int k, Obj70 **l)
 }
 
 /* mode 4: deal the ids of a, b and the 0x63 object over the rows of half k at random. An int
-   counter against `6u` keeps the second loop rolled (guide section 6, loop pragmas as plain C
-   (C)); `ic != 0` gives the `andi 0xFFFF` of the test */
+   counter against `6u` keeps the second loop rolled; `ic != 0` keeps the 16-bit mask of the test */
 //@ func_003537D0 0x3537D0
 static void func_003537D0(int k, Obj70 *a, Obj70 *b)
 {

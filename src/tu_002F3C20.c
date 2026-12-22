@@ -1,28 +1,21 @@
-/* tu_002F3C20 (0x2F3C20-0x2F5C40, 21 functions): written from scratch as a staging file
-   (batch 160), promoted in batch 163. Boundary: docs/notes/batch160.md, "Unit boundary" (its
-   .bss starts at 0x5E0B80 since batch 163).
+/* tu_002F3C20.c - 0x2F3C20-0x2F5C40
+   The stage-part effects: a pool of 255 records D_005E0B80[] (0x40 each) that other units start
+   with func_002F4F20 (kind 0..0x27, position, direction vector, height offset) and drive per frame
+   with func_002F50B0 / func_002F5020 / func_002F5340 / func_002F5290. A kind either keeps an
+   effect.c record (func_002F4AF0, the effect pointer in f14), or one shared effect per kind
+   (func_002F4970 / func_002F44C0, D_005E4B40[kind]), or a slot of the 64 draw slots D_005E4BE0[]
+   (0x60: DMA tag + matrix): kind 0x1B a fan of 4 quads D_005E63E0 (func_002F47D0), kind 0x15 five
+   strips D_005E68E0 (func_002F48A0); func_002F5560 / func_002F5690 (called from effect.c's per-mode
+   draws) put the slots into the VIF packet at SPR 0x158; func_002F53D0 (effect.c, per frame) ages
+   them. func_002F4DD0 (effect.c's init) clears everything and builds the vertex blocks
+   (func_002F3C20 / func_002F4000).
 
-   The stage-part effects: a pool of 255 records D_005E0B80[] (0x40 each) that other units
-   start with func_002F4F20 (kind 0..0x27, position, direction vector, height offset) and drive
-   per frame with func_002F50B0 / func_002F5020 / func_002F5340 / func_002F5290. A kind either
-   keeps an effect.c record (func_002F4AF0, the effect pointer in f14), or one shared effect per
-   kind (func_002F4970 / func_002F44C0, D_005E4B40[kind]), or a slot of the 64 draw slots
-   D_005E4BE0[] (0x60: DMA tag + matrix): kind 0x1B a fan of 4 quads D_005E63E0 (func_002F47D0),
-   kind 0x15 five strips D_005E68E0 (func_002F48A0); func_002F5560 / func_002F5690 (called from
-   effect.c's per-mode draws) put the slots into the VIF packet at SPR 0x158; func_002F53D0
-   (effect.c, per frame) ages them. func_002F4DD0 (effect.c's init) clears everything and builds
-   the vertex blocks (func_002F3C20 / func_002F4000).
-
-   Tables (.rodata, extern; the file map's row 0x38F590-0x38F900): per kind D_0038F590 effect
-   id, D_0038F630 sound id (0xFF = none), D_0038F6D0 / D_0038F770 start modes, D_0038F810 a
-   byte (negate the height), D_0038F840 effect flags. jtbl_0038F8E0 is func_002F3C20's switch,
-   emitted from C (units.csv .rodata 0x38F8E0-0x38F900, batch 165).
-
-   All 21 functions are C since batch 165 (func_002F5690, VU0, in batch 164; func_002F3C20,
-   func_002F4000 and func_002F4DD0 in batch 165). */
+   Tables (.rodata 0x38F590-0x38F900): per kind D_0038F590 effect id, D_0038F630 sound id (0xFF =
+   none), D_0038F6D0 / D_0038F770 start modes, D_0038F810 a byte (negate the height), D_0038F840
+   effect flags; 0x38F8E0 the jump table of func_002F3C20. */
 
 #include "common.h"
-#include "types.h"          /* QVec, Chara (D_00484350), Info64 / stg_cur, Rec240 (D_004C4130), D_0039C4C0 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "effect.h"         /* func_001CE5A0 / func_001CE720 / func_001D2E10 */
 #include "vu0.h"
@@ -101,7 +94,7 @@ typedef struct {
     f32 fC;
 } T2F3Fog;
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern T2F3Rec D_005E0B80[255];     /* .bss */
 extern T2F3Fx *D_005E4B40[40];      /* .bss, the shared effect of each kind */
@@ -122,7 +115,7 @@ extern const int D_0038F770[];      /* .rodata, per kind: mode for func_002F5020
 extern const u8 D_0038F810[];       /* .rodata, per kind: negate the height */
 extern const int D_0038F840[];      /* .rodata, per kind: effect flags */
 extern u8 D_0035CF30[];             /* vu1 microcode block */
-extern u64 D_00368C00[];            /* .data GS word (TEX0_1 of func_002F5690; lui / %lo, not gp) */
+extern u64 D_00368C00[];            /* .data GS word (TEX0_1 of func_002F5690) */
 
 /* ---- functions of other units ---- */
 
@@ -175,8 +168,7 @@ static inline f32 t2f3_max(f32 a, f32 b) {
 #define T2F3_RAND() \
     (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
 
-/* func_002F5690's packet steps: word by word (`*p++`, one add per word), the arguments
-   evaluated before the stores (batch 164) */
+/* func_002F5690's packet steps: word by word, the arguments evaluated before the stores */
 static inline u32 *t2f3_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
     *p++ = a;
     *p++ = b;
@@ -201,10 +193,10 @@ static inline u32 *t2f3_ref(u32 *p, u32 tag, u32 addr) {
 
 /* ---- code ---- */
 
-/* The five 8-vertex strips D_005E68E0: a random grey per strip, a random height, alpha by
-   vertex pair, x = -300 / 300 by parity. The random part of the grey in a local `r` that is
-   assigned three times (batch 165): a two-definition local is not folded into its use, so
-   128 is materialised before 0.75 and the hoisted constants get the original's FPRs. */
+/* The five 8-vertex strips D_005E68E0: a random grey per strip, a random height, alpha by vertex
+   pair, x = -300 / 300 by parity. The random part of the grey is a local `r` that is assigned three
+   times: a local with several definitions is not folded into its use, which sets the order of the
+   hoisted constants. */
 //@ func_002F3C20 0x2F3C20
 static void func_002F3C20(void) {
     int st;
@@ -292,9 +284,9 @@ static void func_002F3C20(void) {
     }
 }
 
-/* The four 6-vertex strips D_005E63E0. The x values and the vertex constants are integer
-   copies of float locals (batch 164: taking the address keeps x0 / x1 on the stack); the
-   random part of the alpha in a two-definition local `r` (batch 165, as func_002F3C20). */
+/* The four 6-vertex strips D_005E63E0. The x values and the vertex constants are integer copies of
+   float locals (taking the address keeps x0 / x1 on the stack); the random part of the alpha is a
+   two-definition local `r` (as in func_002F3C20). */
 //@ func_002F4000 0x2F4000
 static void func_002F4000(void) {
     f32 x0;
@@ -605,8 +597,8 @@ static void func_002F4AF0(T2F3Rec *r, int f, int on, f32 t) {
 }
 
 /* effect.c's init: clears the records, the slots and the shared effects, builds the strips.
-   Matches only with func_002F3C20 / func_002F4000 as static C above it: both are leaves that
-   never write v0, so the loops keep their temporaries out of v0 (batch 160). */
+   func_002F3C20 / func_002F4000 must be static functions above it: they never write v0, so the
+   loops keep their temporaries out of v0. */
 //@ func_002F4DD0 0x2F4DD0
 void func_002F4DD0(void) {
     u32 i;
@@ -856,10 +848,11 @@ void func_002F5690(int c, void *b, void *a, void *fg) {
         p = (u32 *)t2f3_ad((u64 *)p, 0x1000000000008004, 0xE);      /* GIF tag: nloop 4, eop, A+D */
         p = (u32 *)t2f3_ad((u64 *)p, D_00368C00[0], 6);             /* TEX0_1 */
         p = (u32 *)t2f3_ad((u64 *)p, 0x8000000048, 0x42);           /* ALPHA_1 */
-        p = (u32 *)t2f3_ad((u64 *)p, (u64)func_00100FB0() | 0x3A000000 | ((u64)1 << 32), 0x4E); /* ZBUF_1 */
+        /* ZBUF_1 */
+        p = (u32 *)t2f3_ad((u64 *)p, (u64)func_00100FB0() | 0x3A000000 | ((u64)1 << 32), 0x4E);
         p = (u32 *)t2f3_ad((u64 *)p, 0x5000D, 0x47);                /* TEST_1 */
         for (s = D_005E4BE0, i = 0; i < 0x40; i++, s++) {
-            /* cast view: the 0x28 stays in the lwc1 (a direct index folds it into %lo) */
+            /* cast view: the 0x28 stays in the load (a direct index folds it into %lo) */
             t = ((T2F3Rec *)&D_005E0B80)[s->f5C].f28[c];
             if (s->f50 == NULL && s->f54 == NULL) {
                 continue;

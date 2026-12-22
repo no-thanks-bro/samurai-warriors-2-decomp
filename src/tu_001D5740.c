@@ -1,18 +1,13 @@
-/* tu_001D5740 -- 0x1D5740-0x1D8470 (20 functions, 0x2D30 bytes). Written in staging by batch
-   116, promoted by batch 117; func_001D5B60 (the step sounds / dust, jump table at 0x378600)
-   by batch 119. All C since batch 313; func_001D5B10 matched in batch 155.
-   Battle helpers of the characters (Chara, 0x630): most functions take a character and work on
-   its battle entry, the record D_004E5BE0.e[o->f178] (types.h Obj4F5940, 0xC0; here the view
-   T57E), whose e[0] / e[1] belong to the two players. The callers are the character code
-   (tu_00151020.c, tu_00167600, MotionManager.c): grab / release of a partner (0x1D5740 /
-   0x1D59D0), the hit and death effects (0x1D7060 / 0x1D71F0 / 0x1D72F0), guard chances
-   (0x1D76B0 / 0x1D7820 / 0x1D7A10), the players' flag objects D_004FC4AC[2] (0x1D7BE0), the
-   unit list slots D_004FC4E0[2] (0x1D80B0); 0x1D83F0 is the battle's tear-down (StateBattle.c,
-   StatePreBattle.c, tu_0023C8C0).
-   Functions tagged "//@ name 0xADDR"; promote.py placeholders for the asm ones. */
+/* tu_001D5740.c - 0x1D5740-0x1D8470: battle helpers of the characters (Chara, 0x630). Most
+   functions take a character and work on its battle entry, the record D_004E5BE0.e[o->f178]
+   (types.h Obj4F5940, 0xC0; here the view T57E), whose e[0] / e[1] belong to the two players: grab
+   / release of a partner (0x1D5740 / 0x1D59D0), the step sounds and dust (0x1D5B60), the hit and
+   death effects (0x1D7060 / 0x1D71F0 / 0x1D72F0), guard chances (0x1D76B0 / 0x1D7820 / 0x1D7A10),
+   the players' flag objects D_004FC4AC[2] (0x1D7BE0), the unit list slots D_004FC4E0[2] (0x1D80B0);
+   0x1D83F0 is the battle's tear-down. */
 
 #include "common.h"
-#include "types.h"          /* Chara D_00484350, Unit88 / Big4E5BE0 D_004E5BE0, GameState D_004DEAB0, D_004E2F70, Rec240 D_004C4130 */
+#include "types.h"
 #include "macros.h"         /* SPR, MIN, MAX */
 #include "vu0.h"            /* vu0InnerProduct, vu0Distance2, vu0CopyVector, wrap_h */
 #include "linkdata.h"       /* func_00102930 / 0x102960 */
@@ -27,15 +22,15 @@
 #include "DistantView.h"    /* func_0023BA50 */
 #include "ev_config.h"      /* func_00217750 */
 #include "tu_00234E40.h"    /* func_00235B70, func_00236950 */
-#include "tu_001D5740.h"    /* the unit's own functions other units call */
+#include "tu_001D5740.h"
 #include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 */
 #include "tu_001F2180.h"    /* func_001F4880 */
-#include "tu_002E9440.h"    /* func_002EB0E0 (batch 155) */
+#include "tu_002E9440.h"    /* func_002EB0E0 */
 
 /* ---- types ---- */
 
-/* the unit's enum, a boolean (tu_001DB650.c's TdbBool): a test stored in it is materialised
-   before the branch (`sltu; beqz`), a 0 / 1 select assigned to it keeps its two arms */
+/* the unit's enum, a boolean: a test stored in it is materialised before the branch (`sltu; beqz`),
+   a 0 / 1 select assigned to it keeps its two arms */
 typedef enum { T57_FALSE, T57_TRUE } T57Bool;
 
 /* the life block of a battle entry (+0x80; tu_00151020.c's E80 view) */
@@ -51,7 +46,7 @@ typedef struct {
     f32 f14;            /* 0x94 */
 } T57Life;
 
-/* the motion set a battle entry points to (tu_00151020.c MotSet; f1C = character id) */
+/* the motion set a battle entry points to (f1C = character id) */
 typedef struct {
     u8 pad00[0x1C];
     u8 f1C;             /* 0x1C */
@@ -120,7 +115,7 @@ typedef struct {
     u32 f84;            /* 0x84 */
 } T57Tmpl;
 
-/* Chara + 0xD0 (types.h pad0D0; tu_00151020.c's Gnd view) */
+/* Chara + 0xD0 (types.h pad0D0) */
 typedef struct {
     u8 pad00[4];
     u8 f04;             /* 0xD4 kind (0..16) */
@@ -156,9 +151,9 @@ typedef struct {
 extern u16 D_00368D90[][2];     /* .data: two sound ids per kind (func_001D5B10) */
 extern u8 D_00368DE0[][3];      /* .data: a frame per character id and step kind, 0xFF = none
                                    (func_001D5B60) */
-/* .bss 0x4FC4AC (D_004E5BE0 + 0x168CC, after types.h Big4E5BE0's n): the players' flag
-   objects. A struct-typed global: a store through a pointer makes the next read of a slot load
-   again, as the original does (an incomplete array would not; func_001D5740). */
+/* .bss 0x4FC4AC (D_004E5BE0 + 0x168CC, after types.h Big4E5BE0's n): the players' flag objects. A
+   struct-typed global: a store through a pointer makes the next read of a slot load again (an
+   incomplete array would not; func_001D5740). */
 typedef struct {
     T57E *flag[2];      /* 0x4FC4AC / 0x4FC4B0 (ScenePreBattle.c: PbFlag *D_004FC4AC[]) */
     u8 pad08[0x2C - 0x08];  /* up to D_004FC4D8 */
@@ -166,10 +161,9 @@ typedef struct {
 extern T57Flags D_004FC4AC;
 extern int D_004FC4D8[];        /* .bss: a timer per player */
 extern int D_004FC4E0[];        /* .bss: a unit index per player, 0x184 = none */
-extern int D_004E2FB4[];        /* game state word (StgAmbient.c) */
+extern int D_004E2FB4[];        /* game state word */
 extern u32 D_005BD9C0[];        /* .bss, per side (tu_00151020.c) */
 extern int D_0039C564;          /* .sbss (tu_00151020.c) */
-/* void *D_0039C4F0: types.h */
 
 /* ---- functions of other units ---- */
 
@@ -204,7 +198,7 @@ static inline int t57_cross(f32 t, f32 dt, f32 x) {
     return 0;
 }
 
-/* the scratchpad LCG (0x7000015C), as MotionManager.c / tu_00151020.c rand_sp */
+/* the scratchpad LCG (0x7000015C) */
 inline u32 t57_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -312,10 +306,7 @@ void func_001D59D0(Chara *o, Chara *p, int f) {
     vu0CopyVector(&p->f1D0, SPR_VEC);
 }
 
-/* plays the sound D_00368D90[kind][k] of the character's ground kind (Chara+0xD4, kinds
-   < 0x11). Parked at 77.8% in batch 116 (the table address order); it matches as it was
-   written once func_002EB0E0 takes `u32 obj` (tu_002E9440.h, batch 155) - with `u8 side`
-   the caller's andi changed the scheduling. */
+/* plays the sound D_00368D90[kind][k] of the character's ground kind (Chara+0xD4, kinds < 0x11) */
 //@ func_001D5B10 0x1d5b10
 void func_001D5B10(Chara *o, int k) {
     if (T57_GND(o)->f04 < 0x11) {

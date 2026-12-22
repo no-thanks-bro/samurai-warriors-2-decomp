@@ -1,15 +1,9 @@
-/* tu_00208760: written from scratch in staging (batch 236). The file map's row
-   0x208760-0x208B40 (6 functions); boundary: docs/notes/batch236.md, "Unit boundary".
-
-   A stage object's parts drawn in the order of their model ids, each with its own matrix
-   turned by pi: func_00208760 sorts the part pointers of an object record (tu_002081B0's
-   func_002081F0 / func_002082B0) by model id; func_002087E0 takes the matrices of the
-   parts of the object's character (D_00484350[o->f6B], tu_00167600's func_00169370),
-   func_00208970 those of a model instance's part records (m + 0x208, 0x70 each; called
-   from tu_00196E60's func_00197400). The three 0x20 wrappers have no callers in the code
-   (no jal, no table word found).
-
-   No data of its own. */
+/* tu_00208760.c - 0x208760-0x208B40: a stage object's parts drawn in the order of their model
+   ids, each with its own matrix turned by pi: func_00208760 sorts the part pointers of an object
+   record (tu_002081B0.c's func_002081F0 / func_002082B0) by model id; func_002087E0 takes the
+   matrices of the parts of the object's character (D_00484350[o->f6B], func_00169370),
+   func_00208970 those of a model instance's part records (m + 0x208, 0x70 each; called from
+   func_00197400). The three 0x20 wrappers have no callers. No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* Obj70, Chara, D_00484350, func_002081F0 / func_002082B0 */

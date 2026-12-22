@@ -1,22 +1,20 @@
-/* Field.h - Field.c functions other C units call (sc_ubase.c). */
+/* Field.h - functions, tables and cell types of the stage grid (Field.c). */
 #ifndef FIELD_H
 #define FIELD_H
 
 #include "common.h"
-#include "types.h"      /* StageHdr (batch 95: the cell types and inlines below) */
+#include "types.h"      /* StageHdr (the cell types and inlines below) */
 
-u16 func_0018FA80(s8 *from, s8 *to, int flag);   /* (sc_ubase.c) cells = (s8 x, s8 z) pairs */
-void func_00190350(u8 kind);                      /* (ObjAction.c; batch 29) */
-int func_0018FB60(u8 *c, int a1, int a2);         /* (tu_00236970.c 0x239920; batch 113) */
-int func_0018FB90(u8 *a, int b, u8 kind);         /* (sc_ctrl.c 0x18A400; batch 33) */
-int func_0018FF00(u8 *c, int j, u8 kind);         /* (sc_ctrl.c 0x18A400; batch 33) */
+u16 func_0018FA80(s8 *from, s8 *to, int flag);   /* cells = (s8 x, s8 z) pairs */
+void func_00190350(u8 kind);
+int func_0018FB60(u8 *c, int a1, int a2);
+int func_0018FB90(u8 *a, int b, u8 kind);
+int func_0018FF00(u8 *c, int j, u8 kind);
 
-/* (batch 67, moved from StateBattle.c's local list) */
-void func_0018C9A0(void);                         /* asm, parked in nonmatching/Field/ */
+void func_0018C9A0(void);
 void func_0018CB40(void);
 void func_0018CBC0(void);
 
-/* (batch 111; tu_00300360.c) */
 void func_0018EE10(void);
 void func_0018F2C0(u8 *c, int on);                /* set (on) or clear a cell's flags */
 
@@ -24,7 +22,7 @@ void func_0018F2C0(u8 *c, int on);                /* set (on) or clear a cell's 
 extern const int D_003772E0[8];
 extern const int D_00377300[8];
 
-/* ---- (batch 95, moved from Field.c; tu_0021DBE0.c used a copy) the stage cell types ---- */
+/* ---- the stage cell types ---- */
 
 /* query block passed to func_0018F8A0 / func_0018F590 / func_0018F9E0: f0 + two cells (x, z
    bytes) */
@@ -73,11 +71,10 @@ typedef struct {
     u8 pad78[0x80 - 0x78];
 } FldCell;
 
-u16 func_0018F9E0(StageHdr *h, FldQ *q);         /* (tu_0021DBE0.c; batch 95) */
+u16 func_0018F9E0(StageHdr *h, FldQ *q);
 
-/* the cell record at c, NULL outside the 32 x 32 grid. The (int) casts keep the impossible
-   bltz of the original; the || form (not && or an int-parameter helper, which materialise
-   0/1) gives its fail block before the lookup (Field.c, tu_0021DBE0.c) */
+/* the cell record at c, NULL outside the 32 x 32 grid. The (int) casts keep the bounds tests of an
+   unsigned byte against 0; the || form puts the NULL return before the lookup. */
 static inline FldCell *fld_cell(StageHdr *h, u8 *c)
 {
     if (c == NULL || (int)c[0] < 0 || (int)c[0] >= 0x20 || (int)c[1] < 0 || (int)c[1] >= 0x20) {
@@ -86,8 +83,7 @@ static inline FldCell *fld_cell(StageHdr *h, u8 *c)
     return ((FldCell **)h->f4)[c[1] * 32 + c[0]];
 }
 
-/* fld_cell with each byte cast from int, which keeps the `andi 0xFF` of a byte that an earlier block
-   loaded (tu_00190780.c, tu_00236970.c); func_0018F0F0 and func_00190220 of Field.c need the form above */
+/* fld_cell with each byte cast from int: keeps the mask of a byte that an earlier block loaded */
 static inline FldCell *fld_cell_u8(StageHdr *h, u8 *c)
 {
     if (c == NULL || (int)(u8)(int)c[0] < 0 || (int)(u8)(int)c[0] >= 0x20 ||

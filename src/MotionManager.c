@@ -7,16 +7,16 @@
 #include "MotionManager.h"
 #include "ModelManager.h"
 #include "macros.h"
-#include "Weapon.h"      /* func_0016BEF0 / func_0016BF20 (batch 83) */
-#include "HorseModel.h"  /* func_002F3B80 (batch 163) */
-#include "tu_002DC670.h" /* func_002DCFC0 (batch 251) */
+#include "Weapon.h"      /* func_0016BEF0 / func_0016BF20 */
+#include "HorseModel.h"  /* func_002F3B80 */
+#include "tu_002DC670.h" /* func_002DCFC0 */
 #include "tu_00204B00.h" /* func_00205150 */
-#include "tu_0017CEA0.h" /* the search grid func_0017CEA0 / func_0017D2C0 (batch 253) */
+#include "tu_0017CEA0.h" /* the search grid func_0017CEA0 / func_0017D2C0 */
 #include "effect.h"      /* func_001CE7B0 */
 #include "tu_002E9440.h" /* func_002EB0E0 */
 #include "tu_001652F0.h" /* func_00166C40 */
 
-typedef QVec Vec;  /* include/types.h */
+typedef QVec Vec;
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
 
 int func_0016ABA0(Chara *p, Chara *o, int k, int m);
@@ -95,8 +95,6 @@ static int func_00171540(Chara *o, Chara *p, int k) {
     return 1;
 }
 
-/* D_00378680 (.rodata table): types.h (batch 60) */
-/* func_002DCFC0: tu_002DC670.h (batch 251; was `int k`, the attack record) */
 
 //@ func_00171650 0x171650
 static int func_00171650(Chara *o, Chara *p, int k) {
@@ -507,7 +505,7 @@ static void func_001718D0(void) {
     }
 }
 
-/* func_00172790 (batch 251): the wall / floor test of a moving character. Two hit tests
+/* func_00172790: the wall / floor test of a moving character. Two hit tests
    (func_001FAA80) of the move from fB0 to f90 lowered by 50: on a floor hit (0x100) the
    heights follow the floor; 0x8000 = blocked (back to fB0, unless the action or a grab says
    no); a wall hit is slid along the wall normal (the second test from the hit point to the
@@ -528,7 +526,7 @@ int func_001523B0(Chara *o, Vec *v);     /* tu_00151020.c: the wall normal test 
 static inline int mm_held(Chara *c) {
     return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
 }
-/* volatile: abs.s right after its lwc1 (the non-volatile form lets the constant move up) */
+/* volatile: keeps abs.s right after its lwc1 (otherwise the constant moves up) */
 static inline float mm_abs(float a) {
     float r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(a));
@@ -538,8 +536,8 @@ static inline void mm_mark(Chara *t, int wall, int x) {
     t->b19D_2 = wall;
     t->b19F_6 = x;
 }
-/* a wall bit: u32 return and `? 1 : 0` at the use give the original's
-   lw (reload) / sltu / sltu / andi 1 before the bitfield insert */
+/* a wall bit: u32 return and `? 1 : 0` at the use give lw (reload) / sltu / sltu / andi 1 before
+   the bitfield insert */
 static inline u32 mm_hw(MmHit *h) {
     return (h->f18 & 2) != 0;
 }
@@ -1271,7 +1269,8 @@ static inline int mmv_out(QVec *v) {
     return 0;
 }
 
-/* r = is v outside the view (clip), *zz = its distance (whole number) from the screen matrix (scr) */
+/* r = is v outside the view (clip), *zz = its distance (whole number) from the screen matrix
+   (scr) */
 #define MMV_PROJ(r, v, zz) do { \
     Vec t; \
     vu0ApplyMatrix(&t, &clip, v); \
@@ -1899,7 +1898,7 @@ static void func_00174ED0(int n) {
     }
 }
 
-struct MmCam {   /* typedef in MotionManager.h (batch 67) */
+struct MmCam {
     MmMat m00;          /* 0x000 view */
     MmMat m40;          /* 0x040 */
     MmMat m80;          /* 0x080 */
@@ -2066,7 +2065,6 @@ void func_001769A0(int k) {
     }
 }
 
-/* effect object Eff + pool D_004BD2F0: include/MotionManager.h */
 extern u32 D_0039C4BC;      /* .sbss: next pool slot (0..0x3F) */
 void func_001B4A30(Eff *p);
 
@@ -2090,10 +2088,8 @@ Eff *func_001776A0(void) {
     }
 }
 
-/* batch 221: the start-up reset (func_00177A20 is the per-battle one; struct MmCam stands
-   above func_001769A0). Matched with the declarations h, c, e, i, a, b, the camera loop's
-   pointer initialised before the counter and the character loop walking D_004BCA00 /
-   D_004BC110 with pointers (init h, a, i, b; steps i, h, b, a) */
+/* the start-up reset (func_00177A20 is the per-battle one). The order of the declarations, of
+   the loop initialisers and of the loop steps sets the registers. */
 void func_00254C10(void);       /* ItemModel.c */
 void func_001C4330(void);       /* ModelManager.c */
 static void func_0017ABC0(void);
@@ -2169,8 +2165,6 @@ void func_00177750(void) {
     }
 }
 
-/* flags D_004C4360 / D_004C45A0 (Flags4C4360): include/MotionManager.h */
-/* func_00177C30: MotionManager.h (batch 60) */
 static void func_0017ACE0(void);
 void func_001C48D0(void);
 void func_001B4ED0(void);
@@ -2191,7 +2185,6 @@ void func_00177990(void) {
     D_004C45A0.b0 = 0;
 }
 
-/* the 0xF0 records, one per player (Rec0F0 D_004C3F50[]): types.h (batch 60) */
 extern int D_0039BF84;          /* .sdata */
 extern int D_0039C4A4;          /* .sbss */
 extern Chara *D_00484310[];     /* .bss: 16 pointers right before D_00484350 */
@@ -2251,9 +2244,7 @@ void func_00177A20(void) {
     }
 }
 
-/* func_00177A20: MotionManager.h (batch 60) */
 void func_002EC120(void);
-/* func_0017AD60: MotionManager.h (batch 46) */
 void func_00254EC0(void);
 
 //@ func_00177C30 0x177c30
@@ -2392,8 +2383,7 @@ void func_00177CB0(f32 dt) {
     D_0039C4C8++;
 }
 
-/* Chara + 0xD0 (types.h pad0D0): ground block (as tu_00151020.c Gnd, plus f00); GND / MV98 /
- * func_001FA780 are for func_00178240 (MATCH since batch 85, batch 84's colour rule) */
+/* Chara + 0xD0 (types.h pad0D0): ground block (as tu_00151020.c Gnd, plus f00) */
 typedef struct {
     void *f00;          /* 0xD0 position vector for func_001FA780 */
     u8 pad04[0xC];
@@ -2654,19 +2644,19 @@ static void func_00178AA0(MmMat *a, MmMat *b) {
 }
 
 /* ---- s07: 0x178ca0, non-leaf wrapper */
-/* func_00178CC0: MotionManager.h (batch 60) */
 //@ func_00178CA0 0x178ca0
 void func_00178CA0(void) {
     func_00178CC0(0);
 }
 
-/* the effect objects (Bullet.c), the items (ItemModel.c) and the character models (tu_00147B30.c) */
+/* the effect objects (Bullet.c), the items (ItemModel.c) and the character models
+   (tu_00147B30.c) */
 void func_002558C0(void);
 void func_00255420(f32 dt);
 void func_001B4D70(void *p, f32 z);
 void func_00148340(void *o, int k);
 void func_00148440(void *o, int k);
-void func_00150080(void *cam);  /* func_001501D0 / func_001504B0: model.h (batch 251) */
+void func_00150080(void *cam);
 void func_00168AD0(Chara *c, int k);
 /* a flag set through an inline: `andi rX, zero, 1` for the constant 0 */
 static inline void mms_b198_3(Chara *c, int v) {
@@ -2903,7 +2893,6 @@ void func_001798F0(void) {
 }
 
 
-
 //@ func_001799A0 0x1799a0
 void func_001799A0(int k) {
     int w = func_00100F80();
@@ -2945,7 +2934,6 @@ void func_00179AD0(void) {
     SPR(u64 *, 0x158) = q + 6;
 }
 
-/* D_0039BF80 (.sdata): types.h (batch 60) */
 void func_001652F0(Chara *c);
 
 //@ func_00179BE0 0x179be0
@@ -2997,7 +2985,6 @@ static void func_00179D50(MmMat *m, Vec *pos, Vec *dir, Vec *up) {
 }
 
 /* camera object (the D_0039C4C0 kind): view / projection matrices, eye, target */
-/* D_00377170 (.rodata vector): include/types.h */
 f32 func_00136FF0(f32 a);
 
 //@ func_00179EC0 0x179ec0
@@ -3110,11 +3097,10 @@ inline u32 rand_sp(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* angle wrap wrap_h (b join after the last arm, wrap study): include/vu0.h (batch 26) */
 
-/* random unit direction: three LCG angles wrapped into -pi..pi, w = 0, normalised.
- * static (func_0017A840 / func_0017A950 rely on its clobber set) and K&R (func_0017A890 calls
- * it without an argument). */
+/* random unit direction: three LCG angles wrapped into -pi..pi, w = 0, normalised. static
+ * (func_0017A840 / func_0017A950 rely on its clobber set) and K&R (func_0017A890 calls it
+ * without an argument). */
 //@ func_0017A530 0x17a530
 static void func_0017A530(v) Vec *v; {
     v->x = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
@@ -3157,7 +3143,7 @@ void func_0017A7F0(MmObj50 *p) {
     p->v40.w = 0.0f;
 }
 
-/* p stays in t1 across both calls: needs the static C func_0017A530 above (batch 21/22) */
+/* p stays in t1 across both calls: needs func_0017A530 static */
 //@ func_0017A840 0x17a840
 void func_0017A840(MmObj50 *p, int a) {
     p->f0 = a;
@@ -3186,8 +3172,8 @@ static void func_0017A890(MmVec *a, MmVec *p, f32 s, f32 t) {
     }
 }
 
-/* p stays in t2 and t in f13 across both func_0017A890 calls: needs static func_0017A890 and
- * the static C func_0017A530 (batch 22) */
+/* p stays in t2 and t in f13 across both func_0017A890 calls: needs func_0017A890 and
+ * func_0017A530 static */
 //@ func_0017A950 0x17a950
 void func_0017A950(MmObj50 *p) {
     f32 t = (f32)(u32)p->f0 / (f32)(u32)p->f4;
@@ -3199,8 +3185,7 @@ void func_0017A950(MmObj50 *p) {
     }
 }
 
-/* model set: data block, count, func_00102D00-allocated MdlObj20 array (MdlObj20 and
- * func_00147B70 / func_00147B90: include/model.h) */
+/* model set: data block, count, func_00102D00-allocated MdlObj20 array */
 typedef struct {
     u8 *f0;             /* 0x00 data: u32 n, u32 ofs[n] */
     u32 f4;             /* 0x04 n */
@@ -3345,7 +3330,7 @@ int func_001C5E40(int i);
 int func_0015FD50(void *p, void *q, u8 k);   /* tu_0015FB70.c (returns 1 = set up; its T15FHdr / MotSet views) */
 void func_00147D70(void *p, MdlObj20 *m);
 
-/* record pointer through an accessor: gives r the lower s-register than i (batch 22) */
+/* record pointer through an accessor: gives r the lower s-register than i */
 static inline MmRec *rec(int i) {
     return &D_004C45D0[i];
 }

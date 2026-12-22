@@ -1,18 +1,15 @@
-/* tu_00288D20: written from scratch as a staging file (batch 228). The file map's row
-   0x288D20-0x2890D0 (3 functions); no data of its own (0.2f is built with lui / ori).
-   Boundary: docs/notes/batch228.md, "Unit boundary".
+/* tu_00288D20.c - 0x288D20-0x2890D0
+   The level of a board square (sugoroku): func_00288DB0 raises square sq's level by one (to 6 at
+   most) and its price by 0.4 of the price (func_00288C90, tu_00288B80), func_00288F40 lowers it by
+   one (down to 1) and the price by 0.2 of the price (func_00288D20); outside player j's home square
+   the square's model is moved to its new place (ModelSugo6.c), then an effect and a sound. Callers:
+   tu_0027C110.c func_00280520 / func_00280960.
 
-   The level of a board square (sugoroku): func_00288DB0 raises square sq's level by one (to
-   6 at most) and its price by 0.4 of the price (func_00288C90, tu_00288B80), func_00288F40
-   lowers it by one (down to 1) and the price by 0.2 of the price (func_00288D20); outside
-   player j's home square the square's model is moved to its new place (ModelSugo6.c), then
-   an effect and a sound. Callers: tu_0027C110.c func_00280520 / func_00280960.
-
-   Data used (all extern, other units'):
+   Data used:
      .bss    0x5BE140   the board-game block (sugoroku.h; players from 0x2E48, squares from
                         0x2F08)
-     .bss    0x5C127A   the turn block (tu_0027C110.c; the board size at +5), read here as
-                        D_005BE140 + 0x313A (T28D_TURN, batch 284)
+     .bss    0x5C127A   the turn block (tu_0027C110.c; the board size at +5), read
+                        here as D_005BE140 + 0x313A (T28D_TURN)
      .rodata 0x38C9F0   the square tables (types.h; the home squares at 0x77E) */
 
 #include "common.h"
@@ -63,17 +60,15 @@ typedef struct {
     u8 size;            /* 0x05 D_005C127F: 1 = big board (0x50 squares, else 0x39) */
     u8 pad06[0x16 - 0x06];          /* (a struct of 8 bytes or less would be gp-addressed) */
 } T28DTurn;
-/* read through the board block (D_005BE140 + 0x313A), not as its own symbol D_005C127A:
-   then the price store into the block may alias the size byte, and the size's lui stays
-   after the `sh` as in the original (batch 284; as D_005C127A.size: 99.0%) */
+/* read through the board block (D_005BE140 + 0x313A), not as its own symbol D_005C127A: the price
+   store into the block may then alias the size byte, so the size is loaded after it */
 #define T28D_TURN ((T28DTurn *)(D_005BE140 + 0x313A))
 
 void func_002E7B50(int i, int id, QVec *ofs);       /* ModelSugo6.c */
 
 int func_00288D20(int sq);
 
-/* player j's home square on the current board (an enum local: the select keeps its
-   branches, tu_00289490's t289_home) */
+/* player j's home square on the current board (an enum local: the select keeps its branches) */
 typedef enum { T28D_H0 } T28DH;
 static inline int t28d_home(int j) {
     T28DH h;
@@ -93,10 +88,8 @@ int func_00288D20(int sq) {
     return 0.2f * (u32)T28D_GAME->sq[sq].price;
 }
 
-/* func_00288DB0 (0x190): raises the level: + 0.4 of the price. Matched by batch 284 (study) once the board size is
-   read through the board block (T28D_TURN); before: 99.0%, the size's lui before the
-   price's sh. What made it: no square pointer (each access through T28D_GAME->sq[sq]),
-   the price read into an int local before the call, v declared first. */
+/* raises the level: + 0.4 of the price. No square pointer (each access through T28D_GAME->sq[sq]),
+   the price is read into an int local before the call, v is declared first. */
 //@ func_00288DB0 0x288db0
 int func_00288DB0(int sq, int j) {
     int v;
@@ -119,10 +112,7 @@ int func_00288DB0(int sq, int j) {
     return 1;
 }
 
-/* func_00288F40 (0x190): lowers the level: - 0.2 of the price. Matched by batch 284 (study) once the board size is
-   read through the board block (T28D_TURN); before: 99.0%, the size's lui before the
-   price's sh. What made it: no square pointer (each access through T28D_GAME->sq[sq]),
-   the price read into an int local before the call, v declared first. */
+/* lowers the level: - 0.2 of the price; written as func_00288DB0 */
 //@ func_00288F40 0x288f40
 int func_00288F40(int sq, int j) {
     int v;

@@ -124,7 +124,7 @@ typedef struct {
     u8 m;                   /* 0x6 */
 } TuStep;
 
-/* the ray of func_0018D8E0 (Field.c, asm) */
+/* the ray of func_0018D8E0 (Field.c) */
 typedef struct {
     XY8 *a;                 /* 0x0 */
     XY8 *b;                 /* 0x4 */
@@ -138,20 +138,19 @@ typedef struct {
     int arg;
 } TuFn;
 
-/* loop counter of the 2-pass loops: an enum keeps the original's constant-init guard
-   (slti / beqz before the first pass; batch 97) */
+/* loop counter of the 2-pass loops: an enum keeps the constant-init guard (slti / beqz before
+   the first pass) */
 typedef enum { TU_E0 } TuE;
 
-extern const u8 D_003775E0[];   /* .rodata bit masks (Field.c); const lets func_00238A50 hoist its
-                                   load out of the whole loop (batch 111, all functions unchanged) */
+extern const u8 D_003775E0[];   /* .rodata bit masks (Field.c); const lets func_00238A50 hoist
+                                   its load out of the whole loop */
 extern int D_0037C410[];        /* per direction */
 extern int D_0037C150[][16];    /* [direction][k] next direction, 0..10 */
 int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);     /* Field.c */
-/* func_0018FB60: Field.h; func_0018C7C0 / func_0018C8C0: tu_0018C480.h (batch 113) */
 
-/* a cell's 16-byte entries (FldCell f4) read as word 1 of the cell: the original keeps &c->f4
-   in a register across a loop and reloads through it - only an array-index form does that
-   (c->f4 folds the offset into the load; batch 103, func_00236B30) */
+/* a cell's 16-byte entries (FldCell f4) read as word 1 of the cell: this array-index form keeps
+   &c->f4 in a register across a loop and reloads through it (c->f4 folds the offset into the
+   load) */
 #define TU_ENTS(c) (((u8 **)(c))[1])
 
 extern TuFn D_0037C460[11];     /* .rodata the 11 neighbour tests (Field.c 0x18DE30 / 0x18F590 too) */
@@ -165,8 +164,8 @@ static TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
 static void func_00236C40(TuSet *s, XY8 *to);
 static void func_00236D20(TuPath *p, TuLink *l);
 static int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
-static int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (global: called by func_002391A0) */
-static int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
+static int func_00237A90(TuPath *p, TuRoute *r);
+static int func_00237EE0(TuPath *p, TuRoute *r);
 void func_00238780(StageHdr *h, int idx);
 static int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
 static int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
@@ -289,7 +288,8 @@ static void func_00236C00(TuSet *s, FldCell *c, u8 *e) {
     s->head = n;
 }
 
-/* func_00236C40 (tu_00236970, 0xD0) - MATCH, batch 288 Part C (study): the entry pointer as a two-definition local e, e = s->c->f4; e += i * 16; before p = &s->n[i] (tools/regwhatif.py: the node IV s + i * 16 (r38) after the offset IV i * 16 (r39) - with e not forward-substituted the offset IV is made first). A single-definition e (block or function scope, before p) changes nothing; e = e + i * 16 matches too, every place of the declarations of e / p.  Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00236970.c --variants staging/fixes/tu_00236970__func_00236C40.c */
+/* the entry pointer is set in two steps (e = s->c->f4; e += i * 16;) before p: the offset i * 16
+   then gets its register first */
 
 //@ func_00236C40 0x236c40
 static void func_00236C40(TuSet *s, XY8 *to) {
@@ -298,8 +298,8 @@ static void func_00236C40(TuSet *s, XY8 *to) {
         u32 i;
         u32 n;
         TuNode **tail;
-        
-        
+
+
         tail = &s->head;
         n = s->c->f0->f1D;
         for (i = 0; i < n; i++) {
@@ -323,7 +323,8 @@ static void func_00236D10(TuLink *l, TuSet *a, TuSet *b, int c) {
     l->c = c;
 }
 
-/* the edges of link l: one TuEdge per node pair (na of l->a, nb of l->b) whose h->fF4 block is on; nodes tested and blocked are unlinked, at most 9 per side */
+/* the edges of link l: one TuEdge per node pair (na of l->a, nb of l->b) whose h->fF4 block is
+   on; nodes tested and blocked are unlinked, at most 9 per side */
 //@ func_00236D20 0x236D20
 static void func_00236D20(TuPath *p, TuLink *l)
 {
@@ -375,7 +376,7 @@ static void func_00236D20(TuPath *p, TuLink *l)
                 }
                 b = (TuBlk *)((u8 *)h->fF4 + ((na->e - h->f5C) / 16) * 0x80 + k * 8 + mb);
                 if (b->on) {
-                    TuEdge *ed = &p->e[p->f4++]; ed->l = l; ed->c = k; ed->a = na - an; ed->b = nb - bn; 
+                    TuEdge *ed = &p->e[p->f4++]; ed->l = l; ed->c = k; ed->a = na - an; ed->b = nb - bn;
                     ed->d = nd + (na->d + 2000.0f * (f32)(mn + b->w));
                     ed->next = p->fC;
                     p->fC = ed;
@@ -449,7 +450,7 @@ static u8 *func_00237100(FldCell *c, XY8 *to)
         u8 *e = TU_ENTS(c) + i * 16;
         XY8 t;
         f32 d;
-        *(u64 *)&t = *(u64 *)e;   /* the XY8 copy as u64 sets a0 before a1 (98.0% as `t = *(XY8 *)e`) */
+        *(u64 *)&t = *(u64 *)e;   /* the XY8 copy as u64 sets a0 before a1 */
         d = func_0018C890(to, &t);
         if (best == NULL || !(bd <= d)) {
             best = e;
@@ -634,11 +635,9 @@ static int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir) {
 
 /* the path of r's walk from its entry towards r->cell (func_0018F590 steps, at most 0x100, the
    direction from D_0037C150): a blocked step ends it (sets 2 / 3 = the two cells), a direction
-   that runs out the entries of that kind (set 4); links set 0 (the entry) to them. Batch 115:
-   `volatile int k[2]` - the original reloads k at every use (no reload with a plain int k, the
-   one open miss of the sibling func_002374F0); the sizes of start / c / k are the original's
-   stack slots; `(e + (u8 *)cur)[0x18]` gives `addu e, cur`; r->fA read into an int before the
-   start chain, stored after it (loads / registers in the original's order). */
+   that runs out the entries of that kind (set 4); links set 0 (the entry) to them. `volatile int
+   k[2]`: k is reloaded at every use; `(e + (u8 *)cur)[0x18]` gives `addu e, cur`; r->fA is read
+   into an int before the start chain and stored after it. */
 //@ func_00237A90 0x237a90
 static int func_00237A90(TuPath *p, TuRoute *r)
 {
@@ -735,8 +734,8 @@ static int func_00237A90(TuPath *p, TuRoute *r)
 /* the route r from the sorted edges p->fC: the first edge whose nodes see the start and the
    goal (func_00236FA0), relinking up to 5 times through p->links; else towards the last link's
    first untested nodes (func_00237100 when none). The edge walk is `if (e) { i = 0; do .. }`:
-   a for / while puts `i = 0` into the guard's delay slot (2 insns short); the bounds as
-   `n > 4` / `i > 0x80` give the original's `sltiu at` (batch 115) */
+   a for / while puts `i = 0` into the guard's delay slot; the bounds as `n > 4` / `i > 0x80` give
+   `sltiu at` */
 //@ func_00237EE0 0x237ee0
 static int func_00237EE0(TuPath *p, TuRoute *r)
 {
@@ -1397,8 +1396,7 @@ static inline int tu_reach(TuNav *n, XY8 *p)
 {
     u8 a[2];
     u8 b[2];
-    /* the caller tested start.x already; the original loads it again (volatile, guide §6
-       "Re-reads": nothing lies between the two reads) */
+    /* the caller tested start.x already; it is loaded again here (volatile) */
     a[0] = (int)*(volatile f32 *)&n->start.x / 5000;
     a[1] = (int)n->start.y / 5000;
     b[0] = (int)p->x / 5000;

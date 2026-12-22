@@ -1,38 +1,28 @@
-/* tu_002ED2E0: the file map's row 0x2ED2E0-0x2F3750 (30 functions), written from scratch in
-   staging by batch 172, promoted as a C unit in batch 171; boundary: docs/notes/batch172.md,
-   "Unit boundary" (both rows stay).
-
+/* tu_002ED2E0.c - 0x2ED2E0-0x2F3750
    The shop's screens (StateShop.c's func_002E5BD0 calls one per mode; SceneMugenSel.c and
    tu_0034D1E0 use two of the parts): the frame func_002EED40, the money / mode header
    func_002EEE00, and the lists of items (func_002F1920 / func_002F2240 / func_002F2AC0 /
    func_002F26A0 / func_002F28E0 / func_002F32D0 / func_002F3540) with their rows. Everything
    is drawn from the cmnparts image pack the caller passes (CpBuf *b) and the windows of
-   tu_0030D340 (func_0030DBC0 / func_0030E9A0 / func_0030EE30 / func_0030F700):
+   tu_0030BFF0 (func_0030DBC0 / func_0030E9A0 / func_0030EE30 / func_0030F700):
    - 3-part bars and 9-part frames: func_002EF1D0 fills three sprite packets
      (func_00105980) of an image, func_002EF4D0 makes and sends them; func_002EEA30 /
      func_002EE2A0 the same with nine (the message box of func_002EEBE0);
-   - the work block D_005D2E10 (T2EDWork, the unit's whole .bss row): the interpolators
+   - the work block D_005D2E10 (T2EDWork): the interpolators
      (func_001B4EF0) of every window part and the "still moving" flag busy.
-   As tu_002F9D10 (batch 170), the options screen's file, which has the same parts.
 
-   Status (batch 173): 28 of 30 functions match (all 19 small ones and the large 0x2F01B0,
-   0x2F07D0, 0x2F0FC0 (batch 171: the bar limit as `lim = (lim > 9) ? 9 : lim`), 0x2F1470,
-   0x2F1920 (batch 171), 0x2F1E40, 0x2F2240, 0x2EF6A0 / 0x2F2AC0 (batch 173)); 29 of 30 since
-   batch 287 Part E (0x2ED2E0, study 300 Part A); all 30 since
-   batch 303 (0x2EE2A0, study 314 Part D).
-
-   Data: .bss D_005D2E10 (T2EDWork) is the whole .bss row, extern. .data 0x36D870-0x36D950
-   (templates of MWCC aggregate initialisers and tables) and the .sdata templates
-   0x39C207-0x39C220 are read through their splat labels, still in the asm data.
-   .rodata: "%d" D_0038F570 is extern too; the C emits
-   func_002ED2E0's jump table jtbl_0038F510 (the row's .rodata range 0x38F510-0x38F570). */
+   Data:
+     .bss    D_005D2E10 (T2EDWork)
+     .data   0x36D870-0x36D950 tables and the templates of aggregate initialisers
+     .sdata  0x39C207-0x39C220 templates
+     .rodata 0x38F510 the jump table of func_002ED2E0, 0x38F570 "%d" */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "types.h"          /* func_00104F90 / 0x105980 / 0x105A20 / 0x105C70 / 0x105D10, func_00107040, D_004E3078, D_004E0BF8, D_004E2F70, D_00378680, D_00388EC0, func_0030DBC0 / 0x30E9A0, func_0031DC50, func_0030B610, func_00120820 */
+#include "types.h"
 #include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890, func_001B2CC0, func_001B0250 */
-#include "font.h"           /* func_00146630 / 0x146F10 / 0x1471D0 / 0x1475B0, D_0047C0A4 .. D_0047C0C4 */
-#include "tu_002ED2E0.h"    /* checked against its header (batch 171) */
+#include "font.h"
+#include "tu_002ED2E0.h"
 
 /* ---- types ---- */
 
@@ -55,7 +45,7 @@ typedef struct {
     u8 fC[0xC];     /* 0x0C */
 } T2EDCur;          /* 0x18 */
 
-/* the unit's .bss row 0x5D2E10-0x5D3010 as one object */
+/* the work block 0x5D2E10-0x5D3010 as one object */
 typedef struct {
     T2EDCur c0;         /* 0x000 D_005D2E10 the blink of func_002F1470's cursor */
     T2EDCur cur[2];     /* 0x018 D_005D2E28 / D_005D2E40 (func_002F1E40) */
@@ -124,7 +114,7 @@ typedef struct {
     u8 b[0x1C];
 } T2EDR1C;
 
-/* the shared icon table (12-byte records {u, v, texture - 0x3F53}; ScenePreBattle.c's PbPos) */
+/* the shared icon table (12-byte records {u, v, texture - 0x3F53}) */
 typedef struct {
     int f0;
     int f4;
@@ -173,7 +163,7 @@ extern int D_0039C210[2];       /* .sdata, 2 image ids (func_002F0FC0) */
 extern T2EDDef D_00379F10[];    /* = D_00378680 + 0x1890 under its own label (func_002F0FC0) */
 extern char *D_00381F40[];      /* .rodata kind names (another unit's) */
 extern T2EDR2 D_0037A386[];     /* = D_00378680 + 0x1D06 under its own label (func_002F2240) */
-extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used; SceneMugenSel.c) */
+extern u8 D_0039C298[];  /* .sdata colour bytes (only the address is used; SceneMugenSel.c) */
 extern u8 D_0039C29C[];
 extern u8 D_0039C207;
 extern u8 D_0039C21B;
@@ -198,25 +188,23 @@ int func_001B4EF0(T2EDLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* B
 void func_003126C0(CpBuf *b, int a, int c, int d, int e, int f, int g, int h, int i, int j,
                    int k, u8 l, int m);     /* tu_0030BFF0.c */
 void func_00312670(void *p);                /* tu_0030BFF0.c */
-/* func_0030EE30, func_0030F700, func_0030C1B0, func_0030C330, func_0030CD00, func_0030B420:
-   types.h; func_001B15B0: cmnparts.h (batch 171) */
 void func_0030E3D0(int x, int y, int z, int w, int h, int alpha, int k);    /* tu_0030BFF0 */
-/* u8 a (tu_0030BFF0.h says int, as the definition): with int func_002EFE30 98.6% (batch 219) - a
-   local copy, and the unit does not include tu_0030BFF0.h */
+/* u8 a (tu_0030BFF0.h says int): func_002EFE30 needs the narrower type, so this unit does not
+   include tu_0030BFF0.h */
 void func_0031B090(int x, int y, int z, int w, int h, u8 a, int b, int k, int id, u8 lv);
 void func_00317C40(void *x, void *y, int z, int r0, int r1, int f, int w, int h, u8 a, int g,
-                   int id, int b0, int b1);  /* tu_00315390 (ScenePreBattle.c: int x, int y) */
+                   int id, int b0, int b1);  /* tu_0030BFF0 (ScenePreBattle.c: int x, int y) */
 void func_00317F30(void *x, void *y, int z, int r0, int r1, int f, u8 id, int b);
-void func_003151F0(CpBuf *b, QVec *pos, u8 *col, int k, int id, f32 sx, f32 sy); /* tu_00315070 */
-void func_00315170(void *b, int x, int y, int w, int h, int k, int id);       /* tu_00315070 */
-void func_003153E0(void *b, int x, int y, int w, int h, u8 a, int k);         /* tu_00315390 */
+void func_003151F0(CpBuf *b, QVec *pos, u8 *col, int k, int id, f32 sx, f32 sy); /* tu_0030BFF0 */
+void func_00315170(void *b, int x, int y, int w, int h, int k, int id);       /* tu_0030BFF0 */
+void func_003153E0(void *b, int x, int y, int w, int h, u8 a, int k);         /* tu_0030BFF0 */
 int func_00315240(int id);                  /* tu_0030BFF0.c: an item's image */
-int func_003109D0(int id, int j);           /* tu_0030BFF0.c: masks id itself (a u8 there) */
+int func_003109D0(int id, int j);           /* masks id itself */
 int func_00311CD0(int id, int j);           /* tu_0030BFF0.c */
 f32 func_00311710(int id, int j);           /* tu_0030BFF0.c */
 void func_00316DE0(void *c, void *b, int x, int y, int z, GcItem *it, int m);  /* tu_0030BFF0.c */
 
-/* ---- this unit (the functions other units call: tu_002ED2E0.h) ---- */
+/* ---- this unit ---- */
 static void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alpha);
 static void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c);
 static void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
@@ -236,8 +224,7 @@ typedef struct TbfBlink TbfBlink;
 void func_0030C190(TbfBlink *o, f32 t, u8 a, u8 hi, u8 lo, int dir);   /* tu_0030BFF0.h */
 void func_002CDBF0(int k);                                              /* ScenePreBattle.h */
 
-/* the interpolator commands (ScenePreBattle.c pb_put / pb_at / pb_to): put = start and target
-   the same, at = start, to = target and length */
+/* the interpolator commands: put = start and target the same, at = start, to = target and length */
 static inline void t2ed_put(T2EDLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 {
     l->cur[0] = x;
@@ -552,8 +539,8 @@ void func_002EEE00(CpBuf *b, int m, int pl) {
     }
 }
 
-/* a 3-part bar of one image in three sprite packets (p, p + 10, p + 20): the ends 0x18 wide,
-   the middle w - 0x30; w and the scaled h clamped at 0 (tu_002F9D10's T2F9_BAR3) */
+/* a 3-part bar of one image in three sprite packets (p, p + 10, p + 20): the ends 0x18 wide, the
+   middle w - 0x30; w and the scaled h clamped at 0 */
 //@ func_002EF1D0 0x2EF1D0
 static void func_002EF1D0(u64 *p, int x, int y, int z, int w, int h, int alpha) {
     int sy = y * 640 / 480 * 448 / 512;
@@ -587,8 +574,8 @@ static void func_002EF1D0(u64 *p, int x, int y, int z, int w, int h, int alpha) 
     p[28] = SCE_GS_SET_XYZ(T2ED_PX(x3), T2ED_PY(sy + h), 0xFFFE - z);
 }
 
-/* a value window: the bar of image i, the value v ("%d") with its two end marks; the digit
-   count loop of the original is computed and dropped */
+/* a value window: the bar of image i, the value v ("%d") with its two end marks; the digit count is
+   computed and dropped */
 //@ func_002EF4D0 0x2EF4D0
 void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k) {
     char s[12];
@@ -614,9 +601,9 @@ void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k) {
 }
 
 /* the 3-part bar of func_002EFD10 in three sprite packets of 16 words: a vertical gradient (the
-   colour col, alpha a at the top and c at the bottom), the ends 0x10 wide and the middle
-   w - 0x20; no clamps. As func_002EF1D0, the packet words written in groups (the four RGBAQ,
-   the four UV, then the four XYZ of a part: written per vertex 20%) and the bottom `sy + h` */
+   colour col, alpha a at the top and c at the bottom), the ends 0x10 wide and the middle w - 0x20;
+   no clamps. As in func_002EF1D0, the packet words are written in groups (the four RGBAQ, the four
+   UV, then the four XYZ of a part), the bottom as `sy + h` */
 //@ func_002EF6A0 0x2EF6A0
 static void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c) {
     int sy = y * 640 / 480 * 448 / 512;
@@ -746,7 +733,7 @@ static void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDR
         func_0030EE30(x, y, 0, w, h, 0x80, k);
     } else {
         func_0030E9A0(x, y, 0, w, h, 0x80, k);
-        /* `price > money` (not `money < price`): inside || the compare goes to $at only so */
+        /* `price > money` (not `money < price`): sets the compare's register inside || */
         if (r->price > D_004E0BF8[0] || r->price == 0) {
             func_0030F700(x, y, 0, w, h, D_0039C29C, 0x4A, 0x4A, k);
         } else if ((u8)(r->rec.id % 4) >= 3) {
@@ -966,7 +953,7 @@ void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k,
     for (j = 0; j < 8; j++) {
         func_0031DC50(j, x + 0x10, y + 0x76 + j * 0x12, 0, k, 0x80);
         lim = j + 5;
-        lim = (lim > 9) ? 9 : lim;     /* not `lim < 10 ? lim : 9` (beqz / b) or an if (registers) */
+        lim = (lim > 9) ? 9 : lim;  /* not `lim < 10 ? lim : 9` (beqz / b) or an if (registers) */
         func_001ADFA0(x + 0x46, y + 0x7A + j * 0x12, 0, lim, 0, 0x50, k, func_00311710(i, j), 0.0f,
                       1.0f);
         col = func_00311CD0(i, j) ? 1 : 6;
@@ -1020,8 +1007,7 @@ void func_002F1470(CpBuf *buf, u8 *f, int id) {
         }
     }
     if (!W.busy) {
-        /* a switch: `if (W.f1F4) return;` (any if / goto / else form) becomes one `bnez` to
-           the epilogue; the original's `beqz` over `b` + `ld ra` comes from the switch */
+        /* a switch: `if (W.f1F4) return;` (or an else / goto) branches the other way */
         switch (W.f1F4) {
         case 0:
             break;
@@ -1260,10 +1246,10 @@ void func_002F28E0(CpBuf *buf, void *b, void *c, u8 s, u8 *l, int p) {
     func_00317F30(b, c, 0, r[0], r[1], 0, l[s], m);
 }
 
-/* the sale list (n entries; 8 rows from entry cur - s on, the cursor on row s; more than 8
-   entries add the scroll bar func_001A8860) under its message box (the kind message of the
-   cursor's entry, or D_00389208 for an empty list); entry ids 0x36 and up are not items.
-   As func_002F2240; the row limit as `m = n > 8 ? 8 : n` (`n < 9 ? n : 8` swaps the arms) */
+/* the sale list (n entries; 8 rows from entry cur - s on, the cursor on row s; more than 8 entries
+   add the scroll bar func_001A8860) under its message box (the kind message of the cursor's entry,
+   or D_00389208 for an empty list); entry ids 0x36 and up are not items. The row limit as `m = n >
+   8 ? 8 : n` (`n < 9 ? n : 8` swaps the arms) */
 //@ func_002F2AC0 0x2F2AC0
 void func_002F2AC0(CpBuf *buf, void *b, void *c, T2EDEnt *e, u8 n, u8 s, u8 cur) {
     u8 a;
@@ -1319,7 +1305,7 @@ void func_002F2AC0(CpBuf *buf, void *b, void *c, T2EDEnt *e, u8 n, u8 s, u8 cur)
     }
 }
 
-/* a row of the a620 kind: the window (tu_00315390's look), the item's level mark, its icon
+/* a row of the a620 kind: the window (tu_0030BFF0's look), the item's level mark, its icon
    and its name */
 //@ func_002F2FE0 0x2F2FE0
 static void func_002F2FE0(void *b, int x, int y, int z, int w, int h, int a, int k, int id, int m,
@@ -1354,8 +1340,8 @@ static void func_002F3210(void *b, CpBuf *c, int x, int y, int z, int w, int h, 
     func_001B1890(c, id, x + 0x20, y - 1, z, 0x14, 0x16, a, k, 0);
 }
 
-/* id is player pl's own item (GameState f43D0[pl]): through an int parameter the compare keeps
-   the original's `xor rd, id, word` operand order (ScenePreBattle.c's pb_mine) */
+/* id is player pl's own item (GameState f43D0[pl]); an int parameter sets the compare's operand
+   order */
 static inline int t2ed_mine(int id, int pl) {
     return id == T2ED_GS->f43D0[pl].f0;
 }

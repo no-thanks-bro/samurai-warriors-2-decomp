@@ -1,36 +1,27 @@
-/* tu_0020A1F0: 0x20A1F0-0x210220 (66 functions) - the file map's rows tu_0020A1F0 (0x20A1F0-0x20ABD0,
-   9 functions, written in staging by batch 236; the timed reactions picked by func_0020AA80) and
-   tu_0020ABD0 (0x20ABD0-0x210220) joined in batch 235: they call each other both ways and share
-   the entry type and helpers (docs/notes/batch236.md "Unit boundary"). Of the old tu_0020ABD0.c:
-   func_0020D890 / func_0020D930 since batch 10;
-   group A (the 44 functions under 0x260) written in staging by batch 126 and merged in batch
-   125: 40 as C, the last ones by batch 313; of group B (0x260 and up) batch 125
-   wrote 0x20B440 / 0x20B8A0 / 0x20BF40 / 0x20CFF0 / 0x20D2C0 / 0x20FBB0 / 0x20FE90, batch 135
-   0x20AC50 / 0x20BBB0 / 0x20F2E0; 0x20E140 (a hit's damage) by batch 307 (docs/notes/batch126.md,
-   batch125.md, batch135.md, batch307.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
-   The battle entries' behaviour (D_004E5BE0.e[], types.h Obj4F5940, 0xC0; here the view
-   T20AE): func_0020D600 runs a time-limited round robin over the 143 entries (cursor at
-   D_004E5BE0 + 0x168AC) and dispatches on the entry's mode bits (fB8) to the per-mode
-   updates (0x20C8D0 normal, 0x20CFF0, 0x20CAA0 escort, 0x20CDB0, 0x20CCF0, 0x20CBF0);
-   0x20C650 / 0x20C430 / 0x20ABD0 pick a character-kind specific routine (e->f68->f1C) in
-   other units; the small functions near 0x20D840 are wrappers around the entry's character
-   (e->f14, Chara) and are called from many units. */
+/* tu_0020A1F0.c - 0x20A1F0-0x210220
+   The battle entries' behaviour (D_004E5BE0.e[], types.h Obj4F5940, 0xC0; here the view T20AE):
+   func_0020D600 runs a time-limited round robin over the 143 entries (cursor at D_004E5BE0 +
+   0x168AC) and dispatches on the entry's mode bits (fB8) to the per-mode updates (0x20C8D0 normal,
+   0x20CFF0, 0x20CAA0 escort, 0x20CDB0, 0x20CCF0, 0x20CBF0); 0x20C650 / 0x20C430 / 0x20ABD0 pick a
+   character-kind specific routine (e->f68->f1C) in other units; the small functions near 0x20D840
+   are wrappers around the entry's character (e->f14, Chara).
+
+   Data: .rodata 0x37BC30-0x37BCF0 (four jump tables). */
 
 #include "common.h"
-#include "types.h"          /* Chara, Act, Atk, Unit88, UnitCell, D_004E5BE0, QVec, D_00377170, D_004E2F70 / D_004E2DC8 / D_004E18C5, func_00191510 / func_001914B0 */
+#include "types.h"
 #include "macros.h"         /* SPR, MIN */
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "Field.h"          /* func_0018FA80 */
 #include "tu_0018C480.h"    /* func_0018C8C0 */
-#include "vu0.h"            /* vu0SubVector / vu0CopyVector / vu0Distance2 / vu0Distance2XZ / vu0InnerProduct / vu0Normalize / vu0OuterProduct */
-#include "tu_002E9440.h"    /* func_002EAB30 / B0E0 (batch 155) */
+#include "vu0.h"
+#include "tu_002E9440.h"    /* func_002EAB30 / B0E0 */
 #include "tu_00258A10.h"    /* func_0025C3B0 */
-#include "model.h"          /* func_00150660 / 0x150980 / 0x150CC0 / 0x150CE0 (tu_0014FF00, batch 251) */
+#include "model.h"          /* func_00150660 / 0x150980 / 0x150CC0 / 0x150CE0 (tu_0014FF00) */
 
 /* ---- types ---- */
 
-/* the unit's enum, a boolean (tu_001DB650.c's TdbBool): a test stored in it is materialised
-   before the branch (`sltu; beqz`) */
+/* a boolean: a test stored in it is materialised before the branch */
 typedef enum { T20A_FALSE, T20A_TRUE } T20ABool;
 
 /* an x / z pair (copied with ld / sd; tu_001D5740.c's T57XZ) */
@@ -160,23 +151,20 @@ typedef struct {
 } T20AGnd;
 #define T20A_GND(c) ((T20AGnd *)(c)->pad0D0)
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern T20AE D_004F5940[];          /* = D_004E5BE0.e (a second symbol; ItemModel.c) */
 extern u8 D_00397FE0[][7];          /* .rodata per entry kind */
-/* D_004E5BE0 / D_004E2F70 / D_004E2DC8 / D_004E18C5 / D_00377170: types.h; D_004C7850:
-   sc_ubase.h */
 
-/* .data (data_0035D6B0, labels D_00369160..D_00369184): func_0020FBB0's offset template */
+/* .data: func_0020FBB0's offset template */
 extern f32 D_00369160[];
 
 /* .bss */
 extern f32 D_004E2F9C[];            /* game-state words read as floats (tu_001F2180.c) */
 extern f32 D_004FC4EC[];            /* the unit size factor (tu_001BF8E0.c func_001C3DB0) */
 
-/* ---- functions of other units (asm) ---- */
+/* ---- functions of other units ---- */
 
-/* func_00150660 / func_00150980 / func_00150CC0 / func_00150CE0: model.h (tu_0014FF00, batch 251) */
 int func_00173DA0(QVec *a, f32 r);          /* MotionManager.c (Vec *) */
 void func_00181A00(T20AE *e);
 int func_0016BCF0(Chara *c);
@@ -184,7 +172,7 @@ void func_001659F0(Chara *o, QVec *p);      /* tu_00151020.c (Vec *, its typedef
 void func_00278750(T20AE *e, int k);        /* tu_00277F50 */
 int func_0018C740(T20AXZ *p);               /* tu_0018C480 (sc_ubase.c: f32 *) */
 f32 func_0018C890(T20AXZ *a, T20AXZ *b);    /* tu_0018C480 (tu_00236970.c: XY8 *) */
-int func_00190890(u8 *c, int k);            /* tu_00190890 */
+int func_00190890(u8 *c, int k);            /* tu_00190780 */
 int func_00190910(QVec *pos, int k);        /* (tu_001D5740.c) */
 int func_001C32D0(int a, int b, int c, int *d);
 u8 func_001F97F0(T20AE *e);                 /* tu_001F6F20.c (T1F6E *): the level */
@@ -200,7 +188,7 @@ void func_001F9680(T20AE *e, int b, int c, f32 *out);   /* tu_001F6F20.c */
 int func_001F9CC0(u8 *c, u8 k);             /* tu_001F6F20.c */
 void func_001F9970(u8 *c, UnitCell *out);   /* tu_001F6F20.c */
 T20AXZ *func_001F97C0(int a, int b);        /* tu_001F6F20.c (T1F6XZ *) */
-int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns func_001FBB50's result) */
+int func_001FC110(void *a, void *b);        /* returns func_001FBB50's result */
 int func_00239890(T20ANav *n, T20AXZ *from, T20AXZ *to);   /* tu_00236970.c (TuNav *, XY8 *) */
 int func_00239920(T20ANav *n, T20AXZ *out);                /* tu_00236970.c */
 int func_00239DD0(T20ANav *n, T20AXZ *p);                  /* tu_00236970.c */
@@ -272,7 +260,7 @@ static void func_0020A980(T20AE *e);
 void func_0020AA80(T20AE *e);
 static void func_0020AC50(T20AE *e);
 static int func_0020B440(T20AE *e);
-static int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
+static int func_0020B750(T20AE *e);
 static int func_0020B8A0(T20AE *e);
 static void func_0020BBB0(T20AE *e);
 static void func_0020BF40(T20AE *e);
@@ -312,7 +300,7 @@ static inline u32 t20a_rand(void) {
 }
 
 /* the same without the mask: `t20a_rand16() & 1` gives srl; andi 1 (t20a_rand() & 1 keeps the
-   0xFFFF in a register when an earlier t20a_rand() is in the function; func_0020B440) */
+   0xFFFF in a register when an earlier t20a_rand() is in the function) */
 static inline u32 t20a_rand16(void) {
     u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
     SPR(u32, 0x15C) = x;
@@ -320,7 +308,7 @@ static inline u32 t20a_rand16(void) {
 }
 
 /* the same LCG as one expression: the seed stored, then read back (the stored value stays in a
-   register for the next draw and the store moves into the branch's delay slot; func_0020A5E0) */
+   register for the next draw) */
 #define T20A_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
 #define T20A_RAND16() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039, SPR(u32, 0x15C) >> 16)
 
@@ -330,7 +318,7 @@ static inline void t20a_stop(Chara *c) {
     vu0CopyVector(&c->f1D0, &SPR(QVec, 0xC0));
 }
 
-/* min.s / max.s (effect.c's fx_min / fx_max; MIN / MAX give c.lt.s branches; func_00210220) */
+/* min.s / max.s (MIN / MAX give c.lt.s branches) */
 static inline f32 t20a_min(f32 a, f32 b) {
     f32 r;
     __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
@@ -384,8 +372,8 @@ static inline f32 t20a_fabs(f32 x) {
     return r;
 }
 
-/* a random 0 .. n-1 with n = 5 - r / 20 (0 when n is 0); an inline: the caller's u8 read
-   before it and the n / b registers match only so (func_0020BF40) */
+/* a random 0 .. n-1 with n = 5 - r / 20 (0 when n is 0); an inline, so that the caller's u8 is read
+   before it */
 static inline u32 t20a_rnd5(int r) {
     int n = 5 - r / 20;
     return n ? t20a_rand() % n : 0;
@@ -401,8 +389,8 @@ static inline u32 t20a_atk28(Chara *c, u32 m) {
     return a ? a->f28 & m : 0;
 }
 
-/* the attack has not reached its next action's frame yet; the frame read after the NULL
-   test, in a local (an argument or a direct operand loads it in the other order; 0x20BBB0) */
+/* the attack has not reached its next action's frame yet; the frame is read after the NULL test, in
+   a local */
 static inline int t20a_act_pre(Chara *c) {
     Atk *t = c->m.f30->f14;
     if (t) {
@@ -414,7 +402,7 @@ static inline int t20a_act_pre(Chara *c) {
     return 0;
 }
 
-/* a percent chance as a materialised 0 / 1 (`b; li 1` / `li 0`, then beqz; 0x20BBB0) */
+/* a chance of n in 100 as a materialised 0 / 1 */
 static inline int t20a_chance(u32 n) {
     if (t20a_rand() % 100 < n) {
         return 1;
@@ -422,7 +410,7 @@ static inline int t20a_chance(u32 n) {
     return 0;
 }
 
-/* character kinds 8..11; the result through the enum (`slti a3; bnez` + `slti at`; 0x20BBB0) */
+/* character kinds 8..11; the result goes through the enum */
 static inline int t20a_kind_8_11(int k) {
     T20ABool b = k >= 8 && k < 12;
     return b;
@@ -434,8 +422,7 @@ static inline int t20a_same_side(T20AE *e, T20AE *t) {
     return e->f10->f79 == s;
 }
 
-/* an angle difference into -pi .. pi (`x > pi` / `x < -pi`: c.le.s / c.lt.s; the add as x + 2pi);
-   an inline: its result is numbered after the locals (func_0020AC50's x in f3) */
+/* an angle difference into -pi .. pi; an inline: its result is numbered after the locals */
 static inline f32 t20a_wrap(f32 x) {
     if (x > 3.1415927f) {
         x -= 6.2831855f;
@@ -449,9 +436,8 @@ static inline f32 t20a_wrap(f32 x) {
 
 /* 0x40000: use an item on the player's character (8 / 9 / 10 / 12 at random, 0 when its life
    is under a quarter of the maximum, at most 50) */
-/* the life test (the unit's materialised boolean, MIN as a ?:); the player index is an
-   enum-typed local set in an if / else (batch 235: the branches stay without
-   `#pragma opt_rebuildconditionals off`, the form of func_0020CFF0) */
+/* the life test (MIN as a ?:); the player index is an enum-typed local set in an if / else, which
+   keeps the branches */
 static inline T20ABool t20a_lowe(T20AE *t) {
     T20ALife *l = &t->f80;
     return l->f2 < MIN(l->f0 / 4, 50);
@@ -1021,7 +1007,7 @@ static int func_0020B8A0(T20AE *e) {
         func_00278750(e, sel);
         return 1;
     }
-    /* n has two definitions, so k / n is divided before the LCG as in the original */
+    /* n has two definitions, so k / n is divided before the LCG */
     if (d <= 640000.0f) {
         n = 10;
     } else {
@@ -1517,7 +1503,8 @@ static void func_0020CFF0(T20AE *e) {
     r = func_001F9410(e, 1);
     d = vu0Distance2XZ(&e->f14->f40, &t->f14->f40);
     if (d > r) {
-        {   /* the pointer local and the ?: keep addiu v1, s1, 0x98 (a plain compare folds it into 0xA9(s1)) */
+        {   /* the pointer local and the ?: keep the block's address in a register (a plain compare
+               folds it) */
             T20A98 *p = &e->f98;
             p->f11 = d > SPR(f32, 0x170) ? 1 : 0;
         }
@@ -1703,8 +1690,8 @@ void func_0020D600(void) {
     func_00102310(h);
 }
 
-/* func_0020D840 (tu_0020A1F0, 0x50) - MATCH, batch 288 Part C (study): the parked best with vu0SubVector written as an asm statement whose operand list is (b, a, d) - T20A_SUBV(&d, &e->f20, &e->f14->f40) with "r"(b), "r"(a), "r"(d) - so &e->f20 and the e->f14 load come before &d (tools/regwhatif.py: an order question, the instructions in the original's order give every register). The asm text is vu0SubVector's; of the six operand orders only (b, a, d) matches ((d, b, a) / (b, d, a) keep 88.2%). The "not tried" lead of batch 126. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0020A1F0.c --variants staging/fixes/tu_0020A1F0__func_0020D840.c */
-/* vu0SubVector(d, a, b) with the asm operands listed b, a, d (func_0020D840) */
+/* T20A_SUBV lists the operands b, a, d so that &e->f20 and the e->f14 load come before &d */
+/* vu0SubVector(d, a, b) with the asm operands listed b, a, d */
 #define T20A_SUBV(d, a, b) __asm__ __volatile__(VU0_NR \
         "lqc2 $vf1, 0x0(%1)\n" \
         "lqc2 $vf2, 0x0(%0)\n" \
@@ -1741,7 +1728,7 @@ void func_0020D8D0(T20AE *e) {
 //@ func_0020D930 0x20d930
 void func_0020D930(T20AE *e) {
     QVec d;
-    QVec *b = &e->f20;  /* without this local: v0/v1 swapped for the two sources */
+    QVec *b = &e->f20;  /* without this local the two sources swap registers */
     vu0SubVector(&d, &e->f14->f40, b);
     d.y = 0.0f;
     func_00150980(e->f14, &d);
@@ -1955,13 +1942,12 @@ static int func_0020E100(T20AE *e) {
     return 0;
 }
 
-/* a player's record; an inline: the row's address first, then its member (`lw 0x4348(v0)`;
-   func_0020E140) */
+/* a player's record; an inline: the row's address first, then its member */
 static inline GsPlayer *t20a_pl(int k) {
     return &D_004DEAB0.pl[k];
 }
 
-/* f168 runs and f18B is set, as a 0 / 1 value (f18B: `slti; xori`; func_0020E140) */
+/* f168 runs and f18B is set, as a 0 / 1 value */
 static inline int t20a_boost(Chara *c) {
     return c->f168 > 0.0001f ? c->f18B >= 1 : 0;
 }
@@ -2545,8 +2531,7 @@ void func_0020FB70(T20AE *e, T20AXZ *p) {
 }
 
 /* the five neighbour offsets of func_0020FBB0, (x, z) int pairs read through a cast; the .data
-   template D_00369160 is copied whole as ten floats (element by element, lwc1 / swc1), as
-   tu_001F6F20.c's func_001F89F0 */
+   template D_00369160 is copied whole as ten floats */
 typedef struct { f32 a, b, c, d, e, f, g, h, i, j; } T20AOff10;
 typedef struct { int x; int z; } T20AOff;
 
@@ -2686,7 +2671,8 @@ void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir) {
     }
 }
 
-/* a vector of a record by its offset: the parameter is changed, so the address is not folded into the load */
+/* a vector of a record by its offset: the parameter is changed, so the address is not folded
+   into the load */
 static inline QVec *t20a_vec(void *c, int o) {
     c = (u8 *)c + o;
     return c;
@@ -2716,11 +2702,9 @@ static int func_00210120(T20AE *e) {
     return 0;
 }
 
-/* (batch 247: the row tu_00210220's first function, written in staging by batch 248)
-   the walk step of a battle entry on its route (the walker at e->nav): the three entry
-   pointers are locals set where the original first computes them (s1 / s0 / s3; declared t,
-   d, n for the register numbers); the goal copy takes its source through a block pointer
-   (src address first) and the walk point is stored through e, not t */
+/* the walk step of a battle entry on its route (the walker at e->nav): the three entry pointers are
+   locals declared t, d, n for the registers; the goal copy takes its source through a block pointer
+   and the walk point is stored through e, not t */
 //@ func_00210220 0x210220
 void func_00210220(T20AE *e) {
     T20AXZ p;

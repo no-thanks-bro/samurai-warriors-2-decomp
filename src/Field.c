@@ -1,14 +1,13 @@
-/* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 50/50 C (the last four in batch 313, from study 330).
-   Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
-   func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
+/* Field.c - 0x18C930-0x190780: the stage's Field objects: the cell grid, the line-of-sight
+   tests, the route tables between the records and the sides (doors) of the cells. Owns no data.
+   func_0018D3F0 / func_0018D480 are static: func_0018D560 keeps temporaries live across them. */
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "Field.h"
 #include "ObjAction.h"
 #include "RelayCamera.h"
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "tu_003524F0.h"    /* func_003525B0 */
 #include "vu0.h"
 #include "Stage.h"          /* func_00193780 */
 #include "SecretsScene.h"   /* func_001FA700 */
@@ -16,10 +15,8 @@
 /* Field object = StageHdr (types.h), 0x110 bytes, 5 of them; D_0039C4E8 points at the
    current one (func_0018CBC0) */
 extern StageHdr D_004CA8D0[5];      /* .bss */
-extern char D_003775C0[];           /* "Field.c" [I] (only func_0018C930) */
+extern char D_003775C0[];           /* "Field.c" (only func_0018C930) */
 
-/* FldQ, FldBits, FldInfo, FldCell, func_0018F9E0 and the inlines fld_cell / fld_rec: Field.h
-   (batch 95: tu_0021DBE0.c uses them too) */
 
 /* h->f100: 0x40 nodes of 0x20 bytes, a hash table (h->f104: 0x57 chain heads) with an LRU
    list (fD links, f4 = the byte that holds this node's index, h->f109 = tail) */
@@ -52,9 +49,7 @@ typedef struct {
 } FldPart;
 
 /* the type of a direction counter whose loop keeps its constant-init guard (`slti at, j(=0), K`
-   unfolded) and is not reduced: an enum-typed counter does that for one loop (guide §6 "Loop
-   pragmas as plain C (batch 90)"; it replaced opt_propagation off in func_0018CCD0,
-   func_0018DD90, func_00190350) */
+   unfolded) and is not reduced: an enum-typed counter does that for one loop */
 typedef enum { FLD_J0 } FldJ;
 
 extern u8 D_003775E0[];             /* .rodata bit masks (shared with tu_00236970) */
@@ -65,7 +60,7 @@ void func_0018D840(StageHdr *h);
 static void func_0018DE30(StageHdr *h, void *rec, int j);
 static void func_0018E5C0(StageHdr *h, int id);
 static void func_0018EA70(int on);
-static void func_0018E700(u8 *c, int k);                      /* C since batch 225; called by func_0018FF00 */
+static void func_0018E700(u8 *c, int k);                      /* called by func_0018FF00 */
 static void func_0018EC20(void);
 static int func_0018F010(u8 *p);
 static int func_0018F050(u8 *p);
@@ -77,12 +72,12 @@ static void func_0018FCA0(u8 *c, int j);
 static void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
 static void func_001905D0(int a0);
 
-/* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) [I] */
+/* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) */
 int func_00191540(int a, int b, int c, int *d);        /* tu_00191540.c: the timer callback */
 /* tu_00236970: the StageHdr fA0 bit array / fF0 bit index */
 void func_00238780(StageHdr *h, u32 bit);
 int func_002383B0(u8 *bits, u32 *cur);
-int func_002BA030(u8 k, u8 *a, u8 *b, u8 kind);        /* ObjAction.c: a door's object (func_0018FF00) */
+int func_002BA030(u8 k, u8 *a, u8 *b, u8 kind);  /* ObjAction.c: a door's object (func_0018FF00) */
 void func_002384D0(StageHdr *h, u8 *a, u8 *b);          /* tu_00236970: func_0018FF00 */
 
 /* like stg_cur() (types.h) but on the D_004E2DDC words, and the != 2 arm first */
@@ -248,11 +243,9 @@ static void func_0018DD90(StageHdr *h);
 void func_00238470(StageHdr *h);                        /* tu_00236970.c */
 void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 */
 
-/* batch 97: load the stage file parts into h. Matched by: the three leaf callees above made
-   `static` (they never write a0, which stays h across them), the enum counter j (the guarded
-   1..2 loop), the cell pairs copied with `*(u16 *)&a` into u32 locals (4-byte stack slots in
-   declaration order below parts; u16 locals are packed 2 bytes apart), and k / a / b loaded
-   before e is taken (e first gives another register choice) */
+/* load the stage file parts into h. The cell pairs are copied with `*(u16 *)&a` into u32 locals
+   (4-byte stack slots in declaration order below parts; u16 locals are packed 2 bytes apart),
+   and k / a / b are loaded before e is taken */
 //@ func_0018CF00 0x18cf00
 static void func_0018CF00(StageHdr *h, void *buf, u32 size)
 {
@@ -339,7 +332,7 @@ static void func_0018D1D0(StageHdr *h)
     h->f0 = NULL;
 }
 
-/* returns the end of out (a T3524Fn of tu_003524F0; func_0018CCD0 reads the block back) */
+/* returns the end of out (a T3524Fn of tu_003524F0.c; func_0018CCD0 reads the block back) */
 //@ func_0018D230 0x18d230
 u8 *func_0018D230(u8 *out)
 {
@@ -366,7 +359,7 @@ typedef struct {
     u32 f8;
 } Key18D480;
 
-/* static: func_0018D560 keeps t2-t4 live across the call (asm func_0018D6C0 still links) */
+/* static: func_0018D560 keeps t2-t4 live across the call */
 //@ func_0018D3F0 0x18d3f0
 static int func_0018D3F0(Key18D480 *k)
 {
@@ -505,10 +498,12 @@ void func_0018D840(StageHdr *h)
     p->fD = 0xFF;
 }
 
-int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns func_001FBB50's result) */
+/* StgTexture.c (void there; it returns func_001FBB50's result) */
+int func_001FC110(void *a, void *b);
 int func_001FB880(void *a, void *b);        /* StgTexture.c */
 
-/* the ray (tu_00236970's TuRay): two x / z points, mode bit 0: stop r short of the end, bit 1: use the node list */
+/* the ray (tu_00236970's TuRay): two x / z points, mode bit 0: stop r short of the end, bit 1:
+   use the node list */
 typedef struct {
     f32 *a;                 /* 0x0 */
     f32 *b;                 /* 0x4 */
@@ -631,7 +626,7 @@ int func_0018D8E0(StageHdr *h, FldRay *s)
 }
 
 /* the FldJ counter keeps the inner loop's unfolded guard (slti at, s0(=0), 2); the outer guard
-   is folded in the original (blez f54), as MWCC folds it for a plain for (batch 90) */
+   is folded (blez f54), as in a plain for */
 //@ func_0018DD90 0x18dd90
 static void func_0018DD90(StageHdr *h)
 {
@@ -654,20 +649,16 @@ typedef struct {
     int (*fn)(StageHdr *h, u8 *a, u8 *b, int arg);
     int arg;
 } FldFn;
-extern const u16 D_003775D0[];      /* .rodata cost per direction (const: batch 139, func_0018E410) */
+extern const u16 D_003775D0[];      /* .rodata cost per direction (const: see func_0018E410) */
 extern const int D_0037C440[];      /* .rodata (func_0018E410) */
 extern int D_0037C410[];            /* .rodata direction of neighbour k (-1 / >= 8: a test) */
 extern FldFn D_0037C460[11];        /* .rodata the 11 neighbour tests */
 
-/* func_0018DE30 (batch 109): Dijkstra from the record rec over table j - fills its FLD_TBL row
-   with the route length to every record and the first step k (neighbour 1-10 of D_0037C410 /
-   D_0037C460), with a binary heap of record indices (heap) and their heap slots (pos, 0xFF =
-   not queued). Cost: D_003775D0[dir] for an open side (mask bit of j), + 0x100 for a side with
-   bit 0 only, 2 through a neighbour test. What it needed: the FldJ counter written `kk <= 10`
-   (keeps the constant-init guard like `< 11`, but the bottom test is `slti at` - `< 11` gives
-   `slti v0`), the sift-down child index as an int `c` set from `(u8)(i * 2 + 1)`, the table
-   entry through a pointer set before the cell store, `cnt--` after the popped entry is read,
-   and `p = pos[ni]` read before the row store. */
+/* func_0018DE30: Dijkstra from the record rec over table j - fills its FLD_TBL row with the
+   route length to every record and the first step k (neighbour 1-10 of D_0037C410 / D_0037C460),
+   with a binary heap of record indices (heap) and their heap slots (pos, 0xFF = not queued).
+   Cost: D_003775D0[dir] for an open side (mask bit of j), + 0x100 for a side with bit 0 only, 2
+   through a neighbour test. `kk <= 10`, not `< 11`: the bottom test is then a `slti at`. */
 //@ func_0018DE30 0x18de30
 static void func_0018DE30(StageHdr *h, void *rec, int j)
 {
@@ -802,8 +793,8 @@ static void func_0018DE30(StageHdr *h, void *rec, int j)
     func_00102E90(pos);
 }
 
-/* Batch 139 (batch 138's const sweep): matched once D_003775D0 / D_0037C440 are declared const -
-   MWCC schedules a load from a const object above the prologue's register saves (95.3% before). */
+/* D_003775D0 / D_0037C440 are const: the compiler schedules a load from a const object above the
+   prologue's register saves. */
 //@ func_0018E410 0x18e410
 static void func_0018E410(StageHdr *h, u8 b, u8 c, int t)
 {
@@ -969,7 +960,8 @@ static void func_0018EC20(void)
         StageHdrEnt *e = &h->f10C[i];
         if (e->fB == 0xFF && (int)e->f8 >= 0 && (int)e->f8 < 0x20 && (int)e->f9 >= 0 && (int)e->f9 < 0x20) {
             int r = func_0018F010((u8 *)e);
-            if (D_0039C4E8->f10C[(u32)i].fA & 0x20) {   /* (u32): i * 12 recomputed, not the loop IV */
+            /* (u32): i * 12 recomputed, not the loop IV */
+            if (D_0039C4E8->f10C[(u32)i].fA & 0x20) {
                 if ((D_0058DBA0[0x278 + (i >> 3)] & (u8)(1 << (i % 8))) ? !(r != 0) : r) {
                     func_0018EA70(r);
                 }
@@ -1035,10 +1027,9 @@ static int func_0018F050(u8 *p)
     return (e->f10 & 0x1000000) != 0;
 }
 
-/* The stack re-read of c[1] inside fld_cell(h, c): the caller's n[1] sum reads c[1] through
-   a pointer to the local array (q), c[0] directly. A load through a pointer is killed by the
-   later stores to n[]; the named element is not, so fld_cell reuses c[0] and reloads c[1]
-   (reread study R4, batch 42). */
+/* The stack re-read of c[1] inside fld_cell(h, c): the caller's n[1] sum reads c[1] through a
+   pointer to the local array (q), c[0] directly. A load through a pointer is killed by the later
+   stores to n[]; the named element is not, so fld_cell reuses c[0] and reloads c[1]. */
 //@ func_0018F0F0 0x18f0f0
 #pragma push
 #pragma opt_rebuildconditionals off
@@ -1096,10 +1087,9 @@ void func_0018F2C0(u8 *c, int on)
     }
 }
 
-/* e->f10 is loaded three times: the tests go through f (declared inside the block, so the
-   first folds into 0x10(a2) with the addiu in the delay slot), the |= through e. Load 3 is a
-   real aliasing reload (the store through e kills loads through f); load 2 right after load 1
-   needs the volatile (reread study R3, batch 42). */
+/* e->f10 is loaded three times: the tests go through f (declared inside the block), the |=
+   through e. The store through e kills loads through f; the second load right after the first
+   needs the volatile. */
 //@ func_0018F370 0x18f370
 void func_0018F370(u8 *c)
 {
@@ -1137,9 +1127,8 @@ void func_0018F570(void)
 
 /* one step of the route q->a -> q->b over table q->f0: *to = the next cell, *k = the neighbour
    test taken (1-10 of D_0037C410 / D_0037C460, 0 = none); 0 when there is no route (then *to =
-   q->a) or the side it crosses is closed for the table's mask. Batch 219: the cell's side byte
-   through a block-local `u8 v` gives the original's `and v0, a0, v0` (any order of the plain
-   `&` gives the operands swapped) */
+   q->a) or the side it crosses is closed for the table's mask. The cell's side byte goes through
+   a block-local `u8 v` for the operand order of the `and` */
 //@ func_0018F590 0x18f590
 int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k)
 {
@@ -1349,12 +1338,10 @@ static void func_0018FCA0(u8 *c, int j)
     func_00343BA0((Vec4s *)&v, b->k, a);
 }
 
-/* open (kind 0 / 2) or close (1 / 3) the side between cell c and its neighbour in direction j:
-   0 when it is already so; the door object (func_002BA030), the side bits 0x18 of both cells,
-   the route tables (func_0018E410 both ways, or a pending pass), the side's objects. Batch 219:
-   the two lookups written out (not fld_cell) with the locals declared `a, b, h, ia, ib` give the
-   original's s-registers (with fld_cell no declaration order did: 85.5%); `x = x | y` for the
-   side bits after the close */
+/* open (kind 0 / 2) or close (1 / 3) the side between cell c and its neighbour in direction j: 0
+   when it is already so; the door object (func_002BA030), the side bits 0x18 of both cells, the
+   route tables (func_0018E410 both ways, or a pending pass), the side's objects. The two lookups
+   are written out (not fld_cell) and the locals declared `a, b, h, ia, ib` for the s-registers */
 //@ func_0018FF00 0x18ff00
 int func_0018FF00(u8 *c, int j, u8 kind)
 {
@@ -1455,7 +1442,7 @@ inline u32 fld_rand(void)
 
 /* collects the (cell, direction) pairs of the records whose f18[j] bit 0 is set and that
    func_0018FF00 accepts, then passes a random one to func_0018FCA0 */
-/* n is reused as the counter and the record offset is a byte-offset local: both give the original's s1 / s3 */
+/* n is reused as the counter and the record offset is a byte-offset local, for the s-registers */
 //@ func_00190350 0x190350
 void func_00190350(u8 kind)
 {
@@ -1501,7 +1488,6 @@ void func_00190350(u8 kind)
 }
 
 /* ---- s02: 0x1905a0, gp-relative pointer, != 0 */
-/* D_0039C4E8 (StageHdr *): include/types.h */
 //@ func_001905A0 0x1905a0
 int func_001905A0(void) {
     return D_0039C4E8->f56 != 0;

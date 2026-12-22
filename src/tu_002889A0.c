@@ -1,18 +1,11 @@
-/* tu_002889A0: written from scratch as a staging file (batch 228). The file map's row
-   0x2889A0-0x288B80 (3 functions); no data of its own. Boundary: docs/notes/batch228.md,
-   "Unit boundary".
+/* tu_002889A0.c - 0x2889A0-0x288B80: the path search of the board game (sugoroku): from square sq,
+   the squares of player j that can be reached through the board links, each marked visited (bit 0
+   of the square's flag byte) and written into the path bytes of the game block (0x30EA).
+   func_00288B30 is the entry; func_00288B80 (tu_00288B80.c) clears the marks first.
 
-   The path search of the board game (sugoroku): from square sq, the squares of player j that
-   can be reached through the board links, each marked visited (bit 0 of the square's flag
-   byte) and written into the path bytes of the game block (0x30EA). func_00288B30 is the entry
-   (callers: tu_0027C110.c, tu_00289F90, tu_0033BE60.c); func_00288B80 (tu_00288B80) clears the
-   marks first.
-
-   Data used (all extern, other units'):
-     .bss    0x5BE140   the board-game block (sugoroku.h; squares from 0x2F08, the path at
-                        0x30EA)
-     .bss    0x5C127A   the turn block (tu_0027C110.c; the board size at +5)
-     .rodata 0x38C9F0   the square tables (types.h) */
+   No data of its own. It uses the board-game block 0x5BE140 (sugoroku.h; squares from 0x2F08, the
+   path at 0x30EA), the turn block 0x5C127A (tu_0027C110.c; the board size at +5) and the square
+   tables 0x38C9F0 (types.h). */
 
 #include "common.h"
 #include "types.h"          /* D_0038C9F0 */
@@ -92,7 +85,8 @@ static int func_00288A70(int j, int sq, int depth) {
     }
     r = 0;
     for (i = 0; i < n; i++) {
-        T288_GAME->path[(u32)(depth + r)] = next[i]; /* (u32): guide section 6 (B) */
+        T288_GAME->path[(u32)(depth + r)] = next[i]; /* (u32): the index is computed in every
+                                                        iteration */
         r++;
         r += func_00288A70(j, next[i], depth + r);
     }

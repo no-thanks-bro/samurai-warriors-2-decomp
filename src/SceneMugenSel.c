@@ -1,27 +1,14 @@
-/* SceneMugenSel.c -- 0x323930-0x327170 (31 functions, 0x3840 bytes).
-   Written from scratch in staging (batch 64), promoted into the build in batch 65: the stage select of the shop's
-   "mugen" mode (StateShop.c calls func_00326E30 / 0x326EE0 / 0x326FC0 / 0x3270C0 / 0x326250 and
-   the asm func_002DD770 the rest). One work block D_005EC680 (MsWork: the parts pack, 16
-   interpolators drawn with the cmnparts API through the wrappers func_00323930..func_00323A80,
-   the phase / cursor bytes and the stage list), the stage records of D_00378680 + 0x1E60.
-   Functions in address order; a function still in asm is a placeholder comment.
-   Notes: docs/notes/batch64.md.
+/* SceneMugenSel.c - 0x323930-0x327170: the stage select of the shop's "mugen" mode (called from
+   StateShop.c). One work block D_005EC680 (MsWork: the parts pack, 16 interpolators drawn with the
+   cmnparts API through the wrappers func_00323930..func_00323A80, the phase / cursor bytes and the
+   stage list), the stage records of D_00378680 + 0x1E60.
 
-   Status: all 31 functions MATCH (27 since batch 65, the last four - func_00323DE0,
-   func_003246D0, func_00324F80, func_00326250 - in batch 71, docs/notes/batch71.md). Static:
-   func_00325B50 / 0x325C20 / 0x325CB0 (their only caller func_00325E50 keeps a0 / a1 /
-   t-registers across the calls) and func_00325E50 (func_00326250 keeps t9 across it);
-   everything else global. No pragmas.
+   func_00325B50 / 0x325C20 / 0x325CB0 are static (their only caller func_00325E50 keeps a0 / a1 /
+   t-registers across the calls), and so is func_00325E50 (func_00326250 keeps t9 across it).
 
-   Data (docs/notes/batch64.md, batch71.md):
-     .rodata 0x398E28-0x398E70 (this unit's): "%s" (func_00325450 / 0x3255E0), jtbl_00398E30
-             (func_00326250), "SceneMugenSel.c" (func_00326E30) - all from C; "%4d" / "%2d"
-             (0x398E18 / 0x398E20, before the range) and the price table D_00398E00 are externs
-     .bss    0x5EC680-0x5EC810 D_005EC680 (MsWork); the file map's row starts at 0x5EC684, but
-             D_005EC680 (the "set up" word) is used only by this unit and StateShop's asm
-             func_002DD770
-     .rodata of other units: D_00378680 (stage records), D_00381E00 (stage names),
-             D_00389390 / 94 / 98 / D_00389740 (string pointers) */
+   Data:
+    .rodata 0x398E28-0x398E70: "%s", jtbl_00398E30 (func_00326250), "SceneMugenSel.c"
+    .bss 0x5EC680-0x5EC810: D_005EC680 (MsWork) */
 
 #include "common.h"
 #include "macros.h"
@@ -30,14 +17,14 @@
 #include "cmnparts.h"     /* CpBuf, CP_IMG, func_001B1460 / 0x1B1890 / 0x1B18F0 */
 #include "font.h"         /* func_00146F10, the draw state D_0047C0A4 .. D_0047C0B0 */
 #include "SceneTitle.h"   /* func_002A6F90, func_002A75A0 */
-#include "SceneCharaSel.h" /* func_002A93F0, func_002AABA0, D_005C1B04 (batch 73) */
+#include "SceneCharaSel.h" /* func_002A93F0, func_002AABA0, D_005C1B04 */
 #include "SceneMugenSel.h"
-#include "tu_002ED2E0.h"    /* func_002EF4D0 (batch 171) */
+#include "tu_002ED2E0.h"    /* func_002EF4D0 */
 
 /* ---- types ---- */
 
 /* interpolator of Bullet.c's func_001B4EF0 (= ScenePreBattle.c PbLerp): SceneTitle.h's StLerp
-   (batch 71: func_00326250 also sets the title object's one, D_005C1830.lerp) */
+   (func_00326250 also sets the title object's one, D_005C1830.lerp) */
 typedef StLerp MsLerp;
 
 /* D_005EC680 (0x190): the unit's work block */
@@ -45,7 +32,7 @@ typedef struct {
     int f0;             /* 0x000 D_005EC680 1 = set up (func_00326EE0) */
     CpBuf *buf;         /* 0x004 D_005EC684 parts pack (LINKDATA 1/0x33 or 1/0x34) */
     MsLerp lerp[16];    /* 0x008 D_005EC688 .. D_005EC7B4 */
-    u8 mode;            /* 0x148 D_005EC7C8 1 = the second pack (StateShop.c: extern u8 D_005EC7C8[]) */
+    u8 mode;  /* 0x148 D_005EC7C8 1 = the second pack (StateShop.c: extern u8 D_005EC7C8[]) */
     u8 phase;           /* 0x149 D_005EC7C9 */
     u8 prev;            /* 0x14A D_005EC7CA phase before the last step */
     u8 timer;           /* 0x14B D_005EC7CB */
@@ -92,8 +79,6 @@ typedef struct {
 
 /* ---- data ---- */
 
-/* D_004E0FF0 (highest floor): types.h (batch 77) */
-/* D_005C1B04 (SceneCharaSel's parts pack): SceneCharaSel.h (batch 73) */
 extern u8 D_005C1CD6[];         /* .bss (SceneCharaSel) */
 extern u8 D_005C1CDC[];         /* .bss (SceneCharaSel) */
 extern u8 D_0039C29C[];         /* .sdata colour bytes (only the address is used) */
@@ -102,23 +87,13 @@ extern char *const D_00389390;  /* .rodata string pointers (another unit's) */
 extern char *const D_00389394;
 extern char *const D_00389398;
 extern char *const D_00389740;
-/* D_00398E00 (floor-group prices): types.h (batch 101) */
 extern char D_00398E18[];       /* .rodata "%4d" (func_00323DE0 / 0x3246D0 / 0x324F80) */
 extern char D_00398E20[];       /* .rodata "%2d" (func_00324F80) */
 
 /* ---- functions of other units ---- */
 
-/* (types.h: func_001013D0, func_001AD6D0, func_0030DBC0 / 0x30E9A0, func_00323850;
-   SceneTitle.h: func_002A6F90, func_002A75A0) */
 int func_001B4EF0(MsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-/* func_0030EE30, func_0030F700: types.h (batch 171) */
-/* func_002AABA0 / func_002A93F0: SceneCharaSel.h (batch 73) */
-/* (types.h, batch 71: func_003238C0, func_0031DC50, func_0030B610, func_0030B500, D_00397810,
-   D_00388EC0) */
-/* func_00147060: font.h (batch 95) */
 void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_0030BFF0.c; t0 `sb` */
-/* func_002EF4D0: tu_002ED2E0.h (batch 171; v int: the u32 money argument is converted, so
-   loaded first) */
 
 /* ---- functions of this unit ---- */
 
@@ -137,9 +112,8 @@ static void func_003255E0(int sel, int x, int y, int a);
 #define MS_X(v) ((v) * 16 + 0x7000)
 #define MS_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 
-/* one sprite of texture tex: colour 0x80 with alpha al, texels (u0, v0)-(u1, v1), screen
-   (xa, ya)-(xb, yb) through MS_X / MS_Y (the equal coordinates of neighbouring sprites are
-   CSE'd across the calls, as in the original); p is the caller's u64 * */
+/* one sprite of texture tex: colour 0x80 with alpha al, texels (u0, v0)-(u1, v1), screen (xa,
+   ya)-(xb, yb) through MS_X / MS_Y; p is the caller's u64 * */
 #define MS_SPR(tex, u0, v0, u1, v1, xa, ya, xb, yb, al, k)                     \
     p = func_00105980(tex, 0);                                                   \
     p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);                   \
@@ -201,7 +175,7 @@ static inline void ms_to(MsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
-/* ======================================================================= functions ==== */
+/* functions */
 
 /* cmnparts wrappers on the unit's parts pack (SceneTitle.c func_002A7550.. on its own pack);
    the last two int arguments come in the opposite order of the cmnparts parameters */
@@ -301,8 +275,8 @@ static void func_00323B70(void)
     }
 }
 
-/* one digit n (0..9) of texture tex, a 0x15-pixel-wide sprite at r[0] + dx, r[1] + 4 (r and
-   the alpha are read through pointers: after the packet call, as in the original) */
+/* one digit n (0..9) of texture tex, a 0x15-pixel-wide sprite at r[0] + dx, r[1] + 4 (r and the
+   alpha are read through pointers, after the packet call) */
 static inline void ms_dig(u64 tex, int n, s16 *r, u8 *a, int dx)
 {
     u64 *p = func_00105980(tex, 0);
@@ -314,11 +288,10 @@ static inline void ms_dig(u64 tex, int n, s16 *r, u8 *a, int dx)
     func_00105A20(p, 4);
 }
 
-/* the phase-3 panel: the floor-group window with its two-digit floor number (fl = sel * 10 +
-   1), the price ("%4d" of D_00398E00) with its icon, the group's text and the images of
-   func_00324E20. One variable n for both digits: with a local per digit MWCC moves each
-   division below the packet call (single-assignment locals are forward-substituted); the
-   original computes them before it, into s0 */
+/* the phase-3 panel: the floor-group window with its two-digit floor number (fl = sel * 10 + 1),
+   the price ("%4d" of D_00398E00) with its icon, the group's text and the images of
+   func_00324E20. One variable n for both digits: with a local per digit the compiler moves each
+   division below the packet call */
 //@ func_00323DE0 0x323de0
 static void func_00323DE0(void)
 {
@@ -381,8 +354,7 @@ static void func_00323DE0(void)
 
 /* the phase-4 panel: the floor header, then for the stage under the cursor (func_00325940 <
    0x38) its name image, a window with a three-sprite bar, the two prices ("%4d") with their
-   icons, the description text and two more images. The first reads through W (folded), the
-   ones after the test through w */
+   icons, the description text and two more images */
 //@ func_003246D0 0x3246d0
 static void func_003246D0(void)
 {
@@ -464,8 +436,7 @@ static void func_00324E20(void)
 
 /* the floor-group button of func_003253A0: window (dimmed when the group's price is above the
    money), floor number and price, two sprites. The parameter y is reused for its scaled value
-   after a copy `ty` is taken (the original reads a3 itself for the scaling, before its copy into
-   an s-register; a separate `int sy = MS_SY(y)` swaps y / alpha's s-registers) */
+   after a copy `ty` is taken, for the s-registers */
 //@ func_00324F80 0x324f80
 static void func_00324F80(int a, int sel, int x, int y, int alpha)
 {
@@ -584,8 +555,8 @@ static void func_003255E0(int sel, int x, int y, int a)
 
 /* the stage list: scroll top so that cur is shown, draw up to 6 entries (the one equal to the
    entry under the cursor highlighted), the "back" entry, and the two scroll arrows (uv v = 0x20
-   on the side that just scrolled). A PLAIN pointer w (a `const` one keeps the first two reads
-   in s1 too; here they are folded `%lo`, the loops use the hoisted base) */
+   on the side that just scrolled). w is a plain pointer: a `const` one keeps the first two reads
+   in s1 too */
 //@ func_003256E0 0x3256e0
 static void func_003256E0(void)
 {
@@ -797,10 +768,10 @@ static int func_00325CB0(int st)
     return 1;
 }
 
-/* builds the stage list: every stage that can be offered (func_00325CB0) and does not clash
-   with another candidate (func_00325C20), group 0 then group 1 shuffled; when fewer than 4,
-   four slots get group 2 (30%) or 3 and are filled from those groups, shuffled; at most 4.
-   static: func_00326250 keeps its work-block base in t9 across the call */
+/* builds the stage list: every stage that can be offered (func_00325CB0) and does not clash with
+   another candidate (func_00325C20), group 0 then group 1 shuffled; when fewer than 4, four
+   slots get group 2 (30%) or 3 and are filled from those groups, shuffled; at most 4. static:
+   func_00326250 keeps its work-block base in t9 across the call */
 //@ func_00325E50 0x325e50
 static void func_00325E50(void)
 {
@@ -815,8 +786,8 @@ static void func_00325E50(void)
     int m;
     int ct;
 
-    /* one counter i for every loop; `i = m = 0` / `i = ct = 0` (chained) keep the original's
-       unfolded `&cand[i]` / `&g4[i]` set-up from the zero register */
+    /* one counter i for every loop; `i = m = 0` / `i = ct = 0` (chained) keep the set-up of
+       `&cand[i]` / `&g4[i]` unfolded */
     cnt = 0;
     for (i = 0; i < 0x38; i++) {
         if (func_00325CB0(i)) {
@@ -880,12 +851,10 @@ static void func_00325E50(void)
     w->n = n;
 }
 
-/* the phase switch: sets up the 16 interpolators (and the title object's) for phase k. A store
-   blast of constants: the commands per record in the original's order of LAST stores matched
-   at once (tools/store_decode.py: all 522 stores in place); in case 2 the timer store before
-   the title object's command decides which of a2 / a3 holds 0x80 / 0x1E. Case 0 (reset) falls
-   into case 2 (opening). Bases: w (t9) and o (a1) at entry, the phase byte through W (folded)
-   and re-read after its store (volatile). func_00325E50 is static: t9 stays live across it */
+/* the phase switch: sets up the 16 interpolators (and the title object's) for phase k. Case 0
+   (reset) falls into case 2 (opening). The order of the stores sets the instruction order; in
+   case 2 the timer store before the title object's command decides which of a2 / a3 holds 0x80 /
+   0x1E. The phase byte is read through W and again after its store (volatile) */
 #define L(k) (&w->lerp[k])
 //@ func_00326250 0x326250
 void func_00326250(int k)

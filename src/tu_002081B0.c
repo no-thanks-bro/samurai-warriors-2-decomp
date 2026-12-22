@@ -1,16 +1,11 @@
-/* tu_002081B0: written from scratch in staging (batch 182), a C unit since batch 181. The file map's row
-   0x2081B0-0x208760 (11 functions); boundary: docs/notes/batch182.md, "Unit boundary".
-
-   The stage objects' id tables and part records (after tu_00204B00.c, the objects' draw
-   code): SPR 0x1C0 points to a table of 16-byte records per object id (func_002081B0 reads
-   byte k, func_002081D0 the u16 key at 0xE), SPR 0x1C4 to the record pointers
-   (func_002081F0): a record has its part count at 0x4 and its parts from 0x30 on, each part
-   0x10 or 0x20 bytes (func_002082B0 = next part) with a model id, an angle, a kind and a
-   translation. func_00208390 makes a part's matrix from the object's base matrix at
-   SPR 0x0, func_002084D0 draws every part of an object (tu_00204B00.c's func_002065B0) and
-   then its lights (tu_002F3C20.c's func_002F50B0). The rest are small id tests.
-
-   No data of its own (SPR only). */
+/* tu_002081B0.c - 0x2081B0-0x208760: the stage objects' id tables and part records. SPR 0x1C0
+   points to a table of 16-byte records per object id (func_002081B0 reads byte k, func_002081D0 the
+   u16 key at 0xE), SPR 0x1C4 to the record pointers (func_002081F0): a record has its part count at
+   0x4 and its parts from 0x30 on, each part 0x10 or 0x20 bytes (func_002082B0 = next part) with a
+   model id, an angle, a kind and a translation. func_00208390 makes a part's matrix from the
+   object's base matrix at SPR 0x0, func_002084D0 draws every part of an object (tu_00204B00.c's
+   func_002065B0) and then its lights (tu_002F3C20.c's func_002F50B0). The rest are small id tests.
+   No data of its own. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -18,14 +13,14 @@
 #include "tu_00204B00.h"    /* func_002065B0 */
 #include "tu_002F3C20.h"    /* func_002F50B0 */
 #include "vu0.h"
-#include "tu_002081B0.h"    /* this unit's functions other units call (batch 181) */
-#include "tu_002105B0.h"    /* func_002105B0, func_002105D0 (batch 247) */
+#include "tu_002081B0.h"
+#include "tu_002105B0.h"    /* func_002105B0, func_002105D0 */
 
 /* ---- types ---- */
 
-/* an object id's record in the SPR 0x1C0 table (0x10): bytes read by func_002081B0 (k = 2, 3,
-   7, 10, 11, 13 ...), the u16 key at 0xE (func_002081D0 reads it through the byte array: a u16
-   member gives the addu operands swapped) */
+/* an object id's record in the SPR 0x1C0 table (0x10): bytes read by func_002081B0 (k = 2, 3, 7,
+   10, 11, 13 ...), the u16 key at 0xE (func_002081D0 reads it through the byte array: a u16 member
+   would swap the operands of the address add) */
 typedef struct {
     u8 b[0x10];
 } T208Id;
@@ -57,8 +52,7 @@ typedef struct {
 /* ---- callees ---- */
 
 
-/* `int id` with a (u16) index: the andi 0xFFFF is the callee's, and this unit's callers pass
-   an int unmasked (types.h's prototype) */
+/* `int id` with a (u16) index: the mask is here, the callers in this unit pass an int unmasked */
 //@ func_002081B0 0x2081b0
 u8 func_002081B0(int id, int k) {
     return SPR(T208Id *, 0x1C0)[(u16)id].b[k];
@@ -102,8 +96,8 @@ u16 *func_002082B0(u16 *e) {
     return e + 16;
 }
 
-/* the three byte tests keep the result in its own u8 local preset with v (v0 from the start;
-   assigning v itself gives a1 / v1 and a move) */
+/* the three byte tests keep the result in a u8 local of its own preset with v: it stays in v0 from
+   the start */
 //@ func_002082E0 0x2082e0
 u8 func_002082E0(u16 *e, u8 v) {
     u8 r = v;
@@ -147,12 +141,10 @@ void func_00208390(void *m, u16 *e) {
     }
 }
 
-/* every part of object o drawn with its matrix (func_00208390's body written out, without its
-   kind 3 copy: kind 3 draws with o's own matrix), then o's lights. Matched by: declaration order
-   r, n, e, i, id (s1 / s0 / s4 / s3 / s2); a while loop with `i++` before the next-part call
-   (the increment fills the call's delay slot); b a u32 (no andi on b + i); the two tests of the
-   light part as separate early returns (an if block or one `||` gives another restore order
-   in the epilogue, guide section 6 func_0021BF60) */
+/* every part of object o drawn with its matrix (func_00208390's body written out, without its kind
+   3 copy: kind 3 draws with o's own matrix), then o's lights. `i++` stands before the next-part
+   call and fills its delay slot; b is a u32 (no mask on b + i); the two tests of the light part are
+   separate early returns, which decides the restore order of the epilogue */
 //@ func_002084D0 0x2084d0
 void func_002084D0(Obj70 *o, f32 f) {
     T208Rec *r;

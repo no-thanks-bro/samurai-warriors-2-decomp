@@ -1,4 +1,4 @@
-/* Weapon.h - Weapon.c functions other C units call (batch 83, new; Weapon.c includes it). */
+/* Weapon.h - functions of Weapon.c. */
 #ifndef WEAPON_H
 #define WEAPON_H
 

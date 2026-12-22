@@ -1,19 +1,10 @@
-/* tu_00337D30: written from scratch as a staging file (batch 280). The file-map row
-   tu_00337D30 (0x337D30-0x339C10, 4 functions) between src/tu_00332E20.c and the event-mode
-   rows of batch 264 (tu_00339C10). Boundary: docs/notes/batch280.md, "Unit boundary:
-   tu_00337D30".
+/* tu_00337D30.c - 0x337D30-0x339C10: the board game's (sugoroku) battle hand-over: func_00337D30
+   gives game-state player j the pad, vibration and key set-up of board player k; func_00337ED0 /
+   func_00338910 / func_00339300 are the three battle set-ups tu_00329680.c's func_00329680 calls
+   with (j, 4), state machines on D_005BE133 that return 1 when the step reaches 10.
 
-   The board game's (sugoroku) battle hand-over: func_00337D30 gives game-state player j the
-   pad, vibration and key set-up of board player k; func_00337ED0 / func_00338910 /
-   func_00339300 are the three battle set-ups tu_00329680.c's func_00329680 calls with
-   (j, 4), state machines on D_005BE133 that return 1 when the step reaches 10.
-   All four functions match: func_00337D30 and func_00337ED0 since batch 280, func_00338910
-   and func_00339300 since batch 284 (the kept-back money as a byte offset of the board block,
-   T337_KEPT).
-
-   Data of the row: .data 0x36E7C0-0x36E7E0 (func_00337ED0's local table {0, 4, 1, 2, 3},
-   0x14 bytes, then zeros), .rodata 0x399400-0x399470 (the jump tables of func_00337ED0 /
-   0x338910 / 0x339300, all three from C). */
+   Data: .data 0x36E7C0-0x36E7E0 (func_00337ED0's local table {0, 4, 1, 2, 3}, 0x14 bytes, then
+   zeros), .rodata 0x399400-0x399470 (the jump tables of func_00337ED0 / 0x338910 / 0x339300). */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_0043FA00 (tu_00103060.h), padn_ok */
@@ -91,23 +82,21 @@ typedef struct {
 } T337Turn;
 #define T337_CUR (D_005C127A.ord[D_005C127A.turn])
 
-/* the game's MIN / MAX (guide §6) and the money clamp (tu_00329680.c's T329_CLAMP) */
+/* the game's MIN / MAX and the money clamp */
 #define T337_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define T337_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define T337_CLAMP(m) T337_MAX(T337_MIN(m, 99999), -99999)
 
-/* ---- data (all extern, other units') ---- */
+/* ---- data (other units') ---- */
 
 extern u8 D_005BE128[];             /* the event timer (tu_00329680.c) */
 extern u8 D_005BE12C[];             /* state (tu_0027C110.c) */
 extern u8 D_005BE133[];             /* the step of the battle set-ups */
 extern u8 D_004E2FD9[];             /* the battle's result: 0, 1, 2 (tu_00289F90.c) */
 /* the money kept back, .bss 0x5C1228 = the board block D_005BE140 + 0x30E8 (right after its
-   squares). Read as a byte offset of the board block, not as its own symbol D_005C1228: then
-   the money store into the block and the kept money's `sh` may alias and keep their source
-   order (batch 284; as D_005C1228[0] the `lui` of the `sh` goes first, `b; nop` for the
-   original's `b; sw`). A struct member of a T337Game view does not do (the block's base stays
-   in a register, 92.8%). */
+   squares). Read as a byte offset of the board block, not as its own symbol D_005C1228: the
+   money store into the block and the kept money's `sh` may then alias and keep their source
+   order. */
 #define T337_KEPT (*(u16 *)(D_005BE140 + 0x30E8))
 extern char *D_00396420[];          /* .rodata message pointers (another unit's) */
 extern char D_005C1610[];           /* .bss message box text (PartsSugo6.c) */
@@ -115,7 +104,7 @@ extern SgBits D_005C1815[];         /* .bss b5 = message shown (PartsSugo6.c) */
 extern T337Turn D_005C127A;
 extern u8 D_005C1817[];             /* .bss the board UI mode (PartsSugo6.c PsWork.s.f507) */
 extern u8 D_005C1818[];             /* .bss the mode before */
-extern u8 D_005C181C[];             /* .bss PartsSugo6.c's work bytes: the two players of the battle, */
+extern u8 D_005C181C[];  /* .bss PartsSugo6.c's work bytes: the two players of the battle, */
 extern u8 D_005C181D[];             /*      j and k (func_00337ED0) */
 extern u8 D_005C181E[];
 extern u8 D_005C181F[];             /* .bss 1 = the second player's button 0x40 pressed */
@@ -145,7 +134,7 @@ int func_0033E6E0(int j, int k);                /* tu_0033BE60.c */
 
 /* ---- code ---- */
 
-/* the vibration switch, materialised with branches (the guide's enum-typed 0 / 1 local) */
+/* the vibration switch, materialised with branches (an enum-typed 0 / 1 local) */
 typedef enum { T337_OFF, T337_ON } T337Bool;
 
 //@ func_00337D30 0x337d30
@@ -186,7 +175,7 @@ int func_00337ED0(int j, int k)
         D_005C181C[0] = j;
         D_005C181D[0] = k;
         T337_GS->pl[0].chara = T337_GAME->pl[j].kind;
-        /* `0 ==` gives the original's `xor; sltiu` (with `!`: 96.6%) */
+        /* `0 ==` gives `xor; sltiu` (`!` does not) */
         T337_GS->pl[0].f44.b1 = 0 == T337_GAME->pl[j].f2C.b1;
         if (k < 4) {
             T337_GS->pl[1].chara = T337_GAME->pl[k].kind;

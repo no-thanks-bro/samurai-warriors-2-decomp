@@ -1,33 +1,29 @@
-/* tu_00343F40: a C unit since batch 173 (written from scratch in staging, batch 174). The file map's row
-   0x343F40-0x346AD0 (24 functions); boundary: docs/notes/batch174.md, "Unit boundary".
+/* tu_00343F40.c - 0x343F40-0x346AD0: the battle's mission rules of the special game modes.
 
-   The battle's mission rules of the special game modes (D_004E2DC8[0] = mode 0..7): the
-   per-frame driver func_00346750 (sc_ctrl.c), the start of each mode (the unit placements
-   func_003449B0 ... func_00346140 through func_00344530 / func_00343F40, which put the
-   battle-map units of D_004E5BE0 on random cells of nine-entry position tables), the
-   message func_00344250, the item drops func_003442D0 / func_00345B40, the kill counter
-   func_00346390 (ItemModel.c) and the mode block D_004CA840 (T343Mode, also read by the asm
-   units tu_00339C10 / tu_0033A640).
+   The mode is D_004E2DC8[0] (0..7). The unit holds the per-frame driver func_00346750 (sc_ctrl.c),
+   the start of each mode (the unit placements func_003449B0 ... func_00346140 through func_00344530
+   / func_00343F40, which put the battle-map units of D_004E5BE0 on random cells of nine-entry
+   position tables), the message func_00344250, the item drops func_003442D0 / func_00345B40, the
+   kill counter func_00346390 (ItemModel.c) and the mode block D_004CA840 (T343Mode, also read by
+   tu_00339C10.c / tu_0033A640.c).
 
-   Data: the position tables are initialised local arrays (f32 / int [9]): MWCC copies each
-   from its own .data template, the 24 templates are the unit's whole .data row
-   0x36F610-0x36FA90 (in function order). The C object emits them - see the promotion list.
-   .rodata: the jump tables of func_00346390 / func_00346750 (0x399650-0x3996B0) come from C;
-   the drop table D_00399600 (0x399600-0x399650, func_00345B40) is an extern. No .bss of its
-   own: D_004CA840 / D_004C90A0 / D_004C91B0 (sc_ctrl.c's row) stay extern. */
+   Data of this unit: .data 0x36F610-0x36FA90, the initialisers of the position tables (local
+   arrays, f32 / int [9], in function order); .rodata 0x399650-0x3996B0, the jump tables of
+   func_00346390 / func_00346750. The drop table D_00399600 (func_00345B40) and sc_ctrl.c's .bss
+   D_004CA840 / D_004C90A0 / D_004C91B0 are externs. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* Big4E5BE0 D_004E5BE0, Unit88, UnitCell, Sc4C794C D_004C794C, GameState D_004DEAB0, D_004E2F70 / 2F80 / 2FAC / 2DC8, func_001F6470, func_00120820, func_00255E90, func_001914B0, func_00191510 */
+#include "types.h"
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_00100840.h"    /* func_00100A70 */
 #include "tu_0017BFE0.h"    /* func_0017C020, func_0017C170 */
 #include "tu_001F2180.h"    /* func_001F5A90 */
-#include "tu_00343F40.h"    /* this unit's functions other units call (batch 173) */
-#include "tu_00114ED0.h"    /* func_00114ED0 (batch 265) */
+#include "tu_00343F40.h"    /* this unit's functions other units call */
+#include "tu_00114ED0.h"    /* func_00114ED0 */
 #include "MiniMap.h"        /* func_00219AA0 */
-#include "tu_0031DDD0.h"    /* func_0031E100 (batch 245) */
-#include "tu_0023BAE0.h"    /* func_0023BE00, func_0023C070 (batch 253) */
+#include "tu_0031DDD0.h"    /* func_0031E100 */
+#include "tu_0023BAE0.h"    /* func_0023BE00, func_0023C070 */
 
 /* ---- types ---- */
 
@@ -70,7 +66,7 @@ typedef union {
     u8 r3[16][3];
 } T343Grid;
 
-/* the mode block D_004CA840 (sc_ctrl.c's .bss row; tu_00339C10 / tu_0033A640 read it too) */
+/* the mode block D_004CA840 (sc_ctrl.c's .bss; tu_00339C10.c / tu_0033A640.c read it too) */
 typedef struct {
     int f0;             /* 0x00 1 = the mode's message is up */
     int f4[2];          /* 0x04 per player (-1: func_003464E0) */
@@ -92,7 +88,7 @@ extern T343Mode D_004CA840;
 extern T343Msg D_004C90A0;
 extern int D_004C91B0[];        /* .bss (tu_0023BAE0_gs) */
 extern s16 D_004E2FD6[];        /* the price of the square the battle is on (tu_0027C110.c) */
-extern u32 D_004E2DF4[];        /* kill counters of the two players (PartsSugo6 asm, tu_00289F90) */
+extern u32 D_004E2DF4[];        /* kill counters of the two players (PartsSugo6.c, tu_00289F90.c) */
 extern u32 D_004E2E3C[];
 extern u8 D_004E5973[];         /* (StateBattle.c) */
 extern f32 D_003772B0[];        /* angle table (another unit's .rodata; sc_ubase.c) */
@@ -131,7 +127,6 @@ static void func_00345C90(int a, int b, int c);
 static void func_00345D50(void);
 static void func_00346020(int a, int b, int c);
 static void func_00346140(void);
-/* func_00346390 / func_00346750: include/tu_00343F40.h */
 void func_003464E0(int p);
 void func_00346500(int p, int kind, int c, void *pos);
 
@@ -165,7 +160,7 @@ static inline f32 t343_wrap(f32 a) {
     return a;
 }
 
-/* the record holds a unit (a u8 bool: the original keeps xori; sltu; beqz) */
+/* the record holds a unit (a u8 bool: gives xori; sltu; beqz) */
 static inline u8 t343_used(T343Rec *r) {
     return r->f14 != 0x184;
 }
@@ -395,9 +390,8 @@ typedef struct {
     u8 pad284[0x290 - 0x284];
 } T343Map;
 
-/* map k: put a marker at x (the free record, or the oldest); the record pointers and the
-   oldest counter are set up before the test of `on` (the original computes them before
-   the second map's `D_004E2F70 & 2` test: called with on = that test, batch 173) */
+/* map k: put a marker at x (the free record, or the oldest); the record pointers and the oldest
+   counter are set up before the test of `on` */
 static inline void t343_mark(int k, f32 x, int on) {
     T343Map *b = &((T343Map *)D_0058DBA0)[k];
     T343MRec *r = ((T343Map *)D_0058DBA0)[k].r;
@@ -434,8 +428,8 @@ static inline void t343_mark(int k, f32 x, int on) {
 
 /* mode 3 / 4: at t == 0 the message (0x28, both players 0x29) and the markers, then each
    player's count raised to a share of 100 by the height of its unit (51000..63000). i
-   declared before k (their registers), the player record read before the height and
-   indexed through `(int)i` (recomputed each pass, as the original) - batch 173 */
+   declared before k (their registers), the player record read before the height and indexed through
+   `(int)i` (computed again each pass) */
 //@ func_00344C00 0x344C00
 static void func_00344C00(int two, int t, int msg) {
         u32 i;
@@ -593,7 +587,7 @@ static void func_00345850(void) {
     }
 }
 
-/* entry j of a point table (the accessor gives the original's addu operand order) */
+/* entry j of a point table (the accessor sets the addu's operand order) */
 static inline T343XZ *t343_pt(T343XZ *t, u32 j) {
     return &t[j];
 }

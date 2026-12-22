@@ -1,24 +1,21 @@
-/* tu_001DB650 -- 0x1DB650-0x1DD9B0 (31 functions, 0x2360 bytes). Batch 112 (staging), promoted in batch 113.
-   The unit groups ("squads") of the battle: Big4E5BE0.grp[0x70] (types.h Rec6C, 0x6C each, at
-   D_004E5BE0 + 0xCE20 = D_004F2A00), each a list of up to 13 Unit88 slots of D_004E5BE0.unit
-   (u[0] = the leader). The 13-member wrappers 0x1DC040-0x1DC640 apply one sc_ctrl unit setter of
-   tu_001F2180 / tu_001F5F00 (func_001F42B0 ... func_001F6A10) to every member (sc_ctrl.c calls
-   them when a script command targets a unit that is in a group); 0x1DB920 / 0x1DBA80 change the
-   groups' value f48 (clamped 1..1000) and post a message (func_002484A0); 0x1DBC10 takes a unit
-   out of its group and hands the members to another group (0x1DB650 finds one) or to a new one;
-   0x1DC960 / 0x1DCC30 pick a group to send towards the players (0x1DC6A0 picks the cell);
-   0x1DD720 is the per-frame update of all groups (0x1DD460 contacts, 0x1DD0D0 / 0x1DCF10
-   messages). The unit owns no data: everything is in types.h's blocks (D_004E5BE0, D_004DEAB0
-   words, Chara D_00484350).
-   Functions tagged "//@ name 0xADDR"; promote.py placeholders for the asm ones. */
+/* tu_001DB650.c - 0x1DB650-0x1DD9B0: the unit groups ("squads") of the battle:
+   Big4E5BE0.grp[0x70] (types.h Rec6C, 0x6C each, at D_004E5BE0 + 0xCE20 = D_004F2A00), each a
+   list of up to 13 Unit88 slots of D_004E5BE0.unit (u[0] = the leader). The 13-member wrappers
+   0x1DC040-0x1DC640 apply one unit setter of tu_001F2180.c / tu_001F5F00.c (func_001F42B0 ...
+   func_001F6A10) to every member (sc_ctrl.c calls them when a script command targets a unit that
+   is in a group); 0x1DB920 / 0x1DBA80 change the groups' value f48 (clamped 1..1000) and post a
+   message (func_002484A0); 0x1DBC10 takes a unit out of its group and hands the members to
+   another group (0x1DB650 finds one) or to a new one; 0x1DC960 / 0x1DCC30 pick a group to send
+   towards the players (0x1DC6A0 picks the cell); 0x1DD720 is the per-frame update of all groups
+   (0x1DD460 contacts, 0x1DD0D0 / 0x1DCF10 messages). No data of its own. */
 
 #include "common.h"
-#include "types.h"          /* Unit88 / Rec6C / Big4E5BE0 D_004E5BE0, Chara D_00484350, QVec, D_004E2F70 */
+#include "types.h"  /* Unit88 / Rec6C / Big4E5BE0 D_004E5BE0, Chara D_00484350, QVec, D_004E2F70 */
 #include "macros.h"         /* SPR */
 #include "vu0.h"            /* vu0Distance2 */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "Field.h"          /* func_0018FA80 */
-#include "tu_001DB650.h"    /* this unit's functions other units call (batch 113) */
+#include "tu_001DB650.h"
 #include "tu_0018C480.h"    /* func_0018C8C0 */
 #include "tu_001F2180.h"    /* func_001F4880 (TdbUnit = Unit88) */
 
@@ -68,16 +65,14 @@ typedef enum { TDB_FALSE, TDB_TRUE } TdbBool;
 #define TDB_UNITS   ((TdbUnit *)D_004E5BE0.unit)
 #define TDB_E(k)    ((TdbE *)&D_004E5BE0.e[k])
 /* e[k].f14 as a direct member of the global (constant k: the offset folds into %lo; types.h's
-   Obj4F5940 is opaque, the promotion can give it the member) */
+   Obj4F5940 is opaque) */
 #define TDB_ECHARA(k) (*(Chara **)&D_004E5BE0.e[k].data[0x14])
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
-/* D_004CA8C0, D_004E2F94, D_004C794C (Sc4C794C): types.h (batch 113) */
 
 /* ---- functions of other units ---- */
 
-/* func_002484A0 and the unit setters func_001F42B0 ... func_001F6A10: types.h (batch 113) */
 void func_00190F10(QVec *out, u32 k);                       /* tu_00190780.c */
 u32 func_00190F40(void);                                    /* tu_00190780.c */
 u16 *func_0021E010(u8 *c, u8 k);                            /* tu_0021DBE0.c */
@@ -121,7 +116,7 @@ static inline float tdb_fmax(float a, float b) {
 /* ---- code ---- */
 
 /* the number of members of a group: the do-while with the chained zero init `i = n = 0` gives
-   the original's unfolded pointer set-up (`sll v0, i, 2; addu a0, g, v0`) with no guard */
+   the unfolded pointer set-up (`sll v0, i, 2; addu a0, g, v0`) with no guard */
 static inline int tdb_count(TdbGrp *g) {
     u32 i;
     int n;
@@ -809,10 +804,7 @@ static inline int tdb_power(TdbGrp *g, u32 mode) {
     return g->f4C;
 }
 
-/* The loop counter i (and t) are declared before n / sum: numbered first, i is removed from the
-   interference graph before n / sum are reached, so they are not deferred and keep the high
-   registers (n s3, sum s2) while the parameters g / l are deferred and get s1 / s0
-   (batch 120, docs/notes/batch120.md "The rule"). */
+/* The loop counter i (and t) are declared before n / sum, for the s-registers. */
 //@ func_001DD0D0 0x1DD0D0
 static void func_001DD0D0(TdbGrp *g, TdbUnit *l) {
     u16 m[3];

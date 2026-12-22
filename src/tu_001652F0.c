@@ -1,16 +1,13 @@
-/* tu_001652F0: written from scratch in batch 196 (staging), promoted in batch 195. The file map's row
-   0x1652F0-0x167600 (10 functions, all C since batch 311 Part H; .data 0x362F10-0x363010 (read by
-   func_00165450) stays asm; .rodata 0x376ED0-0x376F08, the jump tables of func_00166280 and
-   func_00166FC0, comes from C); boundary:
-   docs/notes/batch196.md, "Unit boundary: tu_001652F0".
+/* tu_001652F0.c - 0x1652F0-0x167600: character set-up and motion code. A character's release
+   (func_001652F0: its model instances, weapons and links) and reset (func_00165A90), its creation
+   (func_00165450, func_001659B0) and placement on the ground (func_001659F0), the per-frame motion:
+   the root motion of the current animation's key curves (func_00166C40), the pose of the bones at
+   the current frame (func_00166280, func_00166FC0) and the matrix of the character (func_00167390:
+   from its position / rotation through the VU0 micro program 0x50, then scaled).
 
-   Character set-up and motion code next to tu_00167600.c: a character's release
-   (func_001652F0: its model instances, weapons and links) and reset (func_00165A90), its
-   creation (func_00165450, func_001659B0) and placement on the ground (func_001659F0), the
-   per-frame motion: the root motion of the current animation's key curves (func_00166C40),
-   the pose of the bones at the current frame (func_00166280, func_00166FC0) and the matrix of the character
-   (func_00167390: from its position / rotation through the VU0 micro program 0x50, then
-   scaled). */
+   Data:
+   .data   0x362F10-0x363010  the character colours read by func_00165450
+   .rodata 0x376ED0-0x376F08  the jump tables of func_00166280 and func_00166FC0 */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, QVec, func_00169350 */
@@ -35,8 +32,8 @@ typedef struct {
     u8 pad69[7];
 } T165Bone;
 
-/* the second model instance a character holds at 0x11C (model.h ModelInst2, tu_00147B30.c
-   T147Inst2) with the words this unit uses */
+/* the second model instance a character holds at 0x11C (model.h ModelInst2) with the words this
+   unit uses */
 typedef struct {
     u8 pad000[0x1E8];
     int f1E8;           /* 0x1E8 */
@@ -53,7 +50,7 @@ typedef struct {
     s8 b1 : 1;          /*       bit 1: the second model is in use */
 } T165Inst2;
 
-/* a weapon of a character (Weapon.c, 0x70; tu_00167600.c T167Wpn): bit 0 of 0x4C = in use */
+/* a weapon of a character (Weapon.c, 0x70): bit 0 of 0x4C = in use */
 typedef struct {
     u8 pad00[0x4C];
     s8 b4C_0 : 1;       /* 0x4C */
@@ -116,7 +113,7 @@ typedef union {
 
 #define T165_INST2(o) ((T165Inst2 *)(o)->c.f11C)
 
-/* a unit block record D_004E5BE0.e[] (tu_0016B1C0.c T16BObj): the troops at 0x80 / 0x82 */
+/* a unit block record D_004E5BE0.e[]: the troops at 0x80 / 0x82 */
 typedef struct {
     s16 f0;             /* 0x80 troops max */
     s16 f2;             /* 0x82 troops */
@@ -136,8 +133,8 @@ typedef struct {
 } T165Obj;
 #define T165E(p) ((T165Obj *)&D_004E5BE0.e[(p)->f178])
 
-/* the motion set of a character (o->f110; tu_00151020.c MotSet / Mot20, types.h declares
-   the struct tag): a 0x20 record per action, its animation in one of three tables */
+/* the motion set of a character (o->f110; types.h declares the struct tag): a 0x20 record per
+   action, its animation in one of three tables */
 typedef struct {
     u8 pad0[2];
     u16 f02;            /* 0x02 animation index */
@@ -192,14 +189,13 @@ extern T165AnmSet D_004C45E8[];     /* .bss one per character */
 /* a 4 x 4 matrix (MotionManager.c MmMat) */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) T165Mat;
 
-/* c holds someone (grab link) and its grab slot is set (tu_00167600.c's t167_held) */
+/* c holds someone (grab link) and its grab slot is set */
 static inline int t165_held(Chara *c) {
     return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
 }
 
 /* ---- functions of other units ---- */
 
-/* func_00150DE0 / func_00150EF0 / func_00150F80: model.h (tu_0014FF00, batch 251) */
 void func_0016AF20(Chara *o);                   /* tu_00167600.c (returns int there) */
 void func_0016D940(T165Wpn *w);                 /* Weapon.c: release a weapon */
 void func_00164B50(Chara *o);                   /* tu_00164810 */
@@ -225,8 +221,8 @@ void func_00165DC0(T165Ch *o, f32 f);
 
 /* ---- functions ---- */
 
-/* the first two stores of the instance's release (a local pointer works the same; the two
-   stores through o->f11C read it again in between: 95.5%) */
+/* the first two stores of the instance's release, through one pointer (two stores through o->f11C
+   would read it again in between) */
 /* the bones a ModelInst2 shows (tu_00147B30.c t147_bones) */
 static inline T165Bone *t165_bones(T165Inst2 *p)
 {
@@ -289,15 +285,15 @@ void func_001652F0(T165Ch *o)
     func_00249FE0(o->c.f14E);
 }
 
-/* set up character o as kind / chara (the motion set; 0x24 / 0x26 when chara's is not loaded,
-   then d = 0x6F): a kind whose model resource is not set up takes the first set-up one of
-   0x22..0x37, else of 0..0x20 (not for the stage objects 0x3D..0x3F); the parameter record,
-   the side / level bytes, the state reset, the size class from the unit record's officer data
-   (players' records; else 7), the colour f60 by kind and f14E % 4 for a big character with h
-   set. What decided it (batch 195): the resource test as `(D_0051F8A0[i].f4 != 0) ^ 1` + continue
-   (`sltu; xori; bnez`: `!x`, `!(u8)(x != 0)`, a bool inline give `xor; sltiu`: 98.8%), the colour
-   copies as vu0CopyVector (`lq a2 / sq a2` through the address), the default colour arm first
-   (`if (!big || ...)`), the size clamp `(f1BA < 3) ? f1BA : 3` */
+/* set up character o as kind / chara (the motion set; 0x24 / 0x26 when chara's is not loaded, then
+   d = 0x6F): a kind whose model resource is not set up takes the first set-up one of 0x22..0x37,
+   else of 0..0x20 (not for the stage objects 0x3D..0x3F); the parameter record, the side / level
+   bytes, the state reset, the size class from the unit record's officer data (players' records;
+   else 7), the colour f60 by kind and f14E % 4 for a big character with h set.
+
+   The resource test is written `(D_0051F8A0[i].f4 != 0) ^ 1` + continue to give `sltu; xori; bnez`;
+   the colour copies are vu0CopyVector (lq / sq through the address), the default colour arm comes
+   first. */
 
 //@ func_00165450 0x165450
 int func_00165450(T165Ch *o, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h)
@@ -443,11 +439,9 @@ void func_001659F0(T165Ch *o, QVec *p)
     vu0CopyVector(&o->c.fA0, &o->c.f40);
 }
 
-/* reset character o: the stage object (kinds 0x3D..0x3F), the grab, its bullets; then, if
-   it was in use, everything. What decided it: i declared before e (the pointer then gets s0,
-   the counter s1), `&o->c == e->f88`, the record loop with its own pointer and the
-   original's counter 2..12 (`r` set first; `i = 0 .. 10` gives another counter, `i = 2`
-   first moves its `li`) */
+/* reset character o: the stage object (kinds 0x3D..0x3F), the grab, its bullets; then, if it was in
+   use, everything. i is declared before e: the pointer gets s0, the counter s1. The record loop has
+   its own pointer and a counter 2..12. */
 //@ func_00165A90 0x165A90
 void func_00165A90(T165Ch *o)
 {
@@ -536,13 +530,12 @@ void func_00165A90(T165Ch *o)
 }
 
 /* the frame step of character o (f = frames since the last one): the musou gauge (func_0016B830),
-   the troop refill (a unit record whose troops are under min(max / 4, 50) gets 1 every 8th
-   frame), the last attacker forgotten, the countdown at 0x176, the fade 0x12C / 0x12E (b19C_2
-   out, b19C_3 in) and its alpha 0x14D. What decided it (batch 195): the troop test as `(u8)(a <
-   b)` (the compare is a value, `slt v0` + `beqz`; plain `a < b` duplicates the slt into both
-   arms of the MIN: 98.0%; `opt_arithtransformation off` with `!= 0` matches too), the clamp as
-   `(128.0f > v) ? v : 128.0f` (c.le.s 128, v), one float v converted at the join, and `f12E >
-   f12C` (f12E loaded first) */
+   the troop refill (a unit record whose troops are under min(max / 4, 50) gets 1 every 8th frame),
+   the last attacker forgotten, the countdown at 0x176, the fade 0x12C / 0x12E (b19C_2 out, b19C_3
+   in) and its alpha 0x14D.
+
+   The troop test is `(u8)(a < b)`, so that the compare stays a value (plain `a < b` duplicates the
+   slt into both arms of the MIN); `f12E > f12C` loads f12E first. */
 //@ func_00165DC0 0x165DC0
 void func_00165DC0(T165Ch *o, f32 f)
 {
@@ -615,7 +608,7 @@ void func_00165DC0(T165Ch *o, f32 f)
     o->c.b19F_5 = 0;
 }
 
-/* the model a T165Inst2 points to (tu_00147B30.c T147Mdl) and the words T165Inst2 has in pads */
+/* the model a T165Inst2 points to and the words T165Inst2 has in pads */
 typedef struct {
     u8 pad00[0x24];
     u16 f24;            /* 0x24 the last bone a motion sets */
@@ -739,13 +732,13 @@ static inline int t165_due(Chara *o)
 }
 
 /* Extra bones first (0x1A..0x2E, from D_004C45B0 at frame 0), the action's motion (a far character
-   every second frame: t165_due), the second action's from bone 8 on, the blend f1B4, the root bone's
-   offset, the head bone's turn m.f60, the matrices; then f80 (the motion's offset turned by o's
-   rotation) and f90 = position + f80, or both from the holder m.fA8. What decided it: a second name
-   for a value read in a later block (`ty = type;`, `Act *c = a;`: the first then stays a declared
-   local and is numbered as one), the animation of the second action in its own statement, the frame
-   counter read before o->f14E, `f181 > 1` / `f204 > 2` / `f29 > 0x1A`, the keys in the order k, n,
-   cnt, q */
+   every second frame: t165_due), the second action's from bone 8 on, the blend f1B4, the root
+   bone's offset, the head bone's turn m.f60, the matrices; then f80 (the motion's offset turned by
+   o's rotation) and f90 = position + f80, or both from the holder m.fA8.
+
+   A value read in a later block has a second name (`ty = type;`, `Act *c = a;`), the animation of
+   the second action has its own statement and the frame counter is read before o->f14E: this
+   decides the registers. */
 //@ func_00166280 0x166280
 void func_00166280(Chara *o)
 {
@@ -1069,11 +1062,11 @@ void func_00166FC0(Chara *o)
     vu0CopyVector(&o->f90, &o->f40);
 }
 
-/* o's matrix (at 0) from its rotation and position: a character carried by its holder
-   (action flag 0x8000000) takes the holder's position, one held by a grab takes the matrix
-   of the holder's part (its position divided by w); the micro program 0x50, then for a
-   big character (f1BA >= 4, kind < 0x3C) or one with b19C_7 the scale f60. The size test
-   is `(u32)f1BA <= 3` (sltiu into at; `< 4`, `< 4u` give slti) */
+/* o's matrix (at 0) from its rotation and position: a character carried by its holder (action flag
+   0x8000000) takes the holder's position, one held by a grab takes the matrix of the holder's part
+   (its position divided by w); the micro program 0x50, then for a big character (f1BA >= 4, kind <
+   0x3C) or one with b19C_7 the scale f60. The size test is written `(u32)f1BA <= 3` to put the
+   sltiu in at */
 //@ func_00167390 0x167390
 void func_00167390(Chara *o)
 {

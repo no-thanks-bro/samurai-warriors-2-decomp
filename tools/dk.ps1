@@ -4,7 +4,7 @@
 #   .\tools\dk.ps1 --versions                       print tool versions in the image
 #   .\tools\dk.ps1 --shell                          interactive bash in the container
 #   .\tools\dk.ps1 <cmd> [args...]                  run one command, e.g.
-#   .\tools\dk.ps1 bash /work/tools/smoke_test.sh
+#   .\tools\dk.ps1 ninja
 #   .\tools\dk.ps1 mips-linux-gnu-objdump -d build/foo.o
 #
 # Arguments arrive in the container exactly as PowerShell parsed them (they are

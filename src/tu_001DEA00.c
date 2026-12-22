@@ -1,37 +1,34 @@
-/* tu_001DEA00: 0x1DEA00-0x1E2F60 (80 functions). Written from scratch in staging (batch 144),
-   promoted in batch 143 (docs/notes/batch144.md, docs/notes/batch143.md).
-   The battle's event scripts: two script states (TdeScr, 0x60; tu_001DDC50.c's TdcSide,
-   D_00581DA0[2]) run the command list of an event block side by side (side index
-   D_0039C5C0 = 0 / 1). A command is a word "next offset" from the block start, a class byte,
-   an opcode byte, the argument count n, n argument kinds (stream a), the offset of the
-   values, then n more kinds (stream b); func_001DE8F0 (tu_001DE8B0) reads one typed
-   argument. func_001E2600 runs every command whose start time (func_001DE990) has come,
-   func_001E2020 dispatches a command by class (.data D_00368FD0), each class by opcode
-   (D_00368EA0, D_00368FA0, D_00369000, D_00369018, D_00369028, D_00369040; tu_001E2F60's
-   func_001EA2D0 / func_001EA320 are two more classes).
-   The side's camera (TdeCam, 0x240 = MotionManager.c's MmCam) D_00581E90[side] is moved by
-   the event camera keys (func_001DF190) or the script commands; a 16-slot effect list per
-   side (TdeFx, 0x30) is allocated from the event heap (func_001DF480).
+/* tu_001DEA00.c - 0x1DEA00-0x1E2F60: the battle's event scripts: two script states (TdeScr, 0x60;
+   tu_001DDC50.c's TdcSide, D_00581DA0[2]) run the command list of an event block side by side (side
+   index D_0039C5C0 = 0 / 1). A command is a word "next offset" from the block start, a class byte,
+   an opcode byte, the argument count n, n argument kinds (stream a), the offset of the values, then
+   n more kinds (stream b); func_001DE8F0 (tu_001DE8B0.c) reads one typed argument. func_001E2600
+   runs every command whose start time (func_001DE990) has come, func_001E2020 dispatches a command
+   by class (.data D_00368FD0), each class by opcode (D_00368EA0, D_00368FA0, D_00369000,
+   D_00369018, D_00369028, D_00369040; tu_001E2F60.c's func_001EA2D0 / func_001EA320 are two more
+   classes).
+   The side's camera (TdeCam, 0x240 = MotionManager.c's MmCam) D_00581E90[side] is moved by the
+   event camera keys (func_001DF190) or the script commands; a 16-slot effect list per side (TdeFx,
+   0x30) is allocated from the event heap (func_001DF480).
 
-   Data of this unit (all extern):
-     .bss    0x581E60  D_00581E60[2]   a point per side (func_001DF460; StgAmbient.c)
-             0x581E80  D_00581E80 .. 8C the saved ambient colour (func_00221300 / 1330)
-             0x581E90  D_00581E90[2]   the cameras (TdeCam; ev_config.c's D_0058D380 points at it)
-             0x582310  D_00582310[3]   a point, its velocity and acceleration (func_001DF6F0)
-             0x582340  D_00582340[2]   the event play records (TdeEv; tu_001DDC50.c TdcEv,
-                                       tu_001E2F60.c E2Ev)
-     .sbss   0x39C5B0 / B4 / B8[2] / C4 (D_0039C5C0 is in types.h)
-     .data   0x368EA0 .. 0x369060      the handler tables, D_00368EC0 (effect ids),
-                                       D_00368F60 (effect flags)
-     .rodata 0x37AF50 .. 0x37AFA0      jtbl of func_001E1CC0 and func_001E2AB0's three format
-                                       strings, all from this file's C */
+   Data of this unit:
+    .bss 0x581E60 D_00581E60[2], a point per side (func_001DF460)
+    .bss 0x581E80 D_00581E80 .. 8C, the saved ambient colour (func_00221300 / 1330)
+    .bss 0x581E90 D_00581E90[2], the cameras (TdeCam)
+    .bss 0x582310 D_00582310[3], a point, its velocity and acceleration (func_001DF6F0)
+    .bss 0x582340 D_00582340[2], the event play records (TdeEv)
+    .sbss 0x39C5B0 / B4 / B8[2] / C4
+    .data 0x368EA0 .. 0x369060, the handler tables, D_00368EC0 (effect ids), D_00368F60 (effect
+      flags)
+    .rodata 0x37AF50 .. 0x37AFA0, func_001E1CC0's jump table and func_001E2AB0's three format
+      strings */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
-#include "types.h"          /* QVec, D_0039C5C0, D_0039C4C0, D_0039C650, D_004E2DC0, Info64 D_004C7844, func_00118BC0, func_00191550 */
+#include "tu_00104290.h"  /* the packet functions */
+#include "types.h"
 #include "vu0.h"
-#include "effect.h"         /* func_001CEB30, func_001CF060, func_001CF1F0, func_001CF320, func_001CF4E0, func_001CFAC0 */
+#include "effect.h"
 #include "MotionManager.h"  /* MmCam, func_00179EC0, func_0017A020, func_0017A1F0, func_001799A0 */
 #include "Stage.h"          /* func_00193B30, func_00193780, func_00196080, func_00196100 */
 #include "StgTexture.h"     /* func_001FCB90, func_001FCC90 */
@@ -41,7 +38,7 @@
 #include "font.h"           /* D_0047C0C0 / C4, func_001475B0 */
 #include "tu_00258A10.h"    /* func_0025CB60 */
 #include "tu_001E2F60.h"    /* func_001E9210 */
-#include "tu_00342260.h"    /* func_003435A0 / 0x343660 (batch 173) */
+#include "tu_00342260.h"    /* func_003435A0 / 0x343660 */
 
 /* ---- types ---- */
 
@@ -132,7 +129,7 @@ typedef struct {
 
 typedef void (*TdeCmd)(TdeScr *s);
 
-/* ---- data (all extern) ---- */
+/* ---- data ---- */
 
 extern QVec D_00581E60[2];          /* .bss a point per side (func_001DF460) */
 extern f32 D_00581E80[];            /* .bss the saved ambient colour */
@@ -178,7 +175,7 @@ extern int D_004E2FB4[];            /* .bss game state word */
 
 /* ---- functions of other units ---- */
 
-u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c: read one argument (u8 kind / size: batch 259) */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c: read one argument */
 void func_00147D80(TdeEvCam *e, TdeKey *k, f32 t);   /* tu_00147B30 */
 void func_00221300(f32 *r, f32 *g, f32 *b, f32 *a);  /* StgAmbient.c */
 void func_00221330(f32 r, f32 g, f32 b, f32 a);      /* StgAmbient.c */
@@ -187,7 +184,8 @@ void func_00221860(int c, int sel);                  /* StgAmbient.c */
 void func_002207E0(void);                            /* StgAmbient.c */
 u8 *func_00217780(u32 size);                         /* ev_config.c: allocate from the event heap */
 void *func_00217320(void);                           /* ev_config.c */
-void *func_0014FBE0(void *mdl, u8 k);                /* tu_00147B30.c: bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */
+/* tu_00147B30.c: bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */
+void *func_0014FBE0(void *mdl, u8 k);
 int func_001DE9D0(int n);                            /* tu_001DE8B0.c */
 int func_0019CDF0(int a);                            /* cmnparts.c */
 int func_00190910(QVec *pos, int k);                 /* tu_00190780.c */
@@ -263,7 +261,7 @@ static inline int tde_wait(u8 *c) {
     return c[4] == 0 && c[5] == 0;
 }
 
-/* GS packet writes through the scratchpad pointer SPR 0x158 (as src/im_manager.c) */
+/* GS packet writes through the scratchpad pointer SPR 0x158 */
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
@@ -274,8 +272,8 @@ static inline TdeCam *tde_cam2(void) {
     return D_0058D380[0] + 1;
 }
 
-/* scratchpad LCG (0x7000015C) modulo n (as PartsSugo6.c's ps_rand): the divisor comes in as
-   an argument, so it stays in a register across the SPR stores */
+/* scratchpad LCG (0x7000015C) modulo n: the divisor comes in as an argument, so it stays in a
+   register across the SPR stores */
 static inline u32 tde_randn(u32 n) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return ((SPR(u32, 0x15C) >> 16) & 0xFFFF) % n;
@@ -436,13 +434,11 @@ void func_001DF0C0(TdeScr *s) {
 TDE_DISPATCH(func_001DF140, D_00368EA0, 6, 5)
 
 /* the event camera of the script: key at time f44 */
-/* func_001DF190 (batch 144's form; it matches since batch 179 made func_001DEA00 static: the
-   key block after the func_00147D80 call then uses v1, v0 stays free - MWCC knows the
-   registers a static function defined earlier in the file leaves alone). The script's event
-   camera: s->f44 += dt; while key time f44 is inside the key list of s->f1C + 4, func_00147D80
-   fills key k into the side's camera (fov scaled by 224 / 160 unless flag 4), then
-   func_001DEA00 turns and moves it; unless flag 0x20 the eye goes to the side's QVec
-   (func_001DF460). */
+/* func_001DF190: the script's event camera: s->f44 += dt; while key time f44 is inside the key
+   list of s->f1C + 4, func_00147D80 fills key k into the side's camera (fov scaled by 224 / 160
+   unless flag 4), then func_001DEA00 turns and moves it; unless flag 0x20 the eye goes to the
+   side's QVec (func_001DF460). func_001DEA00 is static, so the compiler knows which registers it
+   leaves alone. */
 //@ func_001DF190 0x1df190
 static void func_001DF190(TdeScr *s, f32 dt) {
     TdeCam *c;
@@ -1427,8 +1423,8 @@ static inline int tde_is(u8 *c, int k, int op) {
     return c[4] == k && c[5] == op;
 }
 /* the commands a script runs once at its start (func_001E21E0): every command of classes 0, 5
-   and 8, class 3 opcode 0, class 4 opcodes 5 and 1. The nesting of the three inlines is what
-   gives the original's three 0 / 1 values (a1, a2, a3) */
+   and 8, class 3 opcode 0, class 4 opcodes 5 and 1. The nesting of the three inlines gives the
+   three 0 / 1 values (a1, a2, a3) */
 static inline int tde_setup0(int k) {
     return k == 0 || k == 5 || k == 8;
 }
@@ -1443,9 +1439,8 @@ static inline int tde_setup(u8 *c, int k) {
 }
 
 /* start the script of block s->f04 (e = the side's play record): clear e, fill the record's 16
-   slots with 0x5AA (the count through `int *n`: its own pointer register, and MWCC's unrolled
-   loop reuses the stored values after the second step as the original does), then with flag 1
-   run the set-up commands once, recording each change of s->f4C, and restart the script
+   slots with 0x5AA (the count through `int *n` for a pointer register of its own), then with
+   flag 1 run the set-up commands once, recording each change of s->f4C, and restart the script
    (func_001E2180, func_001E2590 with the old block) with flag 0x10 */
 //@ func_001E21E0 0x1E21E0
 static void func_001E21E0(TdeScr *s, TdeEv *e) {

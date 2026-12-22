@@ -5,7 +5,7 @@
 
 A function counts as done when it lies in a C unit (config/units.csv) and is not
 an INCLUDE_ASM line of that unit's src/<name>.c. The denominator is every function
-with class `mwcc` in config/functions.csv (written by tools/segmap.py); GCC library
+with class `mwcc` in config/functions.csv; GCC library
 and hand-written asm functions are not counted. Without functions.csv it falls back
 to every function in 0x172000-0x356100 (from the linker map) and says so.
 

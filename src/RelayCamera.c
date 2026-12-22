@@ -1,16 +1,13 @@
-/* RelayCamera.c -- 0x343710-0x343F40 (13 functions, 0x830 bytes).
-   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 13/13 MATCH - complete since batch 267 (func_00343800 from study 290's fix file;
-   docs/notes/batch290.md).
+/* RelayCamera.c - 0x343710-0x343F40: the relay view, a second camera at a keyed position, drawn in
+   a small framed window that opens over the screen.
 
    Data owned by this unit:
-     .rodata 0x3995F0 (0xE, align 8)  "RelayCamera.c" -- emitted by func_003439A0
-     .sbss   0x39C7F0 int             D_0039C7F0, saved current camera (only used here -> static?)
-     .bss    0x5F3150 (0x40)          D_005F3150, matrix (VU0, 16-aligned)
-             0x5F3190 (0x10)          D_005F3190, position vector
-             0x5F31A0 (0x240)         D_005F31A0, camera object (layout partly below)
-             0x5F33E0 (0x1C)          D_005F33E0, RelayCam state -- unit .bss ends at 0x5F3400
-   Not owned: D_0039C4C0 (current camera pointer, 184 refs), D_0039C650 (int, 27 refs). */
+    .rodata 0x3995F0 (0xE) "RelayCamera.c"
+    .sbss 0x39C7F0 D_0039C7F0, the saved current camera
+    .bss 0x5F3150 (0x40) D_005F3150, matrix (VU0, 16-aligned)
+    .bss 0x5F3190 (0x10) D_005F3190, position vector
+    .bss 0x5F31A0 (0x240) D_005F31A0, camera object
+    .bss 0x5F33E0 (0x1C) D_005F33E0, RelayCam state */
 
 #include "common.h"
 #include "linkdata.h"
@@ -21,7 +18,7 @@
 #include "RelayCamera.h"
 #include "MotionManager.h"
 #include "StgTexture.h"
-#include "StgAmbient.h"    /* func_002211D0 (batch 89) */
+#include "StgAmbient.h"    /* func_002211D0 */
 
 #define SCE_GS_SCISSOR_1 0x40
 
@@ -30,7 +27,6 @@
 #define GS_Y(y) (((y) << 4) + 0x7900)
 
 typedef float Vec4[4];
-/* Vec4s, func_00343BA0: include/RelayCamera.h */
 
 /* camera object at 0x5F31A0 (0x240 bytes); only the fields used here */
 typedef struct {
@@ -71,14 +67,7 @@ typedef struct {
     PackHeader *buf;  /* 0x18 LINKDATA BNS 0x36 -- not cleared by func_00343B00 */
 } RelayCam;
 
-/* func_00105490: types.h (batch 46) */
-/* func_00105670: types.h (batch 77) */
-/* func_00106170 / func_00106210 / func_001062E0: types.h */
-/* func_00179AD0: MotionManager.h, func_001FCB90: StgTexture.h (batch 60) */
-/* func_00179EC0 / func_0017A1F0: MotionManager.h on MmCam * (batch 67; Camera is cast) */
-/* func_002211D0: StgAmbient.h (batch 89) */
 
-/* D_0039C650: types.h (batch 60) */
 extern Camera *D_0039C7F0;  /* .sbss */
 extern Vec4 D_005F3150[4];  /* .bss matrix */
 extern Vec4s D_005F3190;    /* .bss */
@@ -92,7 +81,8 @@ static void func_00343B40(Camera *cam);
 
 void func_00343B00(RelayCam *r);
 
-/* func_00343710 (RelayCamera, 0xF0) - MATCH, batch 288 Part C (study): the y term of each GS XYZ word in an s64 local, b = (u64)GS_Y(y) << 16; p[8] = (u64)GS_X(x) | b | ((u64)z << 32); and for the second word x + w in an int local, a = x + w; d = (u64)GS_Y(y + h) << 16; p[9] = (u64)GS_X(a) | d | ((u64)z << 32); - the or takes the x term as rs (the original or a0, a0, a1) while the y chain keeps its schedule. tools/regwhatif.py: operand order only. With x + w written in place the second or keeps the local first; u64 locals or the y term reused (one variable for both words) put the local first. Check: tools/dk.sh python3 tools/mwcc_try.py src/RelayCamera.c --variants staging/fixes/RelayCamera__func_00343710.c */
+/* the y term of each GS XYZ word is in an s64 local and the second word's x + w in an int local,
+   so the or takes the x term as its first operand */
 
 //@ func_00343710 0x343710
 void func_00343710(int x, int y, int w, int h, int z) {
@@ -108,11 +98,8 @@ void func_00343710(int x, int y, int w, int h, int z) {
     p[9] = (u64)GS_X(a) | d | ((u64)z << 32);
     func_001062E0(p);
 }
-/* func_00343800 (0x1A0) - MATCH, batch 290 Part A (study; put in by batch 267): the scissor
-   word in two locals - the first three terms accumulated in f, the yh << 48 term in e,
-   s[2] = f | e - so the last or takes the accumulated word as rs, as the original. The
-   macro or the four terms in one expression keep yh << 48 as rs (99.0%;
-   docs/notes/batch290.md). */
+/* the scissor word in two locals: the first three terms in f, the yh << 48 term in e, s[2] = f |
+   e, so the last or takes the accumulated word as its first operand */
 
 //@ func_00343800 0x343800
 void func_00343800(int x, int y, int w, int h) {
@@ -217,7 +204,7 @@ void func_00343BA0(Vec4s *pos, int idx, float rot) {
 
 //@ func_00343CA0 0x343CA0
 int func_00343CA0(float dt) {
-    RelayCam *r = &D_005F33E0; /* needed: direct D.t accesses each get their own lui */
+    RelayCam *r = &D_005F33E0; /* a pointer: direct D.t accesses each get their own lui */
     if (r->cam == 0) {
         return 0;
     }

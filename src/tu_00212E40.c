@@ -1,32 +1,26 @@
-/* tu_00212E40: written from scratch as a staging file (batch 156), promoted in batch 155 (the two rows joined: 0x212E40-0x2167F0). The file map's row
-   0x212E40-0x2166E0 (39 functions) plus the next row tu_002166E0 (0x2166E0-0x2167F0, one
-   function: the dispatcher over this file's table D_003693E0); boundary: docs/notes/batch156.md,
-   "Unit boundary".
-
+/* tu_00212E40.c - 0x212E40-0x2167F0
    The stage-object hit tests of a moving point (the hit record T212Hit = types.h SecHit, the
    SecretsScene.c / StgTexture.c tests' record): for every stage object (Obj70, SPR 0x1D0) of the
-   cells the test touches (D_005F2C50 lists, SPR 0x709 of them) whose kind matches, test the
-   segment h->f0 .. h->f4 against the object's box (SPR 0x1D4, 0x20 bytes each) or against
-   each shape box of its record (func_002081F0 entries, func_00210670 boxes each): the slope test
-   func_002130D0, the box tests of the micro-routine tables D_00399520 / D_00399540 (scratchpad
-   0x710..0x71F as their arguments), and the hit reactions (func_00212E40 / func_00213000 apply a
-   hit through func_00250970). SecretsScene.c calls func_002158E0 / func_00215B50;
-   func_002166E0 (StgTexture.c) runs entry k of D_003693E0 (func_00215D80 .. func_00216630) on
-   every object.
+   cells the test touches (D_005F2C50 lists, SPR 0x709 of them) whose kind matches, test the segment
+   h->f0 .. h->f4 against the object's box (SPR 0x1D4, 0x20 bytes each) or against each shape box of
+   its record (func_002081F0 entries, func_00210670 boxes each): the slope test func_002130D0, the
+   box tests of the micro-routine tables D_00399520 / D_00399540 (scratchpad 0x710..0x71F as their
+   arguments), and the hit reactions (func_00212E40 / func_00213000 apply a hit through
+   func_00250970). SecretsScene.c calls func_002158E0 / func_00215B50; func_002166E0 (StgTexture.c)
+   runs entry k of D_003693E0 (func_00215D80 .. func_00216630) on every object.
 
-   No data of its own in .rodata / .bss; the .data table D_003693E0 (0x3693E0-0x369400) holds
-   only this file's functions (kept extern here). */
+   Data: .data D_003693E0 (0x3693E0-0x369400), the table of this file's test functions. */
 
 #include "common.h"
-#include "types.h"          /* Obj70, ObjNode, Chara, QVec, Rec2081F0, D_004E2DC0, D_0039C4F0, func_002081B0 / 81F0 / 82B0, func_00118920 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "vu0.h"            /* vu0GrowBoxXZ, vu0ScaleVector, vu0AddVector, vu0CopyVector */
 #include "MotionManager.h"  /* Eff, func_001776A0 */
 #include "ObjAction.h"      /* OBJ_SEEN, func_002BB320 */
 #include "StgTexture.h"     /* func_001FC9F0 */
 #include "tu_0024EDC0.h"    /* func_00250970 */
-#include "tu_00204B00.h"    /* func_00204F90 (batch 167) */
-#include "tu_00212E40.h"    /* T212Box, T212Ent, func_00210670 / 0690, func_00208310 / 8340 (shared with tu_00211C00.c) */
+#include "tu_00204B00.h"    /* func_00204F90 */
+#include "tu_00212E40.h"    /* T212Box, T212Ent */
 
 /* ---- types ---- */
 
@@ -57,7 +51,7 @@ typedef struct {
 
 /* ---- variables ---- */
 
-extern T212Cell D_005F2C50[];                           /* .bss (tu_00341980, tu_00341D40, tu_002166E0) */
+extern T212Cell D_005F2C50[];  /* .bss (tu_00341060.c) */
 extern int (*const D_00399520[])(T212Hit *h);           /* .rodata: box tests (tu_0033F050's) */
 extern int (*const D_00399540[])(T212Hit *h);           /* .rodata: four more */
 extern void (*D_003693E0[])(T212Hit *h, u32 n);         /* .data: this file's object tests */
@@ -65,15 +59,19 @@ extern u8 D_004CA8CC[];                                 /* (sc_ctrl.c, tu_00197A
 
 /* ---- functions of other units ---- */
 
-u8 func_002082E0(T212Ent *e, u8 v);                     /* tu_002081B0.c; StgTexture.c: u16 *e */
-void func_0033F050(T212Hit *h, T212Box *b, int k);      /* tu_0033F050: side test (C since batch 184 on its own */
-void func_0033F1B0(T212Hit *h);                         /* view T33FHit, which adds the normal at 0x30: kept local) */
+u8 func_002082E0(T212Ent *e, u8 v);                     /* tu_002081B0.c */
+void func_0033F050(T212Hit *h, T212Box *b, int k);      /* tu_0033F050.c: side test, declared here
+                                                           with */
+void func_0033F1B0(T212Hit *h);                         /* this unit's view (that one adds the
+                                                           normal at 0x30) */
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* Bullet.c (tu_001D5740.c) */
-int func_002BA640(int i);                               /* ObjAction.c (u8 there; 0x213EF0 stores it unmasked); keeps its view: the definition (ObjAction) returns u8; with it func_00213EF0 falls to 99.0% (batch 261) */
+int func_002BA640(int i);                               /* ObjAction.c returns u8; func_00213EF0
+                                                           stores it unmasked */
 int func_001C5EE0(u8 k);                                /* tu_001C5DE0.c; StateBattle.c has int k */
 
 /* this unit */
-static T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);  /* (called before its definition) */
+/* (called before its definition) */
+static T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);
 static void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o);
 static void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o);
 static void func_00214840(T212Hit *h, T212Box *b, Obj70 *o);
@@ -426,9 +424,8 @@ static void func_00213D00(T212Hit *h, T212Box *b) {
     }
 }
 
-/* the side test on every shape box of e, turned by (kind + o->f5B + e->f8) % 4. The turn sum
-   matched in batch 155 (92.2% in batch 156): two int locals with two definitions each, k and
-   e->f8 loaded into them first, then s += f5B, m += s - the colour rule of guide §6. */
+/* the side test on every shape box of e, turned by (kind + o->f5B + e->f8) % 4. The turn sum is two
+   int locals with two definitions each: k and e->f8 loaded first, then s += f5B, m += s. */
 //@ func_00213E20 0x213e20
 static T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
     u32 n = func_00210670(e->id);
@@ -1152,7 +1149,7 @@ void func_00216630(T212Hit *h, u32 n) {
     }
 }
 
-/* the file map's row tu_002166E0: run test k of D_003693E0 on every object of the cells */
+/* run test k of D_003693E0 on every object of the cells */
 //@ func_002166E0 0x2166e0
 void func_002166E0(T212Hit *h, int k) {
     T212Cell *c;

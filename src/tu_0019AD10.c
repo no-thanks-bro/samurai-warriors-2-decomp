@@ -1,21 +1,15 @@
-/* tu_0019AD10: written from scratch in staging (batch 238). The file map's row
-   0x19AD10-0x19BA20 (7 functions; .data 0x363270-0x3632A0, .rodata 0x377B00-0x377B80 = the
-   two jump tables of func_0019B6D0, .sdata 0x39BF90-0x39BFA8); boundary:
-   docs/notes/batch238.md, "Unit boundary".
+/* tu_0019AD10.c - 0x19AD10-0x19BA20: the map-tile fill of a placed unit.
 
-   The map-tile fill of a placed unit: func_0019B6D0 writes n tile ids for the unit record w
-   (the 0x20-byte scenario record, tu_001BF8E0.c's T1BFW) into p - by the record's terrain kind
-   f10, or at random when the game-state bit 4 is set. The fillers: one id (func_0019AD10), a
-   share pct of one id and the rest from a 4-id pattern (func_0019AD90), a 7-id pattern
-   (func_0019B020), 2-id patterns (func_0019B210, func_0019B560) and a share of a 2-id pattern
-   before the 4-id one (func_0019B380); with flag set each writes one random id instead.
+   func_0019B6D0 writes n tile ids for the unit record w (the 0x20-byte scenario record,
+   tu_001BF8E0.c's T1BFW) into p - by the record's terrain kind f10, or at random when the
+   game-state bit 4 is set. The fillers: one id (func_0019AD10), a share pct of one id and the rest
+   from a 4-id pattern (func_0019AD90), a 7-id pattern (func_0019B020), 2-id patterns
+   (func_0019B210, func_0019B560) and a share of a 2-id pattern before the 4-id one (func_0019B380);
+   with flag set each writes one random id instead.
 
-   Data: the id patterns are initialised local arrays (MWCC copies their anonymous templates
-   word by word with lwc1 / swc1): the C object emits the templates - .data 0x363270 (4 ids)
-   and 0x363280 (7 ids + pad), .sdata 0x39BF90 / 0x39BF98 / 0x39BFA0 (2 ids each) - and the
-   two jump tables at 0x377B00 / 0x377B50. No other unit uses any of them. All six fillers are
-   static (only func_0019B6D0 calls them; func_0019B380 matches only with a static
-   func_0019AD90 above it). */
+   Data of this unit: the initialisers of the id patterns (local arrays): .data 0x363270 (4 ids) and
+   0x363280 (7 ids + pad), .sdata 0x39BF90 / 0x39BF98 / 0x39BFA0 (2 ids each); .rodata
+   0x377B00-0x377B80, the two jump tables of func_0019B6D0. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -32,8 +26,8 @@ typedef struct {
 
 /* ---- helpers ---- */
 
-/* the game's LCG on the scratchpad seed; one expression, so the stored seed stays in a
-   register for a second draw (batch 236's T20A1_RAND) */
+/* the game's LCG on the scratchpad seed; one expression, so the stored seed stays in a register
+   for a second draw */
 #define T19A_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
 
 /* ---- code ---- */

@@ -1,18 +1,15 @@
-/* tu_0015FFD0: written from scratch as a staging file (batch 262). The file map's row
-   tu_0015FFD0 (0x15FFD0-0x161110, 11 functions), between the asm row tu_0015FE20 and
-   src/StateInitialize.c. Boundary: docs/notes/batch262.md, "Unit boundary: tu_0015FFD0".
-
-   The title-screen state (a game state of its own, like StateInitialize.c: init / exit /
-   update / draw entries): it drives SceneTitle.c's menu (D_005C1860: the cursor
-   func_002A37A0, the phase func_002A6900 / func_002A6680, the draw func_002A6A90), counts
-   the idle timer down to the demo, starts the chosen mode (func_00160000, one case per
-   menu entry) and steps the mode block D_0039C894.
+/* tu_0015FFD0.c - 0x15FFD0-0x161110
+   The title-screen state (a game state of its own, like StateInitialize.c: init / exit / update /
+   draw entries): it drives SceneTitle.c's menu (D_005C1860: the cursor func_002A37A0, the phase
+   func_002A6900 / func_002A6680, the draw func_002A6A90), counts the idle timer down to the demo,
+   starts the chosen mode (func_00160000, one case per menu entry) and steps the mode block
+   D_0039C894.
 
    Data used:
-     .rodata 0x376E40-0x376E60  func_00160000's jump table jtbl_00376E40 (C)
+     .rodata 0x376E40-0x376E60  func_00160000's jump table
      .sdata  0x39BF70-0x39BF78  the idle timer D_0039BF70 (u32), the phase D_0039BF74,
-                                the flags D_0039BF75 / D_0039BF76 (u8) - extern
-     the message table D_00388EC0 (types.h; entries 117-119, 121-124) */
+                                the flags D_0039BF75 / D_0039BF76 (u8)
+     the message table D_00388EC0 (entries 117-119, 121-124) */
 
 #include "common.h"
 #include "types.h"
@@ -24,11 +21,11 @@
 #include "tu_0017BFE0.h"
 #include "tu_001A1EB0.h"     /* func_001A52A0, load the save info */
 #include "tu_003524F0.h"
-#include "StateDemo.h"      /* int func_001C5F00 (the demo flag; tested without an andi) */
+#include "StateDemo.h"      /* func_001C5F00 (the demo flag) returns int: tested without an andi */
 
 /* ---- externs ---- */
 
-/* .sdata of this unit (0x39BF70-0x39BF78, defined here since batch 255; only this unit uses it) */
+/* .sdata of this unit (0x39BF70-0x39BF78) */
 #pragma explicit_zero_data on    /* the zeros below stay in .sdata (else .sbss) */
 u32 D_0039BF70 = 0;             /* idle frames left (0x708) before the demo */
 u8 D_0039BF74 = 0;              /* the update's phase 0..4 */
@@ -43,7 +40,7 @@ extern s16 D_004E2FD0[];
 extern s16 D_004E2FD2[];
 extern u8 D_004E584C[];         /* .bss: 4 = the floor menu (StateShop.c) */
 
-/* SceneTitle.c (defined there, no header line yet) */
+/* SceneTitle.c */
 u8 func_002A37A0(void);         /* the menu cursor */
 void func_002A37B0(void);       /* cursor up */
 void func_002A38E0(void);       /* cursor down */

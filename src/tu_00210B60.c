@@ -1,22 +1,25 @@
-/* tu_00210B60: written from scratch in staging (batch 248). The file map's row tu_00210B60:
-   0x210B60-0x211A80, the weapon trails (six slots of 0x17C0 at D_005844E0, a count per
-   character in D_00584450, the four Catmull-Rom weights at D_00584410). Boundary:
-   docs/notes/batch248.md, "Unit boundary". func_00211270 (0x670, the trail update) is C
-   since batch 247 (its jump table 0x37BD10 from C). Data: .data 0x369190-0x3693E0 (the GS packet words the set-up copies),
-   .sdata D_0039C0D8 (free slots), .sbss D_0039C5F4 (first free slot), .bss 0x584410-0x58D384.
+/* tu_00210B60.c - 0x210B60-0x211C00: the weapon trails (six slots of 0x17C0 at D_005844E0, a count
+   per character in D_00584450, the four Catmull-Rom weights at D_00584410).
+   - func_00210E40: clears the slots, fills the fixed words of their two vertex packets, the
+     per-character counts and the weights;
+   - func_00211090 / func_00211110 / func_002111B0 / func_00211A50: take a slot, start it on a
+     character, free it, the "both players have trails" test;
+   - func_00211270: the update of one trail; func_00211A80: the two ends of a weapon's blade;
+   - func_002118E0: draws them with func_00210D60 (the matrix packet), func_00210B60 (one trail) and
+     func_00210E20 (the end tag).
 
-   - func_00210E40 (effect.c): clears the slots, fills the fixed words of their two vertex
-     packets, the per-character counts and the weights;
-   - func_00211090 / func_00211110 / func_002111B0 / func_00211A50 (tu_00167600, Weapon.c):
-     take a slot, start it on a character, free it, the "both players have trails" test;
-   - func_002118E0 (effect.c; C since batch 247): draws them with func_00210D60 (the matrix packet),
-     func_00210B60 (one trail) and func_00210E20 (the end tag). */
+   Data:
+   .data   0x369190-0x3693E0  the GS packet words the set-up copies
+   .rodata 0x37BCF0           the blade parts per weapon kind, the jump table of func_00211270
+   .sdata  D_0039C0D8 (free slots)
+   .sbss   D_0039C5F4 (first free slot)
+   .bss    0x584410-0x58D384 */
 
 #include "common.h"
 #include "types.h"          /* Chara, D_00484350, QVec, func_00118BC0, D_0039C4C0, D_004E2F70 */
 #include "vu0.h"            /* vu0CopyVector, vu0CopyMatrix */
 #include "macros.h"         /* SPR */
-#include "effect.h"  /* batch 257 */
+#include "effect.h"
 
 /* ---- types ---- */
 
@@ -99,14 +102,14 @@ extern u8 D_003693D0[];
 
 /* ---- helpers ---- */
 
-/* the character's "has a trail" bit (Chara 0x19E bit 5): an inline, its 0 argument leaves
-   the original's `andi v1, zero, 1` (func_002111B0) */
+/* the character's "has a trail" bit (Chara 0x19E bit 5): in an inline a 0 argument compiles to
+   `andi v1, zero, 1` (func_002111B0) */
 inline void t211_mark(u8 k, int on) {
     D_00484350[k].b19E_5 = on;
 }
 
 /* a pair of packet words: the arguments are evaluated before the two stores, which keeps the
-   original's constants first and its `addiu 8` chain of pointer steps (func_00210D60) */
+   constants first and the `addiu 8` chain of pointer steps (func_00210D60) */
 static inline u32 *t211_w2b(u32 *p, u32 a, u32 b) {
     p[0] = a;
     p[1] = b;
@@ -137,12 +140,8 @@ static inline void t211_blend(void *d, void *a, void *b, void *c, void *e, void 
 
 /* ---- data ---- */
 
-/* .rodata 0x37BCF0 (batch 251, the join of the row tu_00211A80): the two parts (base, tip) of
-   each weapon kind's blade, func_00211A80's table. A file-scope object: MWCC puts it before the
-   functions' jump tables (jtbl_0037BD10 of func_00211270), as in the original. Global while
-   func_00211A80 is asm (it reads D_0037BCF0 and the folded label D_0037BCF1 = [0][1], an absolute
-   entry through config/symbol_addrs.txt; a static object is emitted too, but its local name
-   would not resolve the asm reference); static once that function is C. */
+/* the two parts (base, tip) of each weapon kind's blade, func_00211A80's table. A file-scope
+   object: the compiler puts it before the functions' jump tables. */
 const u8 D_0037BCF0[10][2] = {
     { 0x10, 0x12 }, { 0x11, 0x13 }, { 0x0E, 0x12 }, { 0x0F, 0x13 }, { 0x04, 0x06 },
     { 0x05, 0x07 }, { 0x02, 0x06 }, { 0x03, 0x07 }, { 0x0B, 0x01 }, { 0x0A, 0x0B },
@@ -352,17 +351,17 @@ void func_002111B0(T211Trail *t) {
     }
 }
 
-/* the update of one trail (tu_00167600 calls it each frame with the weapon's matrix m and its
-   kind k): the kind's texture block and first colour, the other packet half becomes the
-   current one, the age bits f0 move up by 10; a new trail fills all 62 points with the two
-   blade ends (f20 / f30 through m), a running one keeps 10 more points (max 62): the old
-   half's points 0..1 and 10..51 shifted by 10, the new ends at 0 / 1, 2..9 copies of them,
-   12..19 the Catmull-Rom points between the new and the last three pairs (the weights
-   D_00584410); then the count of age bits, the colour and the s coordinates. The copies are
-   vu0CopyVector; the loops that the original neither unrolls nor strength-reduces have a
-   u32 counter with an (int) test (guide 6, "Loop pragmas as plain C" (C)), the unrolled bit
-   loop and the first fill an int one; the parity of the 2..9 copy is a local set before
-   the call; the body is one if-block (two early returns restore f20 earlier) */
+/* the update of one trail (tu_00167600.c calls it each frame with the weapon's matrix m and its
+   kind k): the kind's texture block and first colour, the other packet half becomes the current
+   one, the age bits f0 move up by 10; a new trail fills all 62 points with the two blade ends (f20
+   / f30 through m), a running one keeps 10 more points (max 62): the old half's points 0..1 and
+   10..51 shifted by 10, the new ends at 0 / 1, 2..9 copies of them, 12..19 the Catmull-Rom points
+   between the new and the last three pairs (the weights D_00584410); then the count of age bits,
+   the colour and the s coordinates.
+
+   Loops with a u32 counter and an (int) test are neither unrolled nor strength-reduced; the bit
+   loop and the first fill have an int counter. The body is one if-block: two early returns would
+   restore f20 earlier. */
 //@ func_00211270 0x211270
 void func_00211270(T211Trail *t, void *m, u32 k) {
     T211Half *h;
@@ -469,11 +468,11 @@ void func_00211270(T211Trail *t, void *m, u32 k) {
     }
 }
 
-/* the draw (effect.c calls it): while a slot is in use, the VU1 header (D_00369190) and
-   the matrix packet, then one packet per used slot whose character is not hidden in the
-   current pass (D_0039C568 0 / 1: Chara 0x198 bit 6 / 7). The flag is an enum set in an
-   if / else chain (the original builds the 0 / 1 with branches); the slot pointer is
-   declared after the counter and set first in the for-init (t in s0, i in s1) */
+/* the draw (effect.c calls it): while a slot is in use, the VU1 header (D_00369190) and the matrix
+   packet, then one packet per used slot whose character is not hidden in the current pass
+   (D_0039C568 0 / 1: Chara 0x198 bit 6 / 7). The flag is an enum set in an if / else chain, which
+   keeps the branches; the slot pointer is declared after the counter and set first in the for-init
+   (t in s0, i in s1) */
 //@ func_002118E0 0x2118e0
 void func_002118E0(void) {
     u32 *p = SPR(u32 *, 0x158);

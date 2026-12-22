@@ -1,8 +1,8 @@
 #include "common.h"
 #include "vu0.h"
 
-/* tu_0016E9E0.c - 0x16E9E0-0x16F7D0: the weapon blade trail points and the blade glow quads
- * (batch 217; the last one, func_0016ED30, in batch 313). */
+/* tu_0016E9E0.c - 0x16E9E0-0x16F7D0
+   The weapon blade trail points and the blade glow quads. */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) Vec;
 typedef struct { Vec r[4]; } Mat;

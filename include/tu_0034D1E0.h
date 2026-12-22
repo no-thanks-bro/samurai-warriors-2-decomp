@@ -3,9 +3,9 @@
 
 #include "common.h"
 
-/* tu_0034D1E0 (batch 223): the page drawing of the treasures state - what StateTreasures.c
-   calls, with the definitions' types. The pack is cmnparts.h's CpBuf (incomplete here); a list
-   is passed as `int *` (StateTreasures.c casts its TrList at the calls - same code). */
+/* tu_0034D1E0.h - the page drawing of the treasures state (tu_0034D1E0.c, called by
+   StateTreasures.c). The pack is cmnparts.h's CpBuf (incomplete here); a list is passed as `int
+   *`. */
 struct CpBuf;
 
 /* the page change set-up (sets the interpolators and the busy flag) */

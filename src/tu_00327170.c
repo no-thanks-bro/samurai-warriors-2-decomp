@@ -1,24 +1,19 @@
-/* tu_00327170.c -- 0x327170-0x329680 (17 functions, 0x2510 bytes). Written from scratch
-   in batch 196 (staging), promoted in batch 195.
-   The board game's ("sugoroku") main scene: func_00328F10 is the per-frame step, a switch on
-   the phase byte D_0039C7D0 (its table jtbl_00398E70 is this unit's .rodata) over the phase
-   functions func_003271F0 .. func_00328ED0 (each returns the next phase) and three inline
-   phases (the mode switch when the loading screen is done, the hold timer D_0039C7D4);
-   func_00329290 sets the scene up, func_00329370 ends it (when the mode is 0x16: the board
-   squares, the objects of ModelSugo6.c, the players' records), func_00329210 / 0x329230
-   draw. func_003271D0 / 0x3271E0 are getters PartsSugo6.c and SceneCharaSel.c call.
-   Functions in address order; a function still in asm is an INCLUDE_ASM line.
-   Notes: docs/notes/batch196.md.
+/* tu_00327170.c - 0x327170-0x329680: the board game's ("sugoroku") main scene: func_00328F10 is the
+   per-frame step, a switch on the phase byte D_0039C7D0 over the phase functions func_003271F0 ..
+   func_00328ED0 (each returns the next phase) and three inline phases (the mode switch when the
+   loading screen is done, the hold timer D_0039C7D4); func_00329290 sets the scene up,
+   func_00329370 ends it (when the mode is 0x16: the board squares, the objects of ModelSugo6.c, the
+   players' records), func_00329210 / 0x329230 draw. func_003271D0 / 0x3271E0 are getters
+   PartsSugo6.c and SceneCharaSel.c call.
 
    Data:
-     .rodata 0x398E70-0x398E9C (this unit's): jtbl_00398E70 (func_00328F10, from C); the zero
-             word 0x398E9C-0x398EA0 after it stays an asm gap chunk (batch 195)
-     .sdata  0x39C2A8-0x39C2B0, .sbss 0x39C7D0-0x39C7D8 (D_0039C7D0 .. D_0039C7D5): externs;
-             the six .sbss bytes are one struct T327Sb at D_0039C7D0 since batch 207
-     other units' data: D_005C1290 (PartsSugo6.c's work block: its lerps, the bytes 0x587 ..
-             0x590), D_005BE140 (the board game block,
-             sugoroku.h; the turn bytes D_005C127A are its 0x313A), D_005C5C30 (ModelSugo6.c's object block), D_0038C9F0 (the square
-             tables), D_0043FA00 (the pads), D_0039C894 (the mode block) */
+    .rodata 0x398E70-0x398E9C: jtbl_00398E70 (func_00328F10)
+    .sdata 0x39C2A8-0x39C2B0
+    .sbss 0x39C7D0-0x39C7D8: D_0039C7D0 .. D_0039C7D5, one struct T327Sb
+   Other units' data: D_005C1290 (PartsSugo6.c's work block: its lerps, the bytes 0x587 .. 0x590),
+   D_005BE140 (the board game block, sugoroku.h; the turn bytes D_005C127A are its 0x313A),
+   D_005C5C30 (ModelSugo6.c's object block), D_0038C9F0 (the square tables), D_0043FA00 (the pads),
+   D_0039C894 (the mode block) */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -62,7 +57,7 @@ typedef struct {
     u8 f590;            /* 0x590 D_005C1820: the player whose turn it is (func_00327840) */
     u8 f591;            /* 0x591 D_005C1821 */
     u8 pad592[0x594 - 0x592];
-    u8 f594;            /* 0x594 D_005C1824: the stage choice (0..7, two columns of 4; func_00328850) */
+    u8 f594;  /* 0x594 D_005C1824: the stage choice (0..7, two columns of 4; func_00328850) */
     u8 f595;            /* 0x595 D_005C1825: the choice's option (mod the table D_0039C2A8) */
     u8 pad596[0x5A4 - 0x596];
 } T327Ps;
@@ -165,9 +160,8 @@ extern T327Cs D_005C1B00;
 #define CSW D_005C1B00
 
 /* .sbss: the phase, two counters other units read, the phase after the hold, the hold timer */
-/* the unit's .sbss bytes 0x39C7D0-0x39C7D6 as one struct (batch 207, study 208: a byte stored
-   into a member of a bigger object is never forwarded - func_003271F0's remainder guard reloads
-   the player count) */
+/* the unit's .sbss bytes 0x39C7D0-0x39C7D6 as one struct: a byte stored into a member of a
+   bigger object is not forwarded, so func_003271F0 reloads the player count */
 typedef struct {
     u8 phase;           /* 0x0 D_0039C7D0: the phase (func_00328F10's switch) */
     u8 n;               /* 0x1 D_0039C7D1: the player count */
@@ -179,7 +173,7 @@ typedef struct {
 extern T327Sb D_0039C7D0;
 #define T327_SB D_0039C7D0
 
-/* ---- other units' functions (asm) ---- */
+/* ---- other units' functions ---- */
 void func_00289490(int j, int k);           /* tu_00289490 (tu_0027C110.c) */
 void func_00292CB0(void);                   /* PartsSugo6.c */
 void func_00292D80(void);
@@ -190,9 +184,9 @@ void func_0029BD70(void);
 void func_0029C020(void);                   /* PartsSugo6.c */
 void func_0029C750(void);
 void func_00299BF0(u8 a);                   /* PartsSugo6.c: the board UI mode */
-int func_0029A830(int k);                   /* PartsSugo6.c (C since batch 239) */
+int func_0029A830(int k);                   /* PartsSugo6.c */
 void func_001DB2E0(void);                   /* StateBattle.c */
-void func_001DB380(void);                   /* tu_001DB380? asm */
+void func_001DB380(void);
 void func_002E8B20(void);                   /* ModelSugo6.c */
 
 /* ---- this unit ---- */
@@ -266,8 +260,8 @@ static inline void t327_mode_go(void)
     }
 }
 
-/* the board's square count (ModelSugo6.c sg_sq_count: the enum keeps the select as branches;
-   func_00329370, parked) */
+/* the board's square count (as ModelSugo6.c's sg_sq_count: the enum keeps the select as
+   branches) */
 typedef enum { T327_SQ_SMALL = 0x39, T327_SQ_BIG = 0x50 } T327SqCount;
 static inline int t327_sq_count(void)
 {
@@ -309,9 +303,8 @@ int func_003271E0(void)
     return T327_SB.n;
 }
 
-/* Phase 0, the player count. Batch 207 (study 208's fix, was parked at 90.2%): the count as
-   the member T327_SB.n - the remainder guard of the unrolled first loop reloads it (a byte
-   stored into a whole one-byte object is forwarded); the back test is pad_rep(). */
+/* Phase 0, the player count. The count is the member T327_SB.n so that it is reloaded after its
+   store. */
 //@ func_003271F0 0x3271f0
 static int func_003271F0(void)
 {
@@ -390,14 +383,10 @@ static u8 func_003277D0(int m)
 }
 
 /* phase 1, the character picks: left / right move the cursor (sound 0 when the character
-   changes), confirm takes the cursor's character for player D_0039C7D2 unless an earlier
-   player has it (else sound 4): the pad that confirmed is the player's f04, the fourth pick ->
-   board UI mode 3, lerps 3-5, D_005C1819 = 0 -> 3; start with fewer (D_0039C7D2 < D_0039C7D1)
-   -> mode 2, lerps 3 / 4, -> 2; back drops the last pick (none left: mode 0, lerp 2 -> 0).
-   What decided it (batch 195): the set-up end stores f590, f591, f589 in that order and the
-   compare written `D_0039C7D1 > D_0039C7D2` (each the other way: one byte out); the cursor's
-   character through SceneCharaSel.c's block as a struct global (CSW: %lo-folded outside
-   the loop, base + 0x1DC in the hoisted loop load); the pads as func_00327EA0's */
+   changes), confirm takes the cursor's character for player D_0039C7D2 unless an earlier player
+   has it (else sound 4): the pad that confirmed is the player's f04, the fourth pick -> board UI
+   mode 3, lerps 3-5, D_005C1819 = 0 -> 3; start with fewer (D_0039C7D2 < D_0039C7D1) -> mode 2,
+   lerps 3 / 4, -> 2; back drops the last pick (none left: mode 0, lerp 2 -> 0) */
 
 //@ func_00327840 0x327840
 static int func_00327840(void)
@@ -502,7 +491,7 @@ static int func_00327DB0(void)
     T327Lerp *l;
 
     if (func_0029A830(PS.f590)) {
-        GC->pl[T327_SB.cur].f04 = 5;  /* first: after the two bytes below 67.2% */
+        GC->pl[T327_SB.cur].f04 = 5;  /* first: before the two bytes below */
         PS.f588 = PS.f587;
         PS.f587 = 1;
         l = &PS.lerp[2];
@@ -518,7 +507,8 @@ static int func_00327DB0(void)
     return 2;
 }
 
-/* func_00327EA0 (tu_00327170, 0x500) - MATCH, batch 288 (study): the parked file's best version with the back path's index reloaded into the reused counter i for the first store only (`i = T327_SB.cur; GC->pl[i].f04 = 5; GC->pl[T327_SB.cur].f15 = ...;`): i's later web puts the index load before the constant 5 (tools/regwhatif.py: r211 after r212). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants staging/fixes/tu_00327170__func_00327EA0.c */
+/* in the back path the index is reloaded into the reused counter i for the first store only, so
+   that its load comes before the constant 5 */
 void func_00292D50(void);
 extern u8 D_005C1CD6[];
 extern u8 D_005C1CDC[];
@@ -636,7 +626,9 @@ static int func_00327EA0(void)
     return 3;
 }
 
-/* func_003283A0 (tu_00327170, 0x2D0) - MATCH, batch 288 Part C (study): the parked best with the second colour store through the reused loop counter k, k = G->ord[1]; GC->pl[k].f2B = 1; (tools/regwhatif.py: the constant 1 r110 after the ord[1] load r111 - the class of func_00327EA0), and the four colour stores through the cast view GC (the 0x2E73 member offset stays in the sb; through G it folds into the base: [referent]). Also matching: t (the swap byte) instead of k, the counter for stores 1-3 or 0-3. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants staging/fixes/tu_00327170__func_003283A0.c */
+/* the second colour store goes through the reused loop counter k, so that the load of ord[1]
+   comes before the constant 1; the colour stores use the cast view GC, which keeps the 0x2E73
+   member offset in the sb */
 extern u8 D_005C127A[];
 
 //@ func_003283A0 0x3283a0
@@ -695,9 +687,8 @@ static int func_003283A0(void)
 /* phase 5: unless the loading screen still runs (-> 5), mode 0x16 requested, the players on
    their home squares, the board parts set up, the loading screen started for a random
    player's character -> 9 */
-/* matched with a pragma (the sweep; plain C 91.5%: the table base and the square in t6 /
-   t5 instead of t5 / t6; ModelSugo6.c's func_002E72F0 reads the same home table under the
-   same pragma) */
+/* the pragma sets the registers of the table base and the square (t5 / t6), as in ModelSugo6.c's
+   func_002E72F0, which reads the same home table */
 //@ func_00328670 0x328670
 #pragma push
 #pragma opt_rebuildconditionals off
@@ -745,18 +736,14 @@ static int func_00328670(void)
 typedef struct { u8 v[8]; } T327N;
 extern T327N D_0039C2A8;
 
-/* phase 6, the stage choice (D_0039C7D5 = 0) and its option (1): back from the choice ->
-   board UI mode 0, lerp 2 -> 0; confirm -> mode 0xF, step 1; down / up move within the
-   column of four (0..3 / 4..7), left / right switch columns (sound 0 on a change); in step 1
-   confirm steps the option PS.f595 (sound 3) until the last, then (and on back) mode 0xE,
-   step 0; else 6.
-   What decided it (batch 195; 11 runs): the counts as a struct local copied from the
-   struct-typed extern (`ld / sd`), then into two byte arrays through a cast pointer (`*(T327N
-   *)a = n;`, MWCC's byte-pair loop straight into the array; a struct local or an inline's
-   by-value parameter goes through a temporary that the second copy reuses, 91%), the arrays
-   declared first (their slots above n), PS.f595 read once into a local after the first copy
-   (the cast store into b would reload it); up as `x = old - 1; if (x < 4) x = 4;` with the
-   `old >= 4` arm first (MAX gives other branches) */
+/* phase 6, the stage choice (D_0039C7D5 = 0) and its option (1): back from the choice -> board UI
+ * mode 0, lerp 2 -> 0; confirm -> mode 0xF, step 1; down / up move within the column of four (0..3
+ * / 4..7), left / right switch columns (sound 0 on a change); in step 1 confirm steps the option
+ * PS.f595 (sound 3) until the last, then (and on back) mode 0xE, step 0; else 6.
+ * The counts are a struct local copied from the struct-typed extern, then copied into two byte
+ * arrays through a cast pointer (`*(T327N *)a = n;`, straight into the array, without a temporary);
+ * the arrays are declared first (their slots above n), and PS.f595 is read into a local after the
+ * first copy (the cast store into b would reload it) */
 //@ func_00328850 0x328850
 static int func_00328850(void)
 {

@@ -1,21 +1,13 @@
-/* tu_001AD1A0: written from scratch in staging (batch 214), a C unit since batch 215. The file
-   map's rows tu_001AD1A0 (0x1AD1A0-0x1AD7E0, 3 functions), tu_001AD7E0 (0x1AD7E0-0x1ADFD0, 4)
-   and tu_001ADFD0 (0x1ADFD0-0x1AE940, 3), between tu_001AABA0.c and cmnparts.c, joined as one
-   unit 0x1AD1A0-0x1AE940 in batch 215 (boundary: docs/notes/batch214.md, "Unit boundary -
-   tu_001AD1A0"). All in C (func_001ADFD0 last, batch 313).
-
-   Three common UI parts drawn as GS sprites from the common texture pack D_004E3070 (cmnparts.c
-   CpTex.h[0]), each as a packet filler, a wrapper that allocates the packets and draws them,
-   and the entry other units call (the shape of tu_001AABA0.c's button icons):
-   - the message window (func_001AD6D0, 15 callers in 12 units): a dark band behind a
-     one-line text, sized from the text's width, drawn with font.c's func_00146630;
-   - the bar (func_001ADFA0 / func_001ADF40): a frame of three sprites plus two fill bars
-     (a second value behind the value), colours from the side colour table D_00377CD0;
+/* tu_001AD1A0.c - 0x1AD1A0-0x1AE940: three common UI parts drawn as GS sprites from the common
+   texture pack D_004E3070 (cmnparts.c CpTex.h[0]), each as a packet filler, a wrapper that
+   allocates the packets and draws them, and the entry other units call:
+   - the message window (func_001AD6D0): a dark band behind a one-line text, sized from the text's
+     width, drawn with font.c's func_00146630;
+   - the bar (func_001ADFA0 / func_001ADF40): a frame of three sprites plus two fill bars (a second
+     value behind the value), colours from the side colour table D_00377CD0;
    - the three-part bar (func_001AE8F0): the same frame plus three fills, the last one drawn
      additively.
-
-   Data: none of its own. D_004E3070 is cmnparts.c's .bss, D_00377CD0 a shared .rodata table
-   (tu_001FEBA0.c, tu_00250FD0.c), D_0047C0C0 / C4 font.c's .bss (font.h). */
+   No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* func_00107040, func_00105980 / A20 / C70 / D10, func_001051D0,
@@ -73,8 +65,8 @@ static void func_001AD1A0(u64 *p, int x, int y, int z, int a, int w, int h)
     p[31] = SCE_GS_SET_XYZ(T1AD_GX(x + 0xD8), T1AD_GY(T1AD_Y(h) + T1AD_Y(y)), 0xFFFE - z);
 }
 
-/* the window: two packets, the filler writes both (p[0] + 0x10 is the second); an array (or q
-   declared before p) gives the original's colours, two plain locals p, q 76.7% */
+/* the window: two packets, the filler writes both (p[0] + 0x10 is the second); an array, not two
+   plain locals: it decides the registers */
 //@ func_001AD5E0 0x1ad5e0
 static void func_001AD5E0(int x, int y, int z, int a, int pri, int w, int h)
 {
@@ -90,7 +82,7 @@ static void func_001AD5E0(int x, int y, int z, int a, int pri, int w, int h)
 //@ func_001AD6D0 0x1ad6d0
 void func_001AD6D0(char *s, int a, int pri)
 {
-    f32 ch;             /* declared before cw: the original's colours */
+    f32 ch;             /* declared before cw for its register */
     f32 cw;
     int w;
     cw = D_0047C0C0[0];
@@ -106,12 +98,11 @@ void func_001AD6D0(char *s, int a, int pri)
 
 /* ---- the bar ---- */
 
-/* the bar's five packets (p[10 * k], consecutive from one wrapper): the frame's left end, middle
-   (w long) and right end in the grey of texture 0x3F23 at alpha c1[3], then the bar of v2 in
-   colour c2 and in front of it the bar of v in colour c1 (texture 0x3EF7); s scales the height.
-   The heights fh / fb are assigned again (same value) before their second use and the length l
-   is a local used as `l + x`: with one definition each MWCC folds them, the products land in
-   f0 instead of f1 and the add takes its operands the other way round (batch 214, 10 runs) */
+/* the bar's five packets (p[10 * k], consecutive from one wrapper): the frame's left end, middle (w
+   long) and right end in the grey of texture 0x3F23 at alpha c1[3], then the bar of v2 in colour c2
+   and in front of it the bar of v in colour c1 (texture 0x3EF7); s scales the height. The heights
+   fh / fb are assigned again (same value) before their second use and the length l is a local used
+   as `l + x`: with one definition each the compiler folds them */
 //@ func_001AD7E0 0x1ad7e0
 static void func_001AD7E0(u64 *p, int x, int y, int z, u8 *c1, u8 *c2, int w, f32 v, f32 v2,
                           f32 s)

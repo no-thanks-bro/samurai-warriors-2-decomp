@@ -1,13 +1,8 @@
-/* tu_001A7B50: written from scratch as a staging file (batch 268). The file map's row
-   tu_001A7B50 (0x1A7B50-0x1A7EA0, 2 functions), after the row tu_001A7980. Boundary:
-   docs/notes/batch268.md, "Unit boundary: tu_001A7B50" (probably one source file with
-   tu_001A7980: it calls both of that row's digit helpers' kind).
-
+/* tu_001A7B50.c - 0x1A7B50-0x1A7EA0
    The number drawing: func_001A7D60 draws the number n right-aligned in k digits (k = -1: as
    many as n has), one textured sprite per digit from the common parts texture 0x3F42
    (func_001A7B50 fills the sprite packet: colour, the digit's texels func_001A7AA0, the two
-   corners in screen pixels, y / h scaled 640/480 * 448/512 and divided by the SPR 0x154 word
-   as PartsSugo6.c's frames). No data. */
+   corners in screen pixels, y / h scaled 640/480 * 448/512 and divided by the SPR 0x154 word). */
 
 #include "common.h"
 #include "types.h"          /* D_004E3070, func_00107040, func_00105980 / 0x105A20 */

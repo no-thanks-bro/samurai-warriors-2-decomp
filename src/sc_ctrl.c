@@ -1,6 +1,9 @@
+/* sc_ctrl.c - 0x181EC0-0x18BC80: the script commands of a battle. Script command handlers take a
+ * u16 argument array. */
+
 #include "common.h"
 #include "linkdata.h"   /* func_00102E90, func_001026A0 */
-#include "types.h"      /* D_004E2F70, D_004E2F7C, GameState D_004DEAB0, Big4E5BE0 D_004E5BE0, func_00118E30 */
+#include "types.h"
 #include "sc_ubase.h"   /* func_0019A710, func_0019A730 */
 #include "sc_sysmsg.h"  /* func_002486C0, func_002486E0 */
 #include "ObjAction.h"  /* func_002BB340 */
@@ -8,24 +11,20 @@
 #include "tu_0017BFE0.h" /* func_0017C0C0, func_0017C150, func_0017C250 */
 #include "Field.h"      /* func_0018FB90, func_0018FF00 */
 #include "SceneTitle.h"  /* func_002A8900, func_002A8980, func_002A8A20, func_002A8AA0 */
-#include "sc_ctrl.h"     /* this unit's functions other units call (batch 67) */
-#include "tu_001DB650.h" /* the group functions func_001DB920 ... func_001DC640 (batch 113) */
-#include "tu_00197AB0.h" /* func_0019A470 (the script conditions; batch 133) */
-#include "tu_001F2180.h" /* func_001F57C0, func_001F5A90, func_001F5D00 (the battle-map units; batch 152) */
-#include "tu_00343F40.h" /* func_00346750 (the mode rules; batch 173) */
-#include "tu_00258A10.h" /* func_0025C870 (batch 221) */
-#include "vu0.h"         /* wrap_h (batch 221) */
-#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
-#include "tu_0031DDD0.h"    /* func_0031E100 / E9A0 / EB40 / EB60 (batch 245) */
-#include "tu_0023BAE0.h"    /* the message window func_0023BAE0 ... func_0023C8A0 (batch 253) */
+#include "sc_ctrl.h"
+#include "tu_001DB650.h" /* the group functions func_001DB920 ... func_001DC640 */
+#include "tu_00197AB0.h" /* func_0019A470 (the script conditions) */
+#include "tu_001F2180.h" /* func_001F57C0, func_001F5A90, func_001F5D00 (the battle-map units) */
+#include "tu_00343F40.h" /* func_00346750 (the mode rules) */
+#include "tu_00258A10.h" /* func_0025C870 */
+#include "vu0.h"         /* wrap_h */
+#include "tu_003524F0.h"    /* func_003525B0 */
+#include "tu_0031DDD0.h"    /* func_0031E100 / E9A0 / EB40 / EB60 */
+#include "tu_0023BAE0.h"    /* the message window func_0023BAE0 ... func_0023C8A0 */
 
-/* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
- * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
-
-/* 0x4C7840 (.bss): start of the unit's work area. Word 0 is the loaded LINKDATA file
- * (func_00185C70 / func_00185C50); 0x4C7844 / 0x4C7848 / 0x4C7854.. are reached through
- * their own D_ labels, the arrays below through this base with the offset in the access
- * (write them with the cast ((ScBlk *)&D_004C7840)->...). */
+/* 0x4C7840 (.bss): start of the unit's work area. Word 0 is the loaded LINKDATA file (func_00185C70
+ * / func_00185C50); 0x4C7844 / 0x4C7848 / 0x4C7854.. are reached through their own D_ labels, the
+ * arrays below through this base with the offset in the access (((ScBlk *)&D_004C7840)->...). */
 typedef struct {
     int a;                      /* +0 */
     int b;                      /* +4 */
@@ -41,16 +40,13 @@ typedef struct {
                                    word by word (func_00184CF0 / func_00184B30) */
 } ScBlk;
 extern ScBlk D_004C7840;
-/* D_004C7844 (types.h, Info64 *) = buf + 4 */
+/* D_004C7844 (Info64 *) = buf + 4 */
 extern u32 D_004C7848[];        /* = *(u32 *)buf (count) */
 extern int D_004C7854[];        /* zeroed by func_00185D00 */
 extern int D_004C7858[];
 extern int D_004C785C[];
 extern int D_004C7860[];
 extern int D_004C7864[];
-
-/* D_004C794C (Sc4C794C), D_004CA8C0, D_004E2F94, func_002484A0 and the unit setters func_001F42B0 ...
-   func_001F6A10: types.h (batch 113) */
 
 /* 0x4C7954 (.bss): a loaded table; buf + 0xC is an offset table */
 typedef struct {
@@ -153,9 +149,7 @@ extern u8 *D_004CA8AC[];        /* .bss pointer, byte table at +0x2C (7 units) *
 extern ScPt8 D_004CA8B0[];      /* .bss point set by func_00189D90 */
 extern int D_004CA8C4[];        /* .bss, = p[0] in func_00189450 */
 extern u8 D_004CA8CB[];         /* .bss flag byte (func_00182770) */
-/* D_004E186E: types.h (batch 77) */
-/* D_004E2FAC (int; was u32 here: only stored to a u32 field), D_004E2F80: types.h (batch 60) */
-extern char D_00377220[];       /* "sc_ctrl.c", also used by the asm 0x183A20 / 0x185AC0 */
+extern char D_00377220[];       /* "sc_ctrl.c" */
 
 int func_002481A0(u8 *p);
 static void func_00182270(void);
@@ -189,18 +183,16 @@ void func_00182810(ScPt8 *p);
 void func_001F8580(ScPt8 *p, f32 *x, f32 *y);  /* tu_001F6F20 (T1F6XZ * there) */
 void func_00219AA0(int k, int on);      /* map k on / off (MiniMap.h) */
 static void func_0018ADD0(ScEnts *d, u32 n);
-/* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
 static void func_0018AFB0(int i);
 void func_0018BDE0(u32 a, int *b);     /* tu_0018BC80.c (the range tests are sltiu: u32 at the definition) */
 void func_0018C2C0(void);
 static void func_00186000(void);
 static void func_0018B1B0(void);
 static void func_00182500(int a);
-int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant; batch 40) */
+int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant) */
 static void func_00183440(void);
 static void func_00183550(void);
 static void func_001836C0(void);
-/* func_002A8790 / func_002A8CB0: SceneTitle.h (batch 60) */
 int func_001F80E0(int a);
 extern u8 D_004CA8C8[];         /* .bss flag bytes set by func_00187540 */
 extern u8 D_004CA8C9[];
@@ -219,18 +211,15 @@ typedef struct {
     int v[11];
 } ScIdx11;
 extern int D_00363210[];        /* .data: 11 sc_ubase record indices (func_00183440) */
-/* 0x4C90A0 object of tu_0023BAE0_gs (also used by 2 other asm units) */
+/* 0x4C90A0 object of tu_0023BAE0_gs.c */
 typedef struct {
     u8 pad00[8];
     u8 f8[0x144];               /* 0x008 passed to func_0023BE00 / func_0018B130 */
     int f14C;                   /* 0x14C */
 } Sc4C90A0;
 extern Sc4C90A0 D_004C90A0;
-/* D_004E2F98, D_004E2FC8: types.h (batch 77) */
-/* D_004E18C5, D_004E0BF8 (money): types.h (batch 60) */
-/* func_00183090: sc_ctrl.h (batch 71; two parameters - func_00183200 passes its k on in a1) */
 
-/* the save / load chain (func_00184CF0 / func_00184B30, batch 221): each copies its block
+/* the save / load chain (func_00184CF0 / func_00184B30): each copies its block
    to / from p and returns the end */
 u8 *func_0019CBE0(u8 *p);       /* tu_0019CBE0 */
 u8 *func_0019CC60(u8 *p);
@@ -257,8 +246,7 @@ void func_001C1C00(Unit88 *u, Obj4F5940 *e);
 void func_001F9230(u8 k, f32 *out);             /* tu_001F6F20.c */
 void func_001F9970(u8 *c, UnitCell *out);       /* tu_001F6F20.c */
 
-/* a battle entry D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0) as func_00189590 reads it
-   (tu_001D5740.c's T57E / T57Life) */
+/* a battle entry D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0) as func_00189590 reads it */
 typedef struct {
     s16 f0;                     /* 0x80 */
     u8 pad02[8];
@@ -288,8 +276,6 @@ static inline float sc_fmax(float a, float b) {
     __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
     return r;
 }
-
-/* SPR(T, ofs) (scratchpad word) comes from macros.h */
 
 //@ func_00181EC0 0x181ec0
 static void func_00181EC0(void) {
@@ -686,9 +672,8 @@ static int func_00182B50(int x) {
     return x;
 }
 
-/* D_004E2F84 (.bss word, also read by asm in tu_001BF8E0 / tu_001F2180 / ScenePreBattle); the
- * two arrays are words / bytes of the game-state block past the end of GameState (types.h stops
- * at 0x43D0): a local view */
+/* D_004E2F84 (.bss word); the two arrays are words / bytes of the game-state block past the end of
+ * GameState (types.h stops at 0x43D0): a local view */
 extern int D_004E2F84[];
 typedef struct { u8 pad0[0x44D8]; int f44D8[3]; u8 pad44E4[0x4508 - 0x44E4]; u8 f4508[3]; } GsX;
 /* the in-loop select needs its constant arm first (`i < n ? w[i] : 0` gives `sltu at; beqz`) */
@@ -704,7 +689,7 @@ int func_00182B70(void) {
     return s;
 }
 
-/* unit usable: active and none of 0xC40002 (func_00182BE0, func_00185D60, func_00189CE0; moved up in batch 231) */
+/* unit usable: active and none of 0xC40002 (func_00182BE0, func_00185D60, func_00189CE0) */
 static inline int sc_unit_ok(Unit88 *u) {
     int r = 0;
     if (u->flags & 1) {
@@ -716,15 +701,14 @@ static inline int sc_unit_ok(Unit88 *u) {
     return r;
 }
 
-/* func_001F9030 (tu_001F6F20, C): the leader's weight 0..10. The definition returns u8 on the
-   unit's own view; an int return here (the caller uses v0 without an andi) */
-int func_001F9030(Unit88 *u); /* keeps its view: the definition (tu_001F6F20) returns u8; with it func_00182BE0 falls to 97.7% (batch 261) */
+/* func_001F9030 (tu_001F6F20.c): the leader's weight 0..10. Declared int here: the caller uses the
+   result without a mask */
+int func_001F9030(Unit88 *u);
 void func_00203690(int reset);  /* tu_001FEBA0.c: the score counters; gets this function's a */
 #define SCX ((GsX *)&D_004DEAB0)
-/* GsX.f44D8[0..2] by their own labels: the original stores 0x44E0 before 0x44DC in the
-   mode-4 arm (through one base MWCC sorts the two stores by offset). The two stores of one
-   value come out in reverse source order; mwcc_try masks the labels and says MATCH either
-   way - only the build's sha1 told (batch 231) */
+/* GsX.f44D8[0..2] by their own labels: 0x44E0 is stored before 0x44DC in the mode-4 arm (through
+   one base the compiler sorts the two stores by offset). Two stores of one value come out in
+   reverse source order. */
 extern int D_004E2F88[];
 extern int D_004E2F8C[];
 extern int D_004E2F90[];
@@ -736,15 +720,14 @@ static inline int sc_tick(void) {
     return 0;
 }
 
-/* every 0x168 frames each used group whose leader is usable, not 0x1180 and not side 0 gains
-   1 on its value f48 (1..1000); while D_004CA8C0 is set: the groups' sums per side s[] and in
-   all, the side shares into GsX.f44D8[] (fixed 100 / 450 / 450 in mode 4, 200 / 800 in mode 8,
-   else s * 1000 / sum), func_00203690(a), then each group's f4C = its weighted mix of f48 and its
-   side's share (func_001F9030 = the weight of f48 in tenths).
-   Batch 231 (12 runs): the loop-2 for-init `g = .., n = 0, i = 0` places n's daddu (n = 0 out of
-   the block before it); loop 1 written `for (g = .., i = 0; ...)` and loop 2 reusing i / g (later
-   webs: i in the lower register, below the list IV); `sum +=` before `s[side] +=`; the mix as
-   `v = k * f48; v = (v + (10 - k) * s) / 10;` (a two-definition local: the mult on k * f48). */
+/* every 0x168 frames each used group whose leader is usable, not 0x1180 and not side 0 gains 1 on
+   its value f48 (1..1000); while D_004CA8C0 is set: the groups' sums per side s[] and in all, the
+   side shares into GsX.f44D8[] (fixed 100 / 450 / 450 in mode 4, 200 / 800 in mode 8, else s * 1000
+   / sum), func_00203690(a), then each group's f4C = its weighted mix of f48 and its side's share
+   (func_001F9030 = the weight of f48 in tenths).
+
+   The order of the for-inits, loop 2 reusing i / g and `sum +=` before `s[side] +=` decide the
+   registers; the mix is a two-definition local `v`, which puts the mult on k * f48. */
 //@ func_00182BE0 0x182be0
 static void func_00182BE0(int a) {
     Rec6C *list[0x70];
@@ -786,7 +769,7 @@ static void func_00182BE0(int a) {
         }
         if (D_004E2F70[0] & 4) {
             D_004E2F88[0] = 100;
-            D_004E2F8C[0] = 450;   /* MWCC emits these two stores in the other order */
+            D_004E2F8C[0] = 450;   /* the compiler emits these two stores in the other order */
             D_004E2F90[0] = 450;
             for (i = 0; i < D_004E2F84[0]; i++) {
                 s[i] = i >= D_004E2F84[0] ? 0 : SCX->f44D8[i];
@@ -802,7 +785,7 @@ static void func_00182BE0(int a) {
                 if (!SCX->f4508[i]) {
                     int v = s[i] * 1000 / sum;
                     v = MAX(SC_LIM1000(v), 1);
-                    if (v > 0 || v < 1001) {   /* always true: the original's test */
+                    if (v > 0 || v < 1001) {   /* always true */
                         SCX->f44D8[i] = v;
                     }
                     s[i] = v;
@@ -874,7 +857,8 @@ static void func_00183200(int m, int k) {
             k = 0x55;
         }
         {
-            Info64 *r = &D_004C7844[0][k];  /* `D_004C7844[0][k].f06` swaps a0/a1/v1 (6 bad) */
+            Info64 *r = &D_004C7844[0][k];  /* through a pointer: `D_004C7844[0][k].f06` would swap
+                                               registers */
             v = r->f06;
         }
     } else if (m == 2) {
@@ -1047,12 +1031,12 @@ static inline u32 sc_rand(void) {
     SPR(u32, 0x15C) = x;
     return (x >> 16) & 0xFFFF;
 }
-/* a unit that is active and not down / away (moved up in batch 221) */
+/* a unit that is active and not down / away */
 static inline int sc_live(u32 fl) {
     return (fl & 1) && !(fl & 0xC40002);
 }
 
-/* batch 221: the 0x20-byte records of a stage's set-up block (func_00185AC0 -> func_00183A20) */
+/* the 0x20-byte records of a stage's set-up block (func_00185AC0 -> func_00183A20) */
 typedef struct {
     s16 f0;                     /* 0x00 = func_0019BD90(record) */
     s16 f2, f4;                 /* 0x02 / 0x04 copied clamped to 0..0x63F */
@@ -1211,7 +1195,7 @@ typedef struct {
 /* record k; read as ScUb *, not as UBaseRec *: the load is not shared with the other type's */
 #define SC_UB(k) (&((ScUb **)D_004C7850)[0][(u32)(k)])
 #define SC_LIM10000(v) ((v) > 10000 ? 10000 : (v))
-/* the s16 min the original inlined; MAX (macros.h) evaluates it twice */
+/* the s16 min as an inline; MAX (macros.h) evaluates it twice */
 static inline s16 sc_lt16(s16 a, s16 b) {
     return a < b ? a : b;
 }
@@ -1346,7 +1330,7 @@ static void func_00184750(void) {
 }
 
 //@ func_00184840 0x184840
-/* int, not u8: func_001851C0 stores the result unmasked (the same code here) */
+/* int, not u8: func_001851C0 stores the result unmasked */
 static int func_00184840(u8 *p, int k, int id) {
         if (k != 2) {
             return p[1];
@@ -1518,7 +1502,7 @@ static void func_00185080(void) {
     }
 }
 
-/* func_001851C0's view of the game state (batch 233): the three entry bytes at 0x4508 / 0x450E
+/* func_001851C0's view of the game state: the three entry bytes at 0x4508 / 0x450E
    (past GameState's known end; the digits ScGsDigits sit between) */
 typedef struct {
     u8 pad0[0x4508];
@@ -1544,7 +1528,7 @@ static void func_00186130(void);
 static void func_0018BB20(void);
 extern int D_004CA8B4[];        /* .bss */
 extern u8 D_004CA8CD[];         /* .bss byte counter (ItemModel.c) */
-extern f32 D_004E2F9C[];        /* game-state words read as floats (tu_001F2180.c) */
+extern f32 D_004E2F9C[];        /* game-state words read as floats */
 extern f32 D_004E2FA0[];
 extern f32 D_004E2FA4[];
 extern u8 D_004E187D[];         /* GameState + 0x2DCD: the unlock bits */
@@ -1965,7 +1949,7 @@ static int func_00186880(u8 x) {
 }
 #pragma pop
 
-/* a battle entry D_004E5BE0.e[k] seen from sc_ctrl.c (tu_0020A1F0.c's T20AE; batch 221) */
+/* a battle entry D_004E5BE0.e[k] seen from sc_ctrl.c (tu_0020A1F0.c's T20AE) */
 typedef struct ScBe {
     u8 pad00[4];
     struct ScBe *f04;          /* 0x04 next */
@@ -1986,7 +1970,7 @@ void func_0020FB70(ScBe *e, ScPt8 *p);                 /* tu_0020A1F0.c */
 void func_0020FE90(ScBe *e, QVec *p, int k, f32 dir);
 void func_001659F0(Chara *o, QVec *p);                  /* tu_001652F0.c */
 
-/* batch 221: place unit u at pt facing a (its cells, the direction, its entries' characters) */
+/* place unit u at pt facing a (its cells, the direction, its entries' characters) */
 //@ func_001868B0 0x1868b0
 static void func_001868B0(Unit88 *u, ScPt8 *pt, int k, f32 a) {
     UnitCell c1;
@@ -2309,7 +2293,7 @@ static void func_00187670(u16 *p) {
     }
 }
 
-/* the record func_0019A780 fills: the place of member k of a group around a point (batch 221) */
+/* the record func_0019A780 fills: the place of member k of a group around a point */
 typedef struct {
     u8 pad0[2];
     s16 f2;                     /* 0x02 x, in 100 units */
@@ -2321,10 +2305,9 @@ typedef struct {
 int func_0019A780(ScSlot *o, u32 k, int x, int z);      /* sc_ubase.c */
 extern f32 D_003772D0[];        /* .rodata: directions (sc_ctrl.c 0x1876E0, 0x188660) */
 
-/* batch 221: move unit p[1] to cell (p[2], p[3]) facing D_003772D0[p[4]]; with p[0] == 0 its
-   group follows; with k a player unit also moves a player beside it. Matched with the
-   rebuildconditionals pragma (the branchy w and the value form of live), the cell bytes read
-   into int locals first and the slot record 0x20 bytes (the frame) */
+/* move unit p[1] to cell (p[2], p[3]) facing D_003772D0[p[4]]; with p[0] == 0 its group follows;
+   with k a player unit also moves a player beside it. The rebuildconditionals pragma keeps w as
+   branches and live as a value; the cell bytes are read into int locals first. */
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_001876E0 0x1876e0
@@ -2436,13 +2419,13 @@ static void func_00187B30(u16 *p, u8 x) {
     D_004C9528[0] |= 0x10;
 }
 
-/* the unit info's first two halves: the name parts (func_0019D020, batch 221) */
+/* the unit info's first two halves: the name parts (func_0019D020) */
 typedef struct {
     u16 a, b;
 } ScNameId;
 
-/* batch 221: message p[2] formatted with the name of unit p[3] and the word f1BA8[p[4]] in the
-   order p[5] says, then shown like func_00187E20's */
+/* message p[2] formatted with the name of unit p[3] and the word f1BA8[p[4]] in the order p[5]
+   says, then shown like func_00187E20's */
 //@ func_00187C30 0x187c30
 static void func_00187C30(u16 *p) {
     u8 name[0x100];
@@ -2536,13 +2519,13 @@ typedef struct {
     int f14C;
 } ScMsgW;
 
-/* batch 97: message for unit-base record p[0] (15 instead of 0x25 when a player is 0xD); returns
-   early when the unit of that record is active but not live. Matched by: the cast view
-   ((UBaseRec *)D_004C7850[0])[k] at the tail (the plain index loads the table pointer before the
-   index math), the loop pointer initialised before the counter (`u = ..., j = 0`: the order of
-   the two inits decides where `daddu t2, zero, zero` goes), s set after the loop (a `const s`
-   at the top is set in the prologue), and the 1 of f14C reused for f118 (`one = 1; ... if
-   (p[2] == 0) one = 0;` - the original's `bnez; daddu a0, zero, zero`) */
+/* message for unit-base record p[0] (15 instead of 0x25 when a player is 0xD); returns early when
+   the unit of that record is active but not live.
+
+   The cast view ((UBaseRec *)D_004C7850[0])[k] at the tail does the index math before the table
+   pointer is loaded; `u = ..., j = 0`: the order of the two inits places the zeroing of j; s is set
+   after the loop (a `const s` at the top is set in the prologue); the 1 of f14C is reused for f118
+   (`one = 1; ... if (p[2] == 0) one = 0;`) */
 //@ func_00187F60 0x187f60
 static void func_00187F60(u16 *p) {
     ScMsgW *s;
@@ -2582,9 +2565,9 @@ static void func_00187F60(u16 *p) {
 
 void func_0030B0B0(ScPt8 *p, u8 *s);         /* tu_0030B0B0 */
 
-/* batch 221: message p[0] (+1 when a player is 0xD, as in func_00187E20) formatted with the
-   name of unit p[1] (or of player func_00186880(m)) and the word f1BA8[p[2]] in the order p[3]
-   says; the point D_004CA8B0 is set from it and cleared */
+/* message p[0] (+1 when a player is 0xD, as in func_00187E20) formatted with the name of unit p[1]
+   (or of player func_00186880(m)) and the word f1BA8[p[2]] in the order p[3] says; the point
+   D_004CA8B0 is set from it and cleared */
 //@ func_00188120 0x188120
 static void func_00188120(u16 *p, u8 m) {
     u8 name[0x100];
@@ -2881,12 +2864,11 @@ typedef struct { f32 x, z; } ScXZ;      /* func_00191510's world x / z pair */
 
 /* command 0x1B's handler (p = the command + 1): p[0] picks the action. Case 6 drops a map point at
    each of the func_00190F40() - 2 positions func_001975B0(i), the same two map blocks as
-   func_00182810. Batch 231: the original does not hoist the loop's invariant map addresses -
-   opt_loop_invariants off - but keeps &D_0058E0B3 in s0 from the loop's guard on, so that address
-   is a local set inside the guard (`i = 0; if (n != 0) { fl = ..; do {...} while (i < n); }`);
-   the clamp `k > 2 ? k - 2 : 0` (branch form; `>= 3` gives the value form); the position copy
-   is vu0CopyVector (lq / sq through a1 = &pos); case 0's second byte `(u8)p[2]` (lbu);
-   `default: return;` (case 0's `b; ld ra`). */
+   func_00182810.
+
+   opt_loop_invariants off keeps the loop's map addresses in the loop; only &D_0058E0B3 is kept in
+   s0, through a local set inside the loop's guard. The clamp is written `k > 2 ? k - 2 : 0` for its
+   branch form. */
 #pragma push
 #pragma opt_loop_invariants off
 //@ func_00188EC0 0x188ec0
@@ -3486,16 +3468,16 @@ static void func_0018A540(u16 *p) {
     }
 }
 
-/* two command handlers (C above) */
+/* two more command handlers */
 static void func_00188660(u16 *p);
 static void func_00188A20(u16 *p);
-/* the command handlers still in asm */
+/* the other command handlers */
 static void func_001894D0(u16 *p);
 static void func_001898D0(u16 *p);
 
-/* runs one 0x10-byte u16 command: p[0] = the kind, the handler gets p + 1. The original
-   tests the labels as a chain from the last one up (0xFF first): the cases in source order
-   0 .. 0x2E, then the empty 0xFF (without it the compiler makes a jump table) */
+/* runs one 0x10-byte u16 command: p[0] = the kind, the handler gets p + 1. The labels are tested as
+   a chain from the last one up (0xFF first): the cases stand in source order 0 .. 0x2E, then the
+   empty 0xFF (without it the compiler makes a jump table) */
 //@ func_0018A5A0 0x18a5a0
 static void func_0018A5A0(u16 *p, u8 a1, int a2) {
     switch (p[0]) {
@@ -3646,9 +3628,9 @@ static void func_0018A5A0(u16 *p, u8 a1, int a2) {
     }
 }
 
-/* func_0018AAF0..func_0018B130: batch 285 (study 294 Part D). The flag D_004E2F70 is read as the
- * member D_004DEAB0.f44C0 (re-read every pass after the map stores); the map pointers are locals
- * set before each clear; the -1 / < 16 tests as stored u8 compares; xyz0 / xyz1 through two u64 *. */
+/* func_0018AAF0..func_0018B130: the flag D_004E2F70 is read as the member D_004DEAB0.f44C0 (read
+ * again every pass after the map stores); the map pointers are locals set before each clear; the -1
+ * / < 16 tests are stored u8 compares; xyz0 / xyz1 go through two u64 *. */
 static inline void sc_map_clr(ScMap *m, u32 k) {
     int s;
     u64 *pa;

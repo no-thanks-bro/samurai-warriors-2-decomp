@@ -1,19 +1,12 @@
-/* font.c -- 0x144340-0x147B20 (17 functions). Written as a staging file in batch 94, promoted in
-   batch 95.
-   The text renderer. The file map's row (0x146310-0x147B20, 11 functions) is too narrow: the
-   six functions of tu_00144340 (0x144340-0x146310) are font.c's per-mode glyph draws - the
-   draw table D_00376CE0 (in font.c's .rodata row) holds their addresses, only
-   func_00146630 calls through it, and they use font.c's state D_0047C0A0 and the outline
-   offsets D_00361EA0 (font.c .data, after the two fonts); tu_00144340 has no data of its own
-   (docs/notes/batch94.md "Unit boundary"). All 17 functions are C since batch 99 (the five
-   glyph draws: modes 0..4, one sprite packet per copy).
-   Data: the two fonts D_00361E40[] (FontRec, 0x30; loaded by func_00147930, 1 = the 2-byte
-   font), the draw state D_0047C0A0 (FontState, 0x30: colours, mode, cell size, line height;
-   many units set its members through font.h's labels D_0047C0A4 ..), the colour table
-   D_00376C80[24] (shared with cmnparts.c). Text: bytes 0x20..0x7E, Shift-JIS lead bytes
-   (drawn as glyph 0x40), "\n", "\t", "[nn" (colour nn), "]" (colours back), 0xF0 + code
-   (an icon, func_001463B0).
-   Notes: docs/notes/batch94.md, batch95.md, batch99.md. */
+/* font.c - 0x144340-0x147B20: the text renderer. The six functions 0x144340-0x146310 are the
+   per-mode glyph draws, called through the draw table D_00376CE0 by func_00146630.
+
+   Data: the two fonts D_00361E40[] (FontRec, 0x30; loaded by func_00147930, 1 = the 2-byte font),
+   the 8 outline offsets D_00361EA0, the draw state D_0047C0A0 (FontState, 0x30: colours, mode, cell
+   size, line height; many units set its members through font.h's labels D_0047C0A4 ..), the colour
+   table D_00376C80[24] (shared with cmnparts.c). Text: bytes 0x20..0x7E, Shift-JIS lead bytes
+   (drawn as glyph 0x40), "\n", "\t", "[nn" (colour nn), "]" (colours back), 0xF0 + code (an icon,
+   func_001463B0). */
 
 #include "common.h"
 #include "types.h"
@@ -84,28 +77,25 @@ typedef struct {
     int x, y;
 } FnOfs;
 
-/* ---- data (asm) ---- */
+/* ---- data ---- */
 extern FontRec D_00361E40[];                    /* .data */
-extern FnOfs D_00361EA0[8];                     /* .data the 8 outline offsets (after the 2 fonts) */
+extern FnOfs D_00361EA0[8];  /* .data the 8 outline offsets (after the 2 fonts) */
 extern FontState D_0047C0A0;                    /* .bss */
 extern const FnRgba D_00376C80[];               /* .rodata [24], shared with cmnparts.c */
 extern void (*const D_00376CE0[])(FontCtx *);   /* .rodata [8] the draws, index FontState.mode */
 
 /* ---- other units ---- */
-/* the button icons func_001AADB0 ... func_001ACF80: tu_001AABA0.h */
 
 /* ---- this unit ---- */
 int func_00146370(FontRec *rec, int c);
 static void func_001463B0(FontCtx *c);
-/* func_00146630, func_001471D0: font.h */
 
-/* a Shift-JIS lead byte (the `<=` forms are the original's: with `< 0xA0` the compares of the
-   first two ranges land in another register) */
+/* a Shift-JIS lead byte (`<=`, not `< 0xA0`: for the register of the first two compares) */
 #define FN_SJIS(c) (((c) >= 0x80 && (c) <= 0x9F) || ((c) >= 0xE0 && (c) <= 0xEF) || \
                     ((c) >= 0xFA && (c) <= 0xFC))
 
 /* glyph draws (func_00144340 .. func_00145C30, the draw table D_00376CE0): y scaled 640/480 *
-   448/512, then divided by the SPR 0x154 word (as SceneChapterTitle 0x355230) */
+   448/512, then divided by the SPR 0x154 word */
 #define FN_SY(v) ((v) * 640 / 480 * 448 / 512)
 #define FN_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 #define FN_X(v) (((v) << 4) + 0x7000)
@@ -125,8 +115,8 @@ static inline u64 fn_tex(FontRec *rec, u32 code, u32 n) {
     return rec->clut;
 }
 
-/* the texel corner u, v of glyph code (a 2-byte font: the u16 pair at f10 + idx * 4; u read
-   first gives the original's v load before the branch) */
+/* the texel corner u, v of glyph code (a 2-byte font: the u16 pair at f10 + idx * 4; u is read
+   first so that v's load comes before the branch) */
 #define FN_GLYPH_UV(rec, code, u, v)                                    \
     if ((code) & 0x80000000) {                                          \
         u16 *g = (u16 *)((u8 *)(rec)->f10 + ((code) & 0x7FFFFFFF) * 4); \
@@ -160,11 +150,10 @@ void func_00144340(FontCtx *c) {
     p[10] = SCE_GS_SET_RGBAQ(c->col[2].r, c->col[2].g, c->col[2].b, c->col[2].a, 0x3F800000);
     p[13] = SCE_GS_SET_RGBAQ(c->col[3].r, c->col[3].g, c->col[3].b, c->col[3].a, 0x3F800000);
     p[6] = SCE_GS_SET_XYZ(FN_X(c->x), FN_Y(FN_SY(c->y + 1)), 0xFFFE - fs->f1C);
-    /* x read first through a volatile view (guide §6 "Scheduling order of independent chains"):
-       the original loads x before w and adds w + x */
+    /* x read first through a volatile view: x is loaded before w */
     p[15] = SCE_GS_SET_XYZ(FN_X(c->w + *(volatile int *)&c->x), FN_Y(FN_SY(c->h) + FN_SY(c->y + 1)),
                            0xFFFE - fs->f1C);
-    /* code / rec again after the call (the original reloads them: no s-registers) */
+    /* code / rec again after the call (reloaded: no s-registers) */
     code = c->code;
     rec = c->rec;
     FN_GLYPH_UV(rec, code, u, v)
@@ -213,8 +202,7 @@ void func_00144C30(FontCtx *c) {
     u64 tex;
     u64 *p;
 
-    /* through c->rec: the product is not shared with FN_GLYPH_UV's (the original recomputes it,
-       while the loads of cols / rows are shared) */
+    /* through c->rec: the product is then not shared with FN_GLYPH_UV's */
     n = c->rec->cols * c->rec->rows;
     tex = fn_tex(rec, code, n);
     FN_GLYPH_UV(rec, code, u, v)
@@ -275,7 +263,7 @@ void func_00145060(FontCtx *c) {
     p[8] = SCE_GS_SET_XYZ(FN_X(c->w + 4 + (c->x - 2)), FN_Y(FN_SY(c->h + 4) + FN_SY(c->y - 1)), 0xFFFE - fs->f1C);
     func_00105A20(p, c->pri);
     p = func_00105980(tex, 0);
-    /* (stored twice in the original: the first store with colour 1's own alpha) */
+    /* (stored twice: the first store with colour 1's own alpha) */
     p[4] = SCE_GS_SET_RGBAQ(c->col[1].r, c->col[1].g, c->col[1].b, c->col[1].a, 0x3F800000);
     p[4] = SCE_GS_SET_RGBAQ(c->col[1].r, c->col[1].g, c->col[1].b, 0x40, 0x3F800000);
     p[5] = SCE_GS_SET_UV((int)(((u32)u << 4) | 8), (int)(((u32)v << 4) | 8));
@@ -310,7 +298,7 @@ void func_00145C30(FontCtx *c) {
     n = c->rec->cols * c->rec->rows;
     tex = fn_tex(rec, code, n);
     FN_GLYPH_UV(rec, code, u, v)
-    /* i = 0 first: its daddu before the table address (batch 97) */
+    /* i = 0 first: set before the table address */
     for (i = 0, o = D_00361EA0; i < 8; i++, o++) {
         int x;
         int y;
@@ -327,12 +315,11 @@ void func_00145C30(FontCtx *c) {
     }
     p = func_00105980(tex, 0);
     p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
-    /* (u32) casts: the original computes the UV word again instead of reusing the loop's stack
-       copy (the plain form, or any OR order, is CSE'd with it) */
+    /* (u32) casts: the UV word is computed again instead of reusing the loop's stack copy */
     p[5] = SCE_GS_SET_UV((int)(((u32)u << 4) | 8), (int)(((u32)v << 4) | 8));
     p[7] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
     p[6] = SCE_GS_SET_XYZ(FN_X(c->x + 1), FN_Y(FN_SY(c->y)), 0xFFFE - fs->f1C);
-    /* w read through a volatile view: w a2, x a1 as in the original */
+    /* w read through a volatile view: w in a2, x in a1 */
     p[8] = SCE_GS_SET_XYZ(FN_X(*(volatile int *)&c->w + (c->x + 1)), FN_Y(FN_SY(c->h) + FN_SY(c->y)),
                           0xFFFE - fs->f1C);
     func_00105A20(p, c->pri + 1);
@@ -360,8 +347,8 @@ static void func_00146310(int a) {
     }
 }
 
-/* the glyph index of character c in font rec (batch 97: the reversed ternary `r >= n ? 8 : r`
-   gives the original's `b` over the empty arm; an if without else does not) */
+/* the glyph index of character c in font rec (the reversed ternary `r >= n ? 8 : r` gives a `b`
+   over the empty arm; an if without else does not) */
 //@ func_00146370 0x146370
 int func_00146370(FontRec *rec, int c) {
     int r;
@@ -588,9 +575,9 @@ void func_00147060(void *s, int x, int y, int w, int h, int a, int b) {
     D_0047C0A0.h = sh;
 }
 
-/* the width (returned, and *pw) and height (*ph) of text str at the current size (batch 97: the
-   width-table test reads through `((FontRec *volatile)rec)->wtab` - the original's
-   `lw v0, 0x18(s4)` through the register copy, not CSE'd with the later rec->wtab) */
+/* the width (returned, and *pw) and height (*ph) of text str at the current size (the
+   width-table test reads through `((FontRec *volatile)rec)->wtab`: a load of its own, not shared
+   with the later rec->wtab) */
 //@ func_001471D0 0x1471d0
 int func_001471D0(void *str, int *pw, int *ph) {
     u8 *s = str;

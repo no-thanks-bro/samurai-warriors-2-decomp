@@ -1,19 +1,15 @@
-/* tu_0024D360: written from scratch in staging (batch 242). The file map's rows tu_0024D360
-   (0x24D360-0x24D480) and tu_0024D480 (0x24D480-0x24DAA0) as one file (7 functions, no data
-   of its own); boundary: docs/notes/batch242.md, "Unit boundary".
-
-   Two item effects of a character that rain effect objects around it:
-   - func_0024D360 (tu_00151020's func_0015AEF0) starts the first one from an item record t:
-     the effect record index c->f183 = t->f18, the kind bit b19D_6 (t->f2C bit 0) or b19D_7,
-     and the time c->f15E by the level bits;
-   - func_0024D9A0 (tu_00151020's func_0015EE50) drops one object every 16 frames of the time
-     while it runs: func_0024D480 (b19D_6: from above and behind, aimed at a point in front)
-     or func_0024D7D0 (falling straight down);
-   - func_0024DA00 / func_0024DA10 (func_0015AEF0) set the record indices c->f1CC / c->f1CE
-     of the second one, which func_0024DA20 (func_0015EE50) runs every 16 battle frames
-     (D_0039C4C8) until the index is -1.
-   The objects are tu_00151020's effect parameter records (0x48 bytes at D_0039C4F0 + 0x10)
-   started through MotionManager's func_001776A0 / Bullet.c's func_001B3410. */
+/* tu_0024D360.c - 0x24D360-0x24DAA0: two item effects of a character that rain effect objects
+   around it:
+   - func_0024D360 starts the first one from an item record t: the effect record index c->f183 =
+     t->f18, the kind bit b19D_6 (t->f2C bit 0) or b19D_7, and the time c->f15E by the level bits;
+   - func_0024D9A0 drops one object every 16 frames of the time while it runs: func_0024D480
+     (b19D_6: from above and behind, aimed at a point in front) or func_0024D7D0 (falling straight
+     down);
+   - func_0024DA00 / func_0024DA10 set the record indices c->f1CC / c->f1CE of the second one, which
+     func_0024DA20 runs every 16 battle frames (D_0039C4C8) until the index is -1.
+   The objects are tu_00151020.c's effect parameter records (0x48 bytes at D_0039C4F0 + 0x10)
+   started through MotionManager.c's func_001776A0 / Bullet.c's func_001B3410. No data of its
+   own. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, D_0039C4F0, D_0039C4C8, func_0015E9D0, func_002EACD0 */
@@ -23,7 +19,7 @@
 
 /* ---- types ---- */
 
-/* the item record the start functions read (tu_00151020's func_0015AEF0 passes it) */
+/* the item record the start functions read (tu_00151020.c's func_0015AEF0 passes it) */
 typedef struct {
     u8 pad00[0x18];
     u8 f18;             /* 0x18 effect record index */
@@ -33,7 +29,7 @@ typedef struct {
     u32 f2C;            /* 0x2C flags (1: kind of the rain; 0x20 / 0x10: level) */
 } T24DItem;
 
-/* an effect parameter record (0x48) at D_0039C4F0 + 0x10 (tu_00151020.c's Rec48) */
+/* an effect parameter record (0x48) at D_0039C4F0 + 0x10 */
 typedef struct {
     u8 pad00[0x1A];
     u8 f1A;             /* 0x1A sound id, 0xFF = none */
@@ -42,7 +38,7 @@ typedef struct {
 
 #define T24D_FXT ((T24DFx *)((u8 *)D_0039C4F0 + 0x10))
 
-/* the index is added inside the inline (two addiu: + 0x10, + k * 0x48; tu_00151020.c's fx) */
+/* the index is added inside the inline (two addiu: + 0x10, + k * 0x48) */
 inline T24DFx *t24d_fx(T24DFx *t, int k) {
     return &t[k];
 }

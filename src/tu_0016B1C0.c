@@ -1,13 +1,8 @@
-/* tu_0016B1C0: written from scratch in batch 196 (staging), promoted in batch 195. The file map's row
-   0x16B1C0-0x16B6D0 (7 functions, no data of its own); boundary: docs/notes/batch196.md,
-   "Unit boundary: tu_0016B1C0".
-
-   Small character helpers next to tu_00167600.c (the motion helpers of MotionManager.c):
-   a bullet's effect ids cleared from its owner's movement block (func_0016B1C0, Bullet.c),
-   the unit record flags of a character (func_0016B230 / func_0016B260: the record
-   D_004E5BE0.e[o->f178] read in the folded form, its 0xB8 word), the knock-back of the
-   character a grab holds (func_0016B2A0, VU0) and the musou gauge add (func_0016B370 /
-   func_0016B680). */
+/* tu_0016B1C0.c - 0x16B1C0-0x16B6D0: small character helpers next to tu_00167600.c: a bullet's
+   effect ids cleared from its owner's movement block (func_0016B1C0, Bullet.c), the unit record
+   flags of a character (func_0016B230 / func_0016B260: the record D_004E5BE0.e[o->f178] read in
+   the folded form, its 0xB8 word), the knock-back of the character a grab holds (func_0016B2A0,
+   VU0) and the musou gauge add (func_0016B370 / func_0016B680). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, D_004E5BE0, D_004DEAB0, func_0016B230, func_00277F70 */
@@ -106,8 +101,8 @@ int func_0016B260(Chara *o)
     return (T16B_B8(o) & 2) != 0;
 }
 
-/* the character o holds is thrown away from o: its knock-back direction (flat). The two
-   tests as one `||` (two `if`s: 92.2%, the original's `beqz; nop; b` for the second) */
+/* the character o holds is thrown away from o: its knock-back direction (flat). The two tests
+   are one `||` (two `if`s give `beqz; nop; b` for the second) */
 //@ func_0016B2A0 0x16B2A0
 void func_0016B2A0(Chara *o)
 {
@@ -132,8 +127,7 @@ void func_0016B2A0(Chara *o)
 
 /* the full-gauge test of func_0016B370 (ItemModel.c's func_002560E0 in another form): from
    the old to the new value a step of the player's gauge unit d was crossed - the sound,
-   0x23B when the step is the last one. Its s16 parameters re-extend `old` before the
-   division, as the original does (as plain code: 88-89%) */
+   0x23B when the step is the last one. Its s16 parameters re-extend `old` before the division */
 static inline void t16b_snd(s16 n, s16 old, s16 mx, Chara *o)
 {
     s16 d = func_00277F70(o);
@@ -147,12 +141,9 @@ static inline void t16b_snd(s16 n, s16 old, s16 mx, Chara *o)
 }
 
 /* musou gauge + f (times 1 + the item factor / 10 and, for a player, the stat bonus 8): the
-   fraction is kept in sixteenths at o's 0x1BC; the gauge unit's sound; returns 1 when full.
-   What decided it (batch 196): `old` an int read before mx, the integer part i its own s16
-   and the sum before the fraction, the fraction product as its own statement `r = r * 16.0f`
-   (one expression puts the constant first), in the if `n++` before the mask, the byte a
-   direct member (types.h Chara.f1BC; a cast view such as `((u8 *)o)[0x1BC]` or a local view
-   pointer keeps its address in a register: 87-89%), the game state through the cast view. */
+   fraction is kept in sixteenths at o's 0x1BC; the gauge unit's sound; returns 1 when full. `r =
+   r * 16.0f` is its own statement (one expression puts the constant first), and the byte is a
+   direct member (a cast view keeps its address in a register). */
 //@ func_0016B370 0x16B370
 int func_0016B370(Chara *o, f32 f)
 {

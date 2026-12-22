@@ -1,15 +1,11 @@
-/* FlagModel.c -- 0x2EBD50-0x2EC250 (8 functions, 0x500 bytes).
-   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 8/8 MATCH with the harness defaults (config/compiler.txt). Model / ModelInst:
-   include/model.h.
+/* FlagModel.c - 0x2EBD50-0x2EC250: the flag models of the battlefield (up to 10 in use).
 
-   Data owned by this unit:
-     .rodata 0x38F4D8 (0xC, align 8)   "FlagModel.c" -- emitted by func_002EBE80 (two uses, one copy)
-     .data   0x36D830 u16[15][2]       D_0036D830, LINKDATA BNS entries (texture, model) per flag
-                                       type: 0x374,0x375 ... 0x390,0x391; pad to 0x36D870
-     .sbss   0x39C750 int              D_0039C750, number of slots in use
-     .bss    0x5CEBB0 ModelInst[10]    D_005CEBB0 (0xE60)
-             0x5CFA10 FlagSlot[4]      D_005CFA10 (0x100) -- unit .bss ends at 0x5CFB10 */
+   Data:
+   .rodata 0x38F4D8  "FlagModel.c" (func_002EBE80)
+   .data   0x36D830  u16[15][2], LINKDATA BNS entries (texture, model) per flag type
+   .sbss   0x39C750  int, number of slots in use
+   .bss    0x5CEBB0  ModelInst[10] (0xE60)
+           0x5CFA10  FlagSlot[4] (0x100) */
 
 #include "common.h"
 #include "linkdata.h"

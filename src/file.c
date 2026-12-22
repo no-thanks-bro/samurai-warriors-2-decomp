@@ -1,30 +1,28 @@
-/* file.c -- 0x1023E0-0x1029F0 (10 functions, 0x610 bytes).
-   LINKDATA archive access. Pilot decomp (docs/notes/pilot1.md), promoted to src/; functions tagged for tools/mwcc_try.py.
-   Status: 10/10 MATCH with the harness defaults.
+/* file.c - 0x1023E0-0x1029F0
+   LINKDATA archive access.
 
-   Data owned by this unit (defined below; placed by the ranges in config/units.csv):
+   Data owned by this unit:
      .rodata 0x3746F0-0x3747AE  4 x "cdrom0:LINKDATA.?NS;1" (align 16), "/LINKDATA.BNS",
                                 then the function literals "\\LINKDATA.ANS", "file.c",
-                                "\\LINKDATA.BNS", "\\LINKDATA.CNS" (align 8) -- MWCC emits
-                                them in exactly this order when the two objects below are
-                                defined at the top of the file.
+                                "\\LINKDATA.BNS", "\\LINKDATA.CNS" (align 8): MWCC emits
+                                them in this order when the two objects below are defined
+                                at the top of the file
      .data   0x35D6A0 (0x10)    D_0035D6A0[4], pointers to the 4 "cdrom0:" strings
      .sdata  0x39BF04 (4)       D_0039BF04 -> "/LINKDATA.BNS"
-     .bss    0x43F460 (0x34)    D_0043F460 (FileState); unit bss ends 0x43F4A0 (16-byte align) */
+     .bss    0x43F460 (0x34)    D_0043F460 (FileState) */
 
 #include "common.h"
 #include "linkdata.h"
-#include "tu_00100840.h"   /* sceCdlFILE and the CD read queue (batch 235) */
+#include "tu_00100840.h"   /* sceCdlFILE and the CD read queue */
 #include "types.h"
-#include "tu_00114ED0.h"    /* func_00115E80, func_00116030 (batch 265) */
+#include "tu_00114ED0.h"    /* func_00115E80, func_00116030 */
 
-/* The table pointer is read through an explicit cast of the work struct: without the cast
-   MWCC folds the member offset into %lo(sym+0x18); the original keeps it in the load,
-   lw 0x18(sym + 8*arc). Probably a macro in the original source. */
+/* The table pointer is read through an explicit cast of the work struct: without the cast MWCC
+   folds the member offset into %lo(sym+0x18); with it the offset stays in the load. */
 #define LINK_TABLE(arc) (((FileState *)&D_0043F460)->hdr[arc].table)
 
-/* Data of this unit, defined here: config/units.csv gives file the ranges
-   .rodata 0x3746F0-0x3747B0, .data 0x35D6A0-0x35D6B0, .sdata 0x39BF04-0x39BF08. */
+/* Data of this unit: .rodata 0x3746F0-0x3747B0, .data 0x35D6A0-0x35D6B0, .sdata
+   0x39BF04-0x39BF08. */
 char *D_0035D6A0[4] = {
     "cdrom0:LINKDATA.ANS;1",
     "cdrom0:LINKDATA.BNS;1",
@@ -35,7 +33,7 @@ char *D_0039BF04 = "/LINKDATA.BNS";
 
 extern int func_00115580(void);
 
-/* load a file by path (same file / line convention; static: only this unit calls it) */
+/* load a file by path (same file / line convention) */
 static void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line);
 
 //@ func_001023E0 0x1023E0
@@ -107,12 +105,12 @@ u32 func_00102650(int arc, int idx) {
     return LINK_TABLE(arc)[idx].size;
 }
 
+/* LINKDATA loader. ~(unused in this build)=>(unused) arc = archive 0..3 (A/B/C/DNS), idx = entry in
+   its table, buf = destination or NULL to allocate (align 0x40, size rounded up to 0x800), wait !=
+   0: callers use the buffer right away (header loads pass 1) -> blocking read, size = bytes or 0
+   for the table size, offset = byte offset (rounded UP to sectors), file/line = __FILE__/__LINE__
+   of the caller (unused in this build). Returns buf. */
 //@ func_001026A0 0x1026A0
-/* LINKDATA loader (125 callers). arc = archive 0..3 (A/B/C/DNS), idx = entry in its table,
-   buf = destination or NULL to allocate (align 0x40, size rounded up to 0x800),
-   wait != 0: callers use the buffer right away (header loads pass 1) -> blocking read,
-   size = bytes or 0 for the table size, offset = byte offset (rounded UP to sectors),
-   file/line = __FILE__/__LINE__ of the caller (unused in this build). Returns buf. */
 void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 offset, char *file, int line) {
     if (size == 0) {
         size = func_00102650(arc, idx);
@@ -131,7 +129,7 @@ void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 offset,
         }
     } else {
         u32 lsn;
-        idx = LINK_TABLE(arc)[idx].sector; /* reusing the parameter gives the original operand order */
+        idx = LINK_TABLE(arc)[idx].sector; /* reusing the parameter sets the operand order */
         lsn = D_0043F460.lsn[arc] + idx;
         if (wait) {
             func_00100C30(lsn, offset, size, buf);

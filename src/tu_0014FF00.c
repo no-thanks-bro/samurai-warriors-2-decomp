@@ -1,33 +1,23 @@
-/* tu_0014FF00: written from scratch as a staging file (batch 256). The file map's row
-   tu_0014FF00 (0x14FF00-0x151020, 17 functions), between src/tu_00147B30.c (the model
-   module) and src/tu_00151020.c (the character action code). Boundary: docs/notes/batch256.md,
-   "Unit boundary: tu_0014FF00".
+/* tu_0014FF00.c - 0x14FF00-0x151020, two halves:
+   - 0x14FF00-0x150660, the tail of the model module: VIF / GIF packets written at the scratchpad
+     packet pointer (SPR 0x158) - the light matrices (func_0014FF00), the ambient colour
+     (func_00150010), the camera block (func_00150080: the shared .data DMA chain D_00362D80, the
+     depth scale D_0047C0D0, the camera vector and matrix), the VU1 microprogram uploads
+     (func_001501D0 / func_00150280 / func_00150330: DMA ref tags over the vu_microcode_2 block),
+     the GS test / alpha / z-buffer A+D packets (func_001504B0 / func_00150590), and the model
+     instance's model pointer (func_00150070).
+   - 0x150660-0x151020, character (Chara, types.h) helpers: the stick direction relative to the
+     facing as four flag bits of f13C (func_00150660 / func_00150980: eight 44-degree sectors), the
+     flag masks (func_00150CC0 / func_00150CE0), the motion animations of the two 0x70 slots at
+     Chara + 0x290 / + 0x300 (func_00150D00), and the clear of the movement block (func_00150DE0
+     releases its effects first, func_00150EF0 does not; func_00150F80 also clears the lock-on and
+     the grab links).
 
-   Two halves:
-   - 0x14FF00-0x150660, the tail of the model module: VIF / GIF packets written at the
-     scratchpad packet pointer (SPR 0x158) - the light matrices (func_0014FF00, the same
-     libvu0 builders as tu_00147B30's func_00149960), the ambient colour (func_00150010),
-     the camera block (func_00150080: the shared .data DMA chain D_00362D80, the depth
-     scale D_0047C0D0, the camera vector and matrix), the VU1 microprogram uploads
-     (func_001501D0 / func_00150280 / func_00150330: DMA ref tags over the vu_microcode_2
-     block), the GS test / alpha / z-buffer A+D packets (func_001504B0 / func_00150590),
-     and the model instance's model pointer (func_00150070).
-   - 0x150660-0x151020, character (Chara, types.h) helpers: the stick direction relative to
-     the facing as four flag bits of f13C (func_00150660 / func_00150980: eight 44-degree
-     sectors), the flag masks (func_00150CC0 / func_00150CE0), the motion animations of
-     the two 0x70 slots at Chara + 0x290 / + 0x300 (func_00150D00), and the clear of the
-     movement block (func_00150DE0 releases its effects first, func_00150EF0 does not;
-     func_00150F80 also clears the lock-on and the grab links).
-
-   Data used:
-     .data 0x362D80-0x362DC0 (the file map's tu_0014FF00 .data row): D_00362D80, the four
-           qwords func_00150080 sends by a DMA ref tag - extern (only that function)
-     .bss  0x47C0D0-0x47C0E0 (the file map's tu_0014FF00 .bss row): D_0047C0D0, a QVec whose
-           w func_00150080 sets before sending it (a function-local static in the original) - extern const (only that function)
-     .vudata 0x370100-0x374210 (vu_microcode_2): the labels D_00370F00 .. D_00374210 that
-           bound the three microprograms - extern
-     .bss D_004C45F8 / D_004C4608 (MotionManager.c's D_004C45D0 records, 0xD0 each:
-           members s20.f8 / s30.f8), D_004BD2F0 (MotionManager.h's effect pool) - extern */
+   Data:
+    .data 0x362D80-0x362DC0: D_00362D80, the four qwords func_00150080 sends by a DMA ref tag
+    .bss 0x47C0D0-0x47C0E0: D_0047C0D0, a QVec whose w func_00150080 sets before sending it
+    .vudata 0x370100-0x374210 (vu_microcode_2): the labels D_00370F00 .. D_00374210 that bound the
+      three microprograms */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, QVec, func_00118950 (fill) */
@@ -118,7 +108,7 @@ typedef struct {
 #define T14F_MOV(c) ((T14FMov *)&(c)->m)
 #define T14F_MOT(c) ((T14FMot *)(c)->f110)
 
-/* ---- data (extern) ---- */
+/* ---- data ---- */
 
 extern u8 D_00362D80[];     /* .data: DMA chain of 4 qwords */
 extern const QVec D_0047C0D0;     /* .bss */
@@ -133,13 +123,13 @@ extern T14FSet D_004C4608[];    /* MotionManager.c D_004C45D0[].s30.f8 */
 
 /* ---- functions ---- */
 
-void func_001434E8(void *d, const void *s, const void *a, const void *b);                 /* libvu0 (gcc) */
-void func_001435A8(void *d, const void *s, const void *a, const void *b, const void *c);  /* libvu0 (gcc) */
+void func_001434E8(void *d, const void *s, const void *a, const void *b);  /* libvu0 (gcc) */
+/* libvu0 (gcc) */
+void func_001435A8(void *d, const void *s, const void *a, const void *b, const void *c);
 void func_001B4A30(Eff *p);
 int func_0016AF20(Chara *o);
 Chara *func_0016B030(Chara *o);
 
-/* the other global functions: include/model.h (batch 251) */
 void func_00150080(T14FCam *cam);
 void func_00150330(T14FCam *cam);
 
@@ -281,9 +271,9 @@ void func_00150590(void) {
     SPR(u64 *, 0x158) = q + 8;
 }
 
-/* the stick direction d relative to the facing, as the bits 0x04000000 (forward),
-   0x08000000 (back), 0x10000000 / 0x20000000 (the two sides); k: the low bits. The second
-   zero (z, assigned twice) is not folded by MWCC: the original's extra or (batch 256) */
+/* the stick direction d relative to the facing, as the bits 0x04000000 (forward), 0x08000000
+   (back), 0x10000000 / 0x20000000 (the two sides); k: the low bits. z is assigned twice so that
+   the second zero is not folded: it gives an `or` of its own */
 //@ func_00150660 0x150660
 void func_00150660(Chara *c, QVec *d, int k) {
     u32 m = 0;
@@ -403,7 +393,7 @@ void func_00150D00(Chara *c) {
 //@ func_00150DE0 0x150de0
 void func_00150DE0(Chara *o) {
     T14FMot *ms = T14F_MOT(o);
-    int i;                      /* declared before m: i gets s3, m s2 */
+    int i;                      /* declared before m, for the s-registers */
     T14FMov *m = T14F_MOV(o);
     if (m->f78 != -1) {
         func_001B4A30(&D_004BD2F0[m->f78]);

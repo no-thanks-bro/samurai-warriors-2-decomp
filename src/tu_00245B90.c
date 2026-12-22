@@ -1,34 +1,26 @@
-/* tu_00245B90 (batch 162 from scratch, promoted in batch 164). The file map's row
-   0x245B90-0x248460 (25 functions); boundary: docs/notes/batch162.md, "Unit boundary".
+/* tu_00245B90.c - 0x245B90-0x248460: the battle's message commands. sc_ctrl.c's func_00182040 runs
+   a script request p (u8 *: p[0] flags, p[2] the command slot) through func_002481A0, which clears
+   the message text of the window block D_004C90A0 and switches on the command word of slot p[2]
+   (D_004C7840 + 0x1CF0, 8-byte records {op, a[3]}). Commands 1..20 build one message each: a line
+   of a character's message file (D_004C7874[chara], 34 files), of the shared files D_004C786C /
+   D_004C7870 / D_004C78FC[] / D_004C7940 (all loaded by sc_ctrl.c), formatted with names
+   (func_0019D020) and numbers, tagged with the speaker (the sc_ubase record index and its id byte),
+   and shown with func_0023BAE0. The window block's word layout is T245Msg.
 
-   The battle's message commands: sc_ctrl.c's func_00182040 runs a script request p (u8 *:
-   p[0] flags, p[2] the command slot) through func_002481A0, which clears the message text
-   of the window block D_004C90A0 and switches on the command word of slot p[2]
-   (D_004C7840 + 0x1CF0, 8-byte records {op, a[3]}). Commands 1..20 build one message each:
-   a line of a character's message file (D_004C7874[chara], 34 files), of the shared files
-   D_004C786C / D_004C7870 / D_004C78FC[] / D_004C7940 (all loaded by sc_ctrl.c), formatted
-   with names (func_0019D020) and numbers, tagged with the speaker (the sc_ubase record
-   index and its id byte), and shown with func_0023BAE0. The window block's word layout is
-   T245Msg (sc_ctrl.c's Sc4C90A0 / ScMsgW). The helpers at the top are static: their callers
-   keep t7 / t8 / t9 across the calls (func_00245D00, func_00245E10).
+   The helpers at the top are static: their callers keep t7 / t8 / t9 across the calls
+   (func_00245D00, func_00245E10).
 
-   Status: all 25 MATCH in C (func_00247240 since batch 164: its three early exits are one
-   `||` chain; func_00247FA0 last, batch 313).
-
-   Data: .rodata 0x389BE0-0x389C88 from this C: "A %s", "a %s", jtbl_00389BF0 (switch of
-   func_00247760), "" (func_002481A0's static const char[16]: 8-aligned at 0x389C20, a bare
-   "" literal is 4-aligned) and jtbl_00389C30 (switch of func_002481A0). The tables before them,
-   D_00389970 (int [26][4]) and D_00389B10 (int [26][2]), stay extern (game data, only read).
-   .data D_0036C328 (5 u16 ids, the template of func_00246FF0's local) stays extern. Every
-   other object is owned elsewhere (sc_ctrl.c's .bss block 0x4C7840.., the game state). */
+   Data:
+   .rodata 0x389BE0-0x389C88  "A %s", "a %s", "" and the jump tables of func_00247760 and
+                              func_002481A0 */
 
 #include "common.h"
-#include "types.h"          /* Unit88, Rec6C, Big4E5BE0 D_004E5BE0, GameState D_004DEAB0, D_004E2F70, D_0039C4A8, func_00120820, func_00120C98 */
+#include "types.h"
 #include "macros.h"         /* SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "tu_0021DBE0.h"    /* func_0021E060 */
-#include "tu_0031DDD0.h"    /* func_0031E600 / func_0031E7F0 (batch 245) */
-#include "tu_0023BAE0.h"    /* func_0023BAE0 (batch 253) */
+#include "tu_0031DDD0.h"    /* func_0031E600 / func_0031E7F0 */
+#include "tu_0023BAE0.h"    /* func_0023BAE0 */
 
 /* ---- types ---- */
 
@@ -83,9 +75,9 @@ typedef struct {
     T245Cmd cmd[1];     /* 0x1CF0 (= 0x4C9530) */
 } T245Blk;
 
-/* the unit's boolean (tu_002413E0.c's T241Bool): set by if / else it is materialised with
-   branches (func_002466B0's coin flip); a compare assigned to it stays a value
-   (`xori; sltu; beqz`, func_00247760's link test), where an int local is folded into the branch */
+/* the unit's boolean: set by if / else it is materialised with branches (func_002466B0's coin
+   flip); a compare assigned to it stays a value (func_00247760's link test), where an int local is
+   folded into the branch */
 typedef enum { T245_FALSE, T245_TRUE } T245Bool;
 
 /* five ids (func_00246FF0's local, copied from .data) */
@@ -114,12 +106,11 @@ extern T245Ids D_0036C328;      /* .data */
 
 /* ---- functions of other units ---- */
 
-/* func_0023BAE0 (show the message): tu_0023BAE0.h (batch 253) */
 void func_0023BC70(T245Msg *w, u8 *out, u8 *src);        /* tu_0023BAE0.c: read a line (its own view of the block) */
 void func_00182810(T245XZ *p);                           /* sc_ctrl.c (ScPt8 * there) */
 void func_0030B0B0(T245XZ *p, u8 *s);                    /* tu_0030B0B0 */
-void func_001F8580(T245XZ *p, f32 *x, f32 *z);           /* tu_001F6F20 (T1F6XZ * there; asm) */
-Unit88 *func_001BF9C0(int a);                            /* tu_001BF8E0: a random unit */
+void func_001F8580(T245XZ *p, f32 *x, f32 *z);           /* tu_001F6F20.c (T1F6XZ * there) */
+Unit88 *func_001BF9C0(int a);                            /* tu_001BF8E0.c: a random unit */
 void func_0021E100(u8 *e, u16 *out);                     /* tu_0021DBE0.c */
 
 /* ---- helpers ---- */
@@ -127,7 +118,7 @@ void func_0021E100(u8 *e, u16 *out);                     /* tu_0021DBE0.c */
 #define T245_INFO(u) ((T245Info *)(u)->info)
 #define T245_POS(u) ((T245XZ *)(((u)->flags & 0x20000) ? (u)->f30 : (u)->f28))
 /* unit k through a cast view: the member offset stays in the load (`lw 8(base)`) where
-   &D_004E5BE0.unit[k] folds it into %lo */
+   &D_004E5BE0.unit[k] folds it into the address */
 #define T245_UNIT(k) (&((Unit88 *)&D_004E5BE0)[k])
 #define T245_LINK(u) (*(u16 *)((u8 *)(u) + 0x4A))
 
@@ -137,7 +128,7 @@ static inline u8 *t245_msg(u8 *f, int k) {
     return f + t[k];
 }
 
-/* the game's LCG on the scratchpad seed (tu_001D5740.c's form) */
+/* the game's LCG on the scratchpad seed */
 static inline u32 t245_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -957,8 +948,7 @@ static void func_00247FA0(u8 *p, T245Msg *w, u8 *buf, u16 *a);
 //@ func_002481A0 0x2481a0
 int func_002481A0(u8 *p) {
     T245Cmd *c = &D_004C7840.cmd[p[2]];
-    /* the original's "" lies 8-aligned at 0x389C20 (16 bytes to the jump table); a bare ""
-       is 4-aligned and lands at 0x389C1C, right after jtbl_00389BF0 (build 16 bytes short) */
+    /* a 16-byte array: it is 8-aligned (a plain "" literal would be 4-aligned) */
     static const char empty[16] = "";
     T245Msg *const w = &D_004C90A0;
     u8 *buf = w->buf;

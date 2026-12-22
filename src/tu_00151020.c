@@ -1,12 +1,11 @@
-/* tu_00151020 -- 0x151020-0x15FB70 (72 functions, 0xEB50 bytes). Character (Chara, 0x630)
-   action / movement code: every function takes a character, most keep `Mov *mv = &o->m`
-   (o + 0x1E0). Chara / Mov / Act: include/types.h. Matched in batch 9 (staging), promoted in
-   batch 13; parked attempts: nonmatching/tu_00151020/. func_00157BF0 must stay static
-   (func_00157C70 relies on it keeping t-registers); func_00156350 must stay global although
-   tools/static_scan.py lists it (func_00156EB0 keeps its values in s-registers only with a
-   global callee; docs/notes/batch298.md, Part B). The rodata range (units.csv) is the jump
-   table jtbl_00376E00 of func_0015EA30; D_00376DE8 / D_00376DF0 stay extern (asm users).
-   Notes: docs/notes/batch9.md, docs/notes/batch13.md (later: batch15, batch18, batch20). */
+/* tu_00151020.c - 0x151020-0x15FB70: character (Chara, 0x630) action / movement code. Every
+   function takes a character, most keep `Mov *mv = &o->m` (o + 0x1E0).
+
+   func_00157BF0 is static: func_00157C70 relies on it keeping t-registers; func_00156350 is global:
+   func_00156EB0 keeps its values in s-registers only around a global callee.
+
+   Data:
+   .rodata jtbl_00376E00, the jump table of func_0015EA30 */
 
 #include "common.h"
 #include "types.h"
@@ -17,15 +16,15 @@
 #include "MotionManager.h"
 #include "macros.h"
 #include "effect.h"
-#include "tu_001D5740.h"    /* func_001D5740 .. func_001D7FF0 (batch 117) */
-#include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 / 0x25C9D0 (batch 131) */
-#include "tu_002E9440.h"    /* func_002EADC0 / B0E0 (batch 155) */
+#include "tu_001D5740.h"    /* func_001D5740 .. func_001D7FF0 */
+#include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 / 0x25C9D0 */
+#include "tu_002E9440.h"    /* func_002EADC0 / B0E0 */
 #include "tu_0024A2C0.h"    /* func_0024A2C0 / A370 / A500 (func_0015AEF0) */
 #include "StgAmbient.h"     /* D_0058E1A0 (func_0015AEF0) */
 
 #define SPR_VEC ((void *)0x700000C0)
 
-typedef QVec Vec;  /* include/types.h */
+typedef QVec Vec;
 typedef struct { Vec r[4]; } Mat;
 
 /* motion set (o->f110): header with counts, a table of 0x20 records indexed by action id
@@ -97,7 +96,6 @@ typedef struct {
 #define CH(i) (&((Chara *)D_00484350)[i])
 
 extern u16 D_0039BF60[4];
-/* Rec240 D_004C4130[] (cameras), Rec0F0 D_004C3F50[]: types.h (batch 60) */
 extern u16 D_00362E38[];
 extern u16 D_00362E28[];
 /* view of include/types.h GameChara with the byte at 0x28 */
@@ -118,7 +116,6 @@ typedef struct { u8 pad000[0x130]; u8 f130[0x10]; u8 f140[0x10]; } MdlRes;
 extern MdlRes D_0051F8A0[64];
 typedef struct { u8 pad00[0x38]; u32 f38; u8 pad3C[0x120 - 0x3C]; } Rec120;
 extern Rec120 D_0057E7D0[];
-/* effect object Eff + pool D_004BD2F0 + func_001776A0: include/MotionManager.h */
 void func_001B3320(Eff *e, void *a, void *b, Vec *pos, void *c);
 extern const f32 D_00376DE8[2];
 extern const f32 D_00376DF0[4];
@@ -131,7 +128,6 @@ void func_002DC680(Rec0F0 *p, Chara *o);
 void func_001D51F0(Chara *o);
 void func_001D5210(Chara *o, Chara *p);
 void func_00152080(Chara *o, int f);
-/* D_00377170 (.rodata vector outside the unit's range): include/types.h */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* u32: the load order of the args needs unsigned params */
 int func_0029D130(Chara *o);
 /* view of a D_004E5BE0.e[] record (Obj4F5940, 0xC0) */
@@ -183,7 +179,7 @@ static void func_00155730(Chara *a, HitPrm *b, Vec *c);
 int func_0016AF20(Chara *o);
 Chara *func_0016B030(Chara *o);
 
-/* |a| through the EE abs.s instruction (inline asm, like SecretsScene.c fminf_ee) */
+/* |a| through the EE abs.s instruction (inline asm) */
 inline float fabsf_ee(float a) {
     float r;
     __asm__("abs.s %0, %1" : "=f"(r) : "f"(a));
@@ -194,8 +190,8 @@ inline void set_b9C_0(Chara *o, int v) {
     o->m.b9C_0 = v;
 }
 
-/* LCG on the scratchpad word 0x7000015C. Written with the SPR() word (not a local pointer
-   like StateDemo.c rand_sp): func_00152480 needs this form, all other users match either. */
+/* LCG on the scratchpad word 0x7000015C, written with the SPR() word instead of a local pointer:
+   func_00152480 depends on it */
 inline u32 rand_sp(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
@@ -218,7 +214,7 @@ inline u16 mot_remap(Chara *o) {
     return id;
 }
 
-/* the original's inline: one masked value shared by five 1-bit stores (andi t2, zero, 1) */
+/* one masked value shared by five 1-bit stores (andi t2, zero, 1) */
 inline void clr_bits(Chara *o, int v) {
     o->b19E_1 = v;
     o->b19D_6 = v;
@@ -511,8 +507,8 @@ inline s16 min16(s16 a, s16 b) {
     }
     return b;
 }
-/* the (s8) cast gives the dsll32/dsra32 24 between the materialised && and the bit store;
-   `c = 0` before set_b19D_4 (after it: andi v0 / sll v1 colouring) */
+/* the (s8) cast sign-extends the materialised && before the bit store; `c = 0` stands before
+   set_b19D_4 for its registers */
 //@ func_00151C00 0x151c00
 void func_00151C00(Chara *o) {
     E80 *s;
@@ -788,7 +784,9 @@ inline void grab_end(Chara *c) {
     }
 }
 
-/* func_00152B30 (tu_00151020, 0x270) - MATCH, batch 288 (study): the parked file's function with the y product as a two-definition local holding the float field first (`y = eo->f9C; y = eo->f8C * y;`, like batch 84's x; tools/regwhatif.py: number the f9C load r39 before the cvt r37 / r38 - 98.7%, left the x product's operand order) and `#pragma opt_arithtransformation off` around the function (found by the pragma sweep: it keeps the cvt operand first in the x product; with the plain y it gives 97.4%). Written against src/tu_00151020.c (the parked file was standalone; the unit's UnitE has the fields). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00151020.c --variants staging/fixes/tu_00151020__func_00152B30.c */
+/* The y product is a two-definition local that holds the float field first (`y = eo->f9C; y =
+   eo->f8C * y;`): it fixes the operand order. opt_arithtransformation off keeps the converted
+   operand first in the x product. */
 
 #pragma push
 #pragma opt_arithtransformation off
@@ -861,12 +859,11 @@ inline int act_in(Atk *t, f32 f) {
     }
     return 0;
 }
-/* angle wrap wrap_h (b join after the last arm): include/vu0.h (batch 26) */
 inline u32 ue_fl(Obj4F5940 *r) {
     return ((UnitE *)r)->fB8 & 0x26C;
 }
-/* the same abs.s as volatile asm: merely DEFINING it changes fabsf_ee's colouring in this
-   function to the original's (lwc1 f0; abs.s f1, f0) - batch 20 */
+/* the same abs.s as volatile asm: defining it here changes the register choice of fabsf_ee in this
+   function (lwc1 f0; abs.s f1, f0) */
 static inline float fabsf_v(float a) {
     float r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(a));
@@ -1126,8 +1123,8 @@ int func_00153770(Chara *o, void *b, Atk *q, Vec *v, int k, int keep_dir, int no
 }
 
 void func_001D36F0(Chara *c);
-/* rand_sp() without the "& 0xFFFF": "rand_raw() % 2" gives the original's srl 16 / andi 1
-   (with rand_sp() the andi 0xFFFF stays in front of the andi 1) */
+/* rand_sp() without the "& 0xFFFF": "rand_raw() % 2" gives srl 16 / andi 1 (with rand_sp() the andi
+   0xFFFF stays in front of the andi 1) */
 inline u32 rand_raw(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return SPR(u32, 0x15C) >> 16;
@@ -1347,7 +1344,7 @@ inline Anm20 *mot_anm(Chara *o, Act *a) {
 
 void func_0024E7C0(Chara *o, HitPrm *p);
 void func_001692B0(Chara *o, QVec *v, int k);
-void func_0015EB70(Chara *o, Chara *p, Atk *q, s16 dmg, int f4, int f5, int f6);  /* asm; parked: nonmatching/tu_00151020/func_0015EB70.c */
+void func_0015EB70(Chara *o, Chara *p, Atk *q, s16 dmg, int f4, int f5, int f6);
 extern MotSet D_004C6690;
 /* the motion record of action id (an inline: the record pointer gets the lower register) */
 inline Mot20 *mot_rec(Chara *o, u16 id) {
@@ -1629,8 +1626,8 @@ inline Rec48 *fx(Rec48 *t, int i) {
 inline void mv_b7(Mov *mv, int v) {
     mv->b9C_7 = v;
 }
-/* identity: keeps a pointer opaque to copy propagation (the original kept g = o + 0xD0 in a0
-   and formed g + 0x20 for the VU0 block, the bit test reads 0xE8(o)) */
+/* identity: keeps a pointer opaque to copy propagation (g = o + 0xD0 stays in a0 and g + 0x20 is
+   formed from it for the VU0 block, while the bit test reads 0xE8(o)) */
 static inline void *vp(void *a) {
     return a;
 }
@@ -1875,8 +1872,8 @@ static f32 func_001563B0(Chara *o, Mov *mv) {
     return mv->f30->f06;
 }
 
-/* fmodf(x, 2 pi) wrapped into -pi..pi; a macro, so every test calls func_00137098 again.
-   The second test is written `-pi >= a` (c.lt.s -pi, a; bc1t), the wrap_h form (wrap study). */
+/* fmodf(x, 2 pi) wrapped into -pi..pi; a macro, so every test calls func_00137098 again. The second
+   test is written `-pi >= a` (c.lt.s -pi, a; bc1t). */
 #define MDL_FMOD(x) func_00137098((x), 6.2831855f)
 #define MDL_WRAP(x) ((3.1415927f < MDL_FMOD(x)) ? MDL_FMOD(x) - 6.2831855f : ((-3.1415927f >= MDL_FMOD(x)) ? 6.2831855f + MDL_FMOD(x) : MDL_FMOD(x)))
 
@@ -2597,9 +2594,8 @@ static void func_001588D0(void *a0, void *a1, void *a2, Vec *v) {
     }
 }
 
-/* the two local vectors are a 3-member union copied from their .data templates (externs
-   of the union): lq/sq + two lwc1/swc1 copies (guide section 6, template double copy;
-   batch 68) */
+/* the two local vectors are a 3-member union copied from their .data templates (externs of the
+   union): lq/sq + two lwc1/swc1 copies */
 typedef struct { f32 x, y, z, w; } TuV4u;
 typedef union { f32 a[4]; Vec q; TuV4u s; } TuVU3;  /* 16-aligned through Vec */
 extern TuVU3 D_00362E50;    /* .data template {0, 0, 1, 0} (only user: this function) */
@@ -2732,7 +2728,9 @@ static int func_00159120(Chara *o) {
     return n;
 }
 
-/* func_00159190 (tu_00151020, 0x1B0) - MATCH, batch 288 Part C (study): the parked best (a standalone file) with the constant of the first test in a declared local, int k = 1; Chara *c = CH(o->f15B); if (o->f15A == k) - a declared local is numbered before the codegen temps of c's address chain (tools/regwhatif.py: number the constant 1 r63 first, before r53); its li 1 gets a3 as in the original. u8 k, k declared before / after c, k assigned in a statement before c also match; k assigned after c, or 1 == o->f15A, give no change. The head carries the parked file's 0x40-byte work block as T151Trace (the frame needs 0x40 bytes; SecretsScene.h's SecHit is 0x30 and aligned), passed to func_001FAA80 through a cast to SecHit *. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00151020.c --variants staging/fixes/tu_00151020__func_00159190.c */
+/* The constant of func_00159190's first test is a declared local (int k = 1), which gives it a
+   register before the temporaries of c's address chain. Its work block is T151Trace (0x40 bytes;
+   SecretsScene.h's SecHit is 0x30), passed to func_001FAA80 through a cast. */
 /* work block of SecretsScene.c func_001FAA80 */
 typedef struct {
     Vec *f00;
@@ -2798,7 +2796,6 @@ typedef struct {
     Vec f30;
 } Pose40;
 Pose40 *func_0016BB50(int i, int k);
-/* func_001616B0: include/tu_00161620.h */
 /* the tail of func_001659F0: clear f80, f90 = f40 + f80, fB0 = f90, fA0 = f40 */
 inline void pos_sync(Chara *o) {
     o->f80.x = 0.0f;
@@ -2809,7 +2806,7 @@ inline void pos_sync(Chara *o) {
     vu0CopyVector(&o->fB0, &o->f90);
     vu0CopyVector(&o->fA0, &o->f40);
 }
-/* the clone's life timer (written twice in the original: cases 0 and 1 are not merged) */
+/* the clone's life timer (written twice: cases 0 and 1 are not merged) */
 inline void fade_tick(Chara *o, f32 dt, f32 lim, int a) {
     o->f164 += dt;
     o->f160 -= dt;
@@ -2913,7 +2910,7 @@ void func_001B4B70(Eff *e, Rec48 *r);          /* Bullet.c: the sound of the rec
 void *func_0014FBE0(void *m, u8 k);            /* tu_00147B30.c: bone matrix k */
 extern u8 D_00362EB0[12][4];    /* .data: part (func_00169350) per bit of Atk f12 (only user: func_00159A80) */
 
-/* the motion time t passes the frame x in this step (tu_001D5740.c t57_cross) */
+/* the motion time t passes the frame x in this step */
 static inline int t151_cross(f32 t, f32 dt, f32 x) {
     if (x >= t && t + dt > x) {
         return 1;
@@ -3111,13 +3108,13 @@ void func_0024DA00(Chara *o, Atk *t);          /* tu_0024D360.c (T24DItem *) */
 void func_0024DA10(Chara *o, Atk *t);          /* tu_0024D360.c (T24DItem *) */
 void func_0024DAA0(Chara *o);                  /* tu_0024DAA0.c */
 void func_0024DAD0(Chara *o, Atk *t);          /* tu_0024DAA0.c (T24DBItem *) */
-void func_0024DB00(Chara *o, Atk *t);          /* asm */
+void func_0024DB00(Chara *o, Atk *t);
 void func_0024E240(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
 void func_0024E820(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
 void func_0024E940(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
 void func_0024E970(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
-extern int D_0039C56C;          /* .sbss (effect.c has the same local declaration) */
-extern int D_004E2FB4[];        /* .bss game state word (StgAmbient.c, tu_001D5740.c: the same) */
+extern int D_0039C56C;          /* .sbss */
+extern int D_004E2FB4[];        /* .bss game state word */
 /* D_0059AB28[143] (.bss, 0x70 each; tu_002488C0.c T24Rec): f08 = the flag word of the last
    func_0024A0A0 */
 typedef struct { u8 pad00[8]; u32 f08; u8 pad0C[0x70 - 0xC]; } T151Elem;
@@ -3545,9 +3542,9 @@ inline void act_queued(Chara *o) {
 
 /* when the current action reaches its attack record's frame f22 (Mov f3C + dt), pick the next
    action (act_pick by o->f118); with Atk f1C bit 0 clear the id may only be queued in Mov f38
-   (act_go2) and a queued action is started (act_queued). t must be read through mv (with
-   o->m.f30->f14 the later o->m.f30 reads are CSEd: 75 %); the queued-action tail needs its
-   own inline with a fresh Mov pointer (o->m.f38 reads via o, addiu s0 again). */
+   (act_go2) and a queued action is started (act_queued). t is read through mv (with o->m.f30->f14
+   the later o->m.f30 reads are shared); the queued-action tail has its own inline with a fresh Mov
+   pointer. */
 //@ func_0015C240 0x15c240
 static void func_0015C240(Chara *o, f32 dt) {
     Mov *mv = &o->m;
@@ -3600,7 +3597,7 @@ inline void face_stop(Chara *o, Mov *mv) {
     mv->f50 = 0.0f;
     mv_b0(mv, 0);
 }
-/* a player kind (written with >=: a plain < gives slti at) */
+/* a player kind (written with >=: a plain < puts the slti in at) */
 inline int is_pc(Chara *o) {
     return !(o->f118 >= 0x3C);
 }
@@ -3614,8 +3611,8 @@ inline f32 turn_rate(Chara *o) {
     s16 n = e->f8E;
     return 3.1415927f * n / 180.0f;
 }
-/* turn towards the direction f1D0 with r a frame (the player kinds; others: turn_rate), until the attack's frame f20. A macro: the
-   vu0 inlines would be calls inside an inline */
+/* turn towards the direction f1D0 with r a frame (the player kinds; others: turn_rate), until the
+   attack's frame f20. A macro: the vu0 inlines would be calls inside an inline */
 #define FACE_DIR(o, r) { \
     f32 r_ = is_pc(o) ? (r) : turn_rate(o); \
     Mov *m_ = &(o)->m; \

@@ -1,7 +1,6 @@
-/* tu_0030B0B0.h - tu_0030B0B0.c functions other C units use (batch 257): the message log, the
-   text helpers and the list cursor, with the definitions' types. The unit's other exported
-   functions are in types.h (func_0030B380 / 0x30B420 / 0x30B500 / 0x30B610 / 0x30B810).
-   sc_ctrl.c and tu_00245B90.c do not include this header: they keep their own view of
+/* tu_0030B0B0.h - the message log, the text helpers and the list cursor (tu_0030B0B0.c): the
+   functions other units use. func_0030B380 / 0x30B420 / 0x30B500 / 0x30B610 / 0x30B810 are in
+   types.h. sc_ctrl.c and tu_00245B90.c do not include this header: they keep their own view of
    func_0030B0B0 (`ScPt8 *` / `T245XZ *` for the point). */
 #ifndef TU_0030B0B0_H
 #define TU_0030B0B0_H

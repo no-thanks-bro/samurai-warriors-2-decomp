@@ -6,10 +6,8 @@
 rom:0x35C28 reloc:MIPS_NONE symbol:none
 rom:0x35D0C reloc:MIPS_NONE symbol:none
 
-// Batch 233: tu_0034D1E0's .rodata 0x399F50-0x39A270 comes from its C file, which defines
-// the tables D_00399FC0 / D_0039A000 / D_0039A0B0 / D_0039A140 (MWCC cannot define a label
-// inside an object). The asm users of the folded labels inside them (D_00399FC4 .. D_00399FD4,
-// D_0039A001, D_0039A0A8, D_0039A0A9, D_0039A14C) are written as base + offset instead.
+// The tables D_00399FC0 / D_0039A000 / D_0039A0B0 / D_0039A140 are defined in tu_0034D1E0.c.
+// References to an address inside one of them are written as base + offset.
 // func_0034DEF0 (tu_0034D1E0): D_00399FC0[k] fields
 rom:0x24E7E0 reloc:MIPS_HI16 symbol:D_00399FC0 addend:0x8
 rom:0x24E7E4 reloc:MIPS_LO16 symbol:D_00399FC0 addend:0x8

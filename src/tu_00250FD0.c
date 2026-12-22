@@ -1,35 +1,28 @@
-/* tu_00250FD0: written from scratch in staging (batch 166), promoted in batch 167. The file map's row
-   0x250FD0-0x254C10 (30 functions); boundary: docs/notes/batch166.md, "Unit boundary".
-   Status: 30 of 30 match (the last four in batch 313, from study 334).
-
-   The battle HUD's floating markers, drawn into the per-frame packet buffers
-   D_00583100.buf[2] (= D_005833E0[SPR 0x150] for the frame being built; T250Buf):
-   - 61 gauge records (T250Bar, 0x170): the life bar of an officer / unit over its head (a
-     Gouraud strip, a textured fill, two digit packets of cmnparts' func_001AFF60);
-     func_00254AB0 runs them each frame through func_00254A10 / func_00254440.
-   - 10 item records (T250Item, 0x390): the name of an item a player picked up
-     (func_002513E0, called by ItemModel.c), shown for 120 frames over the player
-     (func_002525D0 -> func_00252440 -> func_002520D0 -> func_002515F0 / func_00251A80).
-   - 2 player records (T250Side, 0x250, seven quads): short-lived icons over a player or the
-     unit it targets (func_002526A0 / 252940 / 252D40 / 253490 / 2535C0 set a request,
-     func_00253AD0 draws it).
+/* tu_00250FD0.c - 0x250FD0-0x254C10: the battle HUD's floating markers, drawn into the per-frame
+   packet buffers D_00583100.buf[2] (= D_005833E0[SPR 0x150] for the frame being built; T250Buf):
+   - 61 gauge records (T250Bar, 0x170): the life bar of an officer / unit over its head (a Gouraud
+     strip, a textured fill, two digit packets of cmnparts.c's func_001AFF60); func_00254AB0 runs
+     them each frame through func_00254A10 / func_00254440.
+   - 10 item records (T250Item, 0x390): the name of an item a player picked up (func_002513E0,
+     called by ItemModel.c), shown for 120 frames over the player (func_002525D0 -> func_00252440 ->
+     func_002520D0 -> func_002515F0 / func_00251A80).
+   - 2 player records (T250Side, 0x250, seven quads): short-lived icons over a player or the unit it
+     targets (func_002526A0 / 252940 / 252D40 / 253490 / 2535C0 set a request, func_00253AD0 draws
+     it).
    The state of all three is D_005833E8 (T250St). func_00250FD0 / func_00251250 project a
-   character's head / a point to the screen through the camera D_0039C4C0 and test it
-   against the screen (ModelSugo6.c's func_002E6190 with other bounds).
+   character's head / a point to the screen through the camera D_0039C4C0 and test it against the
+   screen (ModelSugo6.c's func_002E6190 with other bounds).
 
-   Data: .data 0x36C3B0-0x36C568 (the texture rectangles D_0036C3B0 u16[0x1C][3], the item
-   textures D_0036C460, the glyph rows D_0036C480 u8[][7], D_0036C550 u8[6][4]) stays extern
-   (game data, only read). .rodata D_00377CD0 (the side colours, shared with cmnparts'
-   neighbours) extern. .bss D_005833E8 (T250St) is used only by this unit but lies in the
-   file map's StgTexture.c row; D_00583100 / D_005833E0 are shared with tu_001FEBA0 and
-   others. */
+   Data: .data 0x36C3B0-0x36C568: the texture rectangles D_0036C3B0 u16[0x1C][3], the item textures
+   D_0036C460, the glyph rows D_0036C480 u8[][7], D_0036C550 u8[6][4]. .bss D_005833E8 (T250St);
+   D_00583100 / D_005833E0 are shared with tu_001FEBA0.c and others. */
 
 #include "common.h"
-#include "types.h"          /* Chara D_00484350, Big4E5BE0 D_004E5BE0, Unit88, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, D_004E18F0, func_00107040 */
+#include "types.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
-#include "tu_00104290.h"  /* the packet functions (batch 257) */
+#include "tu_00104290.h"  /* the packet functions */
 #include "vu0.h"
-#include "tu_00250FD0.h"     /* this unit's functions other units call (batch 167) */
+#include "tu_00250FD0.h"
 
 /* ---- types ---- */
 
@@ -183,14 +176,13 @@ extern u16 D_00361E9A[];
 void *func_0014FBE0(int m, u8 k);          /* tu_00147B30: a model's bone matrix k */
 int func_0019CEC0(int a, int b, f32 sc);    /* the width of a name (SceneTitle.c) */
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
-                  u32 *out);                  /* cmnparts.h (the same order there since
-                                               batch 215) */
+                  u32 *out);                  /* cmnparts.h */
 
 /* ---- this unit's functions ---- */
 
 static int func_00250FD0(int k, QVec *out, Chara *c, f32 h);
-static int func_00251560(int a, int b);    /* static (batch 171): its one caller, func_00251A80,
-                                               keeps x / y and five constants in $f0..$f12 across it */
+static int func_00251560(int a, int b);    /* static: its one caller, func_00251A80, keeps x / y
+                                              and five constants in $f0..$f12 across it */
 static void func_002515F0(int i, T250St *s, T250Buf *b);
 static int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b);
 static void func_002520D0(int k, int i, T250St *s, T250Buf *b);
@@ -218,7 +210,7 @@ static void func_00254A10(int k);
 #define T250_SC_P2 SCE_GS_SET_SCISSOR(0, 0x1FF, 0x70, 0xDF)
 #define T250_SC_ALL SCE_GS_SET_SCISSOR(0, 0x1FF, 0, 0xDF)
 
-/* abs.s into another register (StgTexture's / ModelSugo6.c's fabsf_ee) */
+/* abs.s into another register */
 static inline f32 t250_fabs(f32 x) {
     f32 r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
@@ -230,8 +222,8 @@ static inline f32 t250_fmax(f32 a, f32 b) {
     return r;
 }
 
-/* player i's icon block in buffer b: the original's accessor (an inline call puts the
-   buffer first in the addu; &b->side[i] written out puts the index first) */
+/* player i's icon block in buffer b: an inline call puts the buffer first in the addu;
+   &b->side[i] written out puts the index first */
 static inline T250Side *t250_side(T250Buf *b, int i) {
     return &b->side[i];
 }
@@ -351,7 +343,7 @@ void func_002513E0(int ch, int kind, int lv) {
                 s->kind[i] = kind;
                 s->time[i] = 0;
                 s->lv[i] = lv;
-        if (*(volatile u32 *)D_004E2F70 & 2) {   /* read again: volatile (batch 167) */
+        if (*(volatile u32 *)D_004E2F70 & 2) {   /* read again: volatile */
             s->time[i + 5] = s->time[i];
                         s->kind[i + 5] = s->kind[i];
                         s->lv[i + 5] = s->lv[i];
@@ -451,7 +443,7 @@ static void func_002515F0(int i, T250St *s, T250Buf *b) {
 /* item i's name in view k over character c: a[2] (the kind's glyphs; glyph 0x19 drawn 1.4
    times as large) from x = -46 / -50 / -40 by kind, then b[5] from x = 10 (0 for kinds
    0x17-0x1A; 18 lower for other kinds) and c[4] (the level) after b; it rises 100 in over its
-   first 48 frames and fades in / out with func_00251560 (batch 171) */
+   first 48 frames and fades in / out with func_00251560 */
 //@ func_00251A80 0x251a80
 static int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b) {
     u8 kind = s->kind[i];
@@ -605,10 +597,8 @@ static void func_002520D0(int k, int i, T250St *s, T250Buf *b) {
 }
 
 /* clear the item list and set up its packets in both buffers */
-/* Parked at 94.0% in batches 166 / 167 (the b[] loop's counter against its compiler-made
-   pointer IV); matched by study 224 (docs/notes/batch224.md, scan): ONE counter k for the a[] and
-   b[] loops (and c[]) - the b[] loop's counter is then a later web, numbered after the IV, and
-   takes the lower register as in the original. Applied in batch 223. */
+/* One counter k for the a[], b[] and c[] loops: in the b[] loop it then takes a lower register
+   than the pointer the compiler makes. */
 //@ func_00252270 0x252270
 void func_00252270(void) {
     T250St *const s = &D_005833E8;
@@ -774,7 +764,7 @@ static void func_002526C0(int i, u8 ch, u8 t) {
         w.y -= 12.0f;
         vu0FTOI4Vector(&p0, &w);
         p0.z >>= 4;
-        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first (batch 167) */
+        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first */
         w.x += 38.4f;
         w.y += 24.0f;
         vu0FTOI4Vector(&p1, &w);
@@ -845,7 +835,7 @@ static void func_00252AB0(int i, u8 ch, u8 t) {
         w.y -= 12.0f;
         vu0FTOI4Vector(&p0, &w);
         p0.z >>= 4;
-        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first (batch 167) */
+        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first */
         w.x += 38.4f;
         w.y += 24.0f;
         vu0FTOI4Vector(&p1, &w);
@@ -887,7 +877,7 @@ static void func_00252D60(int i, u8 ch, u8 t) {
         w.y -= 12.0f;
         vu0FTOI4Vector(&p0, &w);
         p0.z >>= 4;
-        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first (batch 167) */
+        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first */
         w.x += 38.4f;
         w.y += 24.0f;
         vu0FTOI4Vector(&p1, &w);
@@ -898,9 +888,9 @@ static void func_00252D60(int i, u8 ch, u8 t) {
 }
 
 /* requests 3 / 4: the two-part banner over character c (f = 1: q[3] / q[4], 168 wide; f = 0:
-   q[5] / q[6], 144 wide), grown in over its first 20 frames, rising, faded out after 80.
-   Batch 171: the head's float local hy (the original loads the height before the 0.3), the
-   y of three XYZ words read through a volatile pointer, x0's update after the FTOI4 */
+   q[5] / q[6], 144 wide), grown in over its first 20 frames, rising, faded out after 80. For the
+   instruction order the head's height is in a float local hy, the y of three XYZ words is read
+   through a volatile pointer, and x0 is updated after the FTOI4 */
 //@ func_00252FC0 0x252fc0
 static int func_00252FC0(int i, Chara *c, int t, int f) {
     T250Buf *b = D_005833E0[SPR(int, 0x150)];

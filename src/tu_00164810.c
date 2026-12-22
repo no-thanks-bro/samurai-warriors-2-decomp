@@ -1,21 +1,13 @@
-/* tu_00164810: written from scratch as a staging file (batch 266). The file map's rows
-   tu_00164810 (0x164810-0x164C10, 4 functions) and tu_00164C10 (0x164C10-0x1652F0, 4
-   functions), between src/tu_00161620.c and src/tu_001652F0.c - one source file, very
-   probably the head of tu_001652F0.c (calls both ways with it: func_00164B20 calls its
-   func_00165A90, its func_001652F0 calls func_00164B50). Boundary: docs/notes/batch266.md,
-   "Unit boundary: tu_00164810".
+/* tu_00164810.c - 0x164810-0x1652F0: character set-up next to tu_001652F0.c's creation / release:
+   clear a character (func_00164810), set its defaults (func_00164850: matrix, scale, the weapon
+   slots, the ten 0x30 records with their default from D_00376E80), reset + clear (func_00164B20),
+   drop the weapons' / records' flags (func_00164B50); pick the kind's model pool (func_00164C10 /
+   func_00164C70), set up the four weapons from the kind's model id list (func_00164CD0) and the
+   character's models (func_00164F30).
 
-   Character set-up next to tu_001652F0.c's creation / release: clear a character
-   (func_00164810), set its defaults (func_00164850: matrix, scale, the weapon slots, the ten
-   0x30 records with their default from D_00376E80), reset + clear (func_00164B20), drop the
-   weapons' / records' flags (func_00164B50); pick the kind's model pool (func_00164C10 /
-   func_00164C70), set up the four weapons from the kind's model id list (func_00164CD0) and
-   the character's models (func_00164F30).
-
-   Data used:
-     .rodata 0x376E80-0x376EB0  D_00376E80 (f32[10], the records' default; extern)
-     .rodata 0x376EB0-0x376ED0  func_00164CD0's jump table jtbl_00376EB0 (C)
-     ModelManager.c's resources D_0051F8A0 (0x150 each; extern) */
+   Data:
+    .rodata 0x376E80-0x376EB0 D_00376E80 (f32[10], the records' default), 0x376EB0-0x376ED0
+      func_00164CD0's jump table */
 
 #include "common.h"
 #include "types.h"
@@ -349,8 +341,8 @@ int func_00164F30(T165Ch *o, int k) {
     T164Res *res;
     int i;
     int kind = o->c.f118;
-    /* the tests read D_0051F8A0[kind] directly: their address is the folded label
-       D_0051F988 (+ the index), kept apart from res */
+    /* the tests read D_0051F8A0[kind] directly: the address (D_0051F988 + the index) is kept
+       apart from res */
     res = &D_0051F8A0[kind];
     mb = &res->fB0;
     if (D_0051F8A0[kind].fE0.f8) {
@@ -406,7 +398,7 @@ int func_00164F30(T165Ch *o, int k) {
     o->c.f1B4 = NULL;
     {
         T164Inst2 *q = T164_INST2(o);
-        f32 *p = &q->f210;      /* defined before the test: its own register (folded inside) */
+        f32 *p = &q->f210;      /* defined before the test: a register of its own */
         if (q->f214 > 0.0f) {
             p[0] = 0.0f;
             p[1] = 0.0f;

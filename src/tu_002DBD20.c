@@ -1,24 +1,19 @@
-/* tu_002DBD20: written from scratch as a staging file (batch 254). The file map's row
-   tu_002DBD20 (0x2DBD20-0x2DC210, 4 functions). Boundary: docs/notes/batch254.md, "Unit
-   boundary: tu_002DBD20".
-
+/* tu_002DBD20.c - 0x2DBD20-0x2DC210
    Helpers of the battle camera: move each component of a vector towards 0 (func_002DBD20;
-   tu_00161620.c's func_001623E0), the ground height under a point (func_002DBDE0, the two
-   probes of SecretsScene.c), the rotation matrix about an axis (func_002DBE10) and the
-   camera's eye turned about its at point by the right stick, kept above the ground and out of
-   the walls (func_002DBF60; StateBattle.c's func_001D8B50, tu_0034CB00).
-
-   Data: none of its own; D_00377170 (.rodata, the up vector) is types.h's shared extern. */
+   tu_00161620.c's func_001623E0), the ground height under a point (func_002DBDE0, the two probes of
+   SecretsScene.c), the rotation matrix about an axis (func_002DBE10) and the camera's eye turned
+   about its at point by the right stick, kept above the ground and out of the walls (func_002DBF60;
+   StateBattle.c's func_001D8B50, tu_0034B300). */
 
 #include "common.h"
 #include "types.h"          /* QVec, D_00377170 */
 #include "vu0.h"
 #include "SecretsScene.h"   /* func_001FA700 */
-#include "tu_002DBD20.h"    /* this unit's functions other units call; T2DBCam's typedef */
+#include "tu_002DBD20.h"
 
 /* ---- types ---- */
 
-/* the camera (D_004C4130[side], 0x240; tu_00161620.c's T161Cam) as this file reads it */
+/* the camera (D_004C4130[side], 0x240) as this file reads it */
 struct T2DBCam {
     u8 pad000[0x1C0];
     QVec eye;           /* 0x1C0 */

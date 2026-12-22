@@ -1,12 +1,6 @@
-/* tu_001C5DE0: written from scratch as a staging file (batch 268). The file map's row
-   tu_001C5DE0 (0x1C5DE0-0x1C5F00, 9 functions), between src/ModelManager.c and
-   src/StateDemo.c. Boundary: docs/notes/batch268.md, "Unit boundary: tu_001C5DE0".
-
-   The accessors of the motion-resource table D_00364790 (.data 0x364790-0x364A80, 12-byte
-   records; the file map gives this .data row to the unit): two halfwords (the LINKDATA
-   entries MotionManager.c's func_0017ADF0 loads) and seven bytes. Same shape as
-   ModelManager.c's accessors of its D_003636B0 / D_00363AB0 at its end. The table stays an
-   extern (.data from C is not solved in a unit whose neighbours read it). */
+/* tu_001C5DE0.c - 0x1C5DE0-0x1C5F00: the accessors of the motion-resource table D_00364790
+   (.data 0x364790-0x364A80, 12-byte records): two halfwords (the LINKDATA entries
+   MotionManager.c's func_0017ADF0 loads) and seven bytes. */
 
 #include "common.h"
 
@@ -26,7 +20,7 @@ typedef struct {
     u8 padB;
 } T1C5Mot;
 
-/* ---- data (extern) ---- */
+/* ---- data ---- */
 
 extern T1C5Mot D_00364790[];
 

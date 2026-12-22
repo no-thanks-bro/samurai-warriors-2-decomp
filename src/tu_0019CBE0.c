@@ -1,14 +1,9 @@
-/* tu_0019CBE0: written from scratch in staging (batch 238). The file map's row
-   0x19CBE0-0x19D020 (6 functions, no data of its own); boundary: docs/notes/batch238.md,
-   "Unit boundary".
-
-   Two groups: func_0019CBE0 / func_0019CC60 copy the stage's 0x20-byte unit records
-   (D_004C794C, see tu_0019BA20) from / to a save buffer, func_0019CCE0 is empty and
-   func_0019CCF0 hooks a loaded set-up block in (word 0 the count, the records from +0x10) and
-   clears each record's placement fields - the interface sc_ctrl.c calls. func_0019CDF0 maps
-   the name id 0x297 to 0x17 / 0x18 by the current stage (byte 5 of its D_004C7844 record),
-   func_0019CEC0 is the width of a two-part name (glyph widths of the font D_00361E70, scaled
-   by sc / 20, a space of 8 between). */
+/* tu_0019CBE0.c - 0x19CBE0-0x19D020. func_0019CBE0 / func_0019CC60 copy the stage's 0x20-byte unit
+   records (D_004C794C) from / to a save buffer, func_0019CCE0 is empty and func_0019CCF0 hooks a
+   loaded set-up block in (word 0 the count, the records from +0x10) and clears each record's
+   placement fields. func_0019CDF0 maps the name id 0x297 to 0x17 / 0x18 by the current stage (byte
+   5 of its D_004C7844 record), func_0019CEC0 is the width of a two-part name (glyph widths of the
+   font D_00361E70, scaled by sc / 20, a space of 8 between). No data of its own. */
 
 #include "common.h"
 #include "types.h"          /* D_004C794C, D_004C7844, stg_cur, func_00118E30 */
@@ -40,8 +35,8 @@ extern T19CFont D_00361E70;     /* .data: font 1 (cmnparts.c CpFont) */
 
 /* ---- helpers ---- */
 
-/* the scaled width of glyph c (0 past the last glyph 0x2C7); the width is converted as an
-   unsigned int (the original's bltz / srl / or path) */
+/* the scaled width of glyph c (0 past the last glyph 0x2C7); the width is converted as an unsigned
+   int */
 #define t19c_gw(f, c, sc) ((c) >= 0x2C8 ? 0 : (int)((sc) * (f32)(u32)(f)->width[c] / 20.0f))
 
 /* ---- code ---- */

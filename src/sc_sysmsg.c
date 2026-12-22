@@ -1,12 +1,9 @@
-/* sc_sysmsg.c -- 0x2486C0-0x2488C0 (2 functions, 0x200 bytes).
-   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 2/2 MATCH with the harness defaults (config/compiler.txt).
+/* sc_sysmsg.c - 0x2486C0-0x2488C0: loads and frees the resources of the system messages.
 
    Data:
-     .rodata 0x389C88 (0xC, align 8)  "sc_sysmsg.c" -- emitted by func_002486E0 (owned)
-     .bss    0x4C7868 SysMsgRes (0xE0) D_004C7868 -- NOT clearly owned: its fields are read by
-             the code just before this unit (0x246170-0x2480EC: +0x4, +0x8, +0xC, +0x94, +0xD8),
-             so either the unit really starts earlier or the object is a shared global. */
+     .rodata 0x389C88  "sc_sysmsg.c" (func_002486E0)
+     .bss    0x4C7868  SysMsgRes (0xE0) D_004C7868, a shared global: its fields are also read by
+             the code before this unit (0x246170-0x2480EC: +0x4, +0x8, +0xC, +0x94, +0xD8) */
 
 #include "common.h"
 #include "linkdata.h"
@@ -40,8 +37,8 @@ void func_002486E0(void) {
     PackHeader *h;
     PackEntry *t;
     PackEntry *e; /* own register (a0 = h + 4) */
-    /* "*const": without it every r-> before the first loop is folded into %lo(D+ofs);
-       with it r stays in s0 like the original */
+    /* "*const": without it every r-> before the first loop is folded into %lo(D+ofs); with it r
+       stays in s0 */
     SysMsgRes *const r = &D_004C7868;
     h = func_001026A0(1, 0x25, 0, 1, 0, 0, "sc_sysmsg.c", 1584);
     r->buf = h;

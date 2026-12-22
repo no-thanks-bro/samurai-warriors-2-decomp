@@ -1,26 +1,17 @@
-/* tu_00106C80: written from scratch as a staging file (batch 252). The file map's rows
-   tu_00106C10_gs (from its third function: 0x106C80-0x106E30), tu_00106E30 (0x106E30-0x107830)
-   and tu_00107830 (0x107830-0x107928): 0x106C80-0x107928, 19 functions, the last MWCC code
-   before the GCC library island at 0x107928. Boundary: docs/notes/batch252.md, "Unit
-   boundary: tu_00106C80".
-
-   The TIM2 textures (a variant of Sony's tim2.c sample): the image upload (func_00106C80:
-   sceGsSetDefLoadImage / sceGsExecLoadImage), log2 and buffer width of a size
-   (func_00106D10 / func_00106D50), the size rounded to the GS block / page
-   (func_00106E30), the TEX0 words (func_00107000 / func_00107040 / func_00107080), the
-   TIM2 header checks (func_001071B0 .. func_001072F0), the CLUT and image upload of one
-   picture (func_00107310 / func_001074F0) and the entry points (func_00107650 and its three
-   wrappers, func_00107830 for a picture already in VRAM).
-
-   Data: none (D_0039C3AC is tu_00100DE0's .sbss word, extern). */
+/* tu_00106C80.c - 0x106C80-0x107928: the TIM2 textures (a variant of Sony's tim2.c sample). The
+   image upload (func_00106C80: sceGsSetDefLoadImage / sceGsExecLoadImage), log2 and buffer width of
+   a size (func_00106D10 / func_00106D50), the size rounded to the GS block / page (func_00106E30),
+   the TEX0 words (func_00107000 / func_00107040 / func_00107080), the TIM2 header checks
+   (func_001071B0 .. func_001072F0), the CLUT and image upload of one picture (func_00107310 /
+   func_001074F0) and the entry points (func_00107650 and its three wrappers, func_00107830 for a
+   picture already in VRAM). No data of its own. */
 
 #include "common.h"
 #include "types.h"    /* TexInfo; func_00106D10, func_00107000, func_00107040, func_001072C0, func_00107790 .. func_00107830 */
 
 /* ---- types ---- */
 
-/* the TIM2 picture header (Sony's TIM2_PICTUREHEADER at the file + 0x10): types.h's TexInfo
-   (batch 249: completed there from this file's view) */
+/* the TIM2 picture header (Sony's TIM2_PICTUREHEADER at the file + 0x10): types.h's TexInfo */
 typedef TexInfo T106Pic;
 
 /* libgraph's sceGsTex0 (u64 bitfields) */

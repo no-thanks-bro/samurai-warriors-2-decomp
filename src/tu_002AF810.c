@@ -1,14 +1,10 @@
-/* tu_002AF810: written from scratch as a staging file (batch 270). The file map's row
-   tu_002AF810 (0x2AF810-0x2B03C0, 7 functions), between src/SceneCharaSel.c and
-   src/SceneStageSel.c. Boundary: docs/notes/batch270.md, "Unit boundary: tu_002AF810".
-
-   A battle light flash: the colour table D_0038DB90 (QVec per kind, .rodata), the flash
-   state D_005C1D00 (0x30: position, colour, frames, the frame count, a radius; .bss, extern)
-   and the stage's ambience light (StgAmbient.c's file D_0039C640 and its tables D_0058E120 /
-   D_0058E150). func_002AF8A0 starts a flash (tu_00151020.c), func_002AF860 counts it down
-   (MotionManager.c), func_002AF830 clears it (StateBattle.c), func_002AF810 is a colour
-   (tu_001E2F60.c); func_002AF8E0 / func_002AF920 fetch the ambience's light vectors for
-   func_002AF950, the per-character light set-up (tu_00167600.c's func_00168AD0). */
+/* tu_002AF810.c - 0x2AF810-0x2B03C0: a battle light flash and the per-character light set-up. The
+   colour table D_0038DB90 (QVec per kind, .rodata), the flash state D_005C1D00 (.bss, 0x30:
+   position, colour, frames, the frame count, a radius) and the stage's ambience light
+   (StgAmbient.c's file D_0039C640 and its tables D_0058E120 / D_0058E150). func_002AF8A0 starts a
+   flash, func_002AF860 counts it down, func_002AF830 clears it, func_002AF810 is a colour;
+   func_002AF8E0 / func_002AF920 fetch the ambience's light vectors for func_002AF950, the
+   per-character light set-up. */
 
 #include "common.h"
 #include "types.h"          /* QVec, D_0039C640, func_00118BC0 */
@@ -35,8 +31,6 @@ typedef struct {
     QVec f10;           /* 0x10 */
 } T2AFAmb;
 
-/* ---- this unit ---- */
-
 //@ func_002AF810 0x2AF810
 QVec *func_002AF810(int k)
 {
@@ -52,7 +46,8 @@ void func_002AF830(void)
 //@ func_002AF860 0x2AF860
 void func_002AF860(void)
 {
-    T2AFFlash *f = &D_005C1D00;     /* the members directly: 42.9% */
+    T2AFFlash *f = &D_005C1D00;     /* through a pointer: the members directly give other
+                                       registers */
 
     if (f->left > 0) {
         f->left--;
@@ -65,7 +60,8 @@ void func_002AF860(void)
 //@ func_002AF8A0 0x2AF8A0
 void func_002AF8A0(QVec *pos, int k, int n, f32 r)
 {
-    T2AFFlash *f = &D_005C1D00;     /* the members directly: 35.0% */
+    T2AFFlash *f = &D_005C1D00;     /* through a pointer: the members directly give other
+                                       registers */
 
     vu0CopyVector(&f->pos, pos);
     vu0CopyVector(&f->col, &D_0038DB90[k]);
@@ -87,7 +83,7 @@ static void func_002AF920(QVec *a, int k)
     vu0CopyVector(a, D_0058E150[k]);
 }
 
-/* a model's per-frame block (0xD0; tu_001E2F60.c's E2Pk): the two light matrices */
+/* a model's per-frame block (0xD0): the two light matrices */
 typedef struct {
     u8 pad00[0x40];
     f32 l0[4][4];       /* 0x40 light directions */
@@ -166,7 +162,7 @@ typedef struct {
     u32 fBC;            /* 0xBC flags */
 } T2AFE;
 
-/* GameState.pl[] (types.h GsPlayer has pads at 0x1C..0x3F), a cast view as ItemModel.c's */
+/* GameState.pl[] (types.h GsPlayer has pads at 0x1C..0x3F), a cast view */
 typedef struct {
     u8 pad00[0x1C];
     u32 f1C;            /* 0x1C buff flags */

@@ -1,18 +1,11 @@
-/* tu_001145F0: written from scratch as a staging file (batch 274). The file map's row
-   tu_001145F0 (0x1145F0-0x114ED0, 7 functions), between the Sony sound library sd_call_00111E38
-   and tu_00114ED0_gs_cdvd. Boundary: docs/notes/batch274.md, "Unit boundary: tu_001145F0".
+/* tu_001145F0.c - 0x1145F0-0x114ED0: a small 3D sound library (tu_002E9440.c uses it): a
+   listener (camera matrix, position, direction, up, velocity, speed of sound), sound objects
+   (position, velocity, distances, roll-off, volume, the left / right gains and the Doppler
+   factor it computes) and voices (the SPU volumes and pitch made from an object). Its VU0 code
+   is Sony's libvu0 text with Sony's own registers (vf4..vf9), written as local inlines below.
 
-   A small 3D sound library (tu_002E9440.c is its only user): a listener (camera matrix,
-   position, direction, up, velocity, speed of sound), sound objects (position, velocity,
-   distances, roll-off, volume, the left / right gains and the Doppler factor it computes)
-   and voices (the SPU volumes and pitch made from an object). Its VU0 code is Sony's libvu0
-   text with Sony's own registers (vf4..vf9), written as local inlines below (include/vu0.h
-   has only vu0ApplyMatrixSony of them).
-
-   Data of this unit:
-     .data 0x35DE40-0x35DE70  D_0035DE40, the pitch table 2^(2^i / 4096), i = 0..11 - kept as an
-                              extern (the file map's .data row tu_00114ED0_gs_cdvd 0x35D6FC-
-                              0x35E050 is too wide: notes) */
+   Data of this unit: .data 0x35DE40-0x35DE70 D_0035DE40, the pitch table 2^(2^i / 4096), i =
+   0..11 - an extern. */
 
 #include "common.h"
 

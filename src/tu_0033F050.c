@@ -1,24 +1,19 @@
-/* tu_0033F050 (0x33F050-0x341060, 14 functions): written from scratch in batch 183 (staging
-   file tu_0033F1B0.c), promoted in batch 184. The file map's old rows tu_0033F050
-   (0x33F050-0x33F1B0, 1 function) and tu_0033F1B0 (0x33F1B0-0x341060, 13 functions) are
-   one file (joined in batch 184); boundary: docs/notes/batch183.md, "Unit boundary -
-   tu_0033F1B0".
+/* tu_0033F050.c - 0x33F050-0x341060: the side tests of a moving point against a stage-object box,
+   the routines of the tables D_00399520 / D_00399540 that tu_00212E40.c, tu_00341980.c and
+   func_0033F050 run. The hit record h (tu_00212E40.c T212Hit, here with its normal at 0x30) holds
+   the segment h->f0 .. h->f4; the caller leaves the test's arguments in the scratchpad: the
+   segment's direction (0x6E0 x, 0x6E8 z), its length (0x700), the box's side lengths + 0.2 (0x710
+   x, 0x714 z), the box (0x718) and the box grown by the radius (0x71C).
 
-   The side tests of a moving point against a stage-object box, the routines of the tables
-   D_00399520 / D_00399540 that tu_00212E40.c (func_002133F0 ...), tu_00341980 and
-   func_0033F050 run. The hit record h (tu_00212E40.c T212Hit, here with its normal at
-   0x30) holds the segment h->f0 .. h->f4; the caller leaves the test's arguments in the
-   scratchpad: the segment's direction (0x6E0 x, 0x6E8 z), its length (0x700), the box's
-   side lengths + 0.2 (0x710 x, 0x714 z), the box (0x718) and the box grown by the radius
-   (0x71C). Each test returns 1 when the segment crosses its side first: the hit point
-   h->f20 (the segment point a little before the side, clamped to the segment's own range),
-   the fraction h->f14 and the side's normal h->f30 (a .rodata vector); flag 0x4000 asks the
-   caller for a retry. func_0033F050 tests one side of a box alone; func_0033F1B0 pushes the
-   segment's end out of the box's nearest side or corner.
+   Each test returns 1 when the segment crosses its side first: the hit point h->f20 (the segment
+   point a little before the side, clamped to the segment's own range), the fraction h->f14 and the
+   side's normal h->f30 (a .rodata vector); flag 0x4000 asks the caller for a retry. func_0033F050
+   tests one side of a box alone; func_0033F1B0 pushes the segment's end out of the box's nearest
+   side or corner.
 
-   Data: the eight normals D_003994A0 .. D_00399510 (.rodata, used only here) and the
-   tables D_00399520 / D_00399540 (.rodata, also used by tu_00212E40.c and tu_00341980)
-   stay externs. */
+   Data:
+   .rodata D_003994A0 .. D_00399510  the eight normals
+           D_00399520 / D_00399540   the tables of the tests */
 
 #include "common.h"
 #include "types.h"          /* QVec */
@@ -82,7 +77,7 @@ static inline f32 t33f_max(f32 a, f32 b) {
 #define T33F_BOX SPR(T212Box *, 0x718)
 #define T33F_GROWN SPR(T212Box *, 0x71C)
 
-/* v clamped to the range of a and b (both bounds first, as the original orders them) */
+/* v clamped to the range of a and b (both bounds are computed first) */
 #define T33F_CLAMP(v, a, b)                         \
     {                                               \
         f32 lo_ = t33f_min(a, b);                   \
