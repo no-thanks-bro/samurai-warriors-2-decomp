@@ -158,3 +158,6 @@ row `tu_0024A750,c,0x24A750-0x24BF70,,,`, no data from C.
 
 **Whole unit tu_00353EC0** (study 332 Part J; alone in its commit): func_00353EC0 (0x340, global); row
 `tu_00353EC0,c,0x353EC0-0x354200,0x39B5C0-0x39B5E0,,` (the jump table from C).
+
+**Whole unit tu_0033A640** (study 328 Part H; alone in its commit): func_0033A640 (0x480, global); row `tu_0033A640,c,0x33A640-0x33AAC0,,,`, no data
+from C. It is the last function: no `INCLUDE_ASM` line of a game function is left in `src/`.
