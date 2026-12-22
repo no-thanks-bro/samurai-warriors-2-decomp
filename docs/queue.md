@@ -368,7 +368,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
   code).
 - [x] Part F: StatePreBattle: func_00231C50 (0x410, 96.5%, regs), func_00233120 (0x580, 94.6%,
   regs).
-- [ ] Part G: tu_0034B300: func_0034C1E0 (0x920, 59.9%, calls).
+- [x] Part G: tu_0034B300: func_0034C1E0 (0x920, 59.9%, calls).
 - [ ] Part H: SceneLoading: func_003542E0 (0x840, 91.8%, order).
 - [ ] Part I: tu_00268030: func_00268A00 (0x6B0, 63.5%, flow); tu_00190780: func_001909B0
   (0x130, 90.5%, flow), func_00190B60 (0x130, 82.9%, flow).

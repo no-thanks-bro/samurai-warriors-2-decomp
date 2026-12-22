@@ -220,3 +220,43 @@ Lead that was wrong: D_00378680 as a `const` struct object makes no difference i
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StatePreBattle__func_00231C50.c staging/fixes/StatePreBattle__func_00233120.c`
 -> `MATCH 260/260`, `MATCH 351/351`, `unit StatePreBattle: 27/27 MATCH, data OK`.
 For the next review: nothing.
+
+## Part G (tu_0034B300)
+
+**Summary.** func_0034C1E0 (0x920 bytes) MATCHES, 583 of 583 instructions; one fix file, nothing in the build changed.
+With it tu_0034B300 has no parked function left (10 of 10).
+
+| function | address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- | --- |
+| func_0034C1E0 | 0x34C1E0 | 0x920 | 59.9% | 10 | see the steps |
+
+| step | score |
+| --- | --- |
+| every step as `r = step() \|\| r;` on one variable, the two copies as an array copy and an element copy | 78.7% |
+| `f34 > f38` (not `f38 < f34`), the sum's address through the global, the `f40 - f3C` loads in order | 87.7% |
+| the lerp of each component as an inline `lerp(a, b, t)` with the difference a local | 95.9% |
+| the inline takes the goal first, `lerp(b, a, t)` | MATCH |
+
+Fix file: `staging/fixes/tu_0034B300__func_0034C1E0.c`. The function stays global (callers in StatePreBattle and tu_0023C8C0);
+it needs no header edit.
+
+New idioms:
+
+- *[code] A 16-byte vector copied twice from a global to a stack vector, the second time with loads of its own (`lwc1` x, y, z,
+  `swc1` x, y, then `lwc1` x again)*: two assignments, the first through a cast, the second a member of a global declared as
+  the vector union: `*(V4 *)o = *(V4 *)&D_X; o->a = D_X.a;` (D_X with its own label, `extern Vec D_005F3BC0;`). Both through a
+  cast, both as members, or one union assignment: a single copy (48 instructions short) - func_0034C1E0.
+- *[order] A lerp of x, y, z, w into a stack vector: the original computes all four and stores them at the end, ours stores each
+  one at once, whatever locals are used*: an inline per component, `o->a.x = lerp(D.b.x, D.a.x, t);`. The arguments are loaded
+  last to first: with (a, b, t) the goal is loaded first, with (b, a, t) the start - func_0034C1E0.
+- *[flow] A chain of `sltu s2, zero, v0; bnez s2; nop; sltu s2, zero, s1` and `li s1, 1; bnez v0; bnez s2; move s1, zero`
+  mixed*: all of them are `r = f() || r;` on one variable; a second variable in the chain changes which form comes out -
+  func_0034C1E0.
+- *[order] The loads of `n` and `k` swapped in `(f32)(n - k) / (f32)n`*: an inline taking `(k, n)` (`-k + n` does it too) -
+  func_0034C1E0.
+
+### Check (Part G)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0034B300__func_0034C1E0.c` -> `MATCH 583/583`,
+`unit tu_0034B300: 10/10 MATCH, data OK`.
+For the next review: nothing.
