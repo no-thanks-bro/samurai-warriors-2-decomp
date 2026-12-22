@@ -8244,3 +8244,16 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   ours with the addresses copied through registers*: the block pointer in a local (`bb = h->buf[i];`), then an inner
   `for (j = 0; j < 4; j++) { q = &bb->part[k].f280[j]; q->rgbaq = ...; }` that MWCC unrolls; the four stores written out by
   hand gave 83 - 94% (func_002696A0).
+- *[regs] from the first instruction on, a record pointer live through the whole function in t2 / t3 where the original has v1,
+  and a derived value used in two parts*: the **value** assigned again before the second part, `c = id | 0x80000000; p[3] = tex(c);
+  ...; c = id | 0x80000000; if (c & ...)`; the repeat folds away and costs no instruction (func_001B04F0: 66.4% -> 97.2%; then its
+  sibling func_001AF990, 83.2% -> MATCH). The pointer assigned again leaves an extra `lui; addiu`.
+- *[order] / [regs] `u = cell[i][0]; v = cell[i][1]` with the sum in a1 against v0, the `addu` operands swapped*: a local
+  `u16 *g = (u16 *)((u8 *)fn->cell + i * 4);`, then `u = g[0]; v = g[1];`; `g = fn->cell[i]` does not do it (func_001B04F0).
+- *[order] A screen word from `vftoi4`, `lw z; sra; sw` against `lw y; lw z; lw x`*: the conversion, `z >>= 4` and the XYZ word in
+  one inline that returns the u64 (`cp_xyz` in cmnparts.c), its result vector a local of the inline; five spellings written in the
+  function did not move it (func_001B04F0).
+- *[order] Two callers of one static callee disagree on the place of the callee's float parameters*: the callee's own code is the
+  same for every order, so compile all callers against each prototype in one round; a parked caller whose header blames an asm
+  callee is worth one run as soon as that callee is static C (func_001AF990: static with the scales after col gives func_001AFF60,
+  97.5% -> MATCH; static with the scales last gives func_001B0150).

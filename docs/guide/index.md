@@ -180,6 +180,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The pointers of one of several loops swapped with its counter → the pointers in that loop's block, the counter at function level 8210-8211 "The pointers of one of several loops"
 - A search loop's pointer set before the guard, original after it → index the array, no pointer in the for-init 8214-8215 "A search loop that sets its pointer"
 - Two float locals computed one after the other in each other's register (f1 / f2) → swap their declarations, keep the assignments in the original's order 8224-8225 "Two float locals computed one after the other hold each other's"
+- A record pointer live through the whole function in t2 / t3, original v1, and a derived value used in two parts → assign the value again before the second part (`c = id | 0x80000000;` twice) 8247-8250 "from the first instruction on, a record pointer live"
 
 ## [order] the same instructions in another order
 
@@ -248,6 +249,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `lh x; ...; sh` of a rect's x with a constant's `lui` in v1, ours in a3 → store the raw value first and read it back, `r[0] = x; r[1] = y; r[0] = r[0] * s + ...;` 8216-8218 "A rounded value stored to a rect that the same expression also reads"
 - A rect with a constant x and a computed y, the tail's stores in another order → `r[1] = y;` before `r[0] = 0x100;` 8228-8229 "A rect with a constant x and a computed y"
 - A block of GS words, the UV stores first, the colour stores last, the alpha's `trunc.w.s; mfc1` among the UV words → the alpha in an int local before the UV words, the colour in a u64 local after them 8233-8236 "A block of GS words with the alpha's conversion in the middle"
+- `cell[i][0]` / `cell[i][1]` with the sum in a1, the `addu` operands swapped → `u16 *g = (u16 *)((u8 *)fn->cell + i * 4);`, then `g[0]`, `g[1]` 8251-8252 "with the sum in a1 against v0"
+- A screen word from `vftoi4`, its loads in another order → the conversion, `z >>= 4` and the XYZ word in one inline that returns the u64 8253-8255 "A screen word from `vftoi4`"
+- Two callers of a static callee disagree on the place of its float parameters → all callers against each prototype in one round 8256-8259 "Two callers of one static callee disagree"
 
 ## [code] instructions added or missing
 

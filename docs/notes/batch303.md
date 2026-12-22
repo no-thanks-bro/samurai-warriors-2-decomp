@@ -180,3 +180,23 @@ Two: a value set in the for-init after the counter; four constant stores as an i
   where): a value set in their main loop's for-init is a form their headers do not list. Not tried here (parked).
 - `mn_scr` / `mn_xyz` now stand under other names in four units (MiniMap, tu_00260250, here, and `ps_scr` in PartsSugo6);
   `st_time` in three: candidates for a shared header.
+
+## Part H
+
+### Summary
+
+Study 316's last fix files go in, two commits. First cmnparts, one group, all MATCH: +3 functions, 3552 bytes. The unit is at 38 of
+40; its two asm functions are the parked func_001AF1F0 (81.2%) and func_001B0150 (96.8%).
+
+| address | size | linkage | outside the function |
+| --- | --- | --- | --- |
+| 0x1AF990 | 0x5D0 | static | its prototype: `static`, the two scales between col and alpha |
+| 0x1AFF60 | 0x1F0 | global | - |
+| 0x1B04F0 | 0x620 | global | its prototype: returns int, `u32 *out` (as tu_00268030.c has it) |
+
+No compile runs were needed: after the two prototype edits `tools/check_fixes.py --apply` on the three files gave 3 MATCH, unit
+38/38, data OK.
+
+- The improved func_001B0150 is over its parked file, its header rewritten for the unit as it is now (96.8%, 4 bad).
+- `vu0.h` moved from the middle of the unit to its include block; the unit's head comment brought up to date.
+- Four idioms at the end of `docs/guide/idioms.md`, one index line each.
