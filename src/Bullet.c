@@ -8,7 +8,7 @@
    func_001B2E80 a random direction in the XZ plane, func_001B2F90 the nearest character in
    front of a direction, func_001B3410 starts an effect object from its record, func_001B3320
    the same against a character's height, func_001B3A30 releases its sound / effect handles,
-   func_001B3A90 the per-frame step (a giant, still asm), func_001B4A30 the release. */
+   func_001B3A90 the per-frame step, func_001B4A30 the release. */
 
 #include "common.h"
 #include "linkdata.h"
@@ -40,13 +40,16 @@ typedef struct {
     u8 f38;             /* 0x38 -> f80 */
     u8 f39;             /* 0x39 -> f74 speed */
     u8 f3A;             /* 0x3A */
-    u8 pad3B;
+    u8 f3B;             /* 0x3B added to f80 per frame */
     u8 f3C;             /* 0x3C -> f7C */
-    u8 pad3D[3];
+    s8 f3D;             /* 0x3D turn of f20, degrees per frame */
+    u8 f3E;             /* 0x3E added to f7C per step */
+    u8 f3F;             /* 0x3F drift speed along f50 */
     u8 f40;             /* 0x40 nonzero: random turn (func_001B2E80) */
     s8 f41;             /* 0x41 yaw, degrees */
     s8 f42;             /* 0x42 pitch, degrees */
-    u8 pad43[2];
+    u8 f43;             /* 0x43 the record it goes on with (flag 0x400) */
+    u8 pad44;
     u8 f45;             /* 0x45 sound / effect id, 0xFF = none */
     u8 pad46[2];
 } BulletOwner;
@@ -78,8 +81,8 @@ typedef struct {
     void *f9C;          /* 0x9C */
     BulletInst *fA0;    /* 0xA0 */
     Chara *fA4;         /* 0xA4 the aimed-at character */
-    int fA8;            /* 0xA8 */
-    int fAC;            /* 0xAC */
+    u32 fA8;            /* 0xA8 steps done */
+    f32 fAC;            /* 0xAC fall speed (flag 4) */
     u64 fB0;            /* 0xB0 */
     void *fB8;          /* 0xB8 */
 } Bullet;
@@ -91,6 +94,23 @@ ModelInst *func_001C5B70(void);          /* ModelManager.c (global, not in Model
 void func_00257A50(int k, void **a, void **b, void **c, BulletVec *p, BulletVec *d, Chara *o);
                                          /* tu_00257480 (asm) */
 void func_00258570(void *a, void *b, void *c);  /* tu_00257480.c (HxFx *, HxFx *, HxSlot *) */
+
+void func_001FAEB0(void *a, void *b);    /* StgTexture.c (BulletHit *, unused) */
+
+/* func_001FAEB0's hit record (types.h's SecHit is 0x30, the callbacks keep a normal behind it:
+   tu_00332E20.c's T33Hit) */
+typedef struct {
+    void *f00;          /* 0x00 from */
+    void *f04;          /* 0x04 to */
+    Chara *f08;         /* 0x08 */
+    f32 f0C;            /* 0x0C */
+    f32 f10;            /* 0x10 */
+    f32 f14;            /* 0x14 */
+    union { int w; u8 b; } f18; /* 0x18 */
+    u8 pad1C[4];
+    BulletVec f20;      /* 0x20 hit point */
+    BulletVec f30;      /* 0x30 hit normal */
+} BulletHit;
 
 /* ---- this file ---- */
 
@@ -127,7 +147,7 @@ static inline f32 blt_rnd(f32 lo, f32 hi) {
     return lo + s * (f32)k;
 }
 
-/* static (batch 290): only this file calls it (func_001B3410, the asm func_001B3A90);
+/* static (batch 290): only this file calls it (func_001B3410, func_001B3A90);
    static, MWCC keeps v0 out of the constants of func_001B3410's call to it - with a
    global func_001B2E80 the caller's -pi / pi take v1 / v0, the original a0 / v1. */
 //@ func_001B2E80 0x1b2e80
@@ -296,7 +316,7 @@ void func_001B3410(Bullet *e, BulletOwner *a, BulletVec *b, BulletVec *c, Chara 
         }
     }
     e->fA8 = 0;
-    e->fAC = 0;
+    e->fAC = 0.0f;
 }
 
 //@ func_001B3A30 0x1b3a30
@@ -309,10 +329,220 @@ void func_001B3A30(Bullet *e) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/Bullet", func_001B3A90);
-
 extern void func_0016B1C0(void *, Bullet *);
+void func_001B4A30(Bullet *p);
 void func_001B4B40(Bullet *p);
+void func_001B4B70(Bullet *p, BulletOwner *q);
+
+/* the sideways drift f60 along f50 at f3F a frame; past the radius f40 (and moving outwards)
+   a new random direction towards the other side */
+#define BLT_DRIFT(e, r, dt) \
+    if ((r)->f40 > 0) { \
+        BulletVec q; \
+        f32 w = (f32)(int)(r)->f40 * (f32)(int)(r)->f40; \
+        vu0ScaleVector(&q, &(e)->f50, (f32)(int)(r)->f3F * (dt)); \
+        vu0AddVector(&(e)->f60, &(e)->f60, &q); \
+        if (vu0InnerProduct(&(e)->f60, &(e)->f50) > 0.0f && \
+            vu0Distance2XZ(&(e)->f60, (void *)0x700000C0) > w) { \
+            func_001B2E80(&(e)->f50, -1.5707964f, 1.5707964f, \
+                          BLT_WRAP(3.1415927f + vu0Micro30((e)->f50.x, (e)->f50.z))); \
+        } \
+    }
+
+/* parameter record k of the file at D_0039C4F0 */
+static inline BulletOwner *blt_rec(int k) {
+    BulletOwner *t = (BulletOwner *)((u8 *)D_0039C4F0 + 0x10);
+    return &t[k];
+}
+
+/* the per-frame step: grows and moves the object, homes in on fA4, tests the way from f40 to
+   f30 against the walls and the ground, feeds the effect's direction, counts f84 down and then
+   goes on with the record f43 or releases the object */
+//@ func_001B3A90 0x1b3a90
+void func_001B3A90(Bullet *e, f32 dt) {
+    BulletVec v;
+    BulletVec s;
+    BulletVec m[4];
+    BulletOwner *r;
+    f32 w;
+    if (!e->b0) {
+        return;
+    }
+    r = e->f70;
+    if (e->f88 != NULL) {
+        dt *= e->f88->m.f6C;
+    } else {
+        dt *= D_0039BF7C;
+    }
+    if (e->fA8 != 0) {
+        vu0CopyVector(&e->f40, &e->f30);
+    }
+    if (!e->b2) {
+        e->f78 += (int)r->f3A * dt;
+        e->f80 += (int)r->f3B * dt;
+        e->f7C += (int)r->f3E;
+        switch (r->f35) {       /* 0 flies on its own, 1 stays with its owner */
+        case 0:
+            vu0ScaleVector(&s, &e->f10, e->f74 * dt);
+            vu0AddVector(&e->f00, &e->f00, &s);
+            vu0Micro70(m, (void *)0x70000000, 3.1415927f * r->f3D / 180.0f);
+            vu0ApplyMatrix(&e->f20, m, &e->f20);
+            vu0ScaleVector(&v, &e->f20, e->f7C);
+            BLT_DRIFT(e, r, dt);
+            vu0AddVector(&e->f30, &v, &e->f00);
+            vu0AddVector(&e->f30, &e->f30, &e->f60);
+            break;
+        case 1:
+            vu0CopyVector(&e->f00, &e->f88->f90);
+            vu0CopyVector(&e->f10, &e->f88->f70);
+            w = r->f3D * dt;
+            vu0Micro70(m, (void *)0x70000000, 3.1415927f * w / 180.0f);
+            vu0ApplyMatrix(&e->f20, m, &e->f20);
+            vu0ScaleVector(&v, &e->f20, e->f7C);
+            BLT_DRIFT(e, r, dt);
+            vu0AddVector(&e->f30, &v, &e->f00);
+            vu0AddVector(&e->f30, &e->f30, &e->f60);
+            break;
+        }
+    }
+    if (r->f30 & 4) {
+        e->fAC += dt;
+        e->f00.y += e->fAC;
+    }
+    if (r->f30 & 0x10000) {     /* turns towards fA4 */
+        if (e->fA4 != NULL) {
+            if (!e->fA4->f11C || !e->fA4->b198_1) {
+                e->fA4 = NULL;
+            } else if (5.0f < (f32)e->fA8) {
+                BulletVec d;
+                f32 t;
+                f32 u;
+                vu0SubVector(&d, &e->fA4->f90, &e->f30);
+                d.y = 0.0f;
+                vu0Normalize(&d, &d);
+                t = ((f32)e->fA8 - 5.0f) / 60.0f;
+                u = 1.0f - (1.0f > t ? t : 1.0f);
+                if (!(0.0f <= vu0InnerProduct(&d, &e->f10)) || (e->fA4->m.f30->f18 & 0x800)) {
+                    e->fA4 = NULL;
+                    vu0ScaleVector(&e->f50, &e->f50, 0.25f * u);
+                } else {
+                    vu0ScaleVector(&e->f50, &d, 0.25f * u);
+                }
+            }
+        }
+        vu0AddVector(&e->f10, &e->f50, &e->f10);
+        vu0Normalize(&e->f10, &e->f10);
+    }
+    if (!(r->f30 & 0x20000000)) {
+        BulletVec p;
+        int k = (r->f30 & 0x4000000) ? 0 : 1;
+        if (r->f30 & 0x80000) {
+            if (0.0001f < vu0Distance2(&e->f40, &e->f30)) {
+                BulletHit h;
+                h.f00 = &e->f40;
+                h.f04 = &e->f30;
+                h.f08 = NULL;
+                h.f0C = e->f78;
+                h.f10 = e->f80;
+                func_001FAEB0(&h, (void *)k);
+                if (h.f18.w & 0x8000) {
+                    vu0CopyVector(&e->f30, &e->f40);
+                } else if (h.f18.w & 0xFF) {    /* bounces off the wall */
+                    BulletVec m2[4];
+                    f32 a;
+                    f32 b;
+                    vu0UnitMatrix(m2);
+                    a = vu0Micro30(e->f10.x, e->f10.z);
+                    a += 3.1415927f;
+                    if (a > 3.1415927f) {
+                        a -= 6.2831855f;
+                    }
+                    b = a - vu0Micro30(h.f30.x, h.f30.z);
+                    if (b > 3.1415927f) {
+                        b -= 6.2831855f;
+                    } else if (b < -3.1415927f) {
+                        b += 6.2831855f;
+                    }
+                    b *= -2.0f;
+                    e->f10.x *= -0.6f;
+                    e->f10.z *= -0.6f;
+                    vu0Micro70(m2, m2, b);
+                    vu0ApplyMatrix(&e->f10, m2, &e->f10);
+                }
+            }
+        } else {
+            if (0.0001f < vu0Distance2XZ(&e->f40, &e->f30)) {
+                BulletHit h;
+                BulletVec a;
+                BulletVec b;
+                vu0CopyVector(&a, &e->f40);
+                vu0CopyVector(&b, &e->f30);
+                h.f00 = &a;
+                h.f04 = &b;
+                h.f08 = NULL;
+                h.f0C = e->f78;
+                h.f10 = 2.0f * e->f80;
+                func_001FAEB0(&h, (void *)k);
+                if (h.f18.b) {
+                    if (r->f30 & 0x100) {
+                        vu0CopyVector(&e->f30, &e->f40);
+                    } else {
+                        vu0CopyVector(&e->f30, &h.f20);
+                        e->f84 = 0.0f;
+                    }
+                }
+            }
+        }
+        vu0CopyVector(&p, &e->f30);
+        p.y = e->f40.y;
+        if (r->f30 & 1) {
+            e->f30.y = func_001FA700(&p);
+        } else if (r->f30 & 0x80000) {
+            f32 y = func_001FA700(&p);
+            if (y < e->f30.y) {
+                e->f00.y = e->f30.y = y - dt;
+                e->fAC = 0.0f;
+                vu0ScaleVector(&e->f10, &e->f10, 0.6f);
+            }
+        } else {
+            f32 y = func_001FA700(&p);
+            if (y < e->f30.y) {
+                e->f30.y = y;
+                e->f84 = 0.0f;
+            }
+        }
+    }
+    if (e->f70->f45 == 0x75) {
+        if (e->fB8 != NULL) {
+            BulletVec *d = ((BulletVec **)e->fB8)[1];
+            vu0SubVector(d, &e->f30, &e->f40);
+            vu0Normalize(d, d);
+        } else if (e->f98 != NULL) {
+            BulletVec *d = *(BulletVec **)((u8 *)e->f98 + 0xF8);
+            vu0SubVector(d, &e->f30, &e->f40);
+            vu0Normalize(d, d);
+        }
+    }
+    if (!e->b1) {
+        e->f84 -= dt;
+        if (e->f84 <= 0.0f) {
+            e->f84 = 0.0f;
+            if (r->f30 & 0x400) {
+                Chara *o = e->f88;
+                u16 g = e->f96;
+                BulletOwner *n = blt_rec(r->f43);
+                func_001B3A30(e);
+                func_001B4B40(e);
+                func_001B3410(e, n, &e->f30, &e->f20, o);
+                func_001B4B70(e, n);
+                e->f96 = g;
+            } else {
+                func_001B4A30(e);
+            }
+        }
+    }
+    e->fA8++;
+}
 
 //@ func_001B4A30 0x1b4a30
 void func_001B4A30(Bullet *p) {
@@ -334,7 +564,7 @@ void func_001B4A30(Bullet *p) {
     p->fA4 = 0;
     p->f96 = 3;
     p->fB0 = 0;
-    p->fAC = 0;
+    p->fAC = 0.0f;
     p->fA0 = NULL;
     p->f98 = 0;
     p->f9C = 0;

@@ -102,6 +102,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `c.le.s 0, t; bc1t` / `c.lt.s 1, t; bc1t` that skip the arm, ours the operands round and `bc1f` → the constant on the left: `0.0f > t`, `1.0f >= t` 8221-8223 "A range test or clamp whose `bc1t` skips the arm"
 - `xori; sltiu; beqz` in one table choice, a plain `bne` in another → a u8 inline in the first, a macro on the member in the second 8294-8296 "in one table choice and a plain"
 - `xori; sltiu; bnez J; nop; xori; sltiu; J: bnez`, ours with a pad nop before J → `int k = (u8)KIND; int r = k == X; return r || k == Y;` 8327-8329 "with no pad nop before J"
+- `c.le.s 1.0, t; bc1t` to the 1.0 arm of a MIN, ours `bc1f` or a materialised bool → `1.0f > t ? t : 1.0f` 8365-8367 "a MIN with 1.0 whose"
 
 ## [regs] same instructions, other registers
 
@@ -198,6 +199,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `bne` of a loaded byte and a two-arm inline's value, operands swapped → the inline's result in an enum local, the byte on the left 8335-8337 "value of a two-arm inline"
 - The two `lui`s of a pair of byte stores in each other's register → store through the enclosing block's members 8338-8340 "of a pair of byte stores in each other"
 - `vu0Micro70` with the matrix address one register off and `lui 0x7000` too early → the angle in a local set before the call 8360-8361 "the matrix address one register off"
+- The object pointer in s1 for s2 through the whole function, one late block saves values over calls → that block's plain loads before its record pointer 8368-8370 "Every use of the object pointer in s1 for s2"
+- `vu0Micro70` with `K * (x * dt) / 180`, the matrix address and the constants in other registers → the inner product `w = x * dt;` in a local 8373-8375 "only the inner product in a local"
 
 ## [order] the same instructions in another order
 
@@ -282,6 +285,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The tail of a digit loop (`srl; lui 0x6666; mult` of the `/ 10` among the last stores) in another order → the division in the loop head, `i++, a /= 10` 8354-8357 "The tail of a digit loop"
 - Address sums of `&b->part[k].x[4 - i]` after a vector's member stores, mixed with them in the original → the pointer assignment first 8358-8359 "A vector filled member by member"
 - Two constants' `lui` swapped before two scales of one parameter (`1 + 3 * p * p`, `1 + p`) → the longer one first, with the products that use it 8362-8364 "Two scales from one parameter"
+- `addiu base, 0x10` before the scaled index is added, ours adds 0x10 last → an inline with the table in a pointer local 8371-8372 "of a record in a loaded file, ours adds 0x10 last"
 
 ## [code] instructions added or missing
 

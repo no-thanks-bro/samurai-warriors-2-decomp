@@ -271,7 +271,7 @@ first (its "same unit" and "nearest parked" lines name the model), at most ten r
 Units of this item: Bullet, ScenePreBattle, StgAmbient, tu_0020A1F0; Part E: what study
 318 Parts F / G left.
 
-- [ ] Part A: func_001B3A90 (Bullet, 0xFA0).
+- [x] Part A: func_001B3A90 (Bullet, 0xFA0).
 - [ ] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
 - [ ] Part C: func_0021EB30 (StgAmbient, 0xA20).
 - [ ] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).

@@ -8362,3 +8362,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] Two scales from one parameter, `1 + 3 * p * p` and `1 + p`: the constants' `lui` in swapped order*: the statement whose
   value needs more goes first, with the two products that use it (`z2 = ...; w2 = ...; h2 = ...; z = ...; w = ...; h = ...;`;
   func_00270C00). The same for `p * 2.0f` and `1.0f + p * p`: the second first, then `p = p * 2.0f;`.
+- *[flow] `c.le.s 1.0, t; bc1t A; b J; A: mov.s t, 1.0` (a MIN with 1.0 whose `t` arm falls through), ours `c.lt.s t, 1.0; bc1f`
+  (`MIN(t, 1.0f)`) or `c.le.s; bc1f`*: the ternary with the constant on the left, `1.0f > t ? t : 1.0f`; `!(1.0f <= t) ? t : 1.0f`
+  materialises the bool (5 instructions more) (func_001B3A90).
+- *[regs] Every use of the object pointer in s1 for s2, the owner / group values saved over a restart block in each other's
+  registers*: the order of the block's locals - the two plain loads first, the record pointer (from an inline) last, `o = e->f88;
+  g = e->f96; n = blt_rec(r->f43);`: 118 bad -> MATCH. Where they are declared (block or function) changes nothing (func_001B3A90).
+- *[regs] `sll; addu; addiu base, base, 0x10; sll; addu` of a record in a loaded file, ours adds 0x10 last*: an inline with the
+  table in its own pointer local, `T *t = (T *)((u8 *)FILE + 0x10); return &t[k];` (func_001B3A90).
+- *[order] / [regs] `vu0Micro70(m, SPR, K * (x * dt) / 180.0f)`: the constants' `lui; ori` and the matrix address in other
+  registers*: only the inner product in a local by its own statement, `w = x * dt;`; the whole angle in the local does nothing
+  here (compare func_00270C00) (func_001B3A90).

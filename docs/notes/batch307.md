@@ -1,5 +1,26 @@
 # Batch 307 (real build): fresh functions of four units, study 318's last files
 
+## Part A
+
+### Summary
+
+func_001B3A90 (Bullet, 0x1B3A90, 0xFA0, the per-frame step of an effect object) MATCH from the asm: **+1 function, 4,000 bytes**.
+Global (MotionManager calls it). func_001B4B70 (parked, 85.7%, not tried here) is the unit's only asm function left.
+
+- Runs with a score: 74.1% (the first draft), 85.8%, 86.4% (38 versions), MATCH (42 versions).
+- 74.1 -> 85.8%: u8 values through `(int)`, the constant on the left of the float compares, `r = e->f70` after the early return.
+- 85.8% -> MATCH: `w = r->f3D * dt;` in a local, the record pointer through the inline `blt_rec`, `1.0f > t ? t : 1.0f`, the wrapped
+  angle in its own local, and in the restart block the two loads before the record pointer.
+- The twins gave nothing (0.22 at best); the unit's own functions gave the types, `BLT_WRAP` and the inlines.
+- `BulletOwner` got f3B, f3D, f3E, f3F and f43; `Bullet.fA8` is u32 and `fAC` f32 now. `BulletHit` (0x40) is private to the unit: the
+  same record as tu_00332E20.c's `T33Hit` (types.h's SecHit without the normal).
+- Two cases of the switch share the drift step; it is the macro `BLT_DRIFT`, since an inline would keep the float helpers as calls.
+- Four idioms at the end of `docs/guide/idioms.md`.
+
+### For the next review
+
+- `func_001B4B70`'s parked file is a standalone file with its own types; the unit now has a prototype with `BulletOwner *`.
+
 ## Part E
 
 ### Summary
