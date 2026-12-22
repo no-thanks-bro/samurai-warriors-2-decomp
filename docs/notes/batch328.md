@@ -114,3 +114,29 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/
 - A parked file that says "the load moves behind ..." or "is propagated": the value read through `T *const q = &x;` first.
 - A random or searched index used once inside a vu0 operand: the nested-inline form of func_003037D0.
 - func_003037D0 is a static candidate (its only caller, func_003031A0, is C in the unit); not tried.
+
+## Part D
+
+**Summary.** SceneTitle: the LZ unpackers func_002A8F10 and func_002A9000 (0xF0 each, were 56.7%) **MATCH**, and with them their
+siblings of Part E func_002A90F0, func_002A91E0 (0xF0) and func_002A9360 (0x40, was 33.3%): five fix files, the unit is all C with
+them. **Part E has only func_00211A80 left.**
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_002A8F10 | 0x2A8F10 | 0xF0 | 9 (about 1000 versions) | declaration order: p and the copy length (its own variable) before start and lit; first statements code, lit, f, m, n, start |
+| func_002A9000 / 90F0 / 91E0 | 0x2A9000.. | 0xF0 | 1 | the same macro `ST_UNLZ(name, B)` with B = 11 / 12 / 13 |
+| func_002A9360 | 0x2A9360 | 0x40 | 6 (about 130 versions) | the unpackers static C above it; StLz.size as u32, the type of func_00102D80's parameter |
+
+Check: `tools/check_fixes.py --unit-file <src/SceneTitle.c with the sed line of the 9360 file> staging/fixes/SceneTitle__func_002A*.c`
+-> five MATCH, unit 71/71, data OK; the four unpackers alone against the live unit: MATCH, 70/70.
+
+### Idioms (Part D)
+
+- `[regs]` a loop with more values than registers: `regwhatif.py --passes` shows values that live through the whole loop "stuck"
+  (25 neighbours or more, coloured first) where the original has them in the LAST registers (t6, t7) -> values are scanned in
+  declaration order, and each one pushed takes a neighbour from all later ones: declare the short-lived locals (a pointer, a
+  counter as its own variable instead of a reused one) BEFORE the two that must come unstuck, the ones that stay stuck first of
+  all; and set the two as late as possible, since the values of the set-up block count as neighbours too (func_002A8F10).
+- `[order]` `daddu s0, a0; lw a1, 4(s0); jal; addiu a0, 0x10`, ours loads through a0 before the copy -> the argument's type is not
+  the parameter's (int field, u32 parameter): the conversion makes MWCC evaluate it first. Give the field the parameter's type; a
+  cast `(u32)p->f` does not help, `*(u32 *)&p->f` does (func_002A9360).
