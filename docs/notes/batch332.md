@@ -199,3 +199,10 @@ Leads for others:
   first and second idiom above.
 - A `[order]` miss at 98-99% where two loads before a switch or a compare are exchanged: both as
   arguments of an inline, with and without `opt_propagation off`.
+
+## Part F - tu_00197AB0: func_00197C10, func_00198C20, func_00199510
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_00197C10 | 0x140 | MATCH (was 97.5%), 1 run | the hit leaves the loop with a `goto` to the end of the function, the loop's normal end has its own `return r;`, case 1 sets `r` and breaks |
+| func_00198C20 | 0x1F0 | MATCH (was 71.4%), 1 run | the parked text unchanged, once func_00197C10 is static C: the two fix files go in together |
