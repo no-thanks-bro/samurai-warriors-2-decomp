@@ -136,3 +136,44 @@ fix files: 3   MATCH 3
 Nothing to decide. Apply Parts A, B and C together, with the new parameter order. func_002A7670 (the
 same wrapper with one more int) still has its floats last: if a caller shows this `[order]` miss,
 change it the same way. func_002A1970 calls func_002A7610 twice: use the new order there.
+
+## Part D
+
+### Summary
+
+func_002A11B0 (SceneTitle, 0x7C0, never tried before): **MATCH**, fix file
+`staging/fixes/SceneTitle__func_002A11B0.c`. It draws pack image 0x3F centred on x, y at twice its
+size; over t 0..1 it fades in, then grows to double that size while it fades out.
+
+**No edit outside the function is needed.** Written `static` like its siblings (its only caller is
+func_002A1970, asm, this unit). Checked against the live unit alone, and with Parts A, B and C's files on a
+copy with the edits those need (all four MATCH, unit 65/65, data OK):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/SceneTitle__func_002A11B0.c
+MATCH        staging/fixes/SceneTitle__func_002A11B0.c  494/494  head +28, desc +2 lines
+unit SceneTitle: 62/62 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2A11B0 | 0x7C0 | 4 | the model `t1b5_scr` / `T1B5_PT` (tu_001B5390.c, func_001B75D0) for the four corners; func_002A0C60 for the packets; then the place of the alpha and colour statements |
+
+### Idioms
+
+- `[order]` / `[regs]` / one `nop` short in a block of GS words (UV stores first, the four colour
+  stores last, the alpha's `trunc.w.s ... mfc1` in the middle of the UV words) -> the alpha in an int
+  local **before** the UV words, the colour word into a u64 local **after** them, then the four
+  stores (100%; the conversion inside the colour expression at the same place 96.0%, the colour
+  before the UV words 93.3%). One sweep over the places of the two statements found it.
+- `[code]` `mtc1; nop` where the original has a second `lwc1` of an int local whose address was
+  taken -> `w *= 2.0f; h *= 2.0f;`, not `w = (int)((f32)w * 2.0f)`.
+- `[flow]` a clamp `c.le.s 1, s; bc1t` -> `if (1.0f > s) { s = 1.0f; }` (Part A's rule: the constant
+  on the left); an fmax inline gives other branches.
+
+### For the next review
+
+Nothing to decide. `t1b5_scr` / `T1B5_PT` now has the same code in tu_001B5390.c and here (MiniMap.c and
+PartsSugo6.c hold the 1936-only form): a candidate for a shared header. func_002A1970 calls this
+function with two s16 values and a float.

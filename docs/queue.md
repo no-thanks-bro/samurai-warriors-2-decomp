@@ -312,7 +312,7 @@ tu_001652F0 (the real-build lane stays out).
 - [x] Part B: func_0029F470 (SceneTitle, 0x690; it and Part A share the twin
   func_00311390 of tu_0030BFF0.c - look at each other's result first).
 - [x] Part C: func_0029ECB0 (SceneTitle, 0x7C0).
-- [ ] Part D: func_002A11B0 (SceneTitle, 0x7C0).
+- [x] Part D: func_002A11B0 (SceneTitle, 0x7C0).
 - [ ] Part E: func_001B04F0 (cmnparts, 0x620).
 - [ ] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
   tu_00151020.c - func_00156EB0 and the unit's pad-field macros, `docs/notes/batch289.md`).
