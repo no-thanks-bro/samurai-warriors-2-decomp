@@ -51,3 +51,55 @@ out, m per curve, the mc copies last), `f32 t; f32 step;`. Both fix files may ca
 ### For the next review
 
 Nothing to decide.
+
+## Part B
+
+### Summary
+
+func_002B2F90 (SceneStageSel, 0x14D0, never tried before): **MATCH**, two fix files that go in
+**together**: `staging/fixes/SceneStageSel__func_002B2F90.c` and
+`staging/fixes/SceneStageSel__func_002B05B0.c`. It draws the ring of the stage pictures (the stage
+list `list` / `n` / `cur`), Part A's sibling.
+
+**Edits outside the function**: func_002B05B0 (static, already C, its only caller is func_002B2F90)
+takes the floats before the last two ints, `(int i, int j, s16 *pt, u8 *col, f32 sx, f32 sy, int c,
+int b)` - its own fix file; it matches in both forms. The prototype of func_002B2F90 becomes `static`
+(the only caller is func_002B6D50, C, same unit; `check_fixes.py` does it). The head is Part A's word
+for word (left out where the unit has it) plus the extern D_0038DD1C (`.rodata`, 17 floats, stays in
+asm) and the inline `ss_min` (EE `min.s`). No data range. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/SceneStageSel__func_002B*.c
+MATCH        staging/fixes/SceneStageSel__func_002B05B0.c  25/25
+MATCH        staging/fixes/SceneStageSel__func_002B1D00.c  1188/1188
+MATCH        staging/fixes/SceneStageSel__func_002B2F90.c  1332/1332
+unit SceneStageSel: 37/37 MATCH, data OK
+```
+
+func_002B2F90 without the func_002B05B0 file: 98.1%.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2B2F90 | 0x14D0 | 2 + the check of the fix files | Part A's fix file as the model: 98.6% on the first run; then the two forms below |
+| 0x2B05B0 | 0x70 | (same runs) | was C already; parameter order only |
+
+### Idioms
+
+- `[order]` `mula.s s, b; madd.s (1 - s), a` where ours has `mula.s (1 - s), a; madd.s s, b` -> in a sum
+  of two products the **second** one is the `mula`: write `(1.0f - s) * a + s * b`.
+- `[order]` a call's `mov.s f12` before `t0` / `t1` with an int in the `jal` slot, ours the ints first ->
+  the floats stand before the last ints in the callee's parameter list (as func_002B0480 / 04E0 / 0550
+  of this unit); the callee's own code is the same in both forms.
+- One table read as `lui %hi(D + 0)`, `(D + 4)`, `(D + 8)` with one index register: one array and
+  `T[k]`, `T[k + 1]`, `T[k + 2]`; its first symbol (D_0038DD1C) is the array, the later ones are not
+  objects of their own (D_0038DD3C is `T[8]`).
+
+### For the apply part
+
+Put the three SceneStageSel fix files in with one `check_fixes.py --apply`. By hand after it: the
+unit's head comment still says func_002B1D00 / func_002B2F90 are not attempted (then 37 of 38 match,
+func_002B5960 stays parked) and the comment above func_002B0550 calls its two callers asm.
+
+### For the next review
+
+Nothing to decide. Left in the unit after the apply part: func_002B5960 (parked, 63.8%).
