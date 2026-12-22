@@ -344,7 +344,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
 
 - [x] Part A: sc_ctrl: func_001894D0 (0xC0, 95.7%, code), func_00183A20 (0x350, 91.0%, order),
   func_001898D0 (0x110, 90.8%, flow).
-- [ ] Part B: sc_ctrl: func_00183F40 (0x810, 70.2%, flow).
+- [x] Part B: sc_ctrl: func_00183F40 (0x810, 70.2%, flow).
 - [ ] Part C: tu_0034D1E0: func_0034FF80 (0x7B0, 98.0%, order).
 - [ ] Part D: tu_0034D1E0: func_0034DEF0 (0x780, 16.3%, code); tu_00250FD0: func_00254940
   (0xD0, 98.0%, order), func_00254AB0 (0x160, 97.7%, order).
