@@ -252,3 +252,89 @@ So the lead is used up for the parked files as they are now.
 - The scan is a cheap check for new parked files: `tools/card.py` could print "N vu0CopyVector pairs in the asm" for a
   function (real-build lane).
 - The full build was not run (harness-only).
+
+## Part F
+
+### Summary
+
+Three of the four files taken **MATCH**, as fix files; the fourth did not move.
+
+- func_001EA8C0 (StateConfig, 0x1F0, writes a pad set-up back into the game state; parked at 82.1%): `staging/fixes/StateConfig__func_001EA8C0.c`.
+- func_001EAAB0 (StateConfig, 0xC0, tells whether that set-up was changed; parked at 57.8%): `staging/fixes/StateConfig__func_001EAAB0.c`.
+- func_0023FD00 (tu_0023C8C0, 0x4F0, a page's set-up; parked at 99.0%): `staging/fixes/tu_0023C8C0__func_0023FD00.c`. **It needs one edit of
+  its unit first** (below).
+- func_001A50E0 (tu_001A1EB0, 0x180): 88.3%, unchanged, nothing saved.
+
+The member lead itself matched only func_0023FD00. The two StateConfig functions the item puts first have no pair of `.bss` bytes: their
+misses were enum locals and the spelling of the flags. Checks, against the live units and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/StateConfig__func_001EA8C0.c staging/fixes/StateConfig__func_001EAAB0.c
+MATCH        staging/fixes/StateConfig__func_001EA8C0.c  123/123  marker -1 line, head +16, desc +2 lines
+MATCH        staging/fixes/StateConfig__func_001EAAB0.c  45/45  marker -2 lines, head +1, desc +2 lines
+unit StateConfig: 34/34 MATCH, data OK
+
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b322/u23.c staging/fixes/tu_0023C8C0__func_0023FD00.c
+MATCH        staging/fixes/tu_0023C8C0__func_0023FD00.c  315/315  marker -1 line, desc +2 lines
+unit tu_0023C8C0: 23/23 MATCH, data OK
+```
+
+(`u23.c` = a copy of `src/tu_0023C8C0.c` after the `sed` of the fix file's header. Against the unit without that edit the fix file does not
+compile.)
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x1EA8C0 | 0x1F0 | 82.1% | 2 sweeps (120, 48 versions) | the flags stored as `a ? 1 : 0` through GSPAD(pl) each time (87.0%), then `on` as an enum local set in if / else; the pragma is gone |
+| 0x1EAAB0 | 0xC0 | 57.8% | 3 sweeps (120, 80, 120 versions) | the bits tested as `(b1 ? 1 : 0)` (93.3%), then both actions in enum locals, the game state's first, `if (y != x)` |
+| 0x23FD00 | 0x4F0 | 99.0% | 2 sweeps (32, 30 versions) | D_0059AA60 a struct: the default mark stored as its member, the player read from it inside the loop |
+| 0x1A50E0 | 0x180 | 88.3% | 1 sweep (10 versions) | no match |
+
+The item allows one run a file; the first three went over it because each run moved the score or tested a form without the unit edit.
+
+### How the files were chosen
+
+A scan compiled all 168 parked files with `--diff` (a script around `short()` of `tools/scan_parked.py`, `--short` replaced) and listed the rows where both sides are a `lui` of the same upper half in different
+registers: 40 files. I read the differing rows of eight of them. Two have the pair on neighbouring `.bss` / game-state words: func_0023FD00
+(D_0059AA60 / D_0059AA72) and func_001A50E0 (D_004E2F70 .. FD8). The others I read differ in one `lui` as part of a wider
+register or code difference. The remaining files of the list were judged from the scan's line only, not from their diffs.
+
+### func_0023FD00
+
+Batch 296 Part C had named the cause: the player's load has to be hoisted by the back end, not by the front end. A store to a
+member of the same object does that: `D_0059AA60.mark = 0x10;` in the loop, `t23_mark(D_0059AA60.p, i)` as the test. That the front
+end keeps the read in the loop because of the store is my reading of the result; I did not look at the stages. Only the 0x10 store has to be
+the member; the store in the `if` matches either way (the fix uses the member for both). The player in a local before the loop: 99.0%.
+Through a cast of the int array: 94.0% / 92.4%, so the object's type has to change.
+
+### func_001A50E0
+
+The tail's words as members of a struct at D_004DEAB0 or at D_004E2F70, or as D_004E2F70[n], with `f(0)` or `i = 0; f(i)`: all 88.3%. The lead of
+its header (v0 busy across the tail) stands; the member form is used up.
+
+### Idioms
+
+- `[flow]` `bnez; b; a1 = 0; a1 = 1` for a 0 / 1 value, ours `sltu`, and `opt_rebuildconditionals off` brings the branch back but leaves the rest
+  out of order -> no pragma, the value in an enum local set in if / else.
+- `[order]` a 0 / 1 int put into or compared with a bitfield, the flags' loads and the record's address in another order -> `a ? 1 : 0`
+  (`(p->b1 ? 1 : 0)` in a compare), not `!= 0`, and the record indexed again at each use, no pointer local.
+- `[regs]` a loop that compares a word with a table byte: `beq` operands and the two pointer steps swapped, no operand order helps ->
+  both values in enum locals, the one loaded first declared first, the test `second != first`.
+- `[order]` / `[regs]` a global read once before a loop, its `lui` in v1 and the loop constants before the next `lui`, ours v0 -> the loop
+  stores to a member of the same object: declare the object as a struct (a cast view does not do it) and read the global inside the loop.
+
+### For the apply part
+
+- StateConfig: `check_fixes.py --apply` with its two files; no change of `config/units.csv`, no prototype. func_001EA8C0's head brings PadBits,
+  PadPort, padp_ok and the prototype of func_001036C0. The unit's head comment (it lists both as parked) goes by hand. After it no
+  function of the unit is asm (34 of 34).
+- tu_0023C8C0: run the `sed` of the fix file's header on `src/tu_0023C8C0.c` first (the extern becomes the struct T23Pick, every
+  `D_0059AA60[0]` becomes `D_0059AA60.p`; no other C file or header uses the symbol), then `--apply` with this file. Both in one commit.
+  D_0059AA72 keeps its own extern for the unit's other functions.
+
+### For the next review
+
+- Queue an apply part for the three fix files; the tu_0023C8C0 one with its unit edit.
+- **Lead** (not tried): func_0029A6F0 (PartsSugo6, 39.7%) is the twin of func_001EA8C0 by its header and has the same `a != 0` flags and a pointer
+  local: the flags as `? 1 : 0` through the record each time, without its pragma.
+- Lead: parked files whose header has `opt_rebuildconditionals off` for a 0 / 1 value: the enum local instead.
+- The full build was not run (harness-only).

@@ -295,7 +295,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
 - [x] Part E: the `vu0CopyVector` lead of study 318 Part D on the parked loops whose
   header says constants are not hoisted and whose body has a 16-byte struct assignment
   (a grep of `nonmatching/` headers for "hoist"): one run each, four files at most.
-- [ ] Part F: the member lead of study 318 Part G on parked `[regs]` functions where two
+- [x] Part F: the member lead of study 318 Part G on parked `[regs]` functions where two
   `lui`s of neighbouring `.bss` bytes are swapped (the bytes stored as members of one
   global, one value read into a local first): find them with a scan of the parked diffs,
   one run each, four files at most; func_001EA8C0 and func_001EAAB0 (StateConfig) first.
