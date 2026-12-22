@@ -141,7 +141,7 @@ are left out of the sweep).
   of the rest in the notes. Then the two parked Stage files that `docs/parked_triage.md`
   lists as 100% and `WAITS` (func_00195130, func_001954B0): read what they wait for and
   put them in if it is there now. Then `docs/parked_triage.md` rebuilt.
-- [ ] Part B: func_0014DDB0 (tu_00147B30, 0x5E0, parked at 78.3%): written again as a
+- [x] Part B: func_0014DDB0 (tu_00147B30, 0x5E0, parked at 78.3%): written again as a
   copy of its twin func_0014DBB0 (in the build since batch 305 Part A: the enum second
   name, `!(hi < idx)`, the key order idx, n, cnt, q); its two tables follow the unit's
   `.rodata` range directly - widen it to 0x376DF0 (`docs/notes/batch305.md`, Part A).
@@ -235,7 +235,7 @@ in its header. Units of this item: SceneStageSel, tu_0017DAE0, tu_0030BFF0, tu_0
 - [x] Part A: func_002B1D00 (SceneStageSel, 0x1290).
 - [x] Part B: func_002B2F90 (SceneStageSel, 0x14D0; look at Part A's result first).
 - [x] Part C: func_0017DAE0 (tu_0017DAE0, 0x1BE0 - the unit's first function).
-- [ ] Part D: func_0031B3D0 (tu_0030BFF0, 0x1DA0).
+- [x] Part D: func_0031B3D0 (tu_0030BFF0, 0x1DA0).
 - [ ] Part E: func_001BBBA0 (tu_001B5390, 0x1EF0; the unit's `t1b5_scr` / `T1B5_PT`
   corner code, the same as SceneTitle's `st_scr` / `ST_PT`).
 

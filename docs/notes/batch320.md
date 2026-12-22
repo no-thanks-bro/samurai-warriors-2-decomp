@@ -161,3 +161,58 @@ complete then (12 of 12).
 ### For the next review
 
 Nothing to decide.
+
+## Part D
+
+### Summary
+
+func_0031B3D0 (tu_0030BFF0, 0x1DA0, never tried before): **MATCH**, fix file
+`staging/fixes/tu_0030BFF0__func_0031B3D0.c`. It draws the text of a level plate: the item kind's name
+sprite, then the numeral of its level (another texture at the kind's highest level), scaled by `s`.
+
+**Edits outside the function**: none but the fix file's head: three `extern const` tables D_00398710,
+D_00398800, D_003988A0 (`.rodata`, stay asm data) and the macros `T31B_SPR` / `T31B_TXT`. The unit's
+prototype is right; the function **stays global** (func_00315430, asm, calls it). No data range, no
+include. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0030BFF0__func_0031B3D0.c
+MATCH        staging/fixes/tu_0030BFF0__func_0031B3D0.c  1896/1896  head +39, desc +2 lines
+unit tu_0030BFF0: 109/109 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x31B3D0 | 0x1DA0 | 8 (variants files) + the check of the clean fix file | func_0031D430 of the same unit as the model, one macro for the five ranges of `id`: 87.9% on the first run; then the forms below |
+
+The five ranges (`id < 9`, `== 9`, `< 0x13`, `== 0x13`, `< 0x28`) are one body with another texel corner:
+D_00398710[id], (0x90, 0x10C), D_003986C0[id], (0, 0x11C), D_003986C0[id]. D_003986C0 is the table of the
+ten digits; from id 10 on it runs into D_00398710 (entry id - 10), so the source may have written
+`D_00398710[id - 10]` (not tried, the same address).
+
+### What moved the score
+
+- 78.2% -> 87.9%: the table's u, v in the function's locals (v first) before the packet words, as
+  func_0031D430 has them.
+- -> 88.7%: the level's index `int n = lv - 1;` used as `(u8)n`.
+- -> 99.7%: the numeral's RGBAQ store first, then `x2`, then v, u.
+- -> MATCH: D_003988A0 declared `const`.
+
+### Idioms
+
+- `[order]` `addiu s2, a0, -1` with an `andi v1, s2, 0xFF` at every use where ours masks once at the
+  definition (`andi s2`) -> an `int` local and a `(u8)` cast at each use, not a `u8` local.
+- `[order]` one `lwc1` of an int table entry straight after a packet store and before the next statement's
+  `andi`, ours the `andi` first, everything else exact -> the table that is loaded there declared `const`
+  (the neighbouring tables' `const` makes no difference). The same rule as "A `.rodata` table declared
+  const", with a float conversion of the entry.
+
+### For the apply part
+
+`check_fixes.py --apply` with this one file; by hand after it: the unit's head comment still says "108 of
+111 functions are C (... func_0031B3D0 asm)" (then 109 of 111; func_00315430 and func_0031D9C0 stay
+parked).
+
+### For the next review
+
+Nothing to decide.
