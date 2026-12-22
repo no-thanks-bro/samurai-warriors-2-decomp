@@ -150,7 +150,7 @@ part: standing line 3.
   three with a lead not tried - in the header of its parked file
   (`docs/notes/batch297.md`, Part E).
 
-- [ ] Part F (apply; the main session launches it between two other parts, once study
+- [x] Part F (apply; the main session launches it between two other parts, once study
   312 Part E has reported - PartsSugo6 is the study's unit until then): standing line 3
   on the PartsSugo6 fix files of study 312, in two commits. First the plain ones in one
   group: func_002933F0 (Part A), func_002952B0 (Part D), func_0029B250 (Part B - its
@@ -260,7 +260,7 @@ better → `staging/improved/`; no gain → one header line in the notes.
   0x2F0, 90.4%) - lead 1: the max.s / min.s clamp as one asm statement between `VU0_NR`
   and `VU0_RE`, as `psp_clamp` in `src/PartsSugo6.c` (the parked header's note that MWCC
   refuses an asm naming %0 twice is out of date).
-- [ ] Part B: func_00188660 (sc_ctrl, 93.7%), then its twin func_00188A20 (87.0%): no
+- [x] Part B: func_00188660 (sc_ctrl, 93.7%), then its twin func_00188A20 (87.0%): no
   `#pragma opt_rebuildconditionals off`; `live` and the 0 / 1 index w as enum `?:`
   selects (batch 295 Part B's step; batch 299 Part B: an enum-typed local for a bound).
 - [ ] Part C: func_0033DA40 (tu_0033BE60, 0x710, 88.5%) - lead 4: the original loads

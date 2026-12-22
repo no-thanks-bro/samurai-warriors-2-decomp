@@ -50,3 +50,54 @@ A scan of the asm of every function still in assembly for `max.s` directly follo
   then: `src/im_manager.c`'s head ("80 of 81 match", "Still asm: 0x223EB0", "called by the asm
   function 0x223EB0") and "the parked func_00223EB0" above func_002236C0. With func_00223EB0 in,
   im_manager has no asm function left.
+
+## Part B
+
+### Summary
+
+func_00188660 (sc_ctrl, 0x3C0, was 93.7%) and its twin func_00188A20 (0x438, was 87.0%): both **MATCH**. Fix
+files in `staging/fixes/`; both bring the same `ScBool` enum (`check_fixes.py` drops the second copy). No edit
+outside the functions is needed.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/sc_ctrl__func_00188660.c staging/fixes/sc_ctrl__func_00188A20.c
+MATCH        staging/fixes/sc_ctrl__func_00188660.c  237/237  marker -1 line, head +1, desc +2 lines
+MATCH        staging/fixes/sc_ctrl__func_00188A20.c  270/270  marker -1 line, dup -1 (ScBool), desc +2 lines
+unit sc_ctrl: 126/126 MATCH, data OK
+fix files: 2   MATCH 2
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x188660 | 0x3C0 | 1 (40 versions) | no pragma; the grab-partner test through an enum local; the 0 / 1 index as an enum `?:` |
+| 0x188A20 | 0x438 | 2 (24 + 168 versions) | the same (91.9%), then the cell in an int local and the declarations e, found, n, u |
+
+- The item's lead was right for w and for dropping the pragma. `live` needs no enum: a plain `int live = A && !B;`
+  has the original's form without the pragma, the enum initialised with the same expression too; an enum `?:` or
+  if / else there is worse.
+- w: the enum `?:` matches, the enum if / else is 22 bad (0x188660, everything else equal).
+- The grab partner: `ScBool held = e->f0C != NULL; if (!held)`. A select `e->f0C ? TRUE : FALSE` is 7 bad.
+- 0x188A20: the halfword t.w is read once into an `int` (or u32) `key`; a u16 `key` or no local leaves it at
+  85.2% with the same declarations. Only the order e, found, n, u matches; `key` can stand first or last.
+  Batch 227 had tried `key` and the declaration orders, but under the pragma.
+
+### Idioms (for the guide)
+
+- *[code] Ours `bnez` on a loaded pointer, the original `sltu v, zero, p; bnez v`, in a negated test*: an enum local holds
+  the test, `Bool held = p != NULL; if (!held)` - the entry at idioms.md 2842 (`if (has)`), here with the
+  other sense.
+- *[regs] A branchy 0 / 1 index*: the entry at idioms.md 7837 again (enum with `?:`, no pragma); the enum
+  **if / else** of 6726 does not give the same code - try both.
+- *[regs] A halfword compared all through a function has its register swapped with a loop counter, declaration
+  orders do not help*: read it into an `int` local (not u16) and sweep the declaration orders again.
+- A parked file's "tried, no change" list made under `opt_rebuildconditionals off` does not count once the pragma goes.
+
+### For the next review
+
+- Apply both fix files (`tools/check_fixes.py --apply`, real-build lane). Both are static candidates: the only
+  caller found is func_0018A5A0 of the same unit, already C (`tools/refs.py` for 0x188660, a text search of `asm/`,
+  `src/`, `include/` for 0x188A20). Their prototypes stand under "the command handlers still in asm" in
+  `src/sc_ctrl.c`, a comment that goes stale for these two; not tried as static here.
+- The pragma list of batch 310 is down to two files: func_001EA8C0 (StateConfig, 82.1%; its flags are built under the
+  pragma, so the enum selects are the untried step) and func_0022BD20 (StatePostBattle, 70.4%; instructions missing,
+  this lead does not fit).
