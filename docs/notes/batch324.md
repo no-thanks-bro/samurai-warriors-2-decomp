@@ -397,10 +397,12 @@ Not checked elsewhere:
 ## Part H
 
 **Summary.** tu_001E2F60: func_001E4150 (0x150, the record id for a model id; was 85.4%) and func_001E4370 (0x160, a weapon's part table;
-was 79.8%) and func_001E5D60 (0x2B0, the command that joins a link to a horse model; was 89.5%) **MATCH**. Fix files `staging/fixes/tu_001E2F60__func_<address>.c`; nothing in the build changed.
+was 79.8%), func_001E5D60 (0x2B0, the command that joins a link to a horse model; was 89.5%) and func_001E3580 (0x270, a link object's
+callback; was 84.4%) **MATCH**. Fix files `staging/fixes/tu_001E2F60__func_<address>.c`; nothing in the build changed.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001E4150 | 0x1E4150 | 0x150 | 2 | the side's id through a `u16` local with if / else, the loop's pointer set before the record is read, the record through a pointer local |
 | func_001E4370 | 0x1E4370 | 0x160 | 1 | the parts read as `w->e[j][i]` in both loops (no entry pointer), `== 2 \|\| == 3` for the range test, the record through a pointer local; the parked pragma is not needed |
 | func_001E5D60 | 0x1E5D60 | 0x2B0 | 3 | the bone models through `e2_mi` (`u16` index); the kind test an inline with both tables in pointer locals, the count through the macro, the tables through the record local |
+| func_001E3580 | 0x1E3580 | 0x270 | 3 | the first bone number in a local declared before the three template vectors (`int bone = 0x15;`), the link read after them; the tables through `u16` index inlines |
