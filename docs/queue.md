@@ -228,6 +228,11 @@ study is in), and in Parts A / B the units of the parked files they match.
   macro, as `VU0_MULMATRIXUNROLLED`): find them with a scan of the parked diffs, take only
   files whose own diff shows that `jal`, six at most; and look at the largest functions
   left for one repeated block (one inline expanded N times) - a list in the notes.
+- [ ] Part G (apply, launched when study 322 has left the units): the fix files of study 322
+  Part H (no edit outside the functions): `staging/fixes/tu_002C2160__func_002C44C0.c`,
+  `tu_002C2160__func_002C4840.c`, `tu_001F5F00__func_001F6A10.c`,
+  `tu_001652F0__func_00166C40.c`; its idioms into the guide; `docs/parked_triage.md`
+  rebuilt.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files
   (standing line 3).
 
@@ -325,6 +330,9 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   twin func_001EA8C0 (StateConfig, study 322 Part F: enum locals, flags as `? 1 : 0`).
 - [ ] Part J: func_00218550 (MiniMap): the untried lead of study 322 Part G (its notes, "Part
   G"); its own diff first.
+- [ ] Part K: func_00166FC0 (tu_001652F0, 72.4%, the unit's last asm function): the same
+  misses as func_00166C40, which study 322 Part H matched (the key loop in an inline that
+  returns) - the same forms.
 - Parts E, F, G, H: no file of a unit that item 309 Part G edits (tu_001B5390, cmnparts,
   tu_00268030, SceneCharaSel, tu_002691D0, StgAmbient, tu_00346AD0) while that part is open.
 
