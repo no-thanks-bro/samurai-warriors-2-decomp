@@ -270,7 +270,7 @@ Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103
 - [x] Part F: tu_00151020: func_00156AF0 (0x3C0, 99.6%, regs), func_0015EB70 (0x2E0, 97.8%,
   code).
 - [x] Part G: tu_0023BAE0: func_0023C070 (0x7F0, 89.4%, order).
-- [ ] Part H: tu_00103060: func_001038F0 (0x4E0, 87.8%, order); StgAmbient: func_0021F9B0
+- [x] Part H: tu_00103060: func_001038F0 (0x4E0, 87.8%, order); StgAmbient: func_0021F9B0
   (0x450, 99.6%, order).
 - [ ] Part I: tu_0021DBE0: func_0021DBE0 (0x3F0, 97.6%, code); tu_00327170: func_00329370
   (0x310, 96.9%, code); ObjAction: func_002B9B40 (0x2A0, 98.8%, regs).

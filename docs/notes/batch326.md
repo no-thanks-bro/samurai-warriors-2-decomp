@@ -299,14 +299,17 @@ Check: `tools/check_fixes.py staging/fixes/tu_0023BAE0__func_0023C070.c` -> MATC
 
 ## Part H
 
-**Summary.** tu_00103060: func_001038F0 (the pads' frame update) **MATCH** (1248 bytes; was 87.8% since batch 244). One fix file, no edit
-outside it but three small inlines it brings along. The unit has no asm function left with it.
+**Summary.** tu_00103060: func_001038F0 (the pads' frame update) and StgAmbient: func_0021F9B0 (the ambience's start of a battle), both
+**MATCH** (2352 bytes; were 87.8 / 99.6%). One fix file each; no edit outside the functions but three small inlines the first brings along.
+With them neither unit has an asm function left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001038F0 | 0x1038F0 | 0x4E0 | 3 (20 versions) | the roles of the two pointers exchanged: the walking pointer reads the flags, `D_0043FA00[k]` does the rest; `k / 4`, `k % 4` in each call; `q++, k++` |
+| func_0021F9B0 | 0x21F9B0 | 0x450 | 5 (about 50 versions) | the small-data words cleared after the vectors and after D_0039C0DC / D_0039C0E0, D_0039C634 last |
 
-Check: `tools/check_fixes.py staging/fixes/tu_00103060__func_001038F0.c` -> MATCH 312/312.
+Check: `tools/check_fixes.py staging/fixes/StgAmbient__func_0021F9B0.c staging/fixes/tu_00103060__func_001038F0.c` -> MATCH 273/273, 312/312,
+`unit StgAmbient: 23/23 MATCH`, `unit tu_00103060: 20/20 MATCH`, data OK.
 
 ### Idioms (Part H)
 
@@ -314,3 +317,21 @@ Check: `tools/check_fixes.py staging/fixes/tu_00103060__func_001038F0.c` -> MATC
   differs, rN is one value in ours but two in the original" -> look which register gets the `lui; addiu` and which is its `daddu` copy: the first
   is the declared pointer, the copy is the indexed form. Write each access in the form its register asks for (also inside the inlines: by
   pointer instead of by index).
+- `[order]` a constant's `sw` and `mtc1` swapped (or another tie of two instructions after one `lui`) at the end of a long run of stores where
+  gp-relative `sw zero` stand between `lui; sw` pairs -> do not copy that interleave into the source: the scheduler after the register allocation
+  pulls the gp stores up into the pairs by itself. Write the gp stores as one group after the constants; only the first scheduler sees the
+  difference. All four of the last gp stores of the group had to be behind the constants (three were not enough).
+
+### Method (Part H)
+
+- When no form moves a one-slot miss, take parts of the function **out** (the store group, the `if`, one call at a time) and watch the two instructions,
+  not the score: the group whose removal or move swaps them is the one that is misplaced. It took two compiles after the sweeps of
+  five batches (the 300-version order sweeps move single statements and did not reach a move of four).
+
+### Leads for others (Part H)
+
+- Other parked `[order]` misses in a block with gp-relative stores between `lui; sw` pairs: the gp stores as one group at the end (unchecked).
+
+### For the next review (Part H)
+
+- The note "one form, then park" for the one-slot class (guide, study 292) is too strict: func_0021F9B0 was one of its four functions.
