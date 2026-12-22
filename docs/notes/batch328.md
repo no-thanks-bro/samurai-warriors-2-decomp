@@ -77,4 +77,5 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATC
 - func_00238780 (Part C of this item) calls func_00238A50 with `(TuBlk (*)[8], u8 (*)[8])` for blk / out; its parked head declares
   them `u8 *`, which clashes with the fix file.
 - A v0 / v1 or s-register swap where named locals are "propagated away" (the parked headers' words): the copy through the address,
-  `v = *(u32 *)&x;`, is a form those files have not tried.
+  `v = *(u32 *)&x;`, is a form those files have not tried. It does not help func_002391A0 (about 750 versions, header of its
+  improved file).

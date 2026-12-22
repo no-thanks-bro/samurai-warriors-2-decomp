@@ -28,7 +28,10 @@
  * do while (0)) between the statements, about 60 inlines for the step (returning a flag or void, by pointer; by value not tried),
  * comma forms, s16 / u32 / s64 locals, a const member, the pragma sweep on both operand orders,
  * order_sweep. `TuRoute *__restrict__ r` does let MWCC move loads over the store, but loses two nops and the
- * tail's reload (77%). Next idea: a form that emits the load of the old cell after that of st.cell. */
+ * tail's reload (77%). Batch 328 Part B (about 750 versions, no gain): copies through the address (`*(u32 *)&x`, a one-word
+ * or one-halfword struct) for the old entry, its cell, st.e and st.cell, both operand orders, inlines that take st by value.
+ * A one-word struct copy of st.e goes through $f0 and leaves the same v0 / v1 swap of the two cells.
+ * Next idea: a form that emits the load of the old cell after that of st.cell. */
 //@ func_002391A0 0x2391A0
 //== best
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out)
