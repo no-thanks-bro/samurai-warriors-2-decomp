@@ -155,3 +155,34 @@ Leads:
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00250FD0__func_00254940.c staging/fixes/tu_00250FD0__func_00254AB0.c`
 -> `MATCH 49/49`, `MATCH 87/87`, `unit tu_00250FD0: 28/28 MATCH, data OK`.
 For the next review: nothing.
+
+## Part E (tu_00250FD0)
+
+**Summary.** func_00254090 (0x3B0) and func_00254440 (0x350) MATCH; two fix files, nothing in the build changed. With
+them and Part D's files tu_00250FD0 has no parked function left (30 of 30).
+
+| function | address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- | --- |
+| func_00254090 | 0x254090 | 0x3B0 | 79.0% | 5 | the Y word read as `*(volatile int *)&i.y` (all but the last point), `al / 2`, the width put back into `w` |
+| func_00254440 | 0x254440 | 0x350 | 61.0% | 2 | the hidden packets through pointer locals (`q = &b->bar[s->n].fill;`), `u16 id` / `u16 nm` / `u8 al` locals, `int side` |
+
+Both static: their callers are all in the unit.
+
+New idioms:
+
+- *[regs] A float constant and a float local in swapped FPRs, regwhatif "number rA anywhere after rB"*: the local is not a
+  variable of its own but an earlier one assigned again (`w = 0.8f * (4.0f + w);`): its second web is numbered after the
+  constants. The result must go straight back into the variable in one statement (`w += 4.0f; w *= 0.8f;` gives two webs
+  more) - func_00254090.
+- *[code] `andi v1, al, 0xff; srl v1, 1; dsll32; dsra32`, ours `sra` (or `dsrl32`)*: a u8 halved with `/ 2`; `>> 1` gives the
+  `sra`, `(u32)al >> 1` the `dsrl32` - func_00254090.
+- *[code] Many instructions too many in a run of `sd zero` to a record indexed by a global count*: the index is read again
+  for each store; one pointer local per packet, set right before its stores - func_00254440.
+- *[code] An `andi` before an argument that the original passes with `daddu`*: the local has the callee's narrow type
+  (`u8 al`, `u16 id`); an `andi` before compares is the reverse, the local is an `int` (`side`) - func_00254440.
+
+### Check (Part E)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00250FD0__func_00254090.c staging/fixes/tu_00250FD0__func_00254440.c`
+-> `MATCH 233/233`, `MATCH 209/209`, `unit tu_00250FD0: 30/30 MATCH, data OK`.
+For the next review: nothing.
