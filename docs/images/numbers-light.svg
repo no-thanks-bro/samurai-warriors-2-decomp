@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 112" role="img" aria-label="100% matching C code, 4,974 functions, 2,215,120 bytes of machine code, 243 C files">
+<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="60"><stop offset="0" stop-color="#f07818"/><stop offset="1" stop-color="#c8141c"/></linearGradient></defs>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,&apos;Segoe UI&apos;,&apos;Noto Sans&apos;,Helvetica,Arial,sans-serif;text-anchor:middle}.n{font-size:44px;font-weight:800;fill:url(#g)}.l{font-size:20px;fill:#1f2328}</style>
+<text x="112.5" y="58" class="n">100%</text><text x="112.5" y="93" class="l">matching C code</text><text x="337.5" y="58" class="n">4,974</text><text x="337.5" y="93" class="l">functions</text><text x="562.5" y="58" class="n">2,215,120</text><text x="562.5" y="93" class="l">bytes of machine code</text><text x="787.5" y="58" class="n">243</text><text x="787.5" y="93" class="l">C files</text>
+</svg>

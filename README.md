@@ -8,14 +8,12 @@ A complete matching decompilation of *Samurai Warriors 2* for the PlayStation 2
 (USA, `SLUS-214.62`). The C code in this repository compiles, with the compiler the game was
 made with, to a byte-identical copy of the game's executable.
 
-<table align="center">
-  <tr>
-    <td align="center"><b>100%</b><br>of the game's code is matching C</td>
-    <td align="center"><b>4,974</b><br>functions</td>
-    <td align="center"><b>2,215,120</b><br>bytes of machine code</td>
-    <td align="center"><b>243</b><br>C files</td>
-  </tr>
-</table>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers-dark.svg">
+    <img src="docs/images/numbers-light.svg" alt="100% matching C code, 4,974 functions, 2,215,120 bytes of machine code, 243 C files" width="100%">
+  </picture>
+</p>
 
 <p align="center">
   <img src="docs/images/battle.webp" alt="Yukimura Sanada fights the Shimazu army and uses his musou attack" width="100%">
