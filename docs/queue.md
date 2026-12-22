@@ -281,7 +281,7 @@ Units of this item: tu_00236970, tu_00300360, SceneTitle, tu_00210B60, tu_0020A1
   flow).
 - [x] Part C: tu_00236970: func_00238780 (0x2D0, 70.1%, code); tu_00300360: func_0030A990
   (0x120, 98.6%, regs), func_003037D0 (0x520, 98.2%, code).
-- [ ] Part D: tu_00300360: func_00306150 (0x120, 94.3%, code), func_00301530 (0x230, 92.0%,
+- [x] Part D: tu_00300360: func_00306150 (0x120, 94.3%, code), func_00301530 (0x230, 92.0%,
   regs); SceneTitle: func_002A8F10 (0xF0, 56.7%, order), func_002A9000 (0xF0, 56.7%, order).
 - [ ] Part E: SceneTitle: func_002A90F0 (0xF0, 56.7%, order), func_002A91E0 (0xF0, 56.7%,
   order), func_002A9360 (0x40, 33.3%, code); tu_00210B60: func_00211A80 (0x180, 84.4%, code).

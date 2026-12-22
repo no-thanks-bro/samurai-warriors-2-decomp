@@ -119,15 +119,19 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/
 
 **Summary.** SceneTitle: the LZ unpackers func_002A8F10 and func_002A9000 (0xF0 each, were 56.7%) **MATCH**, and with them their
 siblings of Part E func_002A90F0, func_002A91E0 (0xF0) and func_002A9360 (0x40, was 33.3%): five fix files, the unit is all C with
-them. **Part E has only func_00211A80 left.**
+them. **Part E has only func_00211A80 left.** tu_00300360: func_00306150 (0x120, was 94.3%) and func_00301530 (0x230, was 92.0%)
+**MATCH** (fix files). Nothing of Part D is left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_002A8F10 | 0x2A8F10 | 0xF0 | 9 (about 1000 versions) | declaration order: p and the copy length (its own variable) before start and lit; first statements code, lit, f, m, n, start |
 | func_002A9000 / 90F0 / 91E0 | 0x2A9000.. | 0xF0 | 1 | the same macro `ST_UNLZ(name, B)` with B = 11 / 12 / 13 |
 | func_002A9360 | 0x2A9360 | 0x40 | 6 (about 130 versions) | the unpackers static C above it; StLz.size as u32, the type of func_00102D80's parameter |
+| func_00306150 | 0x306150 | 0x120 | 5 (about 300 versions) | the count its own local, declared first; `p = D_005EBD30` before the two zero stores, the division after them |
+| func_00301530 | 0x301530 | 0x230 | 10 (about 900 versions) | `push = d - dep` as its own local instead of `d -= dep`; vn, e declared before dep, d, push |
 
-Check: `tools/check_fixes.py --unit-file <src/SceneTitle.c with the sed line of the 9360 file> staging/fixes/SceneTitle__func_002A*.c`
+Check: `tools/check_fixes.py staging/fixes/tu_00300360__func_00301530.c staging/fixes/tu_00300360__func_00306150.c` -> both MATCH, unit
+clean. `tools/check_fixes.py --unit-file <src/SceneTitle.c with the sed line of the 9360 file> staging/fixes/SceneTitle__func_002A*.c`
 -> five MATCH, unit 71/71, data OK; the four unpackers alone against the live unit: MATCH, 70/70.
 
 ### Idioms (Part D)
@@ -140,3 +144,23 @@ Check: `tools/check_fixes.py --unit-file <src/SceneTitle.c with the sed line of 
 - `[order]` `daddu s0, a0; lw a1, 4(s0); jal; addiu a0, 0x10`, ours loads through a0 before the copy -> the argument's type is not
   the parameter's (int field, u32 parameter): the conversion makes MWCC evaluate it first. Give the field the parameter's type; a
   cast `(u32)p->f` does not help, `*(u32 *)&p->f` does (func_002A9360).
+- `[regs]` f20-f23 (or s-registers) in an order no declaration gives (`regwhatif.py`: "number the asm result first") -> count the
+  neighbours: a float value live across calls is "stuck" and coloured first at 32 (20 of them are f0-f19). One variable modified
+  in place (`d -= dep`) as a new local (`push = d - dep`) is one neighbour more for all that live across it and frees the
+  number of d (func_00301530).
+- `[code]` / `[flow]` a `mulhi` division before / after the zero stores at the entry: one `//%%perm` over the stores, the count and the
+  output pointer; the parameter divided in place (`size /= 96`) always costs a copy (func_00306150).
+
+### Leads for others (Part D)
+
+- The two colouring limits, 25 neighbours in the integer class and 32 in the float class, with the per-value neighbour list: a copy of
+  `tools/regwhatif.py` whose `print_passes` also prints, for each i of `m._act`, `m.number[i]`, `m._deg0[i]` and `m._nbw[i]` (six lines). It
+  solved func_002A8F10 and func_00301530, both "whatever the declaration order" before. Worth it for parked files at 85-99%, class regs.
+- An asm-inline result (`vu0InnerProduct`) always has a number above every declared local: what must be coloured before it is a stuck
+  value, never a renumbered one.
+- func_002391A0 (Part A's leftover) has not been read with the neighbour lists.
+
+### For the next review
+
+- `regwhatif.py --passes` should print the neighbour lists itself (an option; real-build lane).
+- `staging/fixes/SceneTitle__func_002A9360.c` needs its `sed` line and the four unpackers in the same step.
