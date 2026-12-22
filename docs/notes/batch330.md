@@ -323,15 +323,20 @@ Idioms:
   assignment, none on a pragma. The two effect functions had been given up at 61.8% and 42.3% with the structure called right / wrong by the score:
   the length and the missing mnemonics (`--brief`) were the better guide than the score.
 
-## Part I - tu_0024DAA0: func_0024DB00 (MATCH; the unit is all C with it)
+## Part I - tu_0024DAA0: func_0024DB00; tu_001145F0: func_00114840 (both MATCH; both units are all C with them)
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_0024DB00 | 0x4E0 | MATCH (was 83.0% with a pragma) | the buff's time in a `const int` local computed before the flag is written; in case 3 the value, then the flag word's address, then the player's pointer (about 150 versions in 9 runs; no pragma) |
+| func_00114840 | 0x400 | MATCH (was 93.7%) | the sum of squares in a local of its own before the root; `n = o->f20` assigned inside the `\|\|` condition; declaration order d, n, g, r (185 versions in 11 runs) |
 
 Fix file: `staging/fixes/tu_0024DAA0__func_0024DB00.c`: two macros go in with it, no edit outside, no data range, stays global (caller func_0015AEF0
 of tu_00151020).
 Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0024DAA0__func_0024DB00.c` -> MATCH, unit 3/3, data OK.
+Fix file: `staging/fixes/tu_001145F0__func_00114840.c`: no edit outside, no data range, stays global (caller func_002E9C40 of tu_002E9440).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001145F0__func_00114840.c` -> MATCH, unit 7/7, data OK.
+Not known: whether the original has the gain as an inline; as an inline (six parameter lists, two return forms) it was 93.3% at best, tried before
+the two changes that closed the function.
 
 ### Idioms (Part I)
 
@@ -341,3 +346,16 @@ Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0024DAA0__func
 - `[regs]` / `[code]` a record's address and a member's address both kept in s-registers, `addiu s0, a0, OFF; addiu s1, a0, OFF + m` from one common base
   -> the member's address written from the array first (`f = &G->pl[i].f1C;`), then `p = &G->pl[i];`, and the first block through `p` too.
   `f = &p->f1C` gives the right length with the registers swapped (96.5%), the first block through the array one `nop` too many (96.8%).
+- `[order]` `mtc1 zero` of a compare `h == 0.0f` scheduled above the loads and the root in ours, after the root asm in the original -> the root's argument
+  in a local of its own (`q = x * x + z * z; h = root(q);`). Writing the compare or the root's inline in another way (13 forms) does not move it.
+- `[flow]` / `[regs]` a member loaded only after the first half of an `||` (`bc1t; nop; lwc1`) and kept for the rest: a local set before the test loses the
+  `nop`, no local at all leaves a temporary with the wrong number -> the local assigned in the condition (`r <= 0.0f || d < (n = o->f20)`), then a
+  permutation of the declarations (5 of 120 orders match, all with n before g before r).
+- `[calls]` an inline called with its result thrown away, whose argument is another inline call: the inner one stays a `jal` -> assign the result to
+  a local, also when nothing reads it (`d0 = root(dot(&t, &t));`; 79.6% without, MATCH with it).
+
+### Leads for others (Part I)
+
+- A parked function with `#pragma opt_propagation off` or a volatile pin in its file: the pinned value as a `const` local, on the last computed value
+  and not on the load (unchecked elsewhere).
+- Two float registers swapped where one value is a member read in an `||` / `&&`: the assignment inside the condition (unchecked elsewhere).
