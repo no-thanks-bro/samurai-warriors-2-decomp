@@ -185,15 +185,18 @@ Check: `tools/check_fixes.py staging/fixes/tu_00210B60__func_00211A80.c` -> MATC
 ## Part F
 
 **Summary.** tu_00210B60: func_00210B60 (0x170, was 21.5%) and func_00210E40 (0x250, was 10.2%) **MATCH** (fix files); with
-func_00211A80 of Part E the unit is all C.
+func_00211A80 of Part E the unit is all C. tu_0020A1F0: func_0020F690 (0x230, was 97.1% with a pragma) and func_00210120 (0x100, was
+85.9%) **MATCH** (fix files, no pragma). Nothing of the part is left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_00210B60 | 0x210B60 | 0x170 | 7 (about 900 versions) | a pointer local per packet part, `q = p + 8;` and `r = q + 4;`, the second set only after the vertex half's own stores; `> 2`; the values read before the stores in locals |
 | func_00210E40 | 0x210E40 | 0x250 | 10 (about 2200 versions) | the halves' addresses from an inline that changes its own parameter; func_00210CD0 static; the GS words as arrays; the copies in the order 1C0, 200, 240, 2C0, 280, 300, 340 and the two counters after them |
+| func_0020F690 | 0x20F690 | 0x230 | 1 (480 versions) | the position's address read back through its local, `pos = *(QVec **)&pp;`; the first player's record from an inline that steps its own local; side first, the two distances last |
+| func_00210120 | 0x210120 | 0x100 | 2 (about 600 versions) | func_0020F9B0's argument is the leader's record, not e; the heading's address from an inline that changes its own parameter |
 
 Check: `tools/check_fixes.py --unit-file <src/tu_00210B60.c with the sed line of the 210E40 file> staging/fixes/tu_00210B60__func_00*.c`
--> three MATCH, unit 12/12, data OK.
+-> three MATCH, unit 12/12, data OK. `tools/check_fixes.py staging/fixes/tu_0020A1F0__func_*.c` -> two MATCH, unit 66/66, data OK.
 
 ### Idioms (Part F)
 
@@ -210,3 +213,21 @@ Check: `tools/check_fixes.py --unit-file <src/tu_00210B60.c with the sed line of
   `*(int *)&p->t = *(int *)&v;` (func_00210E40).
 - `[order]` a block of 8-byte copies between globals: the original's `sd` order is not the source order; put the copies through all orders
   (1380 versions, 10 s) and the plain stores next to them at every place (func_00210E40).
+- `[order]` / `[code]` a member's or a global's address that the original keeps in a register (`addiu s1, a1, 0x50; lwc1 4(s1)`,
+  `lui; addiu a1; lw 0x10(a1)`) and ours folds into the load -> the address from an inline that changes its own parameter or
+  steps a local (`vec(void *c, int o) { c = (u8 *)c + o; return c; }`), or read back through the local's address,
+  `pos = *(QVec **)&pp;`. Plain locals, casts, const and accessor inlines are all folded (func_00210120, func_0020F690).
+- `[code]` one `daddu a0, s0` too many before a call where the original leaves another pointer in a0 -> the argument is that pointer:
+  check what a0 holds at each `jal` before looking for a register reason (func_00210120).
+
+### Leads for others (Part F)
+
+- The inline that changes its own parameter does three things no other plain form did here: it keeps an address out of the load, it stops
+  the front end's hoisting, and it stops the pointer walk of a loop. Worth one run on every parked file whose header says
+  "folded", "propagated" or "hoisted in the wrong order".
+- `#pragma opt_propagation off` in a parked file: func_0020F690 matched without it through `*(T **)&p`.
+
+### For the next review
+
+- `staging/fixes/tu_00210B60__func_00210E40.c` needs its `sed` line first (11 externs as arrays, func_00210CD0 static); the other two of the
+  unit need nothing. After the three the unit is all C: D_0037BCF0 and func_00210B60 are static candidates (not tried).
