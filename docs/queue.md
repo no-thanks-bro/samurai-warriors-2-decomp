@@ -215,7 +215,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 312 | harness-only (study) | fresh functions from the asm, one a part
+### [x] 312 | harness-only (study) | fresh functions from the asm, one a part
 
 Needs nothing but this lane's order (one harness session at a time). Each part: one
 function of a C unit that is still `INCLUDE_ASM` and was never tried - `tools/card.py`
@@ -237,7 +237,7 @@ MotionManager (the real-build lane stays out).
 - [x] Part C: func_0029C7A0 (PartsSugo6, 0x8E0).
 - [x] Part D: func_002952B0 (PartsSugo6, 0x9F0).
 - [x] Part E: func_00293B70 (PartsSugo6, 0xA20).
-- [ ] Part F: func_00174ED0 (MotionManager, 0x1AD0 - the unit's last untried function):
+- [x] Part F: func_00174ED0 (MotionManager, 0x1AD0 - the unit's last untried function):
   models func_00174150, func_001718D0 and func_00173380 of the same unit, matched in
   study 308 (`docs/notes/batch308.md`, Parts A–C: a separate `int r` for each block, the
   five index forms, the rider select).

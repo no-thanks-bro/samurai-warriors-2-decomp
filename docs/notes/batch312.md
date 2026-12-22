@@ -315,3 +315,88 @@ func_0029C020.
 
 - Nothing to decide for this file; it can be applied in a group with Parts A and D.
 - The same inline now stands in four units under four names: it could move to a shared header once.
+
+## Part F
+
+### Summary
+
+func_00174ED0 (MotionManager, 0x1AD0, 1713 insns; never tried) written from the asm: **MATCH**. Fix
+file: `staging/fixes/MotionManager__func_00174ED0.c`. It needs **one edit outside the function before
+`--apply`** (below); against the live unit as it is it does not compile (CLASH: the type `Mm10` is
+defined further down).
+
+Check (`scratch_b312f/u/MotionManager.c` = the live unit with only that edit, `diff` checked; the live
+`include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b312f/u/MotionManager.c staging/fixes/MotionManager__func_00174ED0.c
+MATCH        staging/fixes/MotionManager__func_00174ED0.c  1713/1713  head +90, desc +2 lines
+unit MotionManager: 48/48 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x174ED0 | 0x1AD0 | about 15 rounds (1 to 60 versions each, over the cap of ten runs) | the flag word read as a member of its block, a `kind` local set in each arm, Chara.f118 through a second view, the zeroed count in the for-init |
+
+What it is: puts the characters to draw in order and decides which of them get a model (func_00164F30),
+a simple one (bit 1 of the model's byte 0x20C) or lose theirs (func_001652F0). With two players each
+has a list of its own (D_004BC110 / D_004BB820) and the two are merged; the sort key grows with the
+distance, the kind and the level byte 0x1BA; the budget is the scratchpad word 0x70000168.
+
+How it got there: 68.2% (first draft), 77.4% (the `kind` local), 82.4% (the second view, length 1713),
+85.1% (small forms), 97.6% (the flag word), 99.9% (locals of the copy loop, 0x150), MATCH.
+
+Of the item's models func_00174150 gave the inlines (`mmv_second`, the `> 2` negation, MMV_1C0 / MMV_1BB)
+and the limits; func_001718D0 and func_00173380 gave nothing here.
+
+### The edit outside the function (before `tools/check_fixes.py --apply`)
+
+`src/MotionManager.c`, the draw-list entry: its first word is a float (the sort key), and the type is
+needed above func_00174150.
+
+1. The typedef `MmDraw` above func_00174150 becomes `typedef struct { f32 f0; int f4; u8 pad8[8]; }
+   Mm10; typedef Mm10 MmDraw;`, followed by the externs D_004BCA00, D_004BC110, D_0039C4AC, D_0039C4B0,
+   D_0039C4B4, D_0039C4C4, D_0039BF84 and D_004BB820.
+2. The typedef `Mm10` with the first seven externs (above func_00177750) and the extern D_004BB820
+   (above func_00178CC0) go away there.
+
+With only this edit the unit's 47 other functions still MATCH. Nothing else: no data range, prototype
+or `#include`. Linkage: global, as the unit declares it (its caller is func_00178440, same unit; whether
+it matches as static was not tested).
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+The score is that of the matching version with only this form taken back, unless it says "draft".
+
+- `[regs]` / `[order]` a loop's preheader loads a flag word late (`lui; lw; andi` after the constants),
+  ours first, and most registers of the loop are shifted: the flag as a member of its block
+  (`D_004DEAB0.f44C0 & 2`), not `D_004E2F70[0] & 2` (87.0%). The known form of the index's "flag word"
+  lines; here the word was hoisted in both, only its place told them apart.
+- `[code]` `lwc1 f3, 0x118(c)` where ours has `mtc1` of the value a test loaded before: read the member
+  through another struct type (`((MmOrd *)c)->f118`), so that the two loads are not one (96.6%). The
+  same for a second `lw` of a field before a compare (99.9%).
+- `[order]` `bltz; lw (delay slot)` ... `mtc1; cvt.s.w` after the join - an int loaded before the
+  u8-to-float conversion's branch and converted after it: the int in a local that has more than one
+  assignment (`kind = o->f118; r = d + far * o->f1BA; return r + kind;`), 92.3% with the members read in
+  the expressions; a local set once is put back into the expression (draft).
+- `[code]` `c->x = d > c->x ? c->x : d` with ours keeping `&c->x` in a register: the member as an element
+  of an array member (`*(f32 *)c->pad150`), 99.4% through a cast of the whole object.
+- `[regs]` the pointers of one of several loops swapped with its counter: p and q declared in that loop's
+  block, the counter left at function level (99.0%; with the counter local too 97% to 98%, draft).
+- `[order]` a global counter's `= 0` that lives in a register for the loop, one place too early: the
+  assignment inside the for-init, after the pointers and before `i = 0` (99.9%).
+- `[regs]` `for (j = 0; ...) if (list[j].f4 == ...)` by index where the original sets the pointer after the
+  loop's guard; a pointer in the for-init sets it before (draft).
+
+### Remaining in the unit
+
+`INCLUDE_ASM` once this is applied: the parked func_00172DD0 and func_00177CB0. No untried function.
+
+### For the next review
+
+- The fix needs an apply part (real-build lane): the edit above first, then `--apply`.
+- `struct Chara` (`include/types.h`) could name 0x150 (f32), 0x1BB, 0x1BD, 0x1BE (u8), 0x1C0 (f32[2])
+  and 0x1C8 (f32), all padding there now; not tested, and 0x150 matters for this function's match.
+- `D_0051F8A0` has a third local type (MdlRes in ModelManager.c and tu_00151020.c, T164Res in
+  tu_00164810.c, MmRes here): one header type would do.
