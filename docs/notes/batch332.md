@@ -101,3 +101,24 @@ Leads for others:
   spelling per kind of step (the 304 variants took 2 s).
 - Any parked function that writes packets through a local copy of SPR 0x158 with an unfolded
   `addiu` chain: the same three inlines.
+
+## Part D - DistantView: func_0023B120; tu_00114ED0: func_00115580, func_001166C0
+
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/DistantView__func_*.c` -> 3 fix files
+MATCH, unit 8/8 MATCH, data OK (func_0023B120's file also alone).
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0023B120 | 0x700 | MATCH (was 47.9%), ~12 runs of variants | single packet words as `p = dv_w1(p, x)` (`*p++ = a; return p;`), pairs dv_ad; loops with a stepped pointer next to the counter, `v = vt, i = 0` in this order; the S / T pair copied as two ints (a struct assignment uses `lwc1`); `wrap_h` and `fabs_bits` of vu0.h; `#pragma opt_propagation off`; the third loop's pointer set before the two constant stores |
+
+With it DistantView has no parked function left.
+
+New idioms:
+- A packet pointer the original keeps in ONE s-register across a call (`addiu s1, v1, 8` in the
+  `jal`'s delay slot, after the last `sd` off the old s1), ours in two (`addiu s2` before the
+  stores, one saved register more) -> `#pragma opt_propagation off` with every step an inline that
+  returns the pointer (77.8% -> 98.9% here). Without the pragma none of about 100 spellings
+  (macros, inlines, const parameters or locals, a union) does it.
+- Two constant stores before a loop (`lui; ori; sw` twice) with the two constants' registers
+  exchanged (original: first v1 / v1, second v1 / a0; ours first v0 / v0) -> the loop pointer that
+  gets v0 is already live at the first store: set it (`v = &vt[2];`) before the two stores.
