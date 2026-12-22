@@ -291,3 +291,23 @@ Leads for others:
   counter per array, in both orders.
 - A `[code]` miss of one instruction at a call, a load into v0 / v1 and a copy into the argument
   register: the second pointer to the parameter between the load and the call (above).
+
+## Part I - tu_0019BA20: func_0019C050; tu_001DB650: func_001DBC10; tu_00102A50: func_00102BA0, func_00102FF0
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0019C050 | 0x3A0 | MATCH (was 82.8%), 7 runs | the parameter `u32 m` (it was int); the ids read as `ids[k]`, not through a pointer; set-up order n, w, u, stop; `k` declared before `w` before `u` |
+
+Check of func_0019C050: **one edit outside the function**, the unit's prototype gets the u32
+parameter (the `sed` line is in the fix file's header). On a copy of the unit with that line,
+`tools/dk.sh python3 tools/check_fixes.py --unit-file COPY staging/fixes/tu_0019BA20__func_0019C050.c
+staging/fixes/tu_0019BA20__func_0019C3F0.c` -> 2 MATCH, unit 10/10, data OK; without the line it is a
+CLASH (redeclared). The unit is all C with the two. No full build was run here.
+
+New idioms:
+- A spilled parameter stored to its slot in the loop's pre-header (`sw a0, 0xFC(sp)` after the entry
+  test), the original in the prologue and in the highest slot (`sw a0, 0x11C(sp)`) -> the parameter
+  has the wrong signedness for the callee that takes it: `int m` passed to a `u32` parameter makes a
+  converted copy, which is hoisted out of the loop and spilled on its own. Give it the callee's type.
+- `beqz` of an inner loop's entry test before `addiu s2, sp, N` (ours: before the branch) -> the
+  array read as `ids[k]`, no pointer of its own.
