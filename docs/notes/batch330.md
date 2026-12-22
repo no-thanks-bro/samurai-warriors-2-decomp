@@ -205,15 +205,40 @@ Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0025CDA0__func
 - Parked functions whose residue is an unconditional `b` with the epilogue's `ld ra` in its slot: the switch form above, one run.
 - Parked functions called "kept rolled" / "MWCC does not unroll": try the block as calls of an index inline, not as a loop (func_0025ED70).
 
-## Part G - tu_002C2160: func_002C4DA0, func_002C7B50 (both MATCH; the unit is all C with them)
+## Part G - tu_002C2160: func_002C4DA0, func_002C7B50 (the unit is all C with them); Stage: func_001941E0 (all MATCH)
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_002C4DA0 | 0x330 | MATCH (was 85.1%) | the flag as a select of two **enum constants**, `f = ok() ? T2C2_ON : T2C2_OFF;`; the template by an initialiser through a cast (as its siblings) |
 | func_002C7B50 | 0x370 | MATCH (was 97.3%) | `sel = i == row && g == 3;` with `sel` of an **enum type** |
+| func_001941E0 | 0x110 | MATCH (was 91.0%) | the base first, the mode in a `const int` local passed to an inline with an `int` parameter, the record through a pointer (about 1750 versions in 2 runs) |
 
 Fix files: `staging/fixes/tu_002C2160__func_002C4DA0.c`, `staging/fixes/tu_002C2160__func_002C7B50.c`: no edit outside (types, externs and the enum
 go in with them), no data range, both stay global (func_002C4DA0 has callers only in its unit: a static candidate, not tried). About 155 versions in 4 runs.
 Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002C2160__func_002C4DA0.c staging/fixes/tu_002C2160__func_002C7B50.c` -> 2 MATCH,
 unit 59/59, data OK.
 Stale once they are in: "func_002C7B50 still asm" in `src/StatePostBattle.c`.
+Later: `staging/fixes/Stage__func_001941E0.c`: its inline goes in with it, no edit outside, no data range, stays global (its only caller is
+func_00194420 of the unit: a static candidate, not tried). Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/Stage__func_001941E0.c`
+-> MATCH, unit 70/70, data OK. Stale once it is in: its name in the parked list at the head of `src/Stage.c`.
+
+### Idioms (Part G)
+
+- `[flow]` `beqz v0, L; nop; b J; li s4, 1; L: move s4, zero; J:` in a loop, L and J **not** padded (a rebuilt select with 1 / 0 arms), ours makes a
+  `sltu` of `f() ? 1 : 0` and pads the joins of an if / else -> enum constants as the arms, `f = ok() ? T_ON : T_OFF;`. The target may be an int or the
+  enum; literals of any type, casts, const locals and pick inlines all give the `sltu`, an if / else into an enum local keeps the pads.
+- `[flow]` `xor; sltiu s2; beqz s2; nop; lw; xori; sltiu s2` (`a == b && c == d` kept as a value, join not padded), ours branches with 1 / 0 arms ->
+  the plain `sel = a == b && c == d;` into a local of an **enum type** (int 88.6%, u8 about 90%). It replaces the "first operand must be a variable" rule
+  and the `if (sel) sel = ...;` form for this case.
+- `[order]` a union local (`struct of floats` + `int v[]`) for a template that is read as words is not needed: a struct with one int array and
+  `T t = *(T *)&D;` gives the same `lwc1` / `swc1` copy. `((int *)&t)[i]` on a struct of ten floats does not (69.8%).
+- `[regs]` two values swapped (a1 / a2), `regwhatif.py` says "number B before A" although A is loaded first, and B is a value tested again in a
+  sub-block -> B passed to an inline for that sub-block, the local and the parameter of **different types** (`const int`, `u32` or enum into `int`; `int` into
+  enum). With equal types the parameter is propagated away and nothing changes. A record pointer in the same block has to stay a pointer local.
+
+### Leads for others (Part G)
+
+- Every parked function whose residue is a `nop` too many / too few before a label, or a 1 / 0 flag: the two enum forms above in one run. By
+  their triage rows (unchecked): func_001DBC10, func_00329370, func_00114840, func_001957B0, func_001ADFD0, func_0024DB00, func_00168AD0.
+- "A preset 0 / 1 flag" and "a constant assignment in a switch block" (open classes of guide section 8) are worth a run with enum constants (unchecked).
+- Two registers swapped and a mode / kind tested in several places: the inline with a parameter of another type.
