@@ -146,7 +146,7 @@ part: standing line 3.
 - [x] Part D: func_00285670 (tu_0027C110, 0x2D0, 89.0%), then func_00284FB0 (88.6%) -
   the same lead as Part C (size loaded twice; in the second a square read twice), and
   the pad inlines of batch 297 Part C, which read the same pad byte (lead 3).
-- [ ] Part E: func_001A0580 (tu_0019E2E0, parked at 91.1%): four separate small misses,
+- [x] Part E: func_001A0580 (tu_0019E2E0, parked at 91.1%): four separate small misses,
   three with a lead not tried - in the header of its parked file
   (`docs/notes/batch297.md`, Part E).
 
@@ -269,7 +269,7 @@ better → `staging/improved/`; no gain → one header line in the notes.
 - [x] Part D: func_002EE2A0 (tu_002ED2E0, 0x790, 91.7%) - lead 5: its slices through an
   inline like `tbf_sl(p, t, c, uv0, uv1, x, y, w, h, z)` of func_0030DCC0
   (tu_0030BFF0), which computes `x + w` and `y + h` in its body.
-- [ ] Part E: the member view `D_004DEAB0.f4310` (batch 295 Part C) on the three small
+- [x] Part E: the member view `D_004DEAB0.f4310` (batch 295 Part C) on the three small
   parked functions whose own diff shows a miss at that read - func_0031F300
   (tu_0031EF00, 77.7%), func_001941E0 (Stage, 91.0%), func_00199120 (tu_00197AB0, 98.5%:
   the views of D_004E2DF0 and D_004E2DC4 both at once) - one run each, no other file.

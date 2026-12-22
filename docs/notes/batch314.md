@@ -181,3 +181,59 @@ fix files: 1   MATCH 1
   head ("29 of 30", "0x2EE2A0 is still asm (parked)").
 - Static candidate: the only caller is func_002EEA30 of the same unit, already C (`tools/refs.py`), and only
   `src/tu_002ED2E0.c` declares it. Not tried as static here.
+
+## Part E
+
+### Summary
+
+The member view `D_004DEAB0.f4310` on three small parked functions. func_0031F300 (tu_0031EF00, 0x2B0, was 77.7%):
+**MATCH**, fix file in `staging/fixes/`, no edit outside the function; with it in, tu_0031EF00 has no asm function
+left. func_001941E0 (Stage) and func_00199120 (tu_00197AB0): no gain, they stay at 91.0% and 98.5%.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0031EF00__func_0031F300.c
+MATCH        staging/fixes/tu_0031EF00__func_0031F300.c  172/172  marker -1 line, head +11, desc +1 line
+unit tu_0031EF00: 9/9 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | result |
+| --- | --- | --- | --- |
+| 0x31F300 | 0x2B0 | 2 (17 + 15 versions) | MATCH: the character pointer and a copy of it in two locals; the goal's address in a local set before the choice of the unit's point |
+| 0x1941E0 | 0x110 | 3 (21 + 20 + 3 versions) | no gain, 91.0% |
+| 0x199120 | 0x218 | 3 (36 + 18 + 15 versions) and the pragma sweep (2 x 57) | no gain, 98.5% |
+
+The item asked for one run each. The view alone changed no score, so the two misses got further forms, up to the item's
+limit of three.
+
+- **func_0031F300**: the view was not the miss. One of the two stage-word reads must be the member and the other
+  the array symbol, as the parked version had it; which one does not matter (both through the array: 65.1%).
+  `Chara *c = e->f14; Chara *o = c;` took it to 97.1%: MWCC keeps the copy (`daddu a0, a1`), c is used for the
+  difference and the last call, o for the rest. The old load order was a result of the missing local.
+- **func_001941E0**: with all reads through the member the code is the same as with all through the array; mixed
+  views load the word again (69 instructions for 67). A better start than the parked version: `base` assigned **before** `m`
+  gives every instruction and its order right, with only a1 / a2 swapped between the two (88.1%, a lower score but a
+  register-only miss). `regwhatif.py`: m has to be numbered before base. The declaration order does not do that (`int m;`
+  first, base assigned first: the same 8 bad), nor do the inline forms of base, nor no local for m. Next step: a form that numbers base
+  late but still loads it first, e.g. the header word D_0039C4EC[1] in a local, then m, then `base = t + 4` (untried).
+- **func_00199120**: member / array / cast view for either load or both, 12 pairs, each with the stage in a local too: the
+  same 3 bad. Why: the stage value has one use, so MWCC moves its load down into the `switch`, after D_004E2DC4's.
+  With `#pragma opt_propagation off` (or both loads volatile) the stage is loaded first, but then sits in v1 where
+  the original has v0, and the table's `sll` moves (7 bad, 96.3%). Also tried: the switch in an inline with (s, c), (c, s) or s alone, comma
+  forms, the stage kept in k, u32 / long / register locals. Next step: `regwhatif.py` on the version with propagation off (untried).
+
+### Idioms (for the guide)
+
+- *[code] The original copies a pointer at the top (`lw a1; daddu a0, a1`) and uses both registers; ours has one register
+  and a move per call, or loads the member each time*: two locals, `T *c = e->p; T *o = c;`, each used where the original
+  uses its register. `T *o = e->p;` gives the same code.
+- *[code] `addiu a3, v0, 0x38` in a branch's delay slot, ours a `nop` and the offset in the later load*: the address in a
+  local set before the `if`.
+
+### For the next review
+
+- Apply the fix file (`tools/check_fixes.py --apply`, real-build lane). Comments in `src/tu_0031EF00.c` that go stale then:
+  the head ("8/9 MATCH", "parked", "still asm") and "asm (parked)" at the prototype.
+- Static candidate: the only caller is func_0031F7A0 of the same unit, already C (`tools/refs.py`), and only
+  `src/tu_0031EF00.c` declares it. Not tried as static here.
+- The headers of the two parked files under `nonmatching/` were not edited (not this lane's path): their new leads are above.
