@@ -127,3 +127,40 @@ Four: the division in the loop head; the pointer before the member stores; the a
 - **Part D, func_00273AA0** (0.99 by opcodes): start from a copy of this function with every order as it stands; to change are the
   positions, the sizes and the player's offset (as func_0026D1D0 from func_0026B840). An opcode diff of the two asm files gives them.
 - func_00277A00 (parked 48.8%) has digit loops too: `n > j` and the division in the loop head have not been tried there.
+
+## Part D
+
+### Summary
+
+func_00273AA0 (tu_002691D0, 0x2ED4, 2997 insns; the third counter panel of the two-player screen, each frame): **MATCH** from a copy of
+func_00270C00. +1 function. It stays global (tu_001FEBA0 calls it). tu_002691D0: 24 of 25 functions C now; left is the parked
+func_00277A00 (48.8%).
+
+Two compile runs of drafts (three versions in the first), then the check in the unit. A diff of the two asm files with the stack offsets
+shifted by 0x10 named every difference:
+
+| | func_00270C00 | func_00273AA0 |
+| --- | --- | --- |
+| panel / digit / digit step | 41 x 34 / 28 x 34 / 20 | 20 x 17 / 14 x 17 / 10 |
+| half a digit (modes 1, 2) | 14, 17 | 7, 8.5 |
+| position | 465, 197 | 432, 143 + `ofs` |
+| `ofs` (`f32`, set to 0 in its declaration) | - | 0xC0 for k = 1 when `D_004E2F70[0] & 2` |
+| the count run to | `D_004E2DF8[0]` | `*(int *)&D_004DEAB0.pl[k].f08` (the same word for k = 0) |
+| end of mode 4 | `r->f0C = total` | not stored |
+
+- The count: `(int)D_004DEAB0.pl[k].f08` gives 99.7% (`lw 0(a0)`, the member's offset in the address); the `int *` view gives the original's
+  `lw 0x4348(a0)`. It is the macro `T26A_COUNT`, next to `T26A_KO`.
+- `next` keeps func_00270C00's conditional expression; as an `if` over a preset value it loses two instructions (99.4%).
+
+### Outside the function
+
+- `config/units.csv`: the unit's `.rodata` range is now 0x38BC80-0x38BCF8, the whole row of the file map (four jump tables from C; `--data`: four
+  OK, layout OK).
+- The unit's head comment, and one indentation in func_00270C00.
+
+No new idiom, no header changed.
+
+### For the next review
+
+- func_00277A00 is the unit's last asm function; Part C's lead for it (`n > j`, the division in the loop head) is still untried.
+- func_0026A520 is still a static candidate (`tools/static_scan.py`), not tried here.

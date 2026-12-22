@@ -233,7 +233,7 @@ Units of this item: tu_002691D0.
 Notes → `docs/notes/batch303.md`.
 Commit: `tools/commit_batch.sh build 303 "<what>"` — a commit per part.
 
-### [ ] 305 | real build | study 318's fix files, then tu_002691D0: its two parked files and one giant (second round of the sitting)
+### [x] 305 | real build | study 318's fix files, then tu_002691D0: its two parked files and one giant (second round of the sitting)
 
 Needs: 303 ticked (one real-build agent at a time). Units of this item: SceneTitle,
 tu_001FEBA0, tu_002EC250, tu_00147B30, MotionManager, tu_0019E2E0 (Part A, all left by
@@ -259,7 +259,7 @@ StateConfig belongs to the running study (318 Parts F / G) - item 307 applies th
   models are func_0026B840 / func_0026D1D0 (batch 303 Parts C / D: start from a copy of
   the nearer one if the card's opcode similarity is above 0.8) and the unit's VU0
   inlines. At most ten runs, then `| CONTINUE` once if it stands above 90%.
-- [ ] Part D: func_00273AA0 (tu_002691D0, 0x2EE0, fresh): as Part C; look at Part C's
+- [x] Part D: func_00273AA0 (tu_002691D0, 0x2EE0, fresh): as Part C; look at Part C's
   result first (the two are neighbours of nearly the same size).
 
 Notes → `docs/notes/batch305.md`.
