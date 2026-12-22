@@ -107,3 +107,53 @@ still matches.
 
 **For the next review:** tu_0028AFD0 is ready for the real-build agent. It is a staging file, not a
 fix file, so the "take every fix file" rule of item 313 does not find it.
+
+## Part D - tu_00217F50: func_00217F50, func_002181C0
+
+**Summary.** New staging file `staging/tu_00217F50.c`; both functions of the row **MATCH**, so the
+unit is complete. The parked file `staging/nonmatching/tu_00217F50/func_00217F50.c` (15.0%) is deleted.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00217F50 | 0x217F50 | 0x270 | 5 (two variants files) | the tag words through one pointer assigned three times; the 1.0f words read back from float locals; a counter of its own for the second loop |
+| func_002181C0 | 0x2181C0 | 0x390 | 5 (one variants file) | packet steps through inline returns, vu0.h helpers; the mode test as an if / return inline used in one `||` |
+
+func_00217F50: 15.0% (parked) -> 43.1% (first two points) -> 39.9% (two float locals instead of
+one: the frame slots right, the registers rotated) -> MATCH (counter `j`). func_002181C0: 89.9% (first
+draft) -> 98.2% (order of the locals, `w4` for the strip's DMA tag) -> MATCH.
+Models: tu_0034A6A0.c (func_0034A9B0, func_0034AB30) and effect.c (func_001D2CD0).
+
+**New idioms**
+
+- *A float constant's bits made before everything else (`lui` in a delay slot), then
+  `dsll32; dsra32` before the loop that stores them, beside a plain `lui` of the same value*:
+  float locals with an initializer, stored through the read-back, `f32 s = 1.0f; ...
+  w[0] = *(u32 *)&s;`. The plain `lui` is the constant written as a word (0x3F800000). The frame
+  slots of the other locals show how many such locals there are (func_00217F50).
+- *All registers of a function with two loops rotated by one, `regwhatif` says one value of ours is
+  two in the original*: a second counter for the second loop; the declaration order did not matter
+  (39.9% -> MATCH; all 24 orders tried match). Explicit pointers in place of `[j]` do not (55.6% at best).
+- *`if (x == 2 || x == 3) return;` where the original tests both values apart and keeps the second as
+  `bne; nop; b epilogue+4; ld ra`*: written out it becomes one range test, as two ifs the second
+  merges into a `beq`. Matches with the compare in an inline that ends in `return 1; } return 0;`
+  (`return x == k;` gives the range test again), or with an assignment in the second operand.
+
+**Unit boundary.** Row 0x217F50-0x218550 kept (own .data and .bss rows, as batch 270 says).
+
+**Promotion list**
+
+- `config/units.csv`: `tu_00217F50,c,0x217F50-0x218550,,,` right after the row `tu_00217CC0`. No data
+  range: the tables D_00369490 / D_003696C0 / D_00369750 (.data 0x369490-0x3697E0, read only here)
+  stay extern. The range in batch 270's row is only for a version that defines them.
+- Linkage: both stay global (effect.c calls them and declares both `void (void)`).
+- `void func_00342260(int side, QVec *out);` is a local prototype here and in tu_00342260.c, which
+  defines it: move it to `tu_00342260.h` (already included). effect.c's packet inline `pk_w2`, tu_0034A6A0.c's
+  `t34a_w2` and `t217_w2` here are the same body: a candidate for one shared inline.
+
+**Leads for others.** None checked. A parked function with an unexplained `dsll32; dsra32` of a constant, or
+with a second early-return test kept, is worth one run with the idioms above.
+
+**For the next review:** nothing.
+
+**Check:** `tools/verify.sh staging/tu_00217F50.c`, run by the commit script; `mwcc_try.py --data`
+against the live `include/`: 2/2 MATCH, no data item.
