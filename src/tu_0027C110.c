@@ -6,7 +6,8 @@
    Batch 241: func_00286110 (the end of the game) C (83 of 97); func_00288190 (99.6%) and
    func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
    D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
-   Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes).
+   Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
+   func_0027DF30 C.
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -17,7 +18,7 @@
    and look up message pointers (D_00396420) through two .rodata tables.
 
    Data of this unit (extern but the first):
-     .data   0x36C9B0..0x36C9F0  the template of func_0027C110's local table (from C)
+     .data   0x36C9B0..0x36CA30  the templates of func_0027C110's / func_0027DF30's local tables
      .bss    0x5BE120..0x5BE13F  the event state bytes D_005BE120 .. D_005BE13C (lui-addressed:
                                  incomplete arrays; D_005BE128 / 12C / 131 ... are read by
                                  tu_00329680 / tu_00337D30 / tu_0033BE60 too)
@@ -134,7 +135,8 @@ extern u8 D_005BE124[];
 extern u8 D_005BE125[];             /* step of the special events (func_00284BE0) */
 extern u16 D_005BE126[];            /* message timer (func_00284800 / 0x284BE0) */
 extern u8 D_005BE128[];             /* timer */
-extern u8 D_005BE12A[];
+extern u8 D_005BE12A[0x16];         /* the squares left to walk; sized (as is D_005C181B): the store
+                                       to a model's f1D4 makes func_0027DF30 load it again */
 extern u8 D_005BE12B[];
 extern u8 D_005BE12C[];             /* state */
 extern u8 D_005BE12E[];             /* square kind of the current event */
@@ -535,8 +537,6 @@ void func_0027C110(int a0) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027CBB0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027DF30);
-
 /* a player record seen from 0x2E48 with the squares it walked (SgPl.pad16, 0x2E66 + 0x30 * j):
    twelve squares, 0x50 = empty */
 typedef struct {
@@ -549,7 +549,9 @@ typedef struct {
     T27Walk pl[4];      /* 0x2E48 */
 } T27WGame;
 #define T27_WG ((T27WGame *)D_005BE140)
-int func_0027DF30(int j);                   /* tu_0027C110, asm */
+extern u8 D_005C181B[0x10];         /* .bss, the work block + 0x58B: the second die's steps */
+extern char *D_00396488[];          /* .rodata message pointer (= D_00396420[26]) */
+void func_002E7080(int i, int n);           /* ModelSugo6.c */
 
 /* the pad trig of player j with an int index (t27_trig has a u8 one) */
 static inline int t27_trigi(int j) {
@@ -589,6 +591,153 @@ static inline int t27_pg(int j, int n) {
 static inline void t27_ps(int j, int n, int v) {
     t27_walke(j)->path[n] = v;
 }
+/* the human-player bit of a flag byte, and player j's pad buttons through it (func_0027DF30):
+   the record goes through t27_gb, the held buttons' pad index through the plain member view */
+static inline u8 t27_hum(SgBits *f) {
+    return f->b1;
+}
+static inline int t27_trigh(int j) {
+    if (!t27_hum(&((T27Game *)t27_gb(j))->pl[0].f2C)) {
+        return 0;
+    }
+    return padn_trig(((T27Game *)t27_gb(j))->pl[0].f04);
+}
+static inline int t27_btnh(int j) {
+    if (!t27_hum(&((T27Game *)t27_gb(j))->pl[0].f2C)) {
+        return 0;
+    }
+    return t27_padbtn(T27_GAME->pl[j].f04);
+}
+/* the square the camera follows, read once (an inline's local is numbered after the caller's) */
+static inline int t27_camsq(T27Ps *ps) {
+    int sq = ps->f260;
+    return sq;
+}
+static inline int t27_int(int x) {
+    return x;
+}
+/* one step of the player's walk: the pad picks the next square of the path (or takes the last one
+   back), then the camera and the two step counters are put at the square; 1 = the walk is over */
+//@ func_0027DF30 0x27df30
+static int func_0027DF30(int j) {
+    int trig = t27_trigh(j);
+    int btn = t27_btnh(j);
+    int list[8];
+    QVec q;
+    int tbl[8][2] = {
+        {0x1000, 0x1000}, {0x2000, 0x1000}, {0x2000, 0x2000}, {0x2000, 0x4000},
+        {0x4000, 0x4000}, {0x8000, 0x4000}, {0x8000, 0x8000}, {0x8000, 0x1000},
+    };
+    QVec c;
+    QVec p0;
+    QVec p1;
+    T27ObjA *o;
+    int sq;
+    int i;
+    int k;
+    int n;
+    if (D_005BE128[0] > 0) {
+        D_005BE128[0]--;
+        if (D_005BE128[0] == 0) {
+            t27_cellpos(&c, T27_GAME->pl[j].f17);
+            vu0CopyVector(&D_005C1550, &c);
+        }
+        return 0;
+    }
+    if (D_005BE12A[0] == 0) {
+        D_005C1815[0].b4 = 1;
+        D_005C1815[0].b3 = 1;
+        func_00120C98(D_005C1610, D_00396488[0]);
+        return 1;
+    }
+    sq = t27_camsq(&D_005C1310);
+    if (sq == (D_005C127A.size == 1 ? (int)T27_HT->h[T27_GAME->pl[j].f15].big
+                                    : (int)T27_HT->h[T27_GAME->pl[j].f15].small)
+        && (((T27Game *)t27_gb(j))->pl[0].f2C.b4 ? 1 : 0)
+        && (((T27Game *)t27_gb(j))->pl[0].f2C.b5 ? 1 : 0)
+        && (((T27Game *)t27_gb(j))->pl[0].f2C.b6 ? 1 : 0)) {
+        D_005C1815[0].b4 = 1;
+        D_005C1815[0].b3 = 1;
+        func_00120C98(D_005C1610, D_00396488[0]);
+        return 1;
+    }
+    func_00288190(sq, list, 0x50, 1);
+    k = ((T27Game *)t27_gb(j))->pl[0].f18;
+    for (i = 0; i < 8; i++) {
+        if (list[i] == t27_int(k) && D_005BE12B[0] == D_005BE12A[0]) {
+            list[i] = 0x50;
+        }
+    }
+    if (func_00299650()) {
+        return 0;
+    }
+    t27_cellpos(&q, sq);
+    func_0029A280(&q, list);
+    for (i = 0; i < 8; i++) {
+        if ((trig & tbl[i][0]) && (btn & tbl[i][1]) && list[i] != 0x50) {
+            if (list[i] != t27_pg(j, D_005BE12A[0])) {
+                func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE12A[0]--;
+                t27_ps(j, D_005BE12A[0], sq);
+            } else {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                t27_ps(j, D_005BE12A[0], 0x50);
+                D_005BE12A[0]++;
+            }
+            if (list[i] < 0x50) {
+                D_005C1570[0] = list[i];
+            }
+            break;
+        }
+    }
+    k = D_005C1570[0];
+    t27_look(k);
+    t27_cellpos(&p0, k);
+    p0.x += 100.0f;
+    p0.y -= 100.0f;
+    o = D_005C5C30.a[0];
+    vu0CopyVector(&o->pos, &p0);
+    o->f180.x = 0.0f;
+    o->f180.y = 0.0f;
+    o->f180.z = 0.0f;
+    o->f180.w = 0.0f;
+    o->f1D0 = 0;
+    k = D_005C1570[0];
+    t27_look(k);
+    t27_cellpos(&p1, k);
+    p1.x -= 100.0f;
+    p1.y -= 100.0f;
+    o = D_005C5C30.a[1];
+    vu0CopyVector(&o->pos, &p1);
+    o->f180.x = 0.0f;
+    o->f180.y = 0.0f;
+    o->f180.z = 0.0f;
+    o->f180.w = 0.0f;
+    o->f1D0 = 0;
+    if (D_005C181B[0] == 0) {
+        if (D_005BE12A[0] == 0) {
+            D_005C5C30.a[0]->f1D4 = 0;
+        } else {
+            D_005C5C30.a[0]->f1D4 = 1;
+            func_002E7080(0, D_005BE12A[0]);
+        }
+    } else if (D_005BE12A[0] == 0) {
+        D_005C5C30.a[0]->f1D4 = 0;
+        D_005C5C30.a[1]->f1D4 = 0;
+    } else if (D_005BE12A[0] <= D_005C181B[0]) {
+        D_005C5C30.a[0]->f1D4 = 0;
+        D_005C5C30.a[1]->f1D4 = 1;
+        func_002E7080(1, D_005BE12A[0]);
+    } else {
+        D_005C5C30.a[0]->f1D4 = 1;
+        D_005C5C30.a[1]->f1D4 = 1;
+        n = D_005BE12A[0] - D_005C181B[0];
+        func_002E7080(0, n <= 0 ? 1 : n);
+        func_002E7080(1, D_005C181B[0]);
+    }
+    return 0;
+}
+
 /* the "go back" box of the board game - waits for the player's move, asks yes / no, and takes
    back the last square of the walked path or ends the move on it */
 //@ func_0027EBA0 0x27eba0

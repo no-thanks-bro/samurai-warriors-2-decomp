@@ -7937,3 +7937,20 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] `mult t3, a1, t6` with the operands swapped, one of them a byte of a constant table;
   swapping them in the C changes nothing*: read the table's byte through a small inline that returns
   int or u8 (func_001A0B20).
+- *[code] `sltu v0, zero, v0; beqz` after each bit of a flag chain (one `lbu`, `dsll32 / dsrl32` per
+  bit); ours has no `sltu` with `!= 0`, an `andi 0xFF` through an inline that returns int or u8*:
+  write each test as `(f.b4 ? 1 : 0) && (f.b5 ? 1 : 0) && ...` (func_0027DF30, three of them).
+- *[regs] two s-registers swapped, the verdict puts a named local after the last inline value and before
+  the first temporary*: a declared local is too low and an inline that returns the global directly
+  too high. `static inline int cur(Blk *b) { int s = b->f; return s; }`, called with `&BLOCK`, lands
+  between them; the same inline on the word's own label (`D[0]`, or `int *p`) does not
+  (func_0027DF30: 97.9% -> MATCH).
+- *[order] only the index shifts before a branch, the base and the `addu` after it; ours works out the
+  whole record address before it (or after it with the member's offset folded into the base)*: the
+  test in the branch goes through its own small inline on the flag byte's address, `if (!hum(&rec(j)
+  ->flag)) return 0; return pad(GAME->pl[j].no);` with `u8 hum(Bits *f)`, both addresses written
+  inside the outer inline, not passed to it (func_0027DF30: 95% -> 97.9%).
+- *[code] A byte global loaded again after a pointer store (`lbu; bnez; ... sw 0x1D4(v1); lbu`), ours uses
+  the first load; the unit declares it `extern u8 D[]`*: the reload model's sized array - `extern u8
+  D[0x16];` (more than 8 bytes: still `lui`) for the whole unit; its 87 matched functions did not
+  change (func_0027DF30).
