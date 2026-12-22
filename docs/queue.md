@@ -106,7 +106,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 293 | real build | the card names a function's models, then fresh functions of tu_00151020
+### [x] 293 | real build | the card names a function's models, then fresh functions of tu_00151020
 
 Needs nothing but this lane's order (one real-build agent at a time). Units of this
 item: tu_00151020 (the harness lane stays out).
@@ -119,7 +119,7 @@ item: tu_00151020 (the harness lane stays out).
   (`docs/notes/batch289.md`, Parts B / C). When it is C, look at the linkage of the
   functions it calls (`tools/static_scan.py`; func_00156350 stays global).
 - [x] Part C: func_00159A80 (tu_00151020, 0x1470), the same way.
-- [ ] Part D: func_0015C640 (tu_00151020, 0x1930; twin func_0015AEF0 in the same unit).
+- [x] Part D: func_0015C640 (tu_00151020, 0x1930; twin func_0015AEF0 in the same unit).
 - [x] Part E (apply; the main session launches it between two other parts, once study
   304 Part C has reported - MotionManager is the study's unit until then): standing
   line 3 - `tools/check_fixes.py --apply` on what waits in `staging/fixes/` (tu_001B5390

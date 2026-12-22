@@ -83,6 +83,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A padding nop before the epilogue after a function-ending loop, the body in `if (f == 0) { ... }` → the early return `if (f != 0) { return; }` 7568-7571 "A padding nop before the epilogue"
 - `c.le.s lim, z; bc1t`, ours `c.lt.s z, lim; bc1f` → `if (!(lim <= z))`, not `z < lim` 7768-7769 "c.le.s lim, z; bc1t"
 - A test that only skips an else-if chain (`b END` of its own), ours one inverted branch → the arm stores the preset value again (`hit = 0;`) 7776-7779 "A test that only skips an else-if chain"
+- `b END; nop` after an inline's constant arm, ours fills the slot from the join → the inline's last returns as one nested ternary 7796-7798 "`b END; nop` after an arm of an f32 inline"
 
 ## [regs] same instructions, other registers
 
@@ -133,6 +134,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two argument addresses of one call in the other order (`addiu a1` before the `jal`, `addiu a0` in the slot) → the second one in a block-local pointer set before the call 7770-7772 "The two argument addresses of one call"
 - vu0ApplyMatrix with the matrix from a global pointer, a0 / v1 swapped → read the global into a block-local pointer first 7773-7775 "vu0ApplyMatrix with the matrix from a global"
 - The two addresses of a VU0 distance block in swapped registers → both in block-local pointers, the second argument's declared first 7786-7790 "The two addresses of a VU0 distance block"
+- `K * field` with the constant in the lower FPR, ours in the higher → an inline with the constant as its argument 7803-7805 "The constant of `0.8f * e->f90` in the lower FPR"
+- `PI * (s16 field) / 180`: the constant and the converted value in swapped FPRs → the field in an s16 local first 7791-7793 "Pi times an s16 field over 180"
 
 ## [order] the same instructions in another order
 
@@ -182,6 +185,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `andi 0xFFFF` of a u16 inline's result right after its code, ours late → keep the result in a u32 / int local, not u16 7755-7757 "of a u16 inline's result right after"
 - A loop preheader with the hoisted constant 1 before the table address, ours after it → declare the table pointer inside the loop body 7758-7761 "A loop preheader with the hoisted constant 1"
 - Two conversions compared, `(int)(t - dt) != (int)t`, done in the other order whichever way it is written → two int locals set in order 7780-7782 "the original converts the difference first"
+- `lw a0, 0x288(o); bnez a0; addiu v1, o, 0x1E0` with later reads through v1 → read the tested field into a local before `Mov *mv = &o->m;` 7799-7802 "the block pointer formed in the delay slot of a test"
 
 ## [code] instructions added or missing
 
@@ -287,3 +291,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An extra `andi 0xFF` at each use of a u8 inline's result → keep the result in an int local, not u8 7753-7754 "at each use of a u8 inline's result"
 - A range test with its negative constant in a register of its own (`addiu v0, zero, -C; addu; sltiu`) → `(u32)(x + -CU) > n`; `x - C` folds it 7765-7767 "addiu v0, zero, -0x3D; addu"
 - An argument from a halfword field read with `lhu`, ours `lh` → the callee's parameter (and the field) is u16, not s16 7783-7785 "An s16 field passed as an argument is read"
+- `slti v1, x, K; beqz v1` as a branch, ours `slti at` → the test as an inline `return !(x >= K);` 7794-7795 "`slti v1, v1, 0x3C; beqz v1` as a branch"

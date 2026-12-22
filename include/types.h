@@ -83,7 +83,7 @@ typedef struct {
     u8 f0D;             /* 0x0D frame, 0xFF = none */
     u8 f0E;             /* 0x0E second sound id */
     u8 f0F;             /* 0x0F its frame, 0xFF = none */
-    u8 pad10[4];
+    f32 f10;            /* 0x10 gravity of the fall (func_0015C640: func_00155830) */
     struct Atk *f14;    /* 0x14 attack record (tu_00151020.c Atk) */
     u32 f18;            /* 0x18 flags */
     u32 f1C;            /* 0x1C flags */

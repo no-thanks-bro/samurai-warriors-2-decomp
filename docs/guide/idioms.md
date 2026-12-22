@@ -7788,3 +7788,18 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   too)*: both arguments in block-local pointers, the second one declared first (`void *b =
   &e->f30; void *a = &o->f40; VU0_DISTANCE2XZ(d, a, b);`); the first one declared first, or the
   vu0.h inline, gives no change (func_00159A80, 99.3% -> MATCH).
+- *[regs] Pi times an s16 field over 180 (original: pi in f2, the converted field and the result
+  in f1; ours swapped)*: the field in an `s16 n` local, then `3.1415927f * n / 180.0f`; an f32
+  local or a degree-to-radian inline stays swapped (func_0015C640, 99.5% -> MATCH).
+- *[code] `slti v1, v1, 0x3C; beqz v1` as a branch, ours `slti at`*: the test written with `>=`:
+  an inline `return !(x >= 0x3C);`. `x < K`, inline or not, gives `slti at` (func_0015C640).
+- *[flow] `b END; nop` after an arm of an f32 inline that only loads a constant, ours fills the
+  slot with the first instruction of the join*: the inline's last returns as one nested ternary
+  (`return a ? 20.0f : b ? k * v : v;`), not three returns (func_0015C640: walk_spd, four uses).
+- *[order] `lw a0, 0x288(o); bnez a0; addiu v1, o, 0x1E0`: the block pointer formed in the delay
+  slot of a test on one of its fields, the later reads through it (ours read through o)*: the
+  tested field into a local first, `Chara *h = o->m.fA8; Mov *mv = &o->m; if (h == NULL)`
+  (func_0015C640; the same as act_queued of func_0015C240).
+- *[regs] The constant of `0.8f * e->f90` in the lower FPR, ours in the higher one*: an inline that
+  takes both, `mul_k(e->f90, 0.8f)`. The same form with `v * (1.0f + k * n)`, n u32, loads v and k
+  before a u8's unsigned conversion instead of after it (func_0015C640).

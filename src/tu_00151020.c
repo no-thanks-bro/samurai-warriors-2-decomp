@@ -139,16 +139,24 @@ typedef struct {
     u8 pad00[0x8A];
     s16 f8A;
     s16 f8C;
-    u8 pad8E[0x98 - 0x8E];
+    s16 f8E;            /* 0x8E turn rate in degrees a frame (func_0015C640) */
+    f32 f90;            /* 0x90 walking speed (func_0015C640) */
+    u8 pad94[4];
     f32 f98;
     f32 f9C;
-    u8 padA0[0x18];
+    u8 padA0[6];
+    u8 fA6;             /* 0xA6 each adds 5 % speed with fB8 bit 0x400 (func_0015C640) */
+    u8 padA7[2];
+    u8 fA9;             /* 0xA9 1: speed 20 (func_0015C640) */
+    u8 padAA[0xB5 - 0xAA];
+    u8 fB5;             /* 0xB5 1: speed * 0.8 (func_0015C640) */
+    u8 padB6[2];
     u32 fB8;            /* 0xB8 flags (0x26C: func_00152DA0) */
     u8 padBC[4];
 } UnitE;
 /* +0x80 of a D_004E5BE0.e[] record: the s16 pair at +0x86 / +0x88 (func_00151C00,
    func_00157F00), a float at +0x94 (func_00155830 jump speed) */
-typedef struct { u8 pad0[2]; s16 f2; u8 pad4[2]; s16 f6; s16 f8; u8 padA[0x14 - 0xA]; f32 f14; } E80;
+typedef struct { u8 pad0[2]; s16 f2; u8 pad4[2]; s16 f6; s16 f8; u8 padA[6]; f32 f10; f32 f14; } E80;
 /* records at 0x583544 + 0x14 * side */
 typedef struct {
     int f0;
@@ -1759,7 +1767,7 @@ static int func_00155E60(Chara *o, f32 dt) {
 }
 
 //@ func_00155F00 0x155f00
-static int func_00155F00(Chara *o) {
+static int func_00155F00(Chara *o, f32 dt) {
     Mov *mv = &o->m;
     Vec d;
     Chara *q = o->m.fA0;
@@ -3469,7 +3477,273 @@ static void func_0015C240(Chara *o, f32 dt) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015C640);
+/* flag bits m of an attack record, 0 without one */
+inline int atk_fl(Atk *t, u32 m) {
+    return t ? (t->f28 & m) : 0;
+}
+/* may the current action (without an attack that turns by itself) turn towards f1D0 */
+inline int can_face(Chara *o) {
+    if (o->m.f30->f18 & 0x10000000) {
+        return 0;
+    }
+    if (atk_fl(o->m.f30->f14, 0x100)) {
+        return 0;
+    }
+    if (o->m.f30->f18 & 0x80) {
+        return 1;
+    }
+    if (o->f118 == 0x3C) {
+        u16 id = o->m.f30->f00;
+        if (id == 3 || id == 4 || id == 5 || id == 6) {
+            return 1;
+        }
+    }
+    return 0;
+}
+/* the turn stopped: the facing stays */
+inline void face_stop(Chara *o, Mov *mv) {
+    mv->f58 = o->f50.y;
+    mv->f50 = 0.0f;
+    mv_b0(mv, 0);
+}
+/* a player kind (written with >=: a plain < gives slti at) */
+inline int is_pc(Chara *o) {
+    return !(o->f118 >= 0x3C);
+}
+/* the constant as an argument: it gets the lower FPR */
+inline f32 mul_k(f32 v, f32 k) {
+    return k * v;
+}
+/* the turn a frame from the unit record (degrees; the s16 local keeps pi in the second FPR) */
+inline f32 turn_rate(Chara *o) {
+    UnitE *e = (UnitE *)&D_004E5BE0.e[o->f178];
+    s16 n = e->f8E;
+    return 3.1415927f * n / 180.0f;
+}
+/* turn towards the direction f1D0 with r a frame (the player kinds; others: turn_rate), until the attack's frame f20. A macro: the
+   vu0 inlines would be calls inside an inline */
+#define FACE_DIR(o, r) { \
+    f32 r_ = is_pc(o) ? (r) : turn_rate(o); \
+    Mov *m_ = &(o)->m; \
+    if (!frm_open((o)->m.f30->f14, (o)->m.f3C)) { \
+        face_stop((o), m_); \
+    } else if (vu0Distance2XZ(&(o)->f1D0, SPR_VEC) > 0.0001f) { \
+        m_->f58 = vu0Micro30((o)->f1D0.x, (o)->f1D0.z); \
+        m_->f50 = r_; \
+        mv_b0(m_, 0); \
+    } else { \
+        face_stop((o), m_); \
+    } \
+}
+/* the facing f50.y one step (Mov f50 a frame) towards Mov f58; the position turns around the
+   point f80 with it (not with action flag 0x800000). fA8 is read through o, before m_ */
+#define TURN_STEP(o, dt) { \
+    Chara *h_ = (o)->m.fA8; \
+    Mov *m_ = &(o)->m; \
+    if (h_ == NULL) { \
+        f32 y0 = (o)->f50.y; \
+        f32 d = m_->f58 - y0; \
+        if (d > 3.1415927f) { \
+            d -= 6.2831855f; \
+        } else if (d < -3.1415927f) { \
+            d += 6.2831855f; \
+        } \
+        if (fabsf_ee(d) < 0.008726646f) { \
+            (o)->f50.y = m_->f58; \
+        } else { \
+            Vec r; \
+            f32 y; \
+            vu0CopyVector(&r, &(o)->f50); \
+            if (m_->b9C_0) { \
+                mv_b0(m_, 0); \
+            } else { \
+                if (d < -m_->f50) { \
+                    d = -m_->f50; \
+                } else if (d > m_->f50) { \
+                    d = m_->f50; \
+                } else { \
+                    m_->f50 = 0.0f; \
+                } \
+                d *= (dt); \
+                if (!(m_->f30->f18 & 0x800000)) { \
+                    Vec off; \
+                    Vec a; \
+                    Vec b; \
+                    Vec p; \
+                    Mat mt; \
+                    vu0CopyVector(&p, &(o)->f40); \
+                    vu0CopyVector(&off, &(o)->f80); \
+                    off.y = 0.0f; \
+                    vu0AddVector(&a, &(o)->f40, &off); \
+                    vu0Micro70(&mt, (void *)0x70000000, d); \
+                    vu0ApplyMatrix(&off, &mt, &off); \
+                    vu0AddVector(&b, &p, &off); \
+                    vu0SubVector(&off, &a, &b); \
+                    vu0AddVector(&(o)->f40, &p, &off); \
+                } \
+            } \
+            y = r.y + d; \
+            r.y = PI_WRAP(y); \
+            vu0CopyVector(&(o)->f50, &r); \
+        } \
+    } \
+}
+/* running: bit 19C.1, not with action flag 0x8000000 or an attack's flags 0x1C */
+inline int is_run(Chara *o) {
+    if (!o->b19C_1 || (o->m.f30->f18 & 0x8000000)) {
+        return 0;
+    }
+    if (atk_fl(o->m.f30->f14, 0x1C)) {
+        return 0;
+    }
+    return 1;
+}
+inline int ue_a9(UnitE *e) {
+    if (e->fA9 == 1) {
+        return 1;
+    }
+    return 0;
+}
+inline int ue_b5(UnitE *e) {
+    if (e->fB5 == 1) {
+        return 1;
+    }
+    return 0;
+}
+/* v raised by n steps of k (arguments: v and k load before the u8 conversion) */
+inline f32 spd_up(f32 v, f32 k, u32 n) {
+    return v * (1.0f + k * n);
+}
+extern f32 D_00362DC0[26];  /* .data speed factor per character */
+inline f32 chr_rate(int c) {
+    if (c >= 0x1A) {
+        return 1.0f;
+    }
+    return D_00362DC0[c];
+}
+/* the speed of o from its unit record */
+inline f32 walk_spd(Chara *o) {
+    UnitE *e = (UnitE *)&D_004E5BE0.e[o->f178];
+    E80 *s = (E80 *)((u8 *)e + 0x80);
+    if (is_run(o)) {
+        return 1.5f + s->f10;
+    }
+    if (e->fB8 & 0x400) {
+        return spd_up(e->f90, 0.05f, e->fA6);
+    }
+    return ue_a9(e) ? 20.0f : ue_b5(e) ? mul_k(e->f90, 0.8f) : e->f90;
+}
+/* a step with speed v along f1D0; with chk along the facing f70 while the two differ */
+#define WALK(o, v, dt, chk) { \
+    Vec t_; \
+    f32 v_ = (v); \
+    Mov *m_ = &(o)->m; \
+    f32 q_ = vu0InnerProduct(&(o)->f1D0, &(o)->f70); \
+    if ((chk) && fabsf_ee(q_) < 0.9999f) { \
+        m_->f48 = v_ * (dt); \
+        vu0ScaleVector(&t_, &(o)->f70, m_->f48); \
+        vu0AddVector(&(o)->f40, &(o)->f40, &t_); \
+    } else { \
+        m_->f48 = v_ * (dt); \
+        vu0ScaleVector(&t_, &(o)->f1D0, m_->f48); \
+        vu0AddVector(&(o)->f40, &(o)->f40, &t_); \
+    } \
+}
+
+/* the movement of one frame: the facing (FACE_DIR, TURN_STEP) and its vector f70, then the
+   step by the action's flags (f18 0x20: func_00155D60; f1C 2, 0x100, 0x80: the walking speed),
+   the fall (Mov bit 9C.1), the knock-back and the grab */
+//@ func_0015C640 0x15c640
+static void func_0015C640(Chara *o, f32 dt) {
+    Mov *mv = &o->m;
+    Act *a = o->m.f30;
+    u32 fl = a->f18;
+    Atk *t = a->f14;
+    u16 id = a->f00;
+
+    if (!(fl & 0x4000000)) {
+        if (t != NULL && !(t->f28 & 0x100)) {
+            if (vu0Distance2XZ(&o->f1D0, SPR_VEC) > 0.0001f) {
+                FACE_DIR(o, 0.08726647f);
+            } else if (mv->f90 == NULL) {
+                face_stop(o, mv);
+            }
+        } else if (can_face(o)) {
+            FACE_DIR(o, 0.17453294f);
+        }
+    }
+    if (!mv->b9C_6) {
+        if ((id == 1 || id == 2 || id == 3 || id == 4) && o->f155 == 0) {
+            if (vu0Distance2XZ(&o->f1D0, SPR_VEC) > 0.0001f) {
+                mv->f58 = vu0Micro30(o->f1D0.x, o->f1D0.z);
+                mv->f50 = 0.05235988f;
+                mv_b0(mv, 0);
+                TURN_STEP(o, dt);
+            }
+        } else {
+            TURN_STEP(o, dt);
+        }
+    }
+    o->f50.y = PI_WRAP(o->f50.y);
+    vu0Micro20(o->f50.y, &o->f70.x, &o->f70.z);
+    o->f70.y = 0.0f;
+    if ((a->f18 & 0x20) && !(a->f18 & 0x800)) {
+        func_00155D60(o, dt);
+    } else {
+        mv->f48 = 0.0f;
+    }
+    if (o->f118 == 0x3C && mv->fAC != NULL && mv->fAC->b19C_1 && (a->f18 & 0x20000000) &&
+        (mv->fAC->f13C & 0x20000)) {
+        func_001557E0(o, dt, 20.0f);
+    } else if (a->f1C & 2) {
+        func_001557E0(o, dt, jump_v(GND(o), &D_004E5BE0.e[o->f178]));
+    } else if (a->f18 & 0x100) {
+        f32 k;
+        if (o->f118 == 0x3C) {
+            if (o->m.fAC != NULL && o->m.fAC->f14E < 2) {
+                k = 0.5f;
+            } else {
+                k = 0.25f;
+            }
+        } else if (o->f110->f1C < 0x1A) {
+            k = 0.4f;
+        } else {
+            k = 0.2f;
+        }
+        WALK(o, k * walk_spd(o), dt, 0);
+    } else if (a->f18 & 0x80) {
+        if (t != NULL) {
+            func_001557E0(o, dt, 3.0f + walk_spd(o));
+        } else if (o->f118 < 0x3C) {
+            f32 v;
+            int chk;
+            if (a->f18 & 0x10000000) {
+                v = walk_spd(o) * chr_rate(o->f110->f1C);
+                chk = 0;
+            } else {
+                v = walk_spd(o);
+                chk = 1;
+            }
+            WALK(o, v, dt, chk);
+        } else {
+            WALK(o, walk_spd(o), dt, 1);
+        }
+    }
+    if (mv->b9C_1) {
+        func_00155830(o, dt, a->f10);
+    }
+    if (o->b19D_1 || ((a->f18 & 0x800) && !(a->f18 & 0x40))) {
+        func_00155E60(o, dt);
+    }
+    if (mv->f30->f00 == 0x62) {
+        func_00155F00(o, dt);
+    }
+    if (mv->f30->f00 == 0x55 || mv->f30->f00 == 0x56) {
+        if (o->m.fA8 != NULL) {
+            func_001513A0(o, o->m.fA8, mv->f30->f00);
+        }
+    }
+}
 
 /* a weapon slot's own animation (WSlot +0x60 / +0x64) */
 typedef struct { u8 pad00[0x60]; Anm20 *f60; f32 f64; } WSlotAnm;
@@ -3783,7 +4057,6 @@ int func_0024E5C0(Chara *c);                  /* tu_0024DFE0.c */
 f32 func_002780C0(int k);                     /* tu_00277F50.c */
 int func_0029DA60(Chara *c);                  /* tu_0029D080.c */
 f32 func_002DD350(Chara *c);                  /* tu_002DC670.c */
-void func_0015C640(Chara *o, f32 dt);         /* asm */
 extern int D_0039C4A4;                        /* .sbss MotionManager.c */
 
 inline void set_b19C_5(Chara *o, s8 v) {

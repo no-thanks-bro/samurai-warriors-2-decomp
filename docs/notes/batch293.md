@@ -230,3 +230,57 @@ have names now, and func_0015C640 is called as `(Chara *o, f32 dt)`.
 ### For the next review
 
 - Nothing blocked. Tool calls used: about 20.
+
+## Part D
+
+### Summary
+
+func_0015C640 (tu_00151020, 0x1930, 1612 insns; never tried, no twin at 0.40) written from the asm:
+**MATCH**. Static. tu_00151020: 70 of 72 functions C now. Functions tried 1, matched 1.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x15C640 | 0x1930 | 7 rounds (2 single, 5 variants files, one of them a syntax error run twice) | macros for the steps that hold a float-returning VU0 inline (FACE_DIR, TURN_STEP, WALK), inlines for the tests and speeds; the five idioms below |
+
+What the function is: one frame of a character's movement. (1) FACE_DIR: unless action flag f18
+0x4000000, the wanted facing Mov f58 is set to the direction f1D0 and the turn a frame f50 to 5 or
+10 degrees (kinds < 0x3C) or the unit record's s16 at 0x8E; without a direction, or from the
+attack's frame f20 on, the facing stays. (2) TURN_STEP: f50.y goes towards f58 by at most f50 * dt,
+the position turning around the point f80. (3) f70 = the facing's sin / cos. (4) the step:
+func_00155D60, func_001557E0 with the jump speed or 20, or WALK with walk_spd (the unit record's
+f90; +1.5 when bit 19C.1 is set, +5 % per fA6, 20 with fA9, * 0.8 with fB5) times a factor (0.5 /
+0.25 / 0.4 / 0.2, or D_00362DC0[character]). (5) func_00155830 (the fall), func_00155E60 (the
+knock-back), func_00155F00 (action 0x62), func_001513A0 (0x55 / 0x56).
+
+Rounds: 1 - all steps as macros, plain: 70.7%; 2 - TURN_STEP as an inline: the VU0 inlines stay
+calls, 66.4%, taken back; 3 - 86.0%; 4 - the tested field read before the block pointer, the
+ternary, chr_rate as an inline: 94.7%; 5 - the vector add in both arms of WALK, f50.y read
+first: 98.6%; 6 - the rate chosen in the macro: 99.5%; 7 - the s16 local: MATCH. `--data`: 70/70,
+data OK.
+
+### Edits outside the function
+
+- include/types.h: Act f10 named (f32). docs/guide/headers.md records it.
+- src/tu_00151020.c: UnitE has f8E, f90, fA6, fA9, fB5; E80 has f10; func_00155F00 takes (o, dt)
+  (dt unused in it: its one caller sets f12); the local prototype of func_0015C640 is gone.
+- `tools/harness_all.py`: units 238, bad 0; `tools/check_parked.sh`: 207 OK, 0 BROKEN (two MATCH as
+  before).
+
+### Linkage
+
+func_0015C640 is static (its one caller is func_0015EE50). `tools/static_scan.py tu_00151020` lists
+only func_00156350, which stays global.
+
+### New idioms
+
+Five, at the end of docs/guide/idioms.md with index lines: an s16 local for pi * field / 180;
+`!(x >= K)` for `slti v1`; the last returns of an inline as one ternary (unfilled `b; nop`); the
+tested field read before the block pointer; a constant as an inline's argument for the lower FPR.
+
+### What remains in the unit
+
+Parked: func_00156AF0, func_0015EB70. Nothing untried.
+
+### For the next review
+
+- Nothing blocked. The item's parts are all done.
