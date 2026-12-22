@@ -40,6 +40,9 @@ For the main session:
 - **Every parked function, first check (one run)**: its callees of the same unit made `static`
   (also a callee that is global in `src/` today). It alone fixed func_00202100 and
   func_001A50E0 (`docs/notes/batch332.md` Part A, `docs/notes/batch326.md` Part B).
+- func_002DF380, func_002AABA0, func_002B5960, func_0022BEA0, func_00231C50, func_001A63F0:
+  the table D_00378680 read as a `const` struct object, not through a cast; the same for any
+  `.rodata` table read through a cast in a loop (`docs/notes/batch330.md`, Part A).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
