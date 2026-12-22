@@ -261,6 +261,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A global counter loaded before the sign fix of a member's `% 2`, ours after it → the counter in a local first 8269-8270 "`lbu` of a member, then the `lw %gp_rel`"
 - `trunc.w.s; mfc1` of a sprite's x before the division of its y, ours after it → float locals, then `x = fx; y = fy;` in each arm 8276-8279 "A sprite corner whose"
 - A loop preheader's pointer-offset constants (`ori t8, zero, K`) among the float constants in another order → move the arm's pointer assignment to directly before its first store, or between position and size 8283-8286 "A preheader that sets the offset constants"
+- A loop preheader two instructions short with a hoisted `trunc.w.s; mfc1` of a sprite's y in another place → `x = fx; y = fy;` at the top of the arm, before the pointer; unknown place: `tools/order_sweep.py` 8287-8290 "A loop's preheader two instructions short"
 
 ## [code] instructions added or missing
 

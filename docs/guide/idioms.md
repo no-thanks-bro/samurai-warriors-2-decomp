@@ -8284,3 +8284,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   the float constants of an arm in another order*: assign the arm's pointer directly before its first store through it, after the
   sizes and the position, or between the position and the sizes: its place decides where its constants fall (func_0026B840:
   60.7% -> 79.9% with the max.s inline, then the last 11 of 15 differences).
+- *[order] A loop's preheader two instructions short, its hoisted `trunc.w.s` / `mfc1` chain of a sprite's y (with the `/ 512`
+  constants' `sll 7; srl 31`) before the last arm's fade values, ours the other way round, two float constants (f21 / f22) swapped
+  with it*: `x = fx; y = fy;` at the top of the arm, before the pointer and the fade `p`, not after the UV stores as in the sibling
+  func_0026B840. `tools/order_sweep.py` found it (func_0026D1D0: 97.2% -> MATCH; 160 respellings of the expressions gave nothing).

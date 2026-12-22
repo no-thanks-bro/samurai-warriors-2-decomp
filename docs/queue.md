@@ -168,7 +168,7 @@ part: standing line 3.
 Notes → `docs/notes/batch301.md`.
 Commit: `tools/commit_batch.sh build 301 "<what>"` — a commit per part.
 
-### [ ] 303 | real build | three tool fixes, then fresh functions of tu_002691D0, one a part
+### [x] 303 | real build | three tool fixes, then fresh functions of tu_002691D0, one a part
 
 Needs: 301 ticked (one real-build agent at a time). Parts B–D: one function from the
 asm, `tools/card.py` first, at most ten runs. Their models are the unit's own matched

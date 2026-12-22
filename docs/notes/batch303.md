@@ -266,3 +266,44 @@ the place of a pointer assignment and the preheader's constants.
 - The same max.s inline now stands under its own name in at least nine units: a candidate for a shared header.
 - `tools/gen_variants.py` indents the lines of a multi-line part by the placeholder's column on top of their own: write such parts
   without indentation.
+
+## Part D
+
+### Summary
+
+func_0026D1D0 (tu_002691D0, 0x19D0, 1651 insns; the timed KO panel on the two-player screen, each frame) written as a copy of
+func_0026B840: **MATCH** in 5 steps. +1 function, 6608 bytes. Static (its only caller is func_0026F750). tu_002691D0: 20 of 25 functions
+C now. Parked: none.
+
+| step | what | score |
+| --- | --- | --- |
+| 1 | the copy with this screen's positions and sizes (read from an opcode diff of the two asm files) and `ofs` | 97.2% |
+| 2 | 160 respellings: `fx` / `fy`, the `ofs` sums, the fade's place, the `ofs` test | 97.2% |
+| 3 | four sweeps of 300 random legal statement orders, over the whole loop | MATCH (3 versions) |
+| 4 | the one move they share (`y = fy;` early in the arm of a changing digit) in five plain forms | MATCH (4 of 5) |
+| 5 | in the unit, static, `--data` | MATCH, 20/20 |
+
+The form kept: `x = fx; y = fy;` first in both arms of the counting digits.
+
+### What differs from func_0026B840
+
+- The panel is about half the size (25 x 21, standing 30 x 25; digits 18 x 21, counting and end 21 x 25; steps of 33 and 16 between
+  digits); every y has `+ ofs`, 0 or 0xC0 for k = 1 on the split screen (`D_004E2F70[0] & 2`).
+- `ofs` is added to float constants (`157.0f + ofs`).
+
+### New tool, new idiom (in the guide)
+
+- `tools/order_sweep.py`: the sweep of step 3 for any variants file. Test: from the 97.2% version seeds 1 and 3 give MATCH, seeds 2
+  and 4 do not (300 versions each).
+- One idiom: a preheader two instructions short with the hoisted y conversion in another place.
+
+### Checks
+
+`--data` 20/20; `tools/check_parked.sh --unit tu_002691D0`: 3 OK, scores unchanged (87.1 / 85.0 / 48.8%).
+
+### For the next review
+
+- `tools/order_sweep.py` on parked files above about 95% whose class is [order] or [regs]: cheap (about 5 s a seed), not tried here.
+- `tools/check_parked.sh` runs directly, not through `tools/dk.sh` (inside the container it says the image is not found, which reads like
+  a broken setup).
+- Left in the unit: the giants func_00270C00 / func_00273AA0 (asm) and the three parked files.

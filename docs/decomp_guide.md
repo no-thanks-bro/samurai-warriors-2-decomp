@@ -111,6 +111,8 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `@{NAME}`, `//%% NAME key` spellings, `//%%perm NAME` lines or `//--` blocks to permute) →
      one variants file with every combination (`--list`, at most `--max` 200).
      `tools/join_variants.sh` — several selections of one template in one file.
+   - `tools/order_sweep.py V.c [NAME] -o OUT.c [--seed N] [--from TEXT]` — 300 random legal reorders of the
+     function's statements, for an order residual whose place in the C is unknown (above 95%; try 3–4 seeds).
    - `tools/pragma_variants.py V.c --set all -o OUT.c` — the pragma sweep, cheap since many
      copies go into one compile.
    - `tools/apply_variant.py src/<Unit>.c v.c NAME [--func-only]` — writes a version into the unit
