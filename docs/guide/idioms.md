@@ -8257,3 +8257,16 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   same for every order, so compile all callers against each prototype in one round; a parked caller whose header blames an asm
   callee is worth one run as soon as that callee is static C (func_001AF990: static with the scales after col gives func_001AFF60,
   97.5% -> MATCH; static with the scales last gives func_001B0150).
+- *[regs] A decoder loop whose counter and jump table address sit one register too low, its switch value one too high*: a second
+  name for the switch value in a later block, `type = (w >> 8) & 0x1F;` at the start of the block, `ty = type; switch (ty)` at its
+  end; `type` then stays a declared local with one neighbour more and is coloured before the counter (func_00166280: 32 of the last
+  42 differences; `(int)type`, an `&=` in two steps and the declaration orders did nothing).
+- *[regs] A record loaded before an `if` and the pointer an inline chooses inside it, swapped (a2 / a3)*: a second name for the
+  record after the inline's result, `Act *a = m->f30; if (...) { b = bones(...); Act *c = a; ... c->f1C ... }`; the copy before
+  the inline or a cast of `a` changes nothing (func_00166280).
+- *[order] A helper inline's result as a call argument beside a reload of the pointer just tested, all temporaries one register
+  up*: the result in its own local first, `x = t165_anm(o, m->f70); f(p, x, ...)` (func_00166280).
+- *[order] `lbu` of a member, then the `lw %gp_rel` of a frame counter, before the sign fix of `% 2`; ours loads the counter after
+  it*: the counter in a local first, `n = D_0039C4C8; if (o->f14E % 2 == (n & 1) ...)` (func_00166280).
+- *Reading `regwhatif.py --passes`*: a value with 24 neighbours is one short of being coloured among the first. The tool prints only
+  the stuck values; the counts of the others are in `m._deg0` and the first pass's pushed list in `print_passes` (func_00166280).

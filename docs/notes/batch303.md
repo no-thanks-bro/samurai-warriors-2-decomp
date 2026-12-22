@@ -200,3 +200,23 @@ No compile runs were needed: after the two prototype edits `tools/check_fixes.py
 - The improved func_001B0150 is over its parked file, its header rewritten for the unit as it is now (96.8%, 4 bad).
 - `vu0.h` moved from the middle of the unit to its include block; the unit's head comment brought up to date.
 - Four idioms at the end of `docs/guide/idioms.md`, one index line each.
+
+Then, alone, tu_001652F0 func_00166280 (0x9C0, the pose of a character for this frame): MATCH, +1 function, 2496 bytes. Its jump
+table comes from C, so the unit's row in `config/units.csv` has the `.rodata` range 0x376ED0-0x376EF0 now. Global (callers
+func_00178440 in MotionManager, func_00161FA0 in tu_00161620); `tools/static_scan.py`: no candidate. The unit has 8 of 10 functions
+in C; left are the parked func_00166C40 (77.8%) and func_00166FC0 (72.4%), both unchanged. Its head comment is up to date. Five more
+idioms in the guide.
+
+### Checks
+
+- `tools/check_parked.sh`: all 184 parked files OK after the cmnparts group; tu_001652F0's two OK after the second.
+- `tools/harness_all.py`: 238 units, 0 bad.
+
+### For the next review
+
+- func_001B0150 (0x100, 96.8%) has an untried lead with a small cost: its own parameter order, or a third place of the scales in
+  func_001AF990's prototype. Its header says it in full.
+- The key loop of func_00166280 (`ty = type; switch (ty)`, the keys in the order k, n, cnt, q) is a lead for the parked
+  func_002EC600 (88.8%), func_0014DBB0 (81.2%) and func_00147B90 (45.1%), and maybe func_00166FC0 of the same unit, whose key loop
+  misses in the same registers. None was tried here.
+- `tools/static_scan.py` lists func_001B2820 of cmnparts, left global by an earlier batch; not tried here.

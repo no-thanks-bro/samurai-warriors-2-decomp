@@ -24,6 +24,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An asm caller became C and its values sit in t-registers across a `jal` to a same-unit callee that the static scan made static (the original: s-registers) → make the callee global again 7468-7472 "A caller keeps values in t-registers"
 - An order miss that resists every spelling → a volatile probe names the source order in `before_scheduling`, then its plain form; score the block alone 7874-7877 "An order miss that resists every spelling"
 - `regwhatif.py` ends at "the interference graph differs" → trace the colouring passes (script in `docs/notes/batch306.md`, Part C) 7894-7898 "the interference graph differs"
+- `regwhatif.py --passes`: a value it does not print may have 24 neighbours, one short of being coloured first → its count is in `m._deg0` 8271-8272 "Reading `regwhatif.py --passes`"
 
 ## [referent] same instructions, a target or an immediate differs
 
@@ -181,6 +182,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A search loop's pointer set before the guard, original after it → index the array, no pointer in the for-init 8214-8215 "A search loop that sets its pointer"
 - Two float locals computed one after the other in each other's register (f1 / f2) → swap their declarations, keep the assignments in the original's order 8224-8225 "Two float locals computed one after the other hold each other's"
 - A record pointer live through the whole function in t2 / t3, original v1, and a derived value used in two parts → assign the value again before the second part (`c = id | 0x80000000;` twice) 8247-8250 "from the first instruction on, a record pointer live"
+- A decoder loop's counter and jump table address one register too low, the switch value one too high → a second name for the switch value in a later block, `ty = type; switch (ty)` 8260-8263 "A decoder loop whose counter and jump table address"
+- A record loaded before an `if` and the pointer an inline chooses inside it swapped → `Act *c = a;` after the inline's result 8264-8266 "A record loaded before an `if` and the pointer"
 
 ## [order] the same instructions in another order
 
@@ -252,6 +255,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `cell[i][0]` / `cell[i][1]` with the sum in a1, the `addu` operands swapped → `u16 *g = (u16 *)((u8 *)fn->cell + i * 4);`, then `g[0]`, `g[1]` 8251-8252 "with the sum in a1 against v0"
 - A screen word from `vftoi4`, its loads in another order → the conversion, `z >>= 4` and the XYZ word in one inline that returns the u64 8253-8255 "A screen word from `vftoi4`"
 - Two callers of a static callee disagree on the place of its float parameters → all callers against each prototype in one round 8256-8259 "Two callers of one static callee disagree"
+- An inline's result as a call argument beside a pointer reload, the temporaries one register up → the result in its own local first 8267-8268 "A helper inline's result as a call argument"
+- A global counter loaded before the sign fix of a member's `% 2`, ours after it → the counter in a local first 8269-8270 "`lbu` of a member, then the `lw %gp_rel`"
 
 ## [code] instructions added or missing
 
