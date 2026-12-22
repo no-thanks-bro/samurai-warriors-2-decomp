@@ -140,3 +140,44 @@ fix files: 1   MATCH 1
 
 - Apply the fix file (`tools/check_fixes.py --apply`, real-build lane). The only caller found is func_0032D360
   (tu_00329680), another unit: the function stays global.
+
+## Part D
+
+### Summary
+
+func_002EE2A0 (tu_002ED2E0, 0x790, was 91.7%): **MATCH**. Fix file in `staging/fixes/`; no edit outside the
+function is needed. With it in, tu_002ED2E0 has no asm function left.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002ED2E0__func_002EE2A0.c
+MATCH        staging/fixes/tu_002ED2E0__func_002EE2A0.c  484/484  marker -1 line, desc +1 line
+unit tu_002ED2E0: 30/30 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2EE2A0 | 0x790 | 3 (512 + 1 versions; the parked one again) | two slices start at y + 8, not at y - 4 + h |
+
+- Lead 5 was wrong here: the slices through an inline as `tbf_sl` (sums in its body, both operand orders, the
+  colour in a local or not, two store orders, four forms of the row's start) give 70.0% at best, against 91.7%
+  written out. This function has its sums written out.
+- The parked version was not "the same instructions in other registers": it had one wrong value. The original
+  divides v1 for the first point of the middle row's second and third slice, and v1 still holds the y + 8 of
+  the first row; the parked version recomputed y - 4 + h into v1, so the instruction was the same word and only the
+  registers of the block that computes the value differed.
+- The original's middle row is uneven: its left slice starts at y - 4 + h, the other two at y + 8. Kept.
+
+### Idioms (for the guide)
+
+- *[regs] One block that computes a value for a later use has its registers swapped, `regwhatif.py` says "the
+  interference graph differs" and one value is "v1 -> v1 at one place / t3 at another"*: follow that value's later uses
+  in the original back to their definition. They may read an older value that is still in the register: a wrong
+  expression in the C, not a colouring question.
+
+### For the next review
+
+- Apply the fix file (`tools/check_fixes.py --apply`, real-build lane). Comments that go stale then: `src/tu_002ED2E0.c`'s
+  head ("29 of 30", "0x2EE2A0 is still asm (parked)").
+- Static candidate: the only caller is func_002EEA30 of the same unit, already C (`tools/refs.py`), and only
+  `src/tu_002ED2E0.c` declares it. Not tried as static here.
