@@ -25,6 +25,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An order miss that resists every spelling → a volatile probe names the source order in `before_scheduling`, then its plain form; score the block alone 7874-7877 "An order miss that resists every spelling"
 - `regwhatif.py` ends at "the interference graph differs" → trace the colouring passes (script in `docs/notes/batch306.md`, Part C) 7894-7898 "the interference graph differs"
 - `regwhatif.py --passes`: a value it does not print may have 24 neighbours, one short of being coloured first → its count is in `m._deg0` 8271-8272 "Reading `regwhatif.py --passes`"
+- A form gives the right instructions but a lower score → `regwhatif.py` on that version before dropping it 8320-8321 "A form gives the right instructions but a lower score"
 
 ## [referent] same instructions, a target or an immediate differs
 
@@ -45,6 +46,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `lbu a1, 0x4382(v0)` (a member offset kept in the load), ours folds it into `%lo` → the global through a cast view, `((GameState *)&D_004DEAB0)->pl[k].f42` 7487-7489 "lbu a1, 0x4382"
 - The struct base in an s-register from the prologue (`lui s5; addiu s5`, first load `lw a0, 0x1724(s5)`), ours folds the first load into `%lo` and reloads → the cast view `(ScEnts *)&D_004C7970` 7518-7520 "The struct base in an s-register"
 - `daddiu v1, zero, 0xC80; addiu v1, v1, 0x7000` (a constant x * 16 made with `daddiu`), ours `addiu` → `(int)((u32)x * 16) + 0x7000` with an int x 8113-8115 "A constant x * 16 made with"
+- Only the stack offsets of a repeated macro's vectors and matrices differ → function-level locals, one set per use, the matrix copies declared last 8299-8302 "Only stack offsets differ, a macro with matrix copies"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -98,6 +100,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `bne; nop; b; addiu 0x50; nop; addiu 0x39; nop; slt; bnez` as a loop test → an inline with an enum local set in both arms, on the left of the test (`count() > i`) 8141-8143 "A two-way count as a loop test"
 - `xori v1, a0, 1; sltiu v1, v1, 1; beqz v1` for `f == 1 ? 3 : 2`, ours `bne` → the test in an inline that returns u8 8219-8220 "`xori v1, a0, 1; sltiu v1, v1, 1; beqz v1` for"
 - `c.le.s 0, t; bc1t` / `c.lt.s 1, t; bc1t` that skip the arm, ours the operands round and `bc1f` → the constant on the left: `0.0f > t`, `1.0f >= t` 8221-8223 "A range test or clamp whose `bc1t` skips the arm"
+- `xori; sltiu; beqz` in one table choice, a plain `bne` in another → a u8 inline in the first, a macro on the member in the second 8294-8296 "in one table choice and a plain"
+- `xori; sltiu; bnez J; nop; xori; sltiu; J: bnez`, ours with a pad nop before J → `int k = (u8)KIND; int r = k == X; return r || k == Y;` 8327-8329 "with no pad nop before J"
 
 ## [regs] same instructions, other registers
 
@@ -186,6 +190,10 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A record loaded before an `if` and the pointer an inline chooses inside it swapped → `Act *c = a;` after the inline's result 8264-8266 "A record loaded before an `if` and the pointer"
 - `slt at, i, n; bnez at` at a loop's end, ours `slt v1` → `n > i` as the loop test 8273-8275 "A loop's end test as"
 - Two hoisted loop values with swapped spill slots, nothing else → the first in its own early statement and redefined in place at its use, `f = a * a; ... f = fmax(0.0f, f);` 8280-8282 "Two hoisted loop values with their spill slots"
+- Two loop variables in each other's s register → swap their declarations 8297-8298 "Two loop variables in each other's s register"
+- A sprite inner loop all shifted, the preheader hoists `j * 2` before `j * 0xA0` → the sprite pointer after the lerps, before the alpha 8303-8305 "A sprite loop's inner loop with every register shifted"
+- A decoder loop where a second name `ty = type` for the switch value changes nothing → give it another type (an enum) 8312-8316 "A decoder loop where"
+- `sltu t3, hi, idx; bnez t3` for an upper bound, ours `sltu at` → `!(hi < idx)`; the score may fall until the other residual is fixed 8317-8319 "for an upper bound, ours"
 
 ## [order] the same instructions in another order
 
@@ -262,6 +270,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `trunc.w.s; mfc1` of a sprite's x before the division of its y, ours after it → float locals, then `x = fx; y = fy;` in each arm 8276-8279 "A sprite corner whose"
 - A loop preheader's pointer-offset constants (`ori t8, zero, K`) among the float constants in another order → move the arm's pointer assignment to directly before its first store, or between position and size 8283-8286 "A preheader that sets the offset constants"
 - A loop preheader two instructions short with a hoisted `trunc.w.s; mfc1` of a sprite's y in another place → `x = fx; y = fy;` at the top of the arm, before the pointer; unknown place: `tools/order_sweep.py` 8287-8290 "A loop's preheader two instructions short"
+- A preheader with the same hoisted constants in another order → move the loop body's statements that use them 8308-8309 "A loop preheader with the same hoisted constants in another order"
+- The constants of two straight-line float values in another order → swap the two assignments 8310-8311 "The constants of two straight-line float values"
 
 ## [code] instructions added or missing
 
@@ -437,3 +447,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `mtc1; nop` where the original has a second `lwc1` of an int local whose address was taken → `w *= 2.0f;`, not `w = (int)((f32)w * 2.0f)` 8237-8238 "`mtc1; nop` where the original loads an int local"
 - A preheader `mul.s` after the hoisted constants of its loop, ours before them or after the integer invariants → set the value in the for-init after the counter, `for (i = 0, size = 16.0f * t; ...)` 8239-8242 "A loop preheader that has the loop's hoisted constants first"
 - Constant stores to the elements of an array member, each address from its own `ori at; addu` → a short inner loop through a pointer local, which MWCC unrolls 8243-8246 "Four constant stores to the elements of an array member"
+- A byte loop (`lb / sb / bgtz`) from a `%gp_rel` table into the stack → a local array with its initialiser, plus a `.sdata` range for the unit 8291-8293 "loop of a few turns from a"
+- `trunc.w.s` of a constant and its integer chain at run time, ours folded → the float constant in a local, `h = 67.0f; (int)h` 8306-8307 "of a float constant and its whole"
+- Constants hoisted out of a loop, ours rebuilt in the body, beside a one-vector `lq / sq` copy → `vu0CopyVector(&d, &s)`, not a struct assignment 8322-8324 "A loop whose constants ("
+- `lb K(s2)` for a bitfield, ours `addiu s0, s1, K; lb 0(s0)` → the struct's own bitfield, not a cast view 8325-8326 "for a bitfield, ours"
+- Two addresses of one record live side by side → one member through the global view, the other through a pointer local 8330-8332 "Two addresses of one record live side by side"
+- A second `lui; addiu %lo(SYM + K)` for a byte, the original `lbu K(a1)` → the byte through the same cast view as the other accesses 8333-8334 "for a byte of a global, the original adds K"

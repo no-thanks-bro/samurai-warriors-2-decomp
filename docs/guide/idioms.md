@@ -8288,3 +8288,47 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   constants' `sll 7; srl 31`) before the last arm's fade values, ours the other way round, two float constants (f21 / f22) swapped
   with it*: `x = fx; y = fy;` at the top of the arm, before the pointer and the fade `p`, not after the UV stores as in the sibling
   func_0026B840. `tools/order_sweep.py` found it (func_0026D1D0: 97.2% -> MATCH; 160 respellings of the expressions gave nothing).
+- *[code] A `lb / sb / bgtz` loop of a few turns from a `%gp_rel` label into a stack array, ours `lwc1 / lh / lbu` copies*:
+  a local array with its initialiser, `u8 tab[7] = {...};` (its bytes come from the C object: a `.sdata` range in
+  `config/units.csv`); a struct copy from an extern gives the word copies (func_002A1970).
+- *[flow] `xori; sltiu; beqz` in one table choice and a plain `bne` in another of the same function*: the first is a u8
+  inline in a ternary of addresses, `(is1() ? &A[n] : &B[n])->x`, the second a macro that compares the member itself
+  (`f170 == 1`) (func_002A1970).
+- *[regs] Two loop variables in each other's s register (s3 / s4)*: their declarations swapped (`int i; int j;`)
+  (func_002A1970).
+- *[referent] Only stack offsets differ, a macro with matrix copies used several times (84.7%)*: scalars may stay locals of the
+  macro's block, but the matrix copies lie below all the other locals, so the vectors and matrices are the function's locals,
+  one numbered set per use (`q##N`, `m##N`), the copies `mc1..mc5` declared last. In an inline `vu0CopyMatrix` /
+  `vu0ApplyMatrix` stay calls (32.4%) (func_002A1970).
+- *[regs] A sprite loop's inner loop with every register shifted, its preheader hoists `j * 2` (the s16 tables) before `j * 0xA0`
+  (the sprites)*: the sprite pointer is set after the lerps and before the alpha, `x = ..; y = ..; q = &b->spr[j][m]; c = ..;`:
+  72.4% with it before the lerps, 49.7% after `c` (func_001FF360).
+- *[code] `trunc.w.s` of a float constant and its whole `* 640 / 480 * 448 / 512` chain at run time, ours folded*: the constant in
+  a local, `h = 67.0f;`, then `(int)h`; `(int)67.0f` is folded (42 instructions fewer) (func_001FF360).
+- *[order] A loop preheader with the same hoisted constants in another order*: move the statements of the loop body that use them
+  (`w` / `h` before the `rgbaq` store), not the declarations (func_001FF360).
+- *[order] The constants of two straight-line float values (`a = (int)(..)`, `ang = ..`) in another order*: swap the two
+  assignments (func_001FF360).
+- *[regs] A decoder loop where `regwhatif.py` wants the switch value numbered first and `ty = type; switch (ty)` changes
+  nothing*: give the second name **another type**, `u32 type; T147Ty ty;` (an enum): a copy of the same type is folded, and so is
+  a cast in the switch. `int ty` is enough in func_002EC600, not in func_0014DBB0 or func_00147B90; the enum matched in all
+  three; u8 / s8 / u16 / 64-bit names add instructions. `type` is set at the start of the block; the key's order there: idx,
+  n, cnt, q.
+- *[regs] `sltu t3, hi, idx; bnez t3` for an upper bound, ours `sltu at`*: `!(hi < idx)` or `hi >= idx` (`idx <= hi` gives
+  `at`). The score fell (81.2% -> 48.2%) until the switch value was fixed as well: the temporary is one more neighbour, so the
+  two residuals only close together (func_0014DBB0).
+- *A form gives the right instructions but a lower score*: run `regwhatif.py` on **that** version before dropping it: it went from
+  "no single move or swap" to one move (func_0014DBB0).
+- *[code] / [regs] A loop whose constants (`1.0f`, `lui; ori` masks) the original hoists and ours rebuilds in the body, next to
+  `addiu v1, a1, K; addiu v0, s2, K; lq a2, 0(v0); sq a2, 0(v1)`*: `vu0CopyVector(&d, &s)`, not a struct assignment - the
+  one-vector case of the `vu0CopyMatrix` idiom (func_00177CB0: with the struct assignment put back 71.8%).
+- *[code] `lb 0x198(s2)` for a bitfield, ours `addiu s0, s1, 0x198; lb 0(s0)`*: the struct's own bitfield (`c->b198_4`), not a cast
+  view of the byte; test this again after the hoisting is right (func_00177CB0).
+- *[flow] `xori; sltiu; bnez J; nop; xori; sltiu; J: bnez` with no pad nop before J (a rebuilt `||` value), ours the same code with J
+  8-aligned*: `int k = (u8)KIND(c); int r = k == X; return r || k == Y;` instead of `if (!r) r = k == Y;`. The type of k decides:
+  `u8 k` branches on each compare, `u32 k` with `u32 r` or an enum r adds a `sltu v0, zero, v0` (func_00177CB0).
+- *[code] / [regs] Two addresses of one record live side by side, `lw 0x435C(v1)` + `addiu t0, v1, 0x435C` and `addiu v0, v1, 0x4340`
+  with `0x28(v0)`*: two spellings in the C, the member at `v1` through the global view (`GS->pl[i].flags`), the member at `v0`
+  through a pointer local (`q = &GS->pl[i]; q->cnt[k]`); everything through one of the two gives one address (func_001A0380).
+- *[code] A second `lui; addiu %lo(SYM + K)` for a byte of a global, the original adds K in the load (`lbu 0xEB(a1)`)*: the byte
+  through the same cast view as the other accesses, not through the symbol's own type (func_001A0380).
