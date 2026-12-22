@@ -419,7 +419,7 @@ Notes of the rows' neighbours: `docs/notes/batch228.md` (tu_0028AFD0's callers, 
 Units of this item: tu_0028AFD0, tu_0024A750 (only func_0024AAE0), tu_00217F50 (only
 func_002181C0), tu_00236970 (only func_002391A0).
 
-- [ ] Part A: tu_0028AFD0: func_0028AFD0 (0x1240, not tried).
+- [x] Part A: tu_0028AFD0: func_0028AFD0 (0x1240, not tried).
 - [ ] Part B: tu_0028AFD0: func_0028C210 (0xA50, not tried).
 - [ ] Part C: tu_0024A750: func_0024AAE0 (0x1490, not tried).
 - [ ] Part D: tu_00217F50: func_002181C0 (0x390, not tried; VU0 inline asm: `vu0.h`).
