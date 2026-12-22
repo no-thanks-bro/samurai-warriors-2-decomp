@@ -8495,3 +8495,12 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *Method: A form that was right in an old draft can score worse than a wrong one while another part of the function is wrong*:
   after a large step, try the plain form of the remaining part again before reading register numbers (func_002AC6E0: x and y
   read into locals looked better, then cost 8 `nop`s).
+- *[calls] `jal vu0MulMatrixUnrolled` from inside a static inline that a large function expands many times (two copies are
+  enough), its own body inlined*: the asm as a statement macro in the inline, `VU0_MULMATRIXUNROLLED(to, up, own);` (vu0.h;
+  func_00149B00: 30 copies of t147_mtx, from 4.7% to 89.6% in one step; the whole block as a `#define` gave the same score).
+- *[code] An array element on the stack loaded twice (`lw a2, 0(a2)` for the operands, `lw a2, 0x1240(t4)` again for a store after
+  the asm), ours keeps it in a register*: no local for the element, `chain[n]` written out at each use. The same source keeps the
+  register in the copies that stand in a loop, so one inline serves both forms (func_00149B00).
+- *[order] `&p->f208[m->f2C]`: the index, the base and the product (`sll 3; subu; sll 4`) each one register off*: the base first in a
+  statement of its own, `e = p->f208; e += m->f2C;` (`p->f208 + m->f2C` and an int index local change nothing; func_00149B00,
+  as in func_0014D780).

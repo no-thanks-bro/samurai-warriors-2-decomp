@@ -293,7 +293,7 @@ copies, the first with a `void *`) and `int func_00288DB0` / `int func_00288F40`
 
 ### `include/vu0.h`
 
-the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers); batch 83: `vu0Distance2XY` (next to vu0Distance2XZ; Weapon.c); batch 167: `vu0MulMatrix3` (vu0MulMatrix with the loop count 3 and the fourth row stored as is) and `vu0MinVector` (`vmini.xyzw`), moved from tu_00204B00.c's local copies; batch 187: `vu0MinMaxVector`, `vu0GrowRectXZ`, `vu0FTOI0Vector` (tu_00341060.c's local helpers of batch 186)
+the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers); batch 83: `vu0Distance2XY` (next to vu0Distance2XZ; Weapon.c); batch 167: `vu0MulMatrix3` (vu0MulMatrix with the loop count 3 and the fourth row stored as is) and `vu0MinVector` (`vmini.xyzw`), moved from tu_00204B00.c's local copies; batch 187: `vu0MinMaxVector`, `vu0GrowRectXZ`, `vu0FTOI0Vector` (tu_00341060.c's local helpers of batch 186); batch 309: `VU0_MULMATRIXUNROLLED(d, a, b)`, the text of vu0MulMatrixUnrolled as a statement macro (the helper uses it)
 
 ### `include/Weapon.h`
 

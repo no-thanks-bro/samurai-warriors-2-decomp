@@ -417,41 +417,46 @@ static inline void vu0TransMatrix(void *d, void *m, void *v)
         VU0_RE : : "r"(d), "r"(m), "r"(v) : "memory", "$7", "$8", "$9");
 }
 
+/* vu0MulMatrixUnrolled (below) as a statement macro: inside another inline that a large function expands many
+ * times the helper became a call (`jal`), the macro does not. */
+/* SOLVED 0x149B00 (tu_00147B30, batch 309: 60 times, inside the static inline t147_mtx) */
+#define VU0_MULMATRIXUNROLLED(d, a, b) __asm__ __volatile__(VU0_NR \
+        "lqc2 $vf1, 0x0(%1)\n" \
+        "lqc2 $vf2, 0x10(%1)\n" \
+        "lqc2 $vf3, 0x20(%1)\n" \
+        "lqc2 $vf4, 0x30(%1)\n" \
+        "lqc2 $vf5, 0x0(%2)\n" \
+        "lqc2 $vf6, 0x10(%2)\n" \
+        "lqc2 $vf7, 0x20(%2)\n" \
+        "lqc2 $vf8, 0x30(%2)\n" \
+        "vmulax.xyzw $ACC, $vf1, $vf5x\n" \
+        "vmadday.xyzw $ACC, $vf2, $vf5y\n" \
+        "vmaddaz.xyzw $ACC, $vf3, $vf5z\n" \
+        "vmaddw.xyzw $vf9, $vf4, $vf5w\n" \
+        "vmulax.xyzw $ACC, $vf1, $vf6x\n" \
+        "vmadday.xyzw $ACC, $vf2, $vf6y\n" \
+        "vmaddaz.xyzw $ACC, $vf3, $vf6z\n" \
+        "vmaddw.xyzw $vf10, $vf4, $vf6w\n" \
+        "vmulax.xyzw $ACC, $vf1, $vf7x\n" \
+        "vmadday.xyzw $ACC, $vf2, $vf7y\n" \
+        "vmaddaz.xyzw $ACC, $vf3, $vf7z\n" \
+        "vmaddw.xyzw $vf11, $vf4, $vf7w\n" \
+        "vmulax.xyzw $ACC, $vf1, $vf8x\n" \
+        "vmadday.xyzw $ACC, $vf2, $vf8y\n" \
+        "vmaddaz.xyzw $ACC, $vf3, $vf8z\n" \
+        "vmaddw.xyzw $vf12, $vf4, $vf8w\n" \
+        "sqc2 $vf9, 0x0(%0)\n" \
+        "sqc2 $vf10, 0x10(%0)\n" \
+        "sqc2 $vf11, 0x20(%0)\n" \
+        "sqc2 $vf12, 0x30(%0)\n" \
+        VU0_RE : : "r"((void *)(d)), "r"((void *)(a)), "r"((void *)(b)) : "memory")
+
 /* d = a x b fully unrolled: a in vf1..vf4, b columns vf5..vf8, result vf9..vf12
  *                                                    62 / 2 (tu_00147B30 only) */
 /* SOLVED 0x14EAC0 (tu_00147B30, batch 309: twice) */
 static inline void vu0MulMatrixUnrolled(void *d, void *a, void *b)
 {
-    __asm__ __volatile__(VU0_NR
-        "lqc2 $vf1, 0x0(%1)\n"
-        "lqc2 $vf2, 0x10(%1)\n"
-        "lqc2 $vf3, 0x20(%1)\n"
-        "lqc2 $vf4, 0x30(%1)\n"
-        "lqc2 $vf5, 0x0(%2)\n"
-        "lqc2 $vf6, 0x10(%2)\n"
-        "lqc2 $vf7, 0x20(%2)\n"
-        "lqc2 $vf8, 0x30(%2)\n"
-        "vmulax.xyzw $ACC, $vf1, $vf5x\n"
-        "vmadday.xyzw $ACC, $vf2, $vf5y\n"
-        "vmaddaz.xyzw $ACC, $vf3, $vf5z\n"
-        "vmaddw.xyzw $vf9, $vf4, $vf5w\n"
-        "vmulax.xyzw $ACC, $vf1, $vf6x\n"
-        "vmadday.xyzw $ACC, $vf2, $vf6y\n"
-        "vmaddaz.xyzw $ACC, $vf3, $vf6z\n"
-        "vmaddw.xyzw $vf10, $vf4, $vf6w\n"
-        "vmulax.xyzw $ACC, $vf1, $vf7x\n"
-        "vmadday.xyzw $ACC, $vf2, $vf7y\n"
-        "vmaddaz.xyzw $ACC, $vf3, $vf7z\n"
-        "vmaddw.xyzw $vf11, $vf4, $vf7w\n"
-        "vmulax.xyzw $ACC, $vf1, $vf8x\n"
-        "vmadday.xyzw $ACC, $vf2, $vf8y\n"
-        "vmaddaz.xyzw $ACC, $vf3, $vf8z\n"
-        "vmaddw.xyzw $vf12, $vf4, $vf8w\n"
-        "sqc2 $vf9, 0x0(%0)\n"
-        "sqc2 $vf10, 0x10(%0)\n"
-        "sqc2 $vf11, 0x20(%0)\n"
-        "sqc2 $vf12, 0x30(%0)\n"
-        VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory");
+    VU0_MULMATRIXUNROLLED(d, a, b);
 }
 
 /* ApplyMatrix with Sony's own registers (vf4..vf9), only in Sony-derived code

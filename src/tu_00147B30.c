@@ -178,7 +178,7 @@ typedef struct {
 } T147Pk2;
 
 /* model.h ModelInst2 (0x220; src's Own148) */
-typedef struct {
+typedef struct T147Inst2 {
     T147Pk2 blk[2];     /* 0x000 */
     Mat m1A0;           /* 0x1A0 */
     void *f1E0[2];      /* 0x1E0 the two matrix buffers */
@@ -187,12 +187,12 @@ typedef struct {
     T147Bone *f1F0;     /* 0x1F0 the bones */
     T147Bone *f1F4;     /* 0x1F4 the second model's bones */
     T147MatP *f1F8;     /* 0x1F8 */
-    u8 pad1FC[4];
+    struct T147Inst2 *f1FC;     /* 0x1FC the model it hangs on */
     u8 f200;            /* 0x200 number of bones */
-    u8 pad201;
+    u8 f201;            /* 0x201 the bone of f1FC it hangs on */
     u8 f202;            /* 0x202 pool index */
     u8 f203;            /* 0x203 */
-    int f204;           /* 0x204 */
+    u32 f204;           /* 0x204 frames since the last set-up (-1 = stays) */
     T147Bone *f208;     /* 0x208 the bones in use */
     s8 used : 1;        /* 0x20C bit 0 */
     s8 b1 : 1;          /*       bit 1: the second model is in use */
@@ -268,15 +268,15 @@ static void func_00148990(T147Buf *o, int n, int heap);
 static void func_00148A30(T147Buf *o);
 void func_00148A70(T147Inst2 *p);
 static void func_00148AD0(T147Inst2 *p);
-static void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2);     /* asm */
+static void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2);
 static void func_00149580(T147Inst2 *p);
-void func_00149B00(T147Inst2 *p, int flag, int k);             /* asm; flag: a byte it masks (andi 0xFF) and tests */
+static void func_00149B00(T147Inst2 *p, int flag, int k);             /* flag: used as a byte */
 void func_0014DA90(T147Inst2 *p);
 void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t);
 /* the key streams of bone group k at time x, blended (u, v0 / v1, w0 / w1) */
 void func_0014DDB0(T147Inst2 *p, T147Anm *a, int k, int flag, f32 x, f32 u, f32 v0, f32 v1,
                    f32 w0, f32 w1);
-void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k);
+static void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k);
 void func_0014F4B0(T147Inst2 *p, u8 alpha);
 void func_0014FC20(T147Inst *p);
 
@@ -1114,7 +1114,137 @@ void func_00149AF0(T147Inst2 *p) {
     p->f204 = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_00149B00);
+/* the matrix of bone b for frame k, made with those of its parents that are not up to date yet;
+   root is the matrix above the topmost bone */
+static inline void t147_mtx(T147Bone *b, Mat *root, int k) {
+    T147Bone *chain[40];
+    int n;
+    int cnt;
+    for (n = 0; b != NULL; b = b->f60) {
+        chain[n++] = b;
+    }
+    cnt = 0;
+    for (n--; n >= 0; n--) {
+        if (chain[n]->f64->f8 == 0) {
+            break;
+        }
+        cnt++;
+    }
+    if (cnt == 0) {
+        VU0_MULMATRIXUNROLLED(chain[n]->f64->m[k], root, &chain[n]->m20);
+        chain[n]->f64->f8 = 1;
+        n--;
+    }
+    for (; n >= 0; n--) {
+        Mat *to = chain[n]->f64->m[k];
+        Mat *up = chain[n + 1]->f64->m[k];
+        Mat *own = &chain[n]->m20;
+        VU0_MULMATRIXUNROLLED(to, up, own);
+        chain[n]->f64->f8 = 1;
+    }
+}
+
+/* The bone matrices of a ModelInst2 for frame k, below the root matrix: m1A0, or bone f201 of
+   the model it hangs on (f1FC), times the scratchpad matrix at 0x70000080. flag 0: the bones a
+   fixed list names, group 2 and group 1 (hanging: func_0014EAC0 after two frames, when b2 is
+   set and the first model shows); 1: a shorter list; 2: none; else group 0.
+   func_0014EAC0 takes the rotation without the scratchpad matrix when there is no parent. */
+//@ func_00149B00 0x149b00
+static void func_00149B00(T147Inst2 *p, int flag, int k) {
+    Mat root;
+    Mat rot;
+    Mat *up = NULL;
+    s8 b1 = p->b1;
+    T147Mdl *m = b1 ? p->f1EC : p->f1E8;
+    T147Bone *bones;
+    T147Bone *e;
+    int i;
+    e = p->f208;
+    if (b1) {
+        if (e != p->f1F4) {
+            return;
+        }
+    } else {
+        if (e != p->f1F0) {
+            return;
+        }
+    }
+    for (i = 0; i < m->f26; i++, e++) {
+        e->f64->f8 = 0;
+    }
+    if (p->f1FC != NULL) {
+        up = p->f1FC->f208[p->f201].f64->m[k];
+        vu0CopyMatrix(&root, up);
+    } else {
+        vu0MulMatrix(&root, &p->m1A0, (void *)0x70000080);
+    }
+    bones = p->f208;
+    if ((u8)flag == 0) {
+        t147_mtx(&bones[6], &root, k);
+        t147_mtx(&bones[7], &root, k);
+        t147_mtx(&bones[20], &root, k);
+        t147_mtx(&bones[21], &root, k);
+        if (!p->b1) {
+            t147_mtx(&bones[24], &root, k);
+            t147_mtx(&bones[25], &root, k);
+            t147_mtx(&bones[22], &root, k);
+            t147_mtx(&bones[23], &root, k);
+            if (m->f29 > 26) {
+                t147_mtx(&bones[33], &root, k);
+                t147_mtx(&bones[27], &root, k);
+                t147_mtx(&bones[37], &root, k);
+                t147_mtx(&bones[31], &root, k);
+                t147_mtx(&bones[35], &root, k);
+                t147_mtx(&bones[29], &root, k);
+                t147_mtx(&bones[43], &root, k);
+                t147_mtx(&bones[39], &root, k);
+                t147_mtx(&bones[45], &root, k);
+                t147_mtx(&bones[41], &root, k);
+            }
+        }
+        t147_mtx(&bones[11], &root, k);
+        if (m->f2D) {
+            e = p->f208;
+            e += m->f2C;
+            for (i = 0; i < m->f2D; i++, e++) {
+                t147_mtx(e, &root, k);
+            }
+        }
+        if (m->f2B) {
+            if (p->b2 && !p->b1 && p->f204 > 1) {
+                if (up != NULL) {
+                    vu0MulMatrix(&rot, up, (void *)0x70000080);
+                    func_0014EAC0(p, &root, &rot, k);
+                } else {
+                    func_0014EAC0(p, &root, &p->m1A0, k);
+                }
+            } else {
+                e = p->f208;
+                e += m->f2A;
+                for (i = 0; i < m->f2B; i++, e++) {
+                    t147_mtx(e, &root, k);
+                }
+            }
+        }
+    } else if ((u8)flag == 1) {
+        t147_mtx(&bones[8], &root, k);
+        t147_mtx(&bones[10], &root, k);
+        t147_mtx(&bones[11], &root, k);
+        t147_mtx(&bones[9], &root, k);
+        t147_mtx(&bones[14], &root, k);
+        t147_mtx(&bones[17], &root, k);
+        t147_mtx(&bones[1], &root, k);
+        t147_mtx(&bones[2], &root, k);
+    } else if ((u8)flag != 2) {
+        e = &bones[m->f28];
+        for (i = 0; i < m->f29; i++, e++) {
+            t147_mtx(e, &root, k);
+        }
+    }
+    if (p->f204 != -1) {
+        p->f204++;
+    }
+}
 
 //@ func_0014D760 0x14d760
 void func_0014D760(T147Inst2 *p, int flag) {
@@ -1571,7 +1701,7 @@ static inline f32 t147_max(f32 a, f32 b) {
    The `if (0)` block is needed (a switched-off debug copy in the original?): code MWCC
    removes late keeps the vector's stack slot and turns the loop's label padding off. */
 //@ func_0014EAC0 0x14eac0
-void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k) {
+static void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k) {
     T147Mdl *m = T147_MDL(p);
     T147Hang *h;        /* h, e, i in this order: the s-registers */
     T147Bone *e;

@@ -62,6 +62,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A vu0.h inline called instead of inlined (`vu0FTOI4Vector`) → one inline level too many: the outermost helper becomes a macro with block-local variables 7743-7745 "vu0FTOI4Vector called instead of inlined"
 - vu0ApplyMatrix and a clip test stay `jal` inside an inline that does a projection → the outer level as a `do { Vec t; ... } while (0)` macro 7975-7977 "inside an inline that does a"
 - `jal dpmul; jal dptoul` on 0x40600000 / 0x3FF00000 / 0x3FE00000 shifted up by 32 → `u8 = 128.0 * (cond ? 1.0 : 0.5)`; symbol_addrs names dpmul 8134-8135 "A double product in a u8 colour"
+- `jal` to a vu0.h helper from inside a static inline that a large function expands many times → its asm as a statement macro in the inline (`VU0_MULMATRIXUNROLLED`) 8498-8500 "from inside a static inline that a large function expands many times"
 
 ## [flow] branches, blocks, returns differ
 
@@ -309,6 +310,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A call's `mov.s f13` before the `jal` with the last int in its slot, ours the other way round → the floats before the last int in the callee's parameter list 8474-8476 "before the `jal` with the last int in its slot"
 - Stores of constants mixed with an address load and a `lbu`, one register for all the constants, ours two → the statement that loads stands before the stores 8480-8482 "one register for all the constants, ours two"
 - Before an order sweep for one swapped pair → look at `before_scheduling` in a form that has the original's order; when the scheduler swaps it back, a sweep is unlikely to help 8493-8494 "Before an order sweep for one swapped pair"
+- `&p->f208[m->f2C]`: index, base and product each one register off → `e = p->f208; e += m->f2C;` 8504-8506 "the index, the base and the product"
 
 ## [code] instructions added or missing
 
@@ -509,3 +511,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `addiu v0, v1, 0x34; addiu a1, v0, 0x3EE3` (two constants added one after the other), ours one folded constant → the first sum in an int local 8466-8468 "two constants added one after the other"
 - A digit's texel corners `(v + 0x30) << 4`, `(u + 0x28) << 4` computed from u, v, ours `(digit / 5 + 1) * 0x30` and a folded `0xF0` → u and v as int locals 8469-8470 "A digit's texel corners"
 - A form that was right in an old draft scores worse than a wrong one while another part is wrong → after a large step, try the plain form of the remaining part again 8495-8497 "A form that was right in an old draft"
+- An array element on the stack loaded again for a store after an asm block, ours keeps it in a register → no local for the element, `chain[n]` at each use (also right in the copies in a loop) 8501-8503 "An array element on the stack loaded twice"

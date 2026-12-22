@@ -124,7 +124,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 309 | real build | parked sweeps, then tu_00147B30: one parked function with a twin and its two fresh ones
+### [x] 309 | real build | parked sweeps, then tu_00147B30: one parked function with a twin and its two fresh ones
 
 Needs nothing but this lane's order (one real-build agent at a time). A fresh function
 goes `tools/card.py` first (its "same unit" and "nearest parked" lines name the model)

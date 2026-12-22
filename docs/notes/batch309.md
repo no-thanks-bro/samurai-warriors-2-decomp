@@ -287,3 +287,45 @@ func_0021F9B0 (99.6%). tu_001B5390: func_001BF3A0 (91.0%).
 - `docs/parked_triage.md` still lists the four parked files that are gone; it was not rebuilt here.
 - Study 322's guide text said for the swapped loop counters "inner one first here"; that is what the fix file has (`i` is the inner
   counter) and what the guide says now.
+
+## Part D
+
+### Summary
+
+func_00149B00 (tu_00147B30, fresh, the largest function left) is in the build. **+1 function, 15,456 bytes, MATCH, static.** No data
+range. With it func_0014EAC0 (Part C) is static too: its only caller is C now.
+
+| address | unit | size | runs | linkage | what made it match |
+| --- | --- | --- | ---: | --- | --- |
+| 0x149B00 | tu_00147B30 | 0x3C60 | 6 | static | one inline (t147_mtx: a bone's matrix through its parents) 30 times, the matrix product's asm as a macro in it |
+
+What it does: the bone matrices of a model for frame k. The root is the model's matrix, or a bone of the model it hangs on
+(new members f1FC / f201 of T147Inst2, in the two pads), times the scratchpad matrix at 0x70000080. By `flag`: 0 = a fixed list of
+bones, group 2, then group 1 (func_0014EAC0 or plain); 1 = a shorter list; 2 = none; else group 0. T147Inst2.f204 is `u32` now
+(compared by `sltiu`), a counter of the calls since the set-up.
+
+The function is 30 copies of the block that stands in the first loop of func_0014EAC0 (each has its own `chain[40]` on the stack, which
+gave the count and the order). The steps (`tools/mwcc_try.py`, 23 versions in 6 runs):
+
+- the first draft, vu0MulMatrixUnrolled inside the inline: 4.7%, 60 `jal` to the helper;
+- its asm as a macro in the inline: 89.6% (the whole block as a macro: the same);
+- a missed test (`m->f29 > 26` around ten bones) and `chain[n]` written out instead of a local: 99.6%;
+- `e = p->f208; e += m->f2C;` for groups 1 and 2: 2 instructions left;
+- `f204 > 1` unsigned instead of `>= 2`: MATCH.
+
+Three idioms at the end of `docs/guide/idioms.md`, with their lines in `docs/guide/index.md`; `docs/guide/vu0.md` (depth-1 rule) and
+`docs/guide/headers.md` name the new macro. `include/vu0.h` has `VU0_MULMATRIXUNROLLED`, and vu0MulMatrixUnrolled is written with it:
+`tools/harness_all.py` 238 units, 0 bad; `tools/check_parked.sh` 164 files, 0 BROKEN.
+
+- `tools/static_scan.py` goes on listing func_00147FB0, func_00148000, func_00148080 and func_00148830 (open since batch 305). Tried now, one
+  by one: they stay global. Static, the first three break func_0014E390 (85.4 / 95.8 / 98.7%), the fourth func_0014F4B0 and func_0014FD40.
+
+### What remains in the unit
+
+func_0014F880 (parked, 81.2%), 64 of 65 functions are C.
+
+### For the next review
+
+- Large functions that are one block repeated can be cheap: worth a look at the other giants for repeated stack arrays
+  (`addiu rX, sp, N` at a constant step) before they are ranked by size. `tools/next.py` ranks by twin only and showed none here.
+- The depth-1 cause (a helper called, not inlined) may sit in parked files whose class is `[calls]` with a `jal` to a vu0.h helper.

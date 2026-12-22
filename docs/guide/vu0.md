@@ -78,6 +78,8 @@ giving the instruction sequence and the function it was proven on.
   small function the nesting works - func_002CEE80 itself.) Add `#include "vu0.h"` where the unit
   lacks it (SceneCharaSel.c has it since batch 81, SceneStageSel.c since batch 85;
   StatePreBattle.c, SceneTitle.c do not yet - no name clashes with vu0.h there).
+  A third way, batch 309: the inline stays and holds the helper's asm as a statement macro (`VU0_MULMATRIXUNROLLED` in t147_mtx,
+  30 copies in func_00149B00, 0x3C60 bytes).
 - **A helper with an `"=f"` output (every float-returning helper: vu0Distance*, vu0Sqrt,
   vu0InnerProduct, vu0Micro30 ...) is NEVER inlined inside another inline function** - static
   or not, used once or twice, straight-line or not, also when rewritten to return through a
