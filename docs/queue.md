@@ -376,6 +376,9 @@ tu_00257480, SceneCharaSel, tu_001BF8E0, tu_002AF810, ScenePreBattle, tu_001E2F6
 - [ ] Part G: func_002D0970 (ScenePreBattle, 0xA70, 98.2%; ours has one `lbu` more).
 - [ ] Part H: func_001E7040 (tu_001E2F60, 84.7%): the same key loop and last loop as
   func_00166FC0 (study 322 Part K; `src/tu_001652F0.c` or its fix file) - its forms.
+- [ ] Part I: func_0022BEA0 (StatePostBattle, 0x540, 46.7%, the unit's last asm function):
+  its caller func_0022DAF0 is C now and shows that it takes a second parameter
+  (`docs/notes/batch311.md`, Part I) - written again from the asm in the unit's forms.
 
 Notes → `docs/notes/batch324.md`.
 Commit: `tools/commit_batch.sh study 324 "<what>" staging/fixes/<each fix file>
