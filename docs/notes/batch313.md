@@ -91,3 +91,10 @@ promote it alone, see its header.
 
 Made static (`tools/static_scan.py`, each tried alone with `--data`): func_001F1960 (MovieTelop), func_001941E0 (Stage), func_001BF3A0 (tu_001B5390),
 func_001FBB50, func_001FBE10, func_001FE170 (StgTexture).
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 2 | func_00191570, func_001957B0 (Stage, static; the unit is all C) | study 330 Part H | the unit's fabsf_ee is `__volatile__`, no second inline; head comment |
+| 2 | func_001E3290, func_001E3580, func_001E4150, func_001E4370, func_001E5D60, func_001E9A80 (tu_001E2F60; the unit is all C) | study 324 Parts G, H (and later) | head comment |
+
+Made static with group 2: func_001E3290, func_001E39D0, func_001E4150, func_001E4370, func_001E44D0, func_001E7040, func_001E73A0 (tu_001E2F60).

@@ -1,8 +1,7 @@
 /* Stage.c -- 0x191570-0x1961E0 (72 functions, 0x4C70 bytes).
    Stage / field grid code: the scratchpad holds the stage work area (SPR 0x7E0..0x8A0,
    0xB54..0xBA0); see docs/notes/batch11.md (structs) and batch12.md (large functions).
-   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the two parked functions
-   func_00191570 and func_001957B0 (nonmatching/Stage/). func_00195130 / func_001954B0 match only with
+   Promoted from staging/Stage.c in batch 15. All C since batch 313. func_00195130 / func_001954B0 match only with
    func_00194F50 as a static C function in front of them. */
 
 #include "common.h"
@@ -26,7 +25,7 @@ typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) Mat;
 
 static inline f32 fabsf_ee(f32 x) {
     f32 r;
-    __asm__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
     return r;
 }
 
@@ -143,7 +142,15 @@ static u8 func_001927F0(int k, int m, u8 *pt);
 static u8 func_00192CE0(int k, int m, u8 *pt);
 void func_002BA650(void);
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_00191570);
+/* writes one side's cell rectangle (x0, z0, x1, z1) into the scratchpad and returns its address */
+//@ func_00191570 0x191570
+static u8 *func_00191570(int i, int x0, int z0, int x1, int z1) {
+    ((u8 (*)[4])0x70000B90)[i][0] = x0;
+    ((u8 (*)[4])0x70000B90)[i][1] = z0;
+    ((u8 (*)[4])0x70000B90)[i][2] = x1;
+    ((u8 (*)[4])0x70000B90)[i][3] = z1;
+    return ((u8 (*)[4])0x70000B90)[(u32)i];
+}
 
 //@ func_001915C0 0x1915c0
 Rec1E90 *func_001915C0(int i) {
@@ -1519,7 +1526,44 @@ static void func_001954B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
     func_00194F50(c, r, bits);
 }
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_001957B0);
+/* marks the grid cells of the camera's rectangle that are near or inside its view (camera mode
+   1) */
+//@ func_001957B0 0x1957b0
+static void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
+    Vec q;
+    Vec p;
+    Cell *cp;
+    f32 lim;
+    int x, z;
+    f32 d;
+    lim = 0.5f * c->f1F8;
+    ymax *= 1.10249984f;
+    p.z = 500.0f * (z = r[1]);
+    p.w = 1.0f;
+    for (; z < r[3] - 1; z++) {
+        x = r[0];
+        p.x = 500.0f * x;
+        p.z += 500.0f;
+        for (; x < r[2] - 1; x++, cp++) {
+            p.x += 500.0f;
+            d = vu0Distance2XZ(&p, &c->v1C0);
+            if (!(4000000.0f <= d)) {
+                mark2(bits, x - r[0], z - r[1]);
+            } else if (!(ymax <= d)) {
+                if (y != 0.0f) {
+                    p.y = y + 1000.0f;
+                } else {
+                    cp = func_00194800(x + 1, z + 1);
+                    p.y = cp->f04;
+                }
+                vu0ApplyMatrix(&q, &c->m100, &p);
+                if (fabsf_ee(c->f200 - q.x / q.w) < lim * (2.0f - d / ymax)) {
+                    mark2(bits, x - r[0], z - r[1]);
+                }
+            }
+        }
+    }
+}
 
 //@ func_00195AC0 0x195ac0
 static void func_00195AC0(Cam *c, u32 *bits) {
@@ -1561,8 +1605,8 @@ static void func_00195AC0(Cam *c, u32 *bits) {
     }
 }
 
-u8 *func_00191570(int i, int x0, int z0, int x1, int z1);
-void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
+static u8 *func_00191570(int i, int x0, int z0, int x1, int z1);
+static void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
 
 //@ func_00195D40 0x195d40
 static void func_00195D40(int mode, u8 *a) {
