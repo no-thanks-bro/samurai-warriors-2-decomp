@@ -335,3 +335,26 @@ Check: `tools/check_fixes.py staging/fixes/StgAmbient__func_0021F9B0.c staging/f
 ### For the next review (Part H)
 
 - The note "one form, then park" for the one-slot class (guide, study 292) is too strict: func_0021F9B0 was one of its four functions.
+
+## Part I
+
+**Summary.** tu_0021DBE0: func_0021DBE0 (a stage's pairs placed on free sub-cells) and tu_00327170: func_00329370 (the end of the sugoroku
+board's loading scene), both **MATCH** (1788 bytes; were 97.6 / 96.9%). One fix file each, no edit outside the functions but the inlines they bring
+along. With them neither unit has an asm function left.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0021DBE0 | 0x21DBE0 | 0x3EC | 1 (39 versions) | the sub-cell's bit test through an inline with **u32** column / row parameters |
+| func_00329370 | 0x329370 | 0x310 | 4 (128 versions) | the third table access through an inline whose small-board arm sets its pointer in two steps |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00327170__func_00329370.c staging/fixes/tu_0021DBE0__func_0021DBE0.c` -> MATCH 194/194, 251/251,
+`unit tu_0021DBE0: 7/7 MATCH`, `unit tu_00327170: 17/17 MATCH`, data OK.
+
+### Idioms (Part I)
+
+- `[code]` `dsll32; dsra32 16` (or an `andi`) of a value read earlier and kept over a join, ours uses the register as it is -> the earlier reads go
+  through an inline whose parameter has **another type** (u32 or long for an s16): the shared value is then the converted one and the later plain
+  use converts it back. A cast at the late use that changes the type twice (`(s16)(u32)*p`) gives the same code; `(s16)*p` does nothing.
+- `[flow]` one select in a loop whose join has its padding `nop` in the original and none in ours (a rebuilt select), the others right -> **two
+  assignments in one arm** (`e = T + i * 14; e += 0x460;`), or an enum-typed temporary. A dead second variable, `if (0)`, goto, other pointer
+  types or a ternary do nothing. Only that one select: with two steps in all of them two instructions are too many.
