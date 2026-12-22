@@ -360,3 +360,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Points on an arc, the angle counter stepped between the vertices, a stack vector per vertex → one macro per vertex with `n++;` between 8032-8034 "A run of points on an arc"
 - A byte tested, then read again in the branch with its address made from the start, two products of it → one `u8` local read through an enum index, the test without the cast 8035-8041 "An item byte tested through one address"
 - `daddiu rX, zero, C` for one u8 select's constant arm, without the pragma → the other arm's byte by value through a u8 inline 8042-8046 "for the constant arm of a u8 select (ours"
+- A `nop` too many before the join of a select in a loop, its load not in the `b`, under `opt_rebuildconditionals off` that a constant loop bound needed → no pragma, the bound through an enum local in an inline 8056-8059 "a constant loop bound has the right branches"
+- x and z of one table cell: the original shares the cell's address, ours computes it twice (or the other way round) → the same index type for both lookups shares it, int and u32 keep them apart 8060-8063 "Two table lookups with the same index"
+- A global byte loaded again after stores to a named vector, the vector's address in a register → a pointer local to the vector 8064-8066 "A global byte loaded again after stores to a named vector"

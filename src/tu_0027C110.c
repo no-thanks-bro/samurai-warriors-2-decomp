@@ -7,7 +7,7 @@
    func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
    D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
    Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
-   func_0027DF30 C; Part C: func_0027CBB0 C.
+   func_0027DF30 C; Part C: func_0027CBB0 C. Batch 299 Part B: func_00287030 C.
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -106,7 +106,7 @@ typedef struct {
     u16 f2;
 } T27Msg;
 
-/* ModelSugo6.c's object block D_005C5C30 (SgBlk): only the two SgObjA pointers */
+/* ModelSugo6.c's object block D_005C5C30 (SgBlk): the pointers to the dice, the pieces and the squares */
 typedef struct {
     u8 pad00[0x170];
     QVec f170;          /* 0x170 */
@@ -118,9 +118,20 @@ typedef struct {
     int f1D0;           /* 0x1D0 */
     int f1D4;           /* 0x1D4: nonzero = drawn */
 } T27ObjA;
+/* a player's piece (SgObjB) and the marker of a board square (SgObjC) */
+typedef struct {
+    u8 pad[0x290];
+    int f290;           /* 0x290: nonzero = shown */
+} T27ObjB;
+typedef struct {
+    u8 pad[0x2E0];
+    QVec pos;           /* 0x2E0 */
+} T27ObjC;
 typedef struct {
     T27ObjA *a[2];      /* 0x000 */
-    u8 pad08[0x1F0 - 0x08];
+    T27ObjB *b[4];      /* 0x008 */
+    T27ObjC *c[80];     /* 0x018 */
+    u8 pad158[0x1F0 - 0x158];
 } T27Blk;
 
 typedef int (*T27Get)(void);
@@ -140,10 +151,14 @@ extern u8 D_005BE12A[0x16];         /* the squares left to walk; sized (as is D_
                                        to a model's f1D4 makes func_0027DF30 load it again */
 extern u8 D_005BE12B[];
 extern u8 D_005BE12C[];             /* state */
+extern u8 D_005BE12D[];
 extern u8 D_005BE12E[];             /* square kind of the current event */
 extern u8 D_005BE12F[];
 extern u8 D_005BE130[];             /* event step */
 extern u8 D_005BE131[];
+extern u8 D_005BE132[];
+extern u8 D_005BE133[];
+extern u8 D_005BE134[];
 extern int D_005C1570[];            /* .bss PsWork word (PartsSugo6.c D_005C1290.s.f260) */
 extern T27Blk D_005C5C30;
 extern T27Get D_0036CA30[];         /* .data getters of set a */
@@ -167,6 +182,8 @@ extern s16 D_005C1812[];            /* .bss, the work block + 0x582 */
 extern u8 D_005C1814[];             /* .bss, the work block + 0x584: piece colour of the message */
 extern SgBits D_005C1815[];         /* .bss, the work block + 0x585 */
 extern SgBits D_005C1816[];         /* .bss, the work block + 0x586 */
+extern u8 D_005C1817[];             /* .bss the board UI mode (PartsSugo6.c PsWork.s.f507) */
+extern u8 D_005C1818[];             /* .bss the mode before */
 extern u8 D_005C1819[];             /* .bss PartsSugo6.c's PsWork.f589 */
 extern u8 *D_00396498[];            /* .rodata message pointer (= D_00396420[30]) */
 extern char *D_003964B0[];          /* .rodata message pointer (= D_00396420[36]; func_0027F780) */
@@ -185,6 +202,8 @@ extern char *D_003965C4[];
 extern char *D_003965C8[];
 extern u8 *D_003964A4[];
 extern QVec D_005C1550;             /* .bss the camera target (tu_00329680.c; func_0027FCE0) */
+extern QVec D_005C1560;             /* .bss the vector after it (func_00287030) */
+extern f32 D_0038D300[];            /* .rodata the eye's offset from the camera target (PartsSugo6.c) */
 extern char *D_0039648C[];          /* .rodata message pointer (= D_00396420[27]; func_0027FCE0) */
 extern u8 D_004E0BF4[];             /* GameState flags[0] (StateShop.c, saveload.c) */
 extern u8 D_004E5724[];             /* .bss, next to D_004E5723 (SceneStageSel.c's flag byte) */
@@ -222,6 +241,9 @@ void func_0029C7A0(void);                   /* PartsSugo6.c, asm */
 void func_001D8860(void);                   /* StateBattle.c */
 int func_00244530(int id);                  /* SeManager.c */
 void func_00244580(int id);                 /* SeManager.c */
+void func_00299BF0(u8 mode);                /* PartsSugo6.c */
+void func_0033BE60(void);                   /* tu_0033BE60.c */
+void func_002E8A80(int a0);                 /* ModelSugo6.c */
 int func_002E6F10(int i);                   /* ModelSugo6.c */
 void func_002E8770(void);                   /* ModelSugo6.c */
 void func_002E9350(void);                   /* ModelSugo6.c */
@@ -381,8 +403,9 @@ static inline int t27_square(int j) {
 /* the camera work block of PartsSugo6.c (PsSub at D_005C1310 = PsWork + 0x80): its f260 is
    D_005C1570, the square the camera follows */
 typedef struct {
-    u8 pad[0x1D0];
-    QVec eye;           /* 0x1D0 */
+    u8 pad[0x1C0];
+    QVec f1C0;          /* 0x1C0: PsSub.eye */
+    QVec eye;           /* 0x1D0: PsSub.at */
     u8 pad1E0[0x240 - 0x1E0];
     QVec at;            /* 0x240 = D_005C1550 */
     u8 pad250[0x10];
@@ -2338,7 +2361,113 @@ static void func_00286FF0(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00287030);
+#define T27_MODE(k) D_005C1818[0] = D_005C1817[0]; D_005C1817[0] = k; func_00299BF0(k)
+/* bit b0 of D_005C1815 (as t27_b43: the insert keeps the `andi` of the constant) */
+static inline void t27_b0(int on) {
+    D_005C1815[0].b0 = on;
+}
+/* the board's square count (size 1: 80 squares). The enum-typed local keeps the select as
+   branches (ModelSugo6.c's sg_sq_count) */
+typedef enum { T27_SQ_LARGE = 57, T27_SQ_SMALL = 80 } T27SqCount;
+static inline int t27_sq_count(void) {
+    T27SqCount n;
+    if (D_005C127A.size == 1) {
+        n = T27_SQ_SMALL;
+    } else {
+        n = T27_SQ_LARGE;
+    }
+    return n;
+}
+/* t27_cellpos with one square type for x and z: the compiler shares the cell's address */
+static inline void t27_cellposi(QVec *v, int sq) {
+    v->x = 330.0f * t27_cells(D_005C127A.size, sq)->x;
+    v->y = 0.0f;
+    v->z = 330.0f * t27_cells(D_005C127A.size, sq)->z;
+    v->w = 1.0f;
+}
+/* moves the camera's target to p, the eye with it (PartsSugo6.c's psp_look) */
+static inline void t27_camera(QVec *p) {
+    T27Ps *c = &D_005C1310;
+    vu0CopyVector(&c->at, p);
+    vu0CopyVector(&c->eye, &c->at);
+    vu0AddVector(&c->f1C0, &c->eye, D_0038D300);
+}
+/* enters the board game: back from a battle (mode 0xD) it shows the pieces and squares again and
+   goes on with the event state; else it clears the event bytes and puts the camera on the square
+   of the player whose turn it is */
+//@ func_00287030 0x287030
+void func_00287030(void) {
+    QVec v;
+    int rank[4];
+    QVec q;
+    int i;
+    int sq;
+    if (D_0039C894.prev == 0xD) {
+        func_002E9140(1);
+        D_005C5C30.a[0]->f1D4 = 0;
+        D_005C5C30.a[1]->f1D4 = 0;
+        for (i = 0; i < 4; i++) {
+            if (SG_GAME->pl[i].f14 == 1) {
+                D_005C5C30.b[SG_GAME->pl[i].f22]->f290 = 0;
+            } else {
+                D_005C5C30.b[SG_GAME->pl[i].f22]->f290 = 1;
+            }
+        }
+        for (i = 0; t27_sq_count() > i; i++) {
+            t27_cellposi(&v, i);
+            vu0CopyVector(&D_005C5C30.c[i]->pos, &v);
+        }
+        T27_MODE(5);
+        if (D_005BE120[0] == 9) {
+            D_005BE128[0] = 180;
+            t27_b0(0);
+            T27_MODE(13);
+            func_00289970(4, rank);
+            for (i = 0; i < 4; i++) {
+                if (T27_GAME->pl[rank[i]].f2C.b1 != 0) {
+                    func_00287A10(i + 9, rank[i]);
+                    break;
+                }
+            }
+        }
+        func_0017C170(0x1D);
+        func_001BF590(1, 6, 8);
+        return;
+    }
+    D_005BE120[0] = 0;
+    D_005BE121[0] = 0;
+    D_005BE122[0] = 13;
+    D_005BE123[0] = 0;
+    D_005BE124[0] = 0;
+    D_005BE126[0] = 0;
+    D_005BE125[0] = 0;
+    D_005BE129[0] = 0;
+    D_005BE128[0] = 0;
+    D_005BE12A[0] = 0;
+    D_005BE12B[0] = 0;
+    D_005BE12C[0] = 0;
+    D_005BE12D[0] = 80;
+    D_005BE12E[0] = 9;
+    D_005BE12F[0] = 4;
+    D_005BE130[0] = 0;
+    D_005BE131[0] = 0;
+    D_005BE132[0] = 0x24;
+    D_005BE133[0] = 0;
+    D_005BE134[0] = 0;
+    func_0033BE60();
+    t27_b0(1);
+    sq = T27_GAME->pl[D_005C127A.ord[D_005C127E[0]]].f17;
+    if (sq < 0x50) {
+        D_005C1570[0] = sq;
+    }
+    t27_cellpos(&q, D_005C1570[0]);
+    t27_camera(&q);
+    func_002E8A80(0);
+    {
+        QVec *p = &D_005C1560;   /* a pointer: the stores through it make the size load again */
+        t27_cellposi(p, D_005C1570[0]);
+    }
+}
 
 //@ func_00287610 0x287610
 static void func_00287610(void) {

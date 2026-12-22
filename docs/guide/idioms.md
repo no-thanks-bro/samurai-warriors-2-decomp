@@ -8053,3 +8053,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   inline's pointer local numbered after the index temporary)*: no pointer local, read `((Pad68 *)(u8
   *)D_0043FA00)[k]` at each test; without the `(u8 *)` cast the address is not shared, 83% (func_0034CC10,
   study 310 Part B: 97.6% -> 99.5%).
+- *[code] Under `opt_rebuildconditionals off` a constant loop bound has the right branches, but another select in the
+  loop has a `nop` in its `b` and one padding `nop` before the join, its load after it*: drop the pragma and give the
+  bound an inline with an enum-typed local set in if / else (ModelSugo6.c's sg_sq_count), written first in the test,
+  `count() > i`. The pragma puts an alignment on every select of the function (func_00287030: 98.9% -> MATCH).
+- *[code] Two table lookups with the same index, x and z of one cell: the original shares the cell's address (`addu t4`,
+  then `daddu` / `addiu 0x460` in the arms), ours computes it twice*: both through the inline with the same index type;
+  one with an int and one with a u32 parameter are never shared. Both forms can stand in one function (func_00287030:
+  71% -> 81%).
+- *[code] A global byte loaded again after stores to a named vector, whose address the original keeps in a register
+  (`addiu a2, %lo`), ours stores through `%lo` and keeps the byte*: a pointer local, `QVec *p = &D_X; pos(p, sq);` - the
+  address given straight to the inline is folded into each store (func_00287030: 93.1% -> MATCH).

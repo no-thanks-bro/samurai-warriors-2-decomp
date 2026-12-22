@@ -64,3 +64,49 @@ Not repeated on batch 306's own case (func_0027C110 has matched since).
 - Part D's "same unit" line is empty (func_00264A70 shares no callee or caller with a matched function).
 - The verdict of regwhatif with "one move works" (func_001A3FA0, func_001A72A0, func_001166C0, func_001E3290) is a list of
   parked functions with a named numbering; seen on a sample of 46 parked files, not on all.
+
+## Part B
+
+### Summary
+
+func_00287030 (tu_0027C110, 0x5E0, 374 insns) **MATCH**, +1 function, 1504 bytes. It enters the board game: back from a
+battle (mode 0xD) it shows the pieces and the squares' markers again and goes on with the event state; else it clears
+the event bytes and puts the camera on the current player's square. No data range; it stays global (its address is in
+data at 0x37461C).
+
+| step | score |
+| --- | --- |
+| first draft from the unit's inlines (t27_cellpos for the three positions) | 69.3% |
+| x and z of a cell through the same index type, in the loop and in the last position (the middle one keeps int / u32) | 81.6% |
+| the first stack vector declared before `rank`, the other after it | 84.0% |
+| the last position through a pointer local; the loop bound written first (`count() > i`) | 91.2% |
+| the bound under `opt_rebuildconditionals off` (the right branches, but the z select gets the pragma's padding too) | 98.9% |
+| no pragma, the bound through an enum-typed local (ModelSugo6.c's sg_sq_count) | MATCH* |
+| D_005BE129 stored before D_005BE128 (the `LABELS:` line) | MATCH |
+
+About 11 variants files, one over the item's ten runs. At 98.9% neither 30 spellings of the bound (each with and without the pragma), 19 of the loop body nor
+the pragma sweep (57) helped; the stages (`regwhatif.py --keep`) with and without the pragma did: `p2alignl` at the z
+select's labels only with it.
+
+### New idioms (in the guide)
+
+Three entries at the end of docs/guide/idioms.md, one index line each: the enum bound instead of the pragma, the shared cell
+address, the pointer local for a named vector.
+
+### What changed outside the function
+
+T27Blk now names the pieces' and squares' pointers (T27ObjB, T27ObjC), T27Ps has f1C0; new externs D_005BE12D, D_005BE132 ..
+D_005BE134, D_005C1560, D_005C1817, D_005C1818, D_0038D300. The unit's other 89 C functions match, its data is OK, the
+five parked files keep their scores.
+
+### What remains in the unit
+
+func_00281420 (Part C) and func_00281FD0, no parked file; parked: func_00280520, func_00280960, func_00284FB0,
+func_00285670, func_00288190.
+
+### For the next review
+
+- The store order 126, 125, 129, 128 in the event-byte reset is what gives the original's code; the source may have
+  been written otherwise.
+- The three new idioms were not tried on the parked functions. The cell-address one is cheap where a parked diff shows
+  the cell of x and z computed once in one version and twice in the other.
