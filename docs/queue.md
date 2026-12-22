@@ -278,7 +278,7 @@ Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103
   (0x450, 99.6%, order).
 - [x] Part I: tu_0021DBE0: func_0021DBE0 (0x3F0, 97.6%, code); tu_00327170: func_00329370
   (0x310, 96.9%, code); ObjAction: func_002B9B40 (0x2A0, 98.8%, regs).
-- [ ] Part J: tu_002DC670: func_002DD150 (0x200, 94.5%, regs); tu_00289F90: func_0028ADB0
+- [x] Part J: tu_002DC670: func_002DD150 (0x200, 94.5%, regs); tu_00289F90: func_0028ADB0
   (0xC0, 93.8%, order).
 
 Notes → `docs/notes/batch326.md`.
@@ -330,7 +330,7 @@ Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stag
   flow), func_0025ED70 (0x240, 58.0%, flow).
 - [x] Part G: tu_002C2160: func_002C7B50 (0x370, 97.3%, flow), func_002C4DA0 (0x330, 85.1%,
   flow); Stage: func_001941E0 (0x110, 91.0%, order).
-- [ ] Part H: Stage: func_001957B0 (0x310, 87.3%, code), func_00191570 (0x50, 70.6%, order);
+- [x] Part H: Stage: func_001957B0 (0x310, 87.3%, code), func_00191570 (0x50, 70.6%, order);
   effect: func_001CB770 (0x1C0, 61.8%, order), func_001C6870 (0x240, 42.3%, code).
 - [ ] Part I: tu_0024DAA0: func_0024DB00 (0x4E0, 83.0%, code); tu_001145F0: func_00114840
   (0x400, 93.7%, code).

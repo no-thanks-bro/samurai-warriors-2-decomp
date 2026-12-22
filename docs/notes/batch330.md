@@ -291,3 +291,34 @@ Idioms:
   after the first group of stores, its target and `i` only in the `for`; sweep the *place* of each assignment (180 versions: 70.9% to 91.8%).
 - `[regs]` the last misses are three pointers of a loop in rotated registers while their `addiu`s are in the right order -> declare them without an
   initialiser and permute the declarations, keep the assignments (declaration = register, assignment = place).
+
+### Part H, continued - effect: func_001C6870 (MATCH; the unit is all C with it and func_001CB770)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_001C6870 | 0x240 | MATCH (was 42.3%) | the loop unrolled by five in the source, an enum counter, the group's reset in an inline with a `u32` parameter, a do-while (about 720 versions in 4 runs) |
+
+Fix file: `staging/fixes/effect__func_001C6870.c`: a type, an enum and an inline go in with it, no edit outside, no data range, stays global (callers
+func_001CE200 / func_001CE350 / func_001CE460 in the unit: a static candidate, not tried).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/effect__func_001C6870.c staging/fixes/effect__func_001CB770.c` -> 2 MATCH, unit
+163/163, data OK (the first one alone: MATCH, 162/162).
+Stale once it is in: "func_001C6870, parked; its draft in nonmatching/effect/" in the comment above `D_00364B80` in `src/effect.c`.
+
+Idioms:
+
+- `[code]` an unrolled constant loop in which every copy computes its own index (`addiu v1, i, k; mult v1, size; sll v1, 2`), ours one `mult` with the
+  copies folded to `+size` -> not the compiler's unrolling: a loop stepping by the factor with the body written once per copy
+  (`init(i); init(i + 1); ...; i += 5;`), the counter of an **enum type** and the body an inline with a **u32** parameter. An int counter gives the
+  same length, but the first copy becomes a stepped pointer (43.0%); an int or enum parameter folds the index (31.0%).
+- `[flow]` such an enum loop without its start test (`sltiu at; beqz at` extra in ours) -> `i = 0; do { } while (i < 15u);`.
+
+### Leads for others (Part H, effect)
+
+- A parked function whose original has one `mult` / `sll` per unrolled copy and ours one per pass: the form above (guide rule (B) gives the
+  one-`mult` form, so it does not replace this).
+
+### For the next review (Part H)
+
+- The parts of Part H took 13 variant runs for four functions; every one closed on a type (index, counter, asm qualifier) or on the place of an
+  assignment, none on a pragma. The two effect functions had been given up at 61.8% and 42.3% with the structure called right / wrong by the score:
+  the length and the missing mnemonics (`--brief`) were the better guide than the score.
