@@ -266,15 +266,28 @@ Leads for others:
 | --- | --- | --- | --- |
 | func_003376F0 | 0x300 | MATCH (was 98.9%), 4 runs | `u16 id = o->f54;`, then a second pointer to the object (its matrix) used from there on, then the call with `id` |
 | func_003379F0 | 0x310 | MATCH (was 97.9%), 1 run | the same |
+| func_0019C3F0 | 0x1A0 | MATCH (was 99.0%), 1 run | the group record indexed by a counter of its own, `g++; k++;` |
 
 Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00332E20__func_003376F0.c
 staging/fixes/tu_00332E20__func_003379F0.c` -> 2 MATCH, unit 65/65, data OK. No full build was run
 here. No edit outside the functions. The unit is all C with them.
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0019BA20__func_0019C3F0.c` -> MATCH, data
+OK, no edit outside the function. Only func_0019C050 (Part I) is left in tu_0019BA20.
 
-New idiom:
+New idioms:
 - `lhu v0, N(a0); jal; daddu a0, v0` (ours `lhu a0, N(a0)` in the delay slot) and the parameter kept in
   an s-register for later -> the parameter is still live between the load and the call's argument: read
   the argument into a local, copy the parameter to a second pointer (`T *q = o;`, any type), then make
   the call, and use the second pointer from there on. With the copy before the load nothing changes.
   The same `lhu v0 / daddu a0, v0` comes when a later argument is read through a0
   (`f(p[0], p[1])`).
+- [order] Two strength-reduced pointers over parallel arrays (`s1 += 0x6C`, `s2 += 0x88`, `k++`) stepped
+  in the other order, all registers right -> the second array gets a counter of its own with the same
+  start (`g++; k++;`): the compiler drops the counter but keeps the order. `k++; g++;` changes nothing;
+  explicit pointers as the loop variables give 71-95%.
+
+Leads for others:
+- Any parked loop at 97-99.9% whose only miss is the order of the increments at its end: a second
+  counter per array, in both orders.
+- A `[code]` miss of one instruction at a call, a load into v0 / v1 and a copy into the argument
+  register: the second pointer to the parameter between the load and the call (above).
