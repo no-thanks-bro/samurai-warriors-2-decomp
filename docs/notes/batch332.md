@@ -30,4 +30,31 @@ New idioms:
 - `T *const d = &D_X;` keeps the address in a register, a plain `T *d = &D_X;` folds the first
   load into `%lo` (95.7%); both work only at the right place in the initialiser order.
 
-What remains in the unit: func_00202CA0 (Part B). Try it with func_00202090's static in place.
+What remained in the unit: func_00202CA0 (Part B, matched below).
+
+## Part B - tu_001FEBA0: func_00202CA0
+
+Matches. Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001FEBA0__func_*.c` ->
+4 fix files MATCH, unit 16/16 MATCH, data OK (also with only this fix file named: it does not
+depend on Part A's). The unit has no parked function left.
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_00202CA0 | 0x9F0 | MATCH (was 67.0%), 3 runs of variants | the X word of every vertex in a `long` before the Y word's division; the sum forms `w[0] + (x + 0xE)` / `w[1] + (x + 0xE + w[0])` |
+
+The fix file makes it static and adds the type T1FEGs, the macro T1FE_GS and the inline t1fe_xyz
+above it.
+
+New idiom:
+- `SCE_GS_SET_XYZ(X, Y / divisor, z)` where the original sign-extends X (`dsll32 / dsra32`) before
+  the `div` and loads its terms (stack array) before the previous vertex's `sd`, while ours does
+  both after the division (the macro) or only the sign extension after it (an `int` local) -> X in
+  a **`long`** local first (`xl = X; q->xyz0 = SCE_GS_SET_XYZ(xl, Y, z);`), or an inline with a
+  long / u64 parameter or local. 13 of 15 spellings give the same bytes (one shared `long` or `u64`,
+  one local per word, seven inlines); the two that do not: Y in an unshifted `long` local too
+  (92.1%; with the `<< 16` in the Y statement it matches), and an inline that returns only X
+  (62.4%).
+
+Leads for others: any parked function that builds vertex words with a `/ SPR(int, 0x154)` in the Y
+word and has an `[order]` or `[code]` miss there (loads or `dsll32` on the other side of the `div`):
+try the `long` X local before anything else.
