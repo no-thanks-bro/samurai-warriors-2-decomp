@@ -63,6 +63,8 @@ For the main session:
   neighbours) and look for the one that must not be there (`docs/notes/batch328.md`, Part D).
 - An early return that ends in `b epilogue+4; ld ra` (an open class of guide section 8):
   `switch (flag) { case 0: break; default: return; }` (`docs/notes/batch330.md`, Part F).
+- A flag preset to 0 / 1 before a test (a class guide section 8 lists without a fix): a compare
+  value negated in place (func_001FCB90, `docs/notes/batch334.md`, Part K).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
@@ -295,11 +297,7 @@ Units of this item: tu_00236970, tu_00300360, SceneTitle, tu_00210B60, tu_0020A1
   (0x760, 90.4%, code).
 - [ ] Part H: saveload: func_003205E0 (0x540, 84.7%, flow); tu_0033A640: func_0033A640 (0x480,
   69.0%, flow, standalone file in staging/nonmatching).
-- [ ] Part I: tu_0033B5C0: func_0033B6D0 (0x3E0, 57.3%, code); tu_0024A750: func_0024A750
-  (0x390, 44.3%, flow, standalone file in staging/nonmatching); tu_001F2180: func_001F4A20
-  (0x260, 67.1%, flow).
-- [ ] Part J: tu_00342260: func_00343290 (0x160, 65.1%, order); tu_0014FF00: func_00150080
-  (0x150, 91.5%, order).
+- Parts I and J moved to item 334 (Parts L and M).
 
 Notes → `docs/notes/batch328.md`.
 Commit: `tools/commit_batch.sh study 328 "<what>" staging/fixes/<file> staging/improved/<file>`.
@@ -364,12 +362,12 @@ Units of this item: tu_001FEBA0, DistantView, tu_00114ED0, tu_00197AB0, tu_0017B
 Notes → `docs/notes/batch332.md`.
 Commit: `tools/commit_batch.sh study 332 "<what>" staging/fixes/<file> staging/improved/<file>`.
 
-### [x] 334 | harness-only (study) | fast lane: 22 parked functions in 13 units
+### [ ] 334 | harness-only (study) | fast lane: 22 parked functions in 13 units
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B300,
   SceneLoading, tu_00268030, tu_00190780, MovieTelop, tu_0016E9E0, SeManager, tu_001B5390,
-  StgTexture.
+  StgTexture; from item 328: tu_0033B5C0, tu_0024A750, tu_001F2180, tu_00342260, tu_0014FF00.
 
 - [x] Part A: sc_ctrl: func_001894D0 (0xC0, 95.7%, code), func_00183A20 (0x350, 91.0%, order),
   func_001898D0 (0x110, 90.8%, flow).
@@ -389,6 +387,11 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
   (0x3A0, 88.9%, code); SeManager: func_00245190 (0x250, 77.2%, code).
 - [x] Part K: tu_001B5390: func_001BF3A0 (0x1C0, 91.0%, order); StgTexture: func_001FCB90
   (0x100, 92.2%, regs).
+- [ ] Part L: tu_0033B5C0: func_0033B6D0 (0x3E0, 57.3%, code); tu_0024A750: func_0024A750
+  (0x390, 44.3%, flow, standalone file in staging/nonmatching); tu_001F2180: func_001F4A20
+  (0x260, 67.1%, flow).
+- [ ] Part M: tu_00342260: func_00343290 (0x160, 65.1%, order); tu_0014FF00: func_00150080
+  (0x150, 91.5%, order).
 
 Notes → `docs/notes/batch334.md`.
 Commit: `tools/commit_batch.sh study 334 "<what>" staging/fixes/<file> staging/improved/<file>`.
