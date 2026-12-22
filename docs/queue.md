@@ -284,7 +284,7 @@ Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103
 Notes → `docs/notes/batch326.md`.
 Commit: `tools/commit_batch.sh study 326 "<what>" staging/fixes/<file> staging/improved/<file>`.
 
-### [ ] 328 | harness-only (study) | fast lane: 29 parked functions in 13 units
+### [x] 328 | harness-only (study) | fast lane: 29 parked functions in 13 units
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: tu_00236970, tu_00300360, SceneTitle, tu_00210B60, tu_0020A1F0,
@@ -305,7 +305,7 @@ Units of this item: tu_00236970, tu_00300360, SceneTitle, tu_00210B60, tu_0020A1
   flow); tu_0020A1F0: func_0020F690 (0x230, 97.1%, order), func_00210120 (0x100, 85.9%, code).
 - [x] Part G: tu_0020A1F0: func_0020B750 (0x150, 78.3%, order); tu_001AD1A0: func_001ADFD0
   (0x760, 90.4%, code).
-- [ ] Part H: saveload: func_003205E0 (0x540, 84.7%, flow); tu_0033A640: func_0033A640 (0x480,
+- [x] Part H: saveload: func_003205E0 (0x540, 84.7%, flow); tu_0033A640: func_0033A640 (0x480,
   69.0%, flow, standalone file in staging/nonmatching).
 - Parts I and J moved to item 334 (Parts L and M).
 

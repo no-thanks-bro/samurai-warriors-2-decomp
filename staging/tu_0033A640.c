@@ -1,25 +1,13 @@
-/* func_0033A640 - NON-MATCHING (batch 264): best 69.0% (111 bad of 287, the same count of
- * instructions), standalone. STANDALONE since batch 255: the row tu_0033A640 (0x33A640-0x33AAC0,
- * this one function) stays an asm row - no unit (queue item 255); the head of the former
- * staging/tu_0033A640.c (its types, externs and helpers, written in batch 264) is part of this
- * file now. A unit for the row is made when the function matches. Event mode 4: the side's current
+/* tu_0033A640: a unit of one function, 0x33A640-0x33AAC0 (the file map's row), a staging file again since study 328
+ * Part H (a standalone parked file at 69.0% from batch 255 on). No data of its own.
+ *
+ * Event mode 4 of a battle entry (tu_0020A1F0's func_0020CBF0 calls func_0033A640): the side's current
  * square of D_004CA840 moves one step sideways after an attack (fBC 0x200000; column 0
  * right, 2 left, 1 a random side) and the entry advances (fBC 4); an advancing entry takes the
  * first taken square of its row and moves a row down; then the walk to the square's point
  * (past row 15: own x, z 63750), 2000 back when blocked (func_001FB880), and at the goal the
- * attack (func_00278750 0x19, a coin and the motion flag 8) or func_0020D840(e, 1).
- * Diff class: register allocation almost only - the original keeps the side in v0 (ours a0,
- * the inline side helper moves part of it), which renames the temporaries of the whole first
- * half; plus the switch on cur % 3: the original stores each arm's value in its own delay
- * slot (case 1 reloads *p after the coin).
- * Tried (5 runs): the 24 orders of m / c / side / ok, m set before / after the side, the map
- * through m, D_004CA840 directly or a cast pointer, the side through an inline that returns
- * 0 / 1 (the best); the full pragma sweep (--set all) on both: no change.
- * Untried: a pointer local p = &m->cur[side] for the switch (case 1's reload of *p); the switch
- * written with cur = m->cur[side] and stores per arm; side as the inline's result kept in
- * the int returned by a helper that also sets m.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0033A640/func_0033A640.c --short
- */
+ * attack (func_00278750 0x19, a coin and the motion flag 8) or func_0020D840(e, 1). */
+
 #include "common.h"
 #include "types.h"          /* Chara, QVec */
 #include "macros.h"         /* SPR */
@@ -64,7 +52,7 @@ typedef enum { T33A6_FALSE, T33A6_TRUE } T33A6Bool;
 /* ---- functions of other units ---- */
 
 void func_0020AA80(T33A6E *e);                      /* tu_0020A1F0.c (T20AE *) */
-void func_0020D840(T33A6E *e, int k);               /* tu_0020A1F0 (asm) */
+void func_0020D840(T33A6E *e, int k);               /* tu_0020A1F0.c */
 void func_0020D890(T33A6E *e);                      /* tu_0020A1F0.c */
 int func_0020F9B0(T33A6E *e);                       /* tu_0020A1F0.c */
 void func_0020FB70(T33A6E *e, T33A6XZ *p);          /* tu_0020A1F0.c */
@@ -73,11 +61,12 @@ int func_001FB880(void *a, void *b);                /* StgTexture.c */
 
 /* ---- helpers (tu_0020A1F0.c's forms) ---- */
 
-/* the LCG of the scratchpad seed 0x15C */
+/* the LCG of the scratchpad seed 0x15C; the upper half without a further mask: with `& 0xFFFF` the
+   coin of the switch keeps one value more and every register of the first half moves */
 static inline u32 t33a6_rand(void) {
     u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
     SPR(u32, 0x15C) = x;
-    return (x >> 16) & 0xFFFF;
+    return x >> 16;
 }
 
 /* stop the character: clear its move flags, copy the zero vector of the scratchpad */
@@ -102,7 +91,7 @@ static inline T33A6Bool t33a6_side(T33A6E *e) {
 
 /* ---- functions ---- */
 
-/* mode 4 (see the head comment) */
+/* mode 4: step on the field of squares, walk to the square, attack there */
 //@ func_0033A640 0x33a640
 void func_0033A640(T33A6E *e) {
     T33A6XZ xz;

@@ -269,10 +269,20 @@ Check: `tools/check_fixes.py staging/fixes/tu_0020A1F0__func_*.c` -> three MATCH
 ## Part H
 
 **Summary.** saveload: func_003205E0 (0x540, was 84.7%) **MATCH** (fix file); the unit is all C with it.
+tu_0033A640: func_0033A640 (0x480, the row's only function, was 69.0%) **MATCH**: a staging unit again, `staging/tu_0033A640.c` (the parked
+standalone file is deleted). Nothing of the part is left, and with it nothing of the item but func_002391A0 (Part A).
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_003205E0 | 0x3205E0 | 0x540 | about 35 (about 1900 versions) | the clamp as `t = t > MAX ? MAX : t;`, the time divided in place, the text's x set before the colour stores and set again after the draw |
+| func_0033A640 | 0x33A640 | 0x480 | 9 (about 230 versions) | the random inline returns `x >> 16` without `& 0xFFFF` |
+
+Check of func_0033A640: `tools/dk.sh python3 tools/mwcc_try.py staging/tu_0033A640.c --data` -> 1/1 MATCH, no data.
+
+Promotion list, tu_0033A640:
+- `config/units.csv`, between tu_0033A180 and tu_0033AAC0: `tu_0033A640,c,0x33A640-0x33AAC0,,,` (no data of its own; D_004CA840 stays extern).
+- global (tu_0020A1F0.c's func_0020CBF0 calls it). Types and helpers are private copies (t33a6_*, T33A6*) of tu_0020A1F0.c's; no header move
+  is needed. Boundary: as the file map has it.
 
 Check: `tools/check_fixes.py staging/fixes/saveload__func_003205E0.c` -> MATCH, unit 42/42, data OK.
 
@@ -289,7 +299,22 @@ Check: `tools/check_fixes.py staging/fixes/saveload__func_003205E0.c` -> MATCH, 
   `t = t > MAX ? MAX : t;`: the merge leaves a copy at the top of the next block, which disappears in the allocation (func_003205E0).
 - `[order]` magic-number divisions of `h : m : s` in the order minutes, hours, seconds where ours has hours, minutes, seconds -> divide in place,
   `hh = t / 216000; t %= 216000; mm = t / 3600; t %= 3600; .. t / 60`; all orders of locals with `t % 216000 / 3600` give one and the same code.
+- `[flow]` / `[regs]` a flag and a table pointer in v0 / v1 for half a function, the temporaries from a0 on; ours gives the temporaries v0 and
+  the flag v1 -> `regwhatif.py --passes`: one more value (here a pointer with exactly 25 neighbours) is stuck and coloured first. Take one
+  neighbour away: look for one instruction too many in its range, here an `andi 0xFFFF` in `rand() & 1`. The branch class hid it (one register
+  taken early makes the tails of two arms equal, so they merge). A side step showed it: a flag form that was wrong in four instructions
+  scored 89.9%, with all registers right (func_0033A640).
+- `[code]` `srl 16; andi 1` for a coin where ours has `andi 0xFFFF` between -> the random inline as `return x >> 16;`.
 
 ### Leads for others (Part H)
 
+- The parked files that carry the random inline with `(x >> 16) & 0xFFFF`: one run without the mask, also where the score is low.
+
 - Every parked file whose header says "scheduling only" or "the colour stores D_0047C0A4..B0 pair differently": the one-instruction test above.
+- `tools/mwcc_try.py --variants`: from 8 versions on, an inline that returns a typedef of the unit's own (`static inline T33A6Bool f(..)`) in the
+  variants file gave "illegal use of 'inline'"; the same inline written into the unit file compiles.
+
+### For the next review
+
+- `staging/tu_0033A640.c` waits for its promotion (list above), like `staging/tu_00353EC0.c`.
+- func_002391A0 is the only open function of the item.
