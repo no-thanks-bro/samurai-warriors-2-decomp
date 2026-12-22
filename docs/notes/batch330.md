@@ -39,3 +39,15 @@ Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StateShop__func_0
 ### For the next review
 
 - `config/symbol_addrs.txt` needs the line above before `check_fixes.py --apply` of the two files.
+
+## Part B - StateShop: func_002DF380, func_002DF5C0
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_002DF380 | 0x240 | MATCH (was 69.9%) | the slot written out as `D.item[p][j][i]` at every use, the table through T8 / T32, the level read before the kind |
+
+Fix file: `staging/fixes/StateShop__func_002DF380.c` (no edit outside the function; stays global).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StateShop__func_002DF380.c`.
+
+The lead "D_00378680 as a const struct object" was wrong for this function: the object gives two more instructions
+(the member offset folded into a second `lui` / `addiu` pair); the plain cast of the non-const array is right.
