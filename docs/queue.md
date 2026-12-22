@@ -233,10 +233,12 @@ study is in), and in Parts A / B the units of the parked files they match.
   `tu_002C2160__func_002C4840.c`, `tu_001F5F00__func_001F6A10.c`,
   `tu_001652F0__func_00166C40.c`; its idioms into the guide; `docs/parked_triage.md`
   rebuilt.
-- [ ] Part H (apply, launched when study 322 has reported its last part): every fix file of
+- [ ] Part H (apply, launched right after Part A: study 322 has ended): every fix file of
   study 322 Parts I, J and K that is in `staging/fixes/` then (Part I:
   `PartsSugo6__func_0029A6F0.c` - static, once the old prototype above func_0029A830 is
-  removed); edits as each fix file's header says; the idioms of those parts into the guide;
+  removed; Part J: `MiniMap__func_00218550.c`; Part K: `tu_001652F0__func_00166FC0.c`, with
+  the unit's `.rodata` range 0x376ED0-0x376F08 in `config/units.csv` in the same commit);
+  edits as each fix file's header says; the idioms of those parts into the guide;
   `docs/parked_triage.md` rebuilt.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files
   (standing line 3).
@@ -358,7 +360,7 @@ that is `vu0CopyMatrix` / `vu0CopyVector`, enum locals, `? 1 : 0` flags, clamps 
 At most ten runs, more only while the score rises (say so in the notes). At about 60 tool
 calls: save and `| CONTINUE`. Matched → `staging/fixes/`; better → `staging/improved/`.
 Units of this item (the real-build lane's sweeps stay out): StatePostBattle, tu_00167600,
-tu_00257480, SceneCharaSel, tu_001BF8E0, tu_002AF810, ScenePreBattle.
+tu_00257480, SceneCharaSel, tu_001BF8E0, tu_002AF810, ScenePreBattle, tu_001E2F60.
 
 - [ ] Part A: func_0022DAF0 (StatePostBattle, 0x1AD0, 74.6%).
 - [ ] Part B: func_00167AD0 (tu_00167600, 0x1000, 71.3%).
@@ -369,6 +371,8 @@ tu_00257480, SceneCharaSel, tu_001BF8E0, tu_002AF810, ScenePreBattle.
   local too many or too few, or the order of the locals).
 - [ ] Part F: func_002AF950 (tu_002AF810, 0xA70, 81.1%).
 - [ ] Part G: func_002D0970 (ScenePreBattle, 0xA70, 98.2%; ours has one `lbu` more).
+- [ ] Part H: func_001E7040 (tu_001E2F60, 84.7%): the same key loop and last loop as
+  func_00166FC0 (study 322 Part K; `src/tu_001652F0.c` or its fix file) - its forms.
 
 Notes → `docs/notes/batch324.md`.
 Commit: `tools/commit_batch.sh study 324 "<what>" staging/fixes/<each fix file>
