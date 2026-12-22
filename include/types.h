@@ -807,6 +807,7 @@ u16 *func_002082B0(u16 *e);
  * command (im_manager.c's two callers had `(void)`: a0 already held it - same code) */
 f32 func_001DE990(u8 *cmd);
 
+int func_0015E9D0(int *out, int id);            /* the sound of a record's sound id (tu_00151020.c; Bullet.c, tu_0024D360.c) */
 int func_002EACD0(int id, int a, void *pos);    /* sound at a position (returns a handle, 0x107 = none; func_00156AF0) (tu_00151020.c, tu_00332E20.c) */
 
 /* 0x4E3090 block (owner unknown; tu_001B5390 has 20 users): 0x128-byte records from

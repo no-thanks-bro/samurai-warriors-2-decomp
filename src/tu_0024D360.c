@@ -16,7 +16,7 @@
    started through MotionManager's func_001776A0 / Bullet.c's func_001B3410. */
 
 #include "common.h"
-#include "types.h"          /* Chara, QVec, D_0039C4F0, D_0039C4C8, func_002EACD0 */
+#include "types.h"          /* Chara, QVec, D_0039C4F0, D_0039C4C8, func_0015E9D0, func_002EACD0 */
 #include "macros.h"         /* SPR */
 #include "vu0.h"            /* vu0ScaleVector, vu0AddVector, vu0SubVector, vu0Normalize */
 #include "MotionManager.h"  /* Eff, func_001776A0 */
@@ -49,7 +49,6 @@ inline T24DFx *t24d_fx(T24DFx *t, int k) {
 
 /* ---- functions of other units ---- */
 
-int func_0015E9D0(int *out, int id);                /* tu_00151020.c */
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);    /* Bullet.c */
 
 inline u32 t24d_rand(void) {

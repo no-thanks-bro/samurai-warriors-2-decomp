@@ -2,8 +2,8 @@
    StatePreBattle.c (the same pad / sound / camera-focus code): func_0023C8F0 sets the page,
    the page handlers take the player p (pad 0 or 4). func_002406C0 since batch 75; the twelve
    small functions since batch 125 (docs/notes/batch125.md); most larger ones in later batches,
-   func_00240230 / func_002406E0 in batch 155. Still asm: func_0023C9A0 (0xD00, VU0),
-   func_0023D6A0 (0x600) and the parked func_0023FD00. */
+   func_00240230 / func_002406E0 in batch 155, func_0023C9A0 in batch 157, func_0023D6A0 in
+   batch 161; the last one, func_0023FD00, in batch 311: all 23 in C. */
 
 #include "common.h"
 #include "types.h"          /* func_0034C130 (batch 75), SpbCam D_005F3BB0 / SpbObj D_005F3C70 / func_0034CC10 (batch 125), Mode39C894, Big4E5BE0 D_004E5BE0, pads, D_0039C4C0, func_001914B0 / func_001BF590 / func_00120820 / func_001B5390 / func_001B6660 */
@@ -95,7 +95,14 @@ extern int D_0059AA50[];
 extern int D_0059AA54[];        /* page */
 extern int D_0059AA58[];        /* page sub-state (2 / 4) */
 extern int D_0059AA5C[];
-extern int D_0059AA60[];        /* the player who chose (func_0023DDD0) */
+/* one object: func_0023FD00 matches only when the mark is stored as a member of it */
+typedef struct {
+    int p;                      /* 0x00 the player who chose (func_0023DDD0) */
+    u8 pad04[0xE];              /* 0x04 D_0059AA64 .. below */
+    u8 mark;                    /* 0x12 D_0059AA72 below */
+    u8 pad13;
+} T23Pick;
+extern T23Pick D_0059AA60;
 extern u8 D_0059AA64[];         /* the list (ScenePreBattle func_002CF860) */
 extern u8 D_0059AA72[];         /* the marked kind (func_0023FD00; 0x10 = none) */
 extern u8 D_0059AA73[];         /* cursor 0 / 1; 0..39 or 0xFF in func_0023F910 */
@@ -281,7 +288,7 @@ static void func_0023C9A0(void)
         s->f10 = v;
         func_0034BB30(s->f50, &D_00399860[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f4);
         D_0059AA7C[0] = 1;
-        D_005C5418[0] = D_0059AA60[0];
+        D_005C5418[0] = D_0059AA60.p;
         if (D_0059AA50[0] == 0) {
             func_002BC070(0x14);
         }
@@ -291,7 +298,7 @@ static void func_0023C9A0(void)
         D_0059AA78[0] = 0;
         D_0059AA77[0] = 0;
         D_005F3BB0.fB8 = 1;
-        if (!((T23PlF *)D_0058DBA0)[D_0059AA60[0]].b2) {
+        if (!((T23PlF *)D_0058DBA0)[D_0059AA60.p].b2) {
             s->fB4 = 0xF;
             s->fA8 = 2048.0f;
             s->fAC = 2048.0f;
@@ -318,7 +325,7 @@ static void func_0023C9A0(void)
             func_0034C150(s->f50, 1);
             D_0059AA7C[0] = 1;
         }
-        D_005C5418[0] = D_0059AA60[0];
+        D_005C5418[0] = D_0059AA60.p;
         if (D_0059AA50[0] == 0) {
             func_002BC070(0x14);
         }
@@ -354,7 +361,7 @@ static void func_0023C9A0(void)
         func_0034BB30(s->f50, &D_003999B0[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f8);
         func_0034C150(s->f50, 1);
         D_0059AA7C[0] = 1;
-        D_005C4D34[0] = D_0059AA60[0];
+        D_005C4D34[0] = D_0059AA60.p;
         if (D_0059AA50[0] == 0) {
             func_002BC070(0x14);
         }
@@ -434,18 +441,18 @@ static int func_0023D6A0(int p) {
         if ((*c == 6 && D_004E2F7C[0] != 1) || (*c == 5 && D_004E2F7C[0] == 1)) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             t23_leave();
-            D_0059AA60[0] = p;
+            D_0059AA60.p = p;
             return 1;
         } else if (*c < 3) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0023C8F0(*c + 1);
-            D_0059AA60[0] = p;
+            D_0059AA60.p = p;
             return 1;
         } else if (*c == 5) {
             if (p == 0) {
                 func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
                 func_0023C8F0(7);
-                D_0059AA60[0] = p;
+                D_0059AA60.p = p;
             } else {
                 func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
@@ -455,7 +462,7 @@ static int func_0023D6A0(int p) {
             if (*c + 2 == 6) {
                 D_005EC5D8[0] = p;
             }
-            D_0059AA60[0] = p;
+            D_0059AA60.p = p;
             return 1;
         }
     } else if (trig & 0x20) {
@@ -553,12 +560,12 @@ static int func_0023DDD0(int p) {
         if (*c == 5) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0023DCA0(p);
-            D_0059AA60[0] = p;
+            D_0059AA60.p = p;
             return 1;
         } else if (*c < 3) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_0023C8F0(*c + 1);
-            D_0059AA60[0] = p;
+            D_0059AA60.p = p;
             return 1;
         } else if (*c > 2) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -566,7 +573,7 @@ static int func_0023DDD0(int p) {
             if (*c + 2 == 6) {
                 D_005EC5D8[0] = p;
             }
-            D_0059AA60[0] = p;
+            D_0059AA60.p = p;
             return 1;
         }
     } else if (trig & 0x20) {
@@ -1046,8 +1053,69 @@ static void func_0023F910(int p) {
     }
 }
 
-/* func_0023FD00: NON-MATCHING (batch 141: 99.0%, one scheduling swap in the marks loop preheader), best attempt in nonmatching/tu_0023C8C0/func_0023FD00.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023FD00);
+/* Sets the page up: the cursors, the marked kind of the player who chose, the team record, the
+   side and the list, then the camera block */
+//@ func_0023FD00 0x23fd00
+void func_0023FD00(void) {
+    SpbCam *const s = &D_005F3BB0;
+    int i;
+
+    D_0059AA60.p = 0;
+    D_0059AA74[0] = 0;
+    D_0059AA74[1] = 0;
+    D_0059AA76[0] = 0;
+    func_001BF340();
+    if (D_004E2F7C[0] != 1) {
+        func_00244F10(0);
+    }
+    for (i = 0; i < 3; i++) {
+        if (t23_mark(D_0059AA60.p, i)) {
+            D_0059AA60.mark = D_004E18C2[i] & ~0xC0;
+            break;
+        }
+        D_0059AA60.mark = 0x10;
+    }
+    func_0023C8F0(0);
+    func_002CEF70((struct PbTeam *)&D_0059A5E0);
+    func_0023C8C0();
+    func_002CF4C0((struct PbSide *)D_0059A420);
+    func_002CF860((struct PbList *)D_0059AA64);
+    D_0059AA7C[0] = 0;
+    func_0034BED0();
+    {
+        f32 y = D_00399EA0[t23_ddm()].y;
+        f32 x = D_00399EA0[t23_ddm()].x;
+        s->fA0 = x;
+        s->fA4 = y;
+        s->fB0 = 0;
+    }
+    {
+        f32 y = D_00399EA0[t23_ddm()].y;
+        f32 x = D_00399EA0[t23_ddm()].x;
+        s->fA8 = x;
+        s->fAC = y;
+        s->fB4 = 0;
+    }
+    s->f10 = s->f00 = D_00399B00[t23_ddm()];
+    s->f34 = 0;
+    s->f38 = 0;
+    func_0034BE10(s->f50, &D_00399710[t23_ddm()], D_00399DA0[t23_ddm()].f0);
+    func_0034BB30(s->f50, &D_00399710[t23_ddm()], 0, D_00399DA0[t23_ddm()].f0);
+    D_0059AA5C[0] = 0;
+    func_0030C0C0();
+    func_0030C100();
+    func_0030C130();
+    D_0059AA84[0] = 0;
+    D_0059AA84[1] = 0;
+    D_0059AA50[0] = 0;
+    D_0059AA54[0] = 0;
+    D_0059AA58[0] = 0;
+    func_002BC070(0);
+    D_005C4D40[0] = 1;
+    if (D_0039C894.prev == 10) {
+        func_001BF590(1, 6, 0x80);
+    }
+}
 
 //@ func_002401F0 0x2401f0
 void func_002401F0(void) {
@@ -1176,7 +1244,7 @@ int func_00240230(void) {
     switch (D_0059AA50[0]) {
     case 0:
         if (D_004E2DC0[0] == 2) {
-            func_0023E200(D_0059AA60[0]);
+            func_0023E200(D_0059AA60.p);
         } else if (D_004E2F7C[0] == 1) {
             if (!func_0023DDD0(0) && (D_004E2F70[0] & 2)) {
                 func_0023DDD0(1);
@@ -1188,28 +1256,28 @@ int func_00240230(void) {
         }
         break;
     case 1:
-        func_0023E660(D_0059AA60[0]);
+        func_0023E660(D_0059AA60.p);
         break;
     case 2:
-        func_0023EA10(D_0059AA60[0]);
+        func_0023EA10(D_0059AA60.p);
         break;
     case 3:
-        func_0023EB00(D_0059AA60[0]);
+        func_0023EB00(D_0059AA60.p);
         break;
     case 4:
-        func_0023EF90(D_0059AA60[0]);
+        func_0023EF90(D_0059AA60.p);
         break;
     case 6:
-        func_0023F090(D_0059AA60[0]);
+        func_0023F090(D_0059AA60.p);
         break;
     case 5:
-        func_0023F3F0(D_0059AA60[0]);
+        func_0023F3F0(D_0059AA60.p);
         break;
     case 7:
-        func_0023E790(D_0059AA60[0]);
+        func_0023E790(D_0059AA60.p);
         break;
     case 8:
-        func_0023F910(D_0059AA60[0]);
+        func_0023F910(D_0059AA60.p);
         break;
     }
     return 1;
@@ -1283,26 +1351,26 @@ void func_002406E0(void) {
     switch (D_0059AA50[0]) {
     case 0:
         if (D_004E2DC0[0] == 2) {
-            func_002C1FA0(D_0059AA74[D_0059AA60[0]], D_0059A420);
+            func_002C1FA0(D_0059AA74[D_0059AA60.p], D_0059A420);
         } else {
             func_002BDFE0(D_0059AA74, D_0059AA64, &D_0059A5E0, D_0059AA84);
         }
         break;
     case 1:
-        func_002BEDC0(D_0059AA60[0]);
+        func_002BEDC0(D_0059AA60.p);
         break;
     case 2:
         func_002C0460(D_0059A420, D_0059AA64, 0);
         break;
     case 3:
-        func_002C0490(D_0059AA60[0], D_0059AA73[0], D_0059AA78[0], D_0059AA79[0], D_0059AA77[0],
+        func_002C0490(D_0059AA60.p, D_0059AA73[0], D_0059AA78[0], D_0059AA79[0], D_0059AA77[0],
                       &D_0059A5E0);
         break;
     case 4:
         func_002DB870();
         break;
     case 6:
-        func_002C0190(D_0059AA60[0]);
+        func_002C0190(D_0059AA60.p);
         break;
     case 5:
         func_002C1570(D_0059AA7A[0], D_0059AA44, D_0059AA7B[0], D_0059AA4C[0],
@@ -1313,10 +1381,10 @@ void func_002406E0(void) {
         func_00323100();
         break;
     case 8:
-        func_002BFA60(D_0059AA60[0], D_0059AA73[0]);
+        func_002BFA60(D_0059AA60.p, D_0059AA73[0]);
         break;
     }
-    func_002BDA50(D_0059AA50[0], D_0059AA60[0]);
+    func_002BDA50(D_0059AA50[0], D_0059AA60.p);
     switch (D_0059AA50[0]) {
     case 0:
         if (D_004E2DC0[0] == 2) {

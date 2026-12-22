@@ -6,12 +6,12 @@
    (func_002C....). Written from scratch as a staging file (batch 74), promoted in batch 77.
    Notes: docs/notes/batch74.md, docs/notes/batch77.md.
 
-   Status: 16 of 19 functions MATCH: the 10 small ones func_0022B490 .. func_0022F5C0 except
-   func_0022BD20, plus func_0022BE00 (batch 84's colour rule, applied in batch 85),
+   Status: 17 of 19 functions MATCH: the small ones func_0022B490 .. func_0022F5C0
+   (func_0022BD20 in batch 311), func_0022BE00 (batch 84's colour rule, applied in batch 85),
    func_0022AF30 (0x560, batch 83), func_0022C6A0 (0x5E0), func_0022CC80 (0x320), func_0022CFA0
    (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0).
-   Parked in nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BEA0 46.7% (batch 83; batch 97).
-   Not attempted: func_0022DAF0 (0x1AD0). No statics, no pragmas.
+   Parked in nonmatching/StatePostBattle/: func_0022BEA0 46.7% (batch 83; batch 97),
+   func_0022DAF0 (0x1AD0) 74.6% (batch 233). No pragmas.
 
    Data (docs/notes/batch74.md):
      .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The original reaches
@@ -303,8 +303,8 @@ void func_002C7350(void *a, void *b, void *c, int p, SpoD *d);
 void func_002C69E0(void *a, void *b, void *c, int p, SpoD *d);
 void func_001A3880(void);
 
-/* this unit, defined later or still asm */
-int func_0022BD20(int p);
+/* this unit, defined later */
+static int func_0022BD20(int p);
 
 /* ---- helpers ---- */
 
@@ -558,8 +558,23 @@ static void func_0022BC20(int p)
         }
 }
 
-/* func_0022BD20: NON-MATCHING (64.8% (the clamp's second division CSE'd)), best attempt in nonmatching/StatePostBattle/func_0022BD20.c */
-INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BD20);
+/* Whether player p's character went up a rank in the battle: MIN(level / 3, 6) before the battle
+   (the snapshot) < the same now */
+//@ func_0022BD20 0x22bd20
+static int func_0022BD20(int p)
+{
+    SpoChara *c = &D_004E235C.c[p];
+    int r = c->st.lv / 3;
+    u8 a = r > 6 ? 6 : r;
+    int n = SPOGS->chara[SPOGS->pl[p].chara].st.lv;
+
+    if (n / 3 > 6) {
+        n = 6;
+    } else {
+        n = n / 3;
+    }
+    return a < (u8)n;
+}
 
 //@ func_0022BE00 0x22be00
 static void func_0022BE00(int p, SpoB *b)

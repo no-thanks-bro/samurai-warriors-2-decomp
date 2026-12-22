@@ -1406,8 +1406,8 @@ two reads in the original and use this table:
   with two `lb` / two `sb` per pass, a 0x13-byte one one byte per pass (0x22BC20).
 - *`(u8)(x & 0x80)` gives the double `andi 0x80; andi 0xFF`* before an `or` (0x22BE00, parked for
   colouring).
-- Open (parked): 0x22BD20 - the original computes `lv / 3` twice (compare and clamp arm) without
-  CSE; every spelling CSE's it (64.8%). 0x22BE00 - three temporaries coloured differently (85.0%;
+- 0x22BD20: the original computes `lv / 3` twice (compare and clamp arm); MATCH since batch 311: both
+  arms of an if / else assign the divided variable (end of this file). 0x22BE00 - three temporaries coloured differently (85.0%;
   MATCH since batch 85 with batch 84's colour rule, block "Register colour of two live values").
 
 **Scheduling order of independent chains (batch 76; docs/notes/batch76.md; applied in batch 77)**
@@ -4886,10 +4886,10 @@ docs/notes/batch174.md and batch173.md)**
   original's branch jumps to the function's last `return 0`, so the source falls through to it -
   `if (k >= 4) { ...; if (x < p) return 1; } else { ...rest...; if (y >= p) return 1; } return 0;`
   (func_0033E6E0, MATCH).
-- *A division the original computes again at each use* (the 0x22BD20 class): MWCC merges two
+- *A division the original computes again at each use* (as 0x22BD20 did): MWCC merges two
   spellings of the same tree. `(u32)price / 3`, a `u32` / `s16` parameter inline and a second
   `int`-parameter inline are all one value; `t33_p3i(int x) { return (u32)x / 3; }` and the cast
-  form are two, `(u32)(int)(u32)price / 3` a third (func_0033DA40, parked 88.5%). `long` is
+  form are two, `(u32)(int)(u32)price / 3` a third (func_0033DA40, MATCH since batch 303). `long` is
   64-bit here (`__udivdi3`).
 - *A local numbered after a hoisted invariant*: a distance kept in the same variable as another
   part's `best` got the wrong s-register; its own local declared last in the list gave the
@@ -8256,7 +8256,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] Two callers of one static callee disagree on the place of the callee's float parameters*: the callee's own code is the
   same for every order, so compile all callers against each prototype in one round; a parked caller whose header blames an asm
   callee is worth one run as soon as that callee is static C (func_001AF990: static with the scales after col gives func_001AFF60,
-  97.5% -> MATCH; static with the scales last gives func_001B0150).
+  97.5% -> MATCH; with the scales between alpha and f both it and func_001B0150 match, batch 311).
 - *[regs] A decoder loop whose counter and jump table address sit one register too low, its switch value one too high*: a second
   name for the switch value in a later block, `type = (w >> 8) & 0x1F;` at the start of the block, `ty = type; switch (ty)` at its
   end; `type` then stays a declared local with one neighbour more and is coloured before the counter (func_00166280: 32 of the last
@@ -8504,3 +8504,29 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] `&p->f208[m->f2C]`: the index, the base and the product (`sll 3; subu; sll 4`) each one register off*: the base first in a
   statement of its own, `e = p->f208; e += m->f2C;` (`p->f208 + m->f2C` and an int index local change nothing; func_00149B00,
   as in func_0014D780).
+- *[regs] A value that is only tested is loaded into a1 (a2, ...) where ours takes a0, and a call follows*: it is an argument of
+  that call; compare the callee's prototype with its definition, the parked draft may have too few parameters (func_001B4B70:
+  `func_0015E9D0(&id, q->f1A)` had been declared with one).
+- *[order] The `mov.s` of float arguments stand between the integer ones (or after them) and two callers of one static callee want
+  different prototypes*: try every place of the floats in the callee's prototype and check all callers at once; the places give
+  different schedules with the same registers (func_001AF990: the two scales between alpha and f serve both func_001AFF60 and
+  func_001B0150).
+- *[regs] / [order] A parameter, a new record and an item in rotated registers, with `lq a2, 0(s1); sq a2, 0(s2)` in the original*:
+  the copy is `vu0CopyVector(&n->pos, p)`, not `n->pos = *p`, also without a loop. Data register a2 with offset 0 on both
+  sides is the helper: look at it before any order sweep (func_0017CFA0, 66.7% -> 92.8%).
+- *[order] `sll v1, a1, 1; addiu v0, a1, 1` (the index computed before the raised count), ours the other way round*:
+  `n = &g->node[g->n]; g->n++;`, not `g->node[g->n++]` (func_0017CFA0, 92.8% -> MATCH).
+- *[flow] `bnez; b; a1 = 0; a1 = 1` for a 0 / 1 argument, ours `sltu`, and `opt_rebuildconditionals off` brings the branch back but
+  leaves the rest out of order*: no pragma, the value in an enum local set in if / else (func_001EA8C0).
+- *[order] A 0 / 1 int put into or compared with a bitfield, the flags' loads and the record's address in another order*:
+  `a ? 1 : 0` (`(p->b1 ? 1 : 0)` in a compare), not `!= 0`, and the record indexed again at each use, no pointer local
+  (func_001EA8C0, func_001EAAB0).
+- *[regs] A loop that compares a word with a table byte: the `beq` operands and the two pointer steps swapped, no operand order
+  helps*: both values in enum locals, the one loaded first declared first, the test `second != first` (func_001EAAB0).
+- *[order] / [regs] A global read once before a loop, its `lui` in v1 and the loop constants before the next `lui`, ours v0*: the
+  loop stores to a member of the same object. Declare the object as a struct (a cast view does not do it) and read the global
+  inside the loop (func_0023FD00: `D_0059AA60.mark = 0x10;` next to `t23_mark(D_0059AA60.p, i)`).
+- *[code] / [flow] A clamp `x / 3 > 6 ? 6 : x / 3` whose division the original computes again in the else arm, ours reuses the
+  quotient*: if / else, not `?:`, and both arms assign the divided variable itself, `if (n / 3 > 6) n = 6; else n = n / 3;`
+  with n an int (func_0022BD20; the second solved case of "a duplicated expression the original does not CSE", after
+  func_0017DAE0's `t = t * t;`).

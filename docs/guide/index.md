@@ -110,6 +110,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An angle wrap's lower test `c.lt.s -PI, a; bc1t`, ours `c.le.s a, -PI; bc1f` → `-PI >= a ? 2PI + a : a` 8428-8430 "A wrap's lower test"
 - A loop from a call's result up to a small constant unrolled 8x with `0x7FFFFFFF` / `0x80000000` checks, ours rolled → the result into a local of its own, the loop's init from it 8463-8465 "A loop from a call's result"
 - `b J+4` with J's first instruction in the delay slot, ours `b J; nop`, and the branch comes from a `return` of an inline called under an `if` → the `if` into the inline, or the block written out with a second local 8490-8492 "the branch comes from a `return` of an inline"
+- `bnez; b; a1 = 0; a1 = 1` for a 0 / 1 argument, ours `sltu`; the pragma leaves the rest out of order → no pragma, an enum local set in if / else 8519-8520 "for a 0 / 1 argument, ours"
 
 ## [regs] same instructions, other registers
 
@@ -216,6 +217,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Only the operands of one `mul.s` swapped where a value set above the `if` is scaled in an arm; `a * t`, `t * a`, `a *= t` all give the same code → write the value out again, `a = t * (step * i)` 8477-8479 "Only the operands of one `mul.s` swapped where a value"
 - A loop body in quite other registers, one or two instructions too many, a float cast to int several times in a block → the cast once into a local at the top of the block 8483-8485 "a float cast to int several times in a block"
 - Only the counters of two nested loops swapped → swap their declarations 8488-8489 "Only the counters of two nested loops swapped"
+- A value that is only tested loaded into a1 (a2, ...), ours a0, a call follows → it is an argument of that call: the callee's prototype has too few parameters 8507-8509 "A value that is only tested is loaded into a1"
+- A parameter, a new record and an item in rotated registers, an `lq a2, 0; sq a2, 0` copy, no loop → `vu0CopyVector(&d, &s)`, not a struct assignment 8514-8516 "A parameter, a new record and an item in rotated registers"
+- A loop that compares a word with a table byte, `beq` operands and pointer steps swapped → both values in enum locals, the one loaded first declared first, `second != first` 8524-8525 "A loop that compares a word with a table byte"
 
 ## [order] the same instructions in another order
 
@@ -311,6 +315,10 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Stores of constants mixed with an address load and a `lbu`, one register for all the constants, ours two → the statement that loads stands before the stores 8480-8482 "one register for all the constants, ours two"
 - Before an order sweep for one swapped pair → look at `before_scheduling` in a form that has the original's order; when the scheduler swaps it back, a sweep is unlikely to help 8493-8494 "Before an order sweep for one swapped pair"
 - `&p->f208[m->f2C]`: index, base and product each one register off → `e = p->f208; e += m->f2C;` 8504-8506 "the index, the base and the product"
+- Two callers of one static callee want different places of its float parameters → every place in one sweep, all callers checked at once 8510-8513 "and two callers of one static callee want"
+- The index computed before the raised count, ours the other way round → `n = &g->node[g->n]; g->n++;`, not `g->node[g->n++]` 8517-8518 "the index computed before the raised count"
+- A 0 / 1 int put into or compared with a bitfield, loads and record address in another order → `a ? 1 : 0`, not `!= 0`, the record indexed again at each use 8521-8523 "A 0 / 1 int put into or compared with a bitfield"
+- A global read once before a loop, its `lui` in v1, ours v0 → the loop stores to a member of the same object: a struct extern, the global read inside the loop 8526-8528 "A global read once before a loop"
 
 ## [code] instructions added or missing
 
@@ -329,7 +337,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Float clamps, min / max, `abs.s` / `neg.s` placement 4134-4138 "Float clamps", 3799-3802 "Float clamps / ternaries", 3890-3900 "max.s and min.s back to back", 3312-3314 "A constant through a local keeps its", 4439-4440 "folds to"
 - The game's MIN / MAX and integer clamps (double evaluation, constant first) 344-346 "The game's MIN as one assignment", 1152-1156 "The game's MIN / MAX spellings", 1910-1915 "The game's MIN / MAX nested", 4090-4092 "Integer clamp spelling", 2377-2378 "x = MAX(x, max)", 6950-6951 "A clamp", 7066-7066 "A clamp by ternary"
 - An address computed again (ours CSE'd) or CSE'd (ours twice) → two spellings, a no-op cast, a second definition 1846-1852 "Two spellings of one range test stop a CSE", 5857-5865 "A no-op cast stops the reuse", 4003-4005 "An address CSE'd across a call", 3711-3714 "An address the original computes twice", 6853-6854 "where ours folds", 6909-6914 "A constant added to a reused sum is folded"
-- A duplicated division / expression the original does not CSE (open) 4889-4893 "A division the original computes again", 6855-6857 "Retail recomputes an expression before each call", 8437-8440 "A product computed again after a float" (solved: the variable reassigned)
+- A duplicated division / expression the original does not CSE (two cases solved: the variable reassigned for the second use) 8529-8532 "whose division the original computes again in the else arm", 4889-4893 "A division the original computes again", 6855-6857 "Retail recomputes an expression before each call", 8437-8440 "A product computed again after a float"
 - `daddiu` against `addiu` for constants; `lui; ori` 643-645 "addiu vs daddiu for a local's constants", 201-203 "not daddiu", 1633-1635 "for a float constant"
 - Bitfields: 1-bit fields, chained bit-field stores, flags in both arms 1877-1879 "1-bit bitfields", 4149-4150 "Bitfields:", 2973-2974 "A chained bit-field store", 498-500 "1-bit field set from a bool", 6954-6955 "A 31-bit pointer field", 6956-6958 "libgraph PMODE / FRAME / ZBUF fields as u32 bitfields again"
 - Bit tests / bit arrays (`flags[n >> 3] & (1 << (n % 8))`), `srl` index, `% 8` sign fix-up 4151-4152 "Signed bit-array test", 2904-2905 "Bit test with an srl index", 4010-4011 "of a u32 field without the sign fix-up"
@@ -512,3 +520,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A digit's texel corners `(v + 0x30) << 4`, `(u + 0x28) << 4` computed from u, v, ours `(digit / 5 + 1) * 0x30` and a folded `0xF0` → u and v as int locals 8469-8470 "A digit's texel corners"
 - A form that was right in an old draft scores worse than a wrong one while another part is wrong → after a large step, try the plain form of the remaining part again 8495-8497 "A form that was right in an old draft"
 - An array element on the stack loaded again for a store after an asm block, ours keeps it in a register → no local for the element, `chain[n]` at each use (also right in the copies in a loop) 8501-8503 "An array element on the stack loaded twice"
+- A clamp's division computed again in the else arm, ours reuses the quotient → if / else, both arms assign the divided variable itself 8529-8532 "whose division the original computes again in the else arm"

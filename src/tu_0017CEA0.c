@@ -13,6 +13,7 @@
 #include "common.h"
 #include "types.h"          /* QVec */
 #include "tu_0017CEA0.h"
+#include "vu0.h"            /* vu0CopyVector */
 
 /* ---- types ---- */
 
@@ -75,10 +76,46 @@ static T17Node *func_0017CF00(int *q, T17Node *n, QVec *p)
     return n;
 }
 
-/* add an item at p with the half size s; big = 1 puts it into the extra list.
-   1 = added, 0 = full */
-/* func_0017CFA0: NON-MATCHING (66.7%, registers only: the new node, p and the item rotated), best attempt in nonmatching/tu_0017CEA0/func_0017CFA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0017CEA0", func_0017CFA0);
+/* Adds an item at p with the half size s to the grid (big = 1: to the extra list of eight); 1 =
+   added, 0 = full */
+//@ func_0017CFA0 0x17cfa0
+int func_0017CFA0(T17Grid *g, QVec *p, void *item, f32 s, int big)
+{
+    int i;
+    int q;
+    T17Node *n;
+    T17Node *up;
+
+    if (g->n >= 0xA0) {
+        return 0;
+    }
+    if (big) {
+        for (i = 0; i < 8; i++) {
+            if (g->big[i] == NULL) {
+                g->big[i] = item;
+                return 1;
+            }
+        }
+        return 0;
+    }
+    n = &g->node[g->n];
+    g->n++;
+    if (g->root != NULL) {
+        up = func_0017CF00(&q, g->root, p);
+        n->up = up;
+        up->c[q] = n;
+        n->item = item;
+        n->size = s;
+        vu0CopyVector(&n->pos, p);
+        return 1;
+    }
+    g->root = n;
+    n->up = NULL;
+    n->item = item;
+    n->size = s;
+    vu0CopyVector(&n->pos, p);
+    return 1;
+}
 
 /* add an item to the list unless it is full (the item is read before the test) */
 static inline void t17_add(T17List *l, void *it)

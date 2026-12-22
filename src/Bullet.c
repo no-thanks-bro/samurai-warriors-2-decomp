@@ -30,7 +30,9 @@ typedef ModelInst BulletInst;
 typedef struct {
     u8 pad00[0x17];
     u8 f17;             /* 0x17 0xFF = none, else -> Bullet.f84 */
-    u8 pad18[0xE];
+    u8 pad18[2];
+    u8 f1A;             /* 0x1A sound id (0, 0xFF = none) */
+    u8 pad1B[0xB];
     u16 f26;            /* 0x26 model index + 1 (0, 0xFFFF = none) */
     u8 pad28[8];
     int f30;            /* 0x30 flags: 1 ground height, 0x8000 / 0x10000 aim, 0x8000000 */
@@ -579,8 +581,15 @@ void func_001B4B40(Bullet *p) {
     }
 }
 
-/* func_001B4B70: nonmatching/Bullet/func_001B4B70.c (85.7%, register only) */
-INCLUDE_ASM("asm/nonmatchings/Bullet", func_001B4B70);
+/* Plays the sound of the record q, if it has one, at the position of the object p */
+//@ func_001B4B70 0x1b4b70
+void func_001B4B70(Bullet *p, BulletOwner *q) {
+    int id;
+    if (q != NULL && q->f1A != 0 && q->f1A != 0xFF) {
+        func_0015E9D0(&id, q->f1A);
+        func_002EACD0(id, 0, &p->f30);
+    }
+}
 
 /* hit segment: four corner vectors at 0x20..0x50 */
 typedef struct {

@@ -1,9 +1,9 @@
 /* StateConfig.c -- 0x1EA370-0x1EE660 (34 functions, 0x42F0 bytes).
    Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. No VU0 functions.
-   Status: 32/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
-   staging/ in batch 23; batch 42: +1, func_001EC600; batch 307: +1, func_001EB700). Parked (best attempts in
-   nonmatching/StateConfig/, docs/notes/batch17.md, batch19.md): func_001EAAB0, func_001EA8C0.
+   Status: 34/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
+   staging/ in batch 23; batch 42: +1, func_001EC600; batch 307: +1, func_001EB700;
+   batch 311: the last two, func_001EA8C0 and func_001EAAB0, docs/notes/batch322.md Part F).
    Options screen: copies the settings bytes after D_004E18F0 and the two pad set-ups in the
    game state to work copies (D_00582950 block, .bss) and back.
    func_001EA430 must stay static (func_001EC170 relies on its clobber set, batch 19).
@@ -131,8 +131,8 @@ void func_001A6730(int);
 extern char *const D_003890C4[];            /* .rodata string pointer (3 users, all here) */
 
 /* func_0030C0C0 / func_0030C100: types.h (batch 60) */
-void func_001EA8C0(int pl, PadW *w);
-int func_001EAAB0(int pl, PadW *w);
+static void func_001EA8C0(int pl, PadW *w);
+static int func_001EAAB0(int pl, PadW *w);
 /* func_001EAC80: StateConfig.h */
 /* func_00352660: tu_003524F0.h (batch 229) */
 extern int D_005F4200[];    /* .bss (saveload.c: u8[]) */
@@ -269,12 +269,84 @@ static int func_001EA7C0(CfgOpt *c)
     return 0;
 }
 
-/* PARKED: nonmatching/StateConfig/func_001EA8C0.c (82.1%, store/load scheduling + colouring). */
-INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EA8C0);
+typedef struct {
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 rest : 4;
+} PadBits;
 
-/* PARKED: nonmatching/StateConfig/func_001EAAB0.c (57.8%, scheduling of the two flag computations
-   + loop IV colouring). */
-INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EAAB0);
+/* the pads at 0x43FA00: types.h Pad68 D_0043FA00[] (batch 60) */
+typedef Pad68 PadPort; /* 0x68 */
+
+inline int padp_ok(PadPort *p) {
+    if (p->f64 & 1) {
+        return (p->f65 & 1) == 1;
+    }
+    return 0;
+}
+typedef enum { CFG_NO, CFG_YES } CfgBool;
+
+/* Writes the pad set-up work copy w back: the two flags and the eight buttons of player pl in
+   the game state; the first flag also switches the vibration of the player's pad */
+//@ func_001EA8C0 0x1ea8c0
+static void func_001EA8C0(int pl, PadW *w)
+{
+    u8 *k;
+    int port;
+    CfgBool off;
+    int a, b;
+    PadPort *pp;
+    PadBits *pb;
+
+    if (w->f20 == 0) off = CFG_NO; else off = CFG_YES;
+    a = w->f20 == 0;
+    b = w->f21 == 0;
+    if (pl == 0) port = 0;
+    if (pl == 1) port = 4;
+    GSPAD(pl).fl.b1 = a ? 1 : 0;
+    func_001036C0(port, off);
+    GSPAD(pl).fl.b2 = b ? 1 : 0;
+    pp = &D_0043FA00[port];
+    pb = (PadBits *)&pp->f64;
+    if (padp_ok(pp)) pb->b3 = b ? 1 : 0;
+    k = GSPAD(pl).key;
+    *(u8 *)(D_003690F0[0] + (u32)k) = w->key[0];
+    *(u8 *)(D_003690F0[1] + (u32)k) = w->key[1];
+    *(u8 *)(D_003690F0[2] + (u32)k) = w->key[2];
+    *(u8 *)(D_003690F0[3] + (u32)k) = w->key[3];
+    *(u8 *)(D_003690F0[4] + (u32)k) = w->key[4];
+    *(u8 *)(D_003690F0[5] + (u32)k) = w->key[5];
+    *(u8 *)(D_003690F0[6] + (u32)k) = w->key[6];
+    *(u8 *)(D_003690F0[7] + (u32)k) = w->key[7];
+}
+
+typedef enum { CFG_ACT_FIRST, CFG_ACT_LAST = 10 } CfgAct;   /* the action of a button */
+
+/* 1 = the pad set-up work copy w differs from player pl's set-up in the game state (the two
+   flags or one of the eight buttons), 0 = the same */
+//@ func_001EAAB0 0x1eaab0
+static int func_001EAAB0(int pl, PadW *w)
+{
+    int i;
+    int a = w->f20 == 0;
+    int b = w->f21 == 0;
+
+    if (a != (GSPAD(pl).fl.b1 ? 1 : 0)) {
+        return 1;
+    }
+    if (b != (GSPAD(pl).fl.b2 ? 1 : 0)) {
+        return 1;
+    }
+    for (i = 0; i < 8; i++) {
+        CfgAct x = GSPAD(pl).key[D_003690F0[i]];
+        CfgAct y = w->key[i];
+        if (y != x) return 1;
+    }
+    return 0;
+}
+
 //@ func_001EAB70 0x1eab70
 static void func_001EAB70(u8 *snd)
 {

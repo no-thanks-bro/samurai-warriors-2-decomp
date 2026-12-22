@@ -1,5 +1,6 @@
 /* cmnparts.c -- 0x1AE940-0x1B2E80 (40 functions, 0x4540 bytes): the common UI-parts drawing API
-   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30; batch 241: 34; batch 303: 38.
+   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30; batch 241: 34; batch 303: 38; batch 311: 39
+   (left: func_001AF1F0, parked).
    Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py; docs/notes/batch50.md, batch52.md.
 
    Data of this unit (all still owned by the asm side / splat):
@@ -47,7 +48,7 @@ extern char D_00377D30[]; /* "cmnparts.c" */
 void func_00104720(void *p, int a);
 void func_00104560(void *p);                       /* packet set-up (func_001AEAF0) */
 int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, f32 sx, f32 sy, u32 *out);
-static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, f32 sx, f32 sy, int alpha, int f);
+static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, f32 sx, f32 sy, int f);
 int func_0019CDF0(int a);
 int func_001B4EF0(CpLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 extern int D_0039C3C8; /* .sbss: 1 = the texture goes to VRAM 0x1320 instead of 0x1D00 */
@@ -244,7 +245,7 @@ static inline u64 cp_xyz(QVec *q) {
    D_00376C80; f != 0: integer XYZ with the 640/480 * 448/512 y scale, else cp_xyz. The advance is
    sx * width / 20, 0 for id >= 0x298. */
 //@ func_001AF990 0x1af990
-static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, f32 sx, f32 sy, int alpha, int f) {
+static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, f32 sx, f32 sy, int f) {
     f32 s, t;
     f32 w = 0.0f;
     u32 c;
@@ -307,14 +308,14 @@ static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, f32 sx, f32 sy, int
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
                   u32 *out) {
     f32 x0 = pos[0];
-    f32 r = func_001AF990(p, b, (QVec *)pos, col, sx, sy, alpha, f);
+    f32 r = func_001AF990(p, b, (QVec *)pos, col, alpha, sx, sy, f);
     if (f != 0) {
         pos[0] += r + (int)(8.0f * sx / 20.0f);
     } else {
         pos[0] += (int)(8.0f * sx / 20.0f) + 0.8f * r;
     }
     if (a != b) {
-        pos[0] += func_001AF990(p + 10, func_0019CDF0(a), (QVec *)pos, col, sx, sy, alpha, f);
+        pos[0] += func_001AF990(p + 10, func_0019CDF0(a), (QVec *)pos, col, alpha, sx, sy, f);
     }
     if (out != NULL) {
         *out = pos[0] - x0;
@@ -322,7 +323,25 @@ int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f3
     return a != b ? 2 : 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B0150);
+/* Draws the glyph id at pos in a packet of its own, queued at depth k; returns its advance */
+//@ func_001B0150 0x1b0150
+f32 func_001B0150(int id, void *pos, int k, int col, int alpha, int f, f32 sx, f32 sy) {
+    u64 *p;
+    f32 r;
+    int n = D_00361E98[0] * D_00361E9A[0];
+    u64 t = D_00361E78[0];
+    if (t == -1) {
+        t = D_00361E70.tex;
+    } else if (n != 0) {
+        t = D_00361E70.tex;
+    }
+    p = func_00105980(t, 1);
+    p[6] = 0;
+    p[8] = 0;
+    r = func_001AF990(p, id, pos, col, alpha, sx, sy, f);
+    func_00105A20(p, k);
+    return r;
+}
 
 //@ func_001B0250 0x1b0250
 void func_001B0250(int a, int b, int x, int y, int z, int k, int col, int alpha, f32 sx, f32 sy) {

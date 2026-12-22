@@ -2815,7 +2815,7 @@ static void func_001599E0(Chara *o, Rng14 *p, f32 f) {
 }
 
 void func_001B4A30(Eff *e);                    /* Bullet.c */
-void func_001B4B70(Eff *e, Rec48 *r);          /* asm; parked: nonmatching/Bullet/func_001B4B70.c */
+void func_001B4B70(Eff *e, Rec48 *r);          /* Bullet.c: the sound of the record */
 void *func_0014FBE0(void *m, u8 k);            /* tu_00147B30.c: bone matrix k */
 extern u8 D_00362EB0[12][4];    /* .data: part (func_00169350) per bit of Atk f12 (only user: func_00159A80) */
 

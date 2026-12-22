@@ -8,14 +8,14 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | class | functions | bytes |
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
-| 3 flow | 38 | 48144 |
-| 4 regs | 19 | 15136 |
-| 4 order | 60 | 48032 |
-| 4 code | 52 | 47712 |
+| 3 flow | 35 | 46336 |
+| 4 regs | 18 | 15040 |
+| 4 order | 55 | 45536 |
+| 4 code | 50 | 42672 |
 | match | 2 | 1664 |
-| total | 172 | 163024 |
+| total | 161 | 153584 |
 
-Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 6 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -26,7 +26,6 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_001DB650 | func_001DBC10 | 0x430 | 97.4% | flow | jump 8 / ours 9 |
 | tu_002C2160 | func_002C7B50 | 0x370 | 97.3% | flow | blocks 26 / ours 27 |
 | tu_00236970 | func_002384D0 | 0x2b0 | 97.1% | flow | blocks 58 / ours 59 |
-| StgAmbient | func_002210F0 | 0xe0 | 96.2% | flow | blocks 14 / ours 13 |
 | tu_00102A50 | func_00102BA0 | 0x160 | 94.3% | flow | blocks 32 / ours 31 |
 | tu_00236970 | func_00238A50 | 0x430 | 91.4% | flow | blocks 38 / ours 37 |
 | sc_ctrl | func_001898D0 | 0x110 | 90.8% | flow | jump 2 / ours 1, blocks 12 / ours 10 |
@@ -43,14 +42,12 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | PartsSugo6 | func_0029C020 | 0x730 | 72.2% | flow | blocks 61 / ours 62 |
 | tu_0025CDA0 | func_0025FFA0 | 0x2b0 | 71.8% | flow | jump 6 / ours 5, blocks 27 / ours 25 |
 | tu_00167600 | func_00167AD0 | 0x1000 | 71.3% | flow | blocks 191 / ours 198 |
-| StatePostBattle | func_0022BD20 | 0xe0 | 70.4% | flow | jump 1 / ours 0, blocks 6 / ours 5 |
 | sc_ctrl | func_00183F40 | 0x810 | 70.2% | flow | blocks 160 / ours 159 |
 | tu_0033A640 | func_0033A640 (staging) | 0x480 | 69.0% | flow | blocks 48 / ours 47 |
 | tu_001A1EB0 | func_001A4250 | 0x210 | 68.4% | flow | blocks 35 / ours 36 |
 | tu_001F2180 | func_001F4A20 | 0x260 | 67.1% | flow | blocks 37 / ours 36 |
 | tu_00268030 | func_00268A00 | 0x6b0 | 63.5% | flow | blocks 57 / ours 55 |
 | tu_0025CDA0 | func_0025ED70 | 0x240 | 58.0% | flow | cond 0 / ours 1, blocks 1 / ours 3 |
-| tu_002691D0 | func_00277A00 | 0x550 | 48.8% | flow | blocks 20 / ours 21 |
 | DistantView | func_0023B120 | 0x700 | 47.9% | flow | jump 9 / ours 8 |
 | StatePostBattle | func_0022BEA0 | 0x540 | 46.7% | flow | blocks 57 / ours 56 |
 | tu_0024A750 | func_0024A750 (staging) | 0x390 | 44.3% | flow | cond 46 / ours 45, jump 16 / ours 15, blocks 75 / ours 72 |
@@ -75,23 +72,20 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | StgTexture | func_001FCB90 | 0x100 | 92.2% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x34: lw   $a1, 0x88C($v0) / ours lw   $a0, 0x88C($v0) |
 | tu_00300360 | func_00301530 | 0x230 | 92.0% | regs | same instructions, other registers (tools/regwhatif.py) at 11 place(s), first +0x2c: mov.s       $f21, $f12 / ours mov.s       $f20, $f12 |
 | Stage | func_00194F50 | 0x1e0 | 87.3% | regs | same instructions, other registers (tools/regwhatif.py) at 15 place(s), first +0x3c: mfc1 $t2, $f1 / ours mfc1 $t0, $f1 |
-| Bullet | func_001B4B70 | 0x60 | 85.7% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0x14: lbu  $a1, 0x1A($a1) / ours lbu  $a0, 0x1A($a1) |
 | MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | same instructions, other registers (tools/regwhatif.py) at 82 place(s), first +0x164: addu $a1, $a2, $a1 / ours addu $a2, $a2, $a1 |
 | StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
 | SceneCharaSel | func_002AD970 | 0x570 | 99.4% | order | same instructions, other order: first at +0x198 (nop / ours lbu) |
 | Field | func_0018D8E0 | 0x4b0 | 99.3% | order | same instructions, other order: first at +0x464 (daddu / ours dsra32) |
-| tu_0023C8C0 | func_0023FD00 | 0x4f0 | 99.0% | order | same instructions, other order: first at +0x6c (lui / ours addiu) |
 | tu_00197AB0 | func_00199120 | 0x220 | 98.5% | order | same instructions, other order: first at +0x84 (lui / ours lw) |
 | tu_001A1EB0 | func_001A72A0 | 0x2d0 | 98.3% | order | same instructions, other order: first at +0xb0 (addu / ours daddu) |
 | tu_00250FD0 | func_00254940 | 0xd0 | 98.0% | order | same instructions, other order: first at +0x30 (daddu / ours sw) |
 | tu_0034D1E0 | func_0034FF80 | 0x7b0 | 98.0% | order | same instructions, other order: first at +0x5a4 (lbu / ours lq) |
 | tu_00250FD0 | func_00254AB0 | 0x160 | 97.7% | order | same instructions, other order: first at +0x54 (lui / ours lw) |
-| tu_002C2160 | func_002C44C0 | 0x380 | 97.3% | order | same instructions, other order: first at +0x14 (addiu / ours daddu) |
-| tu_002C2160 | func_002C4840 | 0x380 | 97.3% | order | same instructions, other order: first at +0x14 (addiu / ours daddu) |
+| tu_002C2160 | func_002C44C0 | 0x380 | 97.3% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002C44C0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
+| tu_002C2160 | func_002C4840 | 0x380 | 97.3% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002C4840.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | tu_0020A1F0 | func_0020F690 | 0x230 | 97.1% | order | same instructions, other order: first at +0xc (lw / ours mtc1) |
 | tu_00236970 | func_00236970 | 0x110 | 96.9% | order | same instructions, other order: first at +0x10 (daddu / ours sq) |
 | tu_00236970 | func_002374F0 | 0x5a0 | 96.9% | order | same instructions, other order: first at +0x30 (lhu / ours daddu) |
-| cmnparts | func_001B0150 | 0x100 | 96.8% | order | same instructions, other order: first at +0xa4 (daddu / ours mov.s) |
 | tu_0025CDA0 | func_0025D030 | 0x270 | 96.2% | order | same instructions, other order: first at +0x15c (mfc1 / ours sub.s) |
 | tu_001D5740 | func_001D5740 | 0x290 | 95.7% | order | same instructions, other order: first at +0x1b8 (or / ours sw) |
 | tu_001E2F60 | func_001E8BE0 | 0x5e0 | 93.9% | order | same instructions, other order: first at +0x108 (addiu / ours lui) |
@@ -113,12 +107,11 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_001E2F60 | func_001E7040 | 0x360 | 84.7% | order | same instructions, other order: first at +0x78 (sll / ours lw) |
 | tu_0030BFF0 | func_0031D9C0 | 0x290 | 84.7% | order | same instructions, other order: first at +0x7c (sd / ours or) |
 | tu_001E2F60 | func_001E3580 | 0x270 | 84.4% | order | same instructions, other order: first at +0x24 (lui / ours lw) |
-| StateConfig | func_001EA8C0 | 0x1f0 | 82.1% | order | same instructions, other order: first at +0x60 (sll / ours sltu) |
 | tu_00147B30 | func_0014F880 | 0x360 | 81.2% | order | same instructions, other order: first at +0x68 (addiu / ours sw) |
 | tu_002AF810 | func_002AF950 | 0xa70 | 81.1% | order | same instructions, other order: first at +0x4 (daddu / ours sd) |
 | tu_0020A1F0 | func_0020B750 | 0x150 | 78.3% | order | same instructions, other order: first at +0xe0 (lbu / ours lw) |
 | ScenePreBattle | func_002CF4C0 | 0x3a0 | 78.0% | order | same instructions, other order: first at +0x14 (sq / ours daddu) |
-| tu_001652F0 | func_00166C40 | 0x380 | 77.8% | order | same instructions, other order: first at +0x80 (lhu / ours lbu) |
+| tu_001652F0 | func_00166C40 | 0x380 | 77.8% | order | WAITS: a matching fix staging/fixes/tu_001652F0__func_00166C40.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | tu_001A1EB0 | func_001A52A0 | 0x2d0 | 77.5% | order | same instructions, other order: first at +0x70 (dsll32 / ours lui) |
 | StateShop | func_002DF5C0 | 0x760 | 76.4% | order | same instructions, other order: first at +0x1c0 (lui / ours sll) |
 | tu_0017B170 | func_0017B170 | 0x8e0 | 74.4% | order | same instructions, other order: first at +0x2b4 (lw / ours addiu) |
@@ -126,11 +119,9 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | Stage | func_00191570 | 0x50 | 70.6% | order | same instructions, other order: first at +0x4 (lui / ours sll) |
 | DistantView | func_0023ADC0 | 0x360 | 69.5% | order | same instructions, other order: first at +0xd0 (ori / ours lui) |
 | tu_001FEBA0 | func_00202CA0 | 0x9f0 | 67.0% | order | same instructions, other order: first at +0x320 (sll / ours addiu) |
-| tu_0017CEA0 | func_0017CFA0 | 0x120 | 66.7% | order | same instructions, other order: first at +0x10 (sq / ours daddu) |
 | tu_00342260 | func_00343290 | 0x160 | 65.1% | order | same instructions, other order: first at +0x14 (sll / ours srl) |
 | SceneStageSel | func_002B5960 | 0x1d0 | 63.8% | order | same instructions, other order: first at +0xc (lui / ours sll) |
 | effect | func_001CB770 | 0x1c0 | 61.8% | order | same instructions, other order: first at +0x14 (sq / ours addiu) |
-| StateConfig | func_001EAAB0 | 0xc0 | 57.8% | order | same instructions, other order: first at +0x4 (lbu / ours addu) |
 | SceneTitle | func_002A8F10 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
 | SceneTitle | func_002A9000 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
 | SceneTitle | func_002A90F0 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
@@ -138,7 +129,6 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_00197AB0 | func_00199510 | 0x90 | 55.6% | order | same instructions, other order: first at +0x3c (sll / ours addu) |
 | PartsSugo6 | func_0029A6F0 | 0x140 | 39.7% | order | same instructions, other order: first at +0x0 (lui / ours sll) |
 | tu_00332E20 | func_003376F0 | 0x300 | 98.9% | code | 190 / ours 189 insns; ours lacks: daddu |
-| tu_00346AD0 | func_00346ED0 | 0x570 | 98.8% | code | 345 / ours 344 insns; ours lacks: nop |
 | ScenePreBattle | func_002D0970 | 0xa70 | 98.2% | code | 668 / ours 669 insns; ours has more: lbu |
 | tu_00300360 | func_003037D0 | 0x520 | 98.2% | code | 325 / ours 326 insns; ours has more: addiu |
 | tu_00151020 | func_0015EB70 | 0x2e0 | 97.8% | code | 184 / ours 185 insns; ours has more: nop |
@@ -170,13 +160,12 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | cmnparts | func_001AF1F0 | 0x140 | 81.2% | code | 80 / ours 79 insns; ours lacks: addiu |
 | tu_00250FD0 | func_00254090 | 0x3b0 | 79.0% | code | 233 / ours 233 insns; ours has more: sra; ours lacks: srl |
 | SeManager | func_00245190 | 0x250 | 77.2% | code | 145 / ours 143 insns; ours lacks: dsll32, dsra32 |
-| tu_001F5F00 | func_001F6A10 | 0x510 | 77.2% | code | 324 / ours 325 insns; ours has more: dsll32 x2, dsra32 x2; ours lacks: daddu x2, nop |
+| tu_001F5F00 | func_001F6A10 | 0x510 | 77.2% | code | WAITS: a matching fix staging/fixes/tu_001F5F00__func_001F6A10.c (tools/check_fixes.py --apply) - 324 / ours 325 insns; ours has more: ds... |
 | tu_00114ED0 | func_00115C60 | 0x100 | 73.8% | code | 61 / ours 61 insns; ours has more: nop, addu; ours lacks: addiu, andi |
 | tu_001A1EB0 | func_001A63F0 | 0x340 | 71.5% | code | 205 / ours 207 insns; ours has more: addu, daddu, lui; ours lacks: addiu |
 | tu_00197AB0 | func_00198C20 | 0x1f0 | 71.4% | code | 122 / ours 126 insns; ours has more: lq x2, sq x2, daddu; ours lacks: ld |
 | tu_00236970 | func_00238780 | 0x2d0 | 70.1% | code | 177 / ours 177 insns; ours has more: nop; ours lacks: lbu |
 | StateShop | func_002DF380 | 0x240 | 69.9% | code | 141 / ours 143 insns; ours has more: nop x2, sll; ours lacks: addiu |
-| SceneCharaSel | func_002AC6E0 | 0xe40 | 68.5% | code | 912 / ours 934 insns; ours has more: nop x19, sll, addu, lui, mtc1 ...; ours lacks: daddu x2 |
 | tu_001A1EB0 | func_001A4AD0 | 0x360 | 62.6% | code | 214 / ours 214 insns; ours has more: sll, lw; ours lacks: daddu, addiu |
 | tu_00250FD0 | func_00254440 | 0x350 | 61.0% | code | 209 / ours 251 insns; ours has more: sll x18, addu x12, subu x6, lw x6, andi x3; ours lacks: daddu x3 |
 | tu_0033B5C0 | func_0033B6D0 | 0x3e0 | 57.3% | code | 248 / ours 246 insns; ours lacks: daddu, addiu |
