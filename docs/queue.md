@@ -401,7 +401,7 @@ Notes → `docs/notes/batch316.md`.
 Commit: `tools/commit_batch.sh study 316 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 318 | harness-only (study) | two fresh functions with a model, then parked functions with a lead (second round of the sitting)
+### [x] 318 | harness-only (study) | two fresh functions with a model, then parked functions with a lead (second round of the sitting)
 
 Needs: 316 ticked (one harness session at a time). Fresh parts (A, B) as the opening
 paragraph of item 312 says; parked parts (C-G) as the opening paragraph of item 314 says
@@ -434,7 +434,7 @@ real-build lane stays out).
   function): the forms that closed its siblings in batch 301 Parts C / D - the board
   size read through the board block (`D_005BE140 + 0x313F`) into a local, `t27_cellpos`,
   an int local before a `% 4` test, the enum index.
-- [ ] Part G: func_00309C20 (tu_00300360, 0x190, 99.0%, class regs), then func_001EB700
+- [x] Part G: func_00309C20 (tu_00300360, 0x190, 99.0%, class regs), then func_001EB700
   (StateConfig, 0x470, 98.6%, class regs): first rule out a wrong value - compare every
   immediate, offset and symbol of the diff's rows, not only the registers (study 314
   Part D: a "register" miss was a wrong `y + 8`); then `tools/regwhatif.py --passes`.

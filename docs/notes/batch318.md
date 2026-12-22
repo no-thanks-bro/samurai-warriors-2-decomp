@@ -300,3 +300,57 @@ local gave the same 4 bad, an enum counter 28.5%; the form of `t27_cellpos` (siz
   func_0033B6D0 57.3%, all unchanged (one run each).
 - Other `.rodata` tables declared without const in `include/` can hide the same miss: worth checking for the parked
   `[order]` functions that read one.
+
+## Part G
+
+### Summary
+
+Both functions **MATCH** as fix files; no edit outside them, no data range. Neither had a wrong value or a table
+that lacked `const`: both were the type / symbol a value goes through.
+
+- func_00309C20 (tu_00300360, 0x190, was parked at 99.0%): type 7's iterator over the objects of this mode's cell kind;
+  `staging/fixes/tu_00300360__func_00309C20.c`.
+- func_001EB700 (StateConfig, 0x470, was parked at 98.6%): the option screen's input step;
+  `staging/fixes/StateConfig__func_001EB700.c`.
+
+Checked against the live units and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00300360__func_00309C20.c staging/fixes/StateConfig__func_001EB700.c
+MATCH        staging/fixes/tu_00300360__func_00309C20.c  99/99  head +2, desc +2 lines
+MATCH        staging/fixes/StateConfig__func_001EB700.c  281/281  marker -2 lines, desc +2 lines
+unit StateConfig: 32/32 MATCH, data OK
+unit tu_00300360: 197/197 MATCH, data OK
+```
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x309C20 | 0x190 | 99.0% | 2 sweeps (39, 40 versions) | the cell kind in an **enum** local, `T309Kind c = t309_cell(o); if (D_0039C798[k] == c)` |
+| 0x1EB700 | 0x470 | 98.6% | 1 sweep (64 versions) | the two bytes as members of the settings block, `x = p->fC; D_004E18F0.pad[3] = p->f8; D_004E18F0.pad[4] = x;` |
+
+func_00309C20: with an int local the same test loads the table byte before the kind is known (90.9%); the operands
+swapped, or the byte through an inline / a volatile read, give the 1 bad of the parked file. u8, s8, s16, long, u32
+and a second name for c do not help; a cast to the enum in the test itself does not either (90.9% / 99.0%).
+
+func_001EB700: the stored symbol decides. Through D_004E18F5 / D_004E18F6 (volatile or not, also as one two-byte
+struct at D_004E18F5) the best is 98.6%; one of the two stores through D_004E18F0 is enough to match. The local for
+p->fC is needed too: without it 98.6% / 98.2%.
+
+`regwhatif.py --passes` said "graph differs: one value in ours, two in the original" for the first and "swap the
+numbers of the two luis" for the second; neither names the cause.
+
+### Idioms
+
+- `[regs]` `bne v0(loaded byte), v1(value of a two-arm inline)`, ours swapped, and the byte's load moves above the
+  arms when the C operands are swapped -> the inline's result in an **enum** local, the byte on the left of the test.
+- `[regs]` the two `lui`s of a pair of byte stores in each other's register, instruction order right -> store
+  through the members of the enclosing block (`D_BLOCK.pad[3]`), not through the bytes' own symbols, the value the original loads
+  first in a local. Look for another unit that writes the same bytes (here tu_001A1EB0.c func_001A6E30).
+
+### For the next review
+
+- Queue an apply part for the two fix files (real-build lane): nothing to change in `config/units.csv`.
+- tu_00300360 then has func_00301530, func_003037D0, func_00306150 and func_0030A990 left in asm, StateConfig has
+  func_001EA8C0 and func_001EAAB0.
+- **Lead** (not tried): parked `[regs]` functions where two `lui`s of neighbouring `.bss` bytes are swapped: the
+  member form above.
