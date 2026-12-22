@@ -67,6 +67,8 @@ Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/DistantView__func
 | --- | --- | --- | --- |
 | func_0023ADC0 | 0x360 | MATCH (was 69.5%) | a counter of its own (`n`) for the last nest (82.6%); the three small packets through `T *const` pointers, each opened in a nested block where its first store stands (92.0%); the texture word in the loop read through a one-member struct (100%) |
 
+| func_0023B820 | 0x230 | MATCH (was 52.8%, 142 instructions against 140), 1 run of 304 variants | every packet step an inline that returns the moved pointer, on one `u32 *p` |
+
 New idioms:
 - A later loop nest has its counter in the highest of its registers, ours in the lowest, everything
   else one off -> the nest has its own counter variable, not the `i` of the first loop.
@@ -80,3 +82,22 @@ New idioms:
   opened directly before its first store; at the top of the block they are in the wrong place
   (92.0% against 90.1%). A constant in a local (also `const u64`) is always propagated and never
   changes anything.
+- **The packet pointer's `addiu` chain names the inlines.** The original moves its copy of SPR 0x158
+  by +0x10, +8, +8, (+0x10 folded into the later offsets) for "4 words, 4 words, 2 dwords", the
+  stores all off the old base -> inlines that return the pointer: `p[0..3] = ..; return p + 4;`
+  (+0x10, for the DMA tag group), two of `p[0], p[1] = ..; return p + 2;` (+8, +8, for the VIF
+  codes) and `u64 *q = (u64 *)p; *q++ = a; *q++ = b; return (u32 *)q;` for a GS register pair.
+  All of it on one `u32 *` variable; a macro or a plain `p[0] = ..; p += 4;` folds the adds (84%), and
+  `q[0], q[1], return q + 2` in the pair scores 83%.
+
+Both functions go in together or alone (checked both ways; the shared head lines are the same).
+
+Leads for others:
+- **func_0023B120 (Part D)**: the same packet words (0x30000003 / 0x13000000 / 0x51000003,
+  0x10000002 / 0 / 0x11000000 / 0x50000002, the tag pair, the colour pair, the 0x3A000000 pair).
+  Start from the head of `staging/fixes/DistantView__func_0023B820.c`. Its pointer moves by +4 eight
+  times, then +8, +8: there the word steps are single `*p++ = x` (or an inline of them), the pairs
+  probably dv_ad. The call's result goes straight into the pair's argument, no local `r`. Sweep the
+  spelling per kind of step (the 304 variants took 2 s).
+- Any parked function that writes packets through a local copy of SPR 0x158 with an unfolded
+  `addiu` chain: the same three inlines.
