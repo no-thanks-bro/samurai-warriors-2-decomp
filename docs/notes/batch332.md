@@ -351,3 +351,20 @@ Leads for others:
   step (func_00102BA0 above).
 - A parked function that calls a static function of its unit last or passes a value on: does it return
   that value (func_00102FF0 above)?
+
+## Part J - tu_00353EC0: func_00353EC0; tu_001D5740: func_001D5740; SceneStageSel: func_002B5960; cmnparts: func_001AF1F0
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_001D5740 | 0x290 | MATCH (was 95.7%), 2 runs | `a->f0C = T57_E(..); b = a->f0C;`: the entry pointer read back from the store |
+
+Check of func_001D5740: `tools/dk.sh python3 tools/check_fixes.py
+staging/fixes/tu_001D5740__func_001D5740.c` -> MATCH, data OK; no edit outside the function.
+tu_001D5740 is all C with it. No full build was run here.
+
+New idioms:
+- [order] `b->flags |= bit; GLOBAL = b;` with the global's store scheduled above the `or`, the original
+  in source order -> b was computed as `&TABLE[k]`, so the compiler knows its stores stay inside TABLE
+  and cannot touch the global. Read the pointer back from memory (`a->link = &TABLE[k]; b = a->link;`):
+  no instruction is added, but b may now point anywhere. `volatile`, casts, inlines, a bitfield and
+  integer arithmetic for the address change nothing.
