@@ -450,6 +450,10 @@ For the next review: guide section 8 lists "a preset 0 / 1 flag" as an open clas
 | --- | --- | --- | --- | --- |
 | func_0033B6D0 | 0x33B6D0 | 0x3E0 | 57.3% | one distance variable for both loops, the best item preset to 5, the slot read through an integer address |
 | func_0024A750 | 0x24A750 | 0x390 | 44.3% | written in the form of the matched twin func_0024BF70, the float at 0xE0 through the member's address, the flag as `a ? b : 0` |
+| func_001F4A20 | 0x1F4A20 | 0x260 | 67.1% | one entry variable for both loops, two locals before the first loop, `i` and the entry declared before the group |
+
+**Summary.** All three functions MATCH (0x9D0 bytes): two fix files and one staging unit; nothing in the build changed. tu_0033B5C0 (2 of 2)
+and tu_001F2180 (49 of 49) have no parked function left.
 
 ### Promotion list: `staging/tu_0024A750.c` (opens an asm row)
 
@@ -475,3 +479,19 @@ For the next review: guide section 8 lists "a preset 0 / 1 flag" as an open clas
   one is set only under a condition later, so it is live from the function's entry. One variable for both - func_0033B6D0.
 - *[regs] A constant that is used twice, `li a3, 5` ... `daddu t5, a3, zero` before the loop*: a3 is a variable that starts at the constant
   and is overwritten in the loop (`best = 5; n = best - level;`), the copy is the hoisted constant - func_0033B6D0.
+- *[regs] Two loops that each compare with a pointer, the original keeps both pointers in one register (t1), ours the first loop's in a
+  temporary*: one variable, set in the body of the first loop and again before the second - func_001F4A20 (66% to 94%, then the declaration
+  order from the `--passes` list).
+
+### Leads for others (Part L)
+
+- A variable that two loops use for the same kind of value (distance, entry, best item): when regwhatif says "the interference graph differs"
+  and the original has the same register in both loops, make it one variable (all three functions here are of this kind or near it).
+- func_0024AAE0 (0x1490, asm, no attempt yet): start from func_0024C240 in `src/tu_0024BF70.c`.
+
+### Check (Part L)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0033B5C0__func_0033B6D0.c` -> `MATCH 248/248`, `unit tu_0033B5C0: 2/2 MATCH, data OK`.
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001F2180__func_001F4A20.c` -> `MATCH 149/149`, `unit tu_001F2180: 49/49 MATCH, data OK`.
+`tools/verify.sh staging/tu_0024A750.c` -> `VERIFY PASS` (func_0024A750 228/228).
+For the next review: func_0024AAE0 has no part in the queue.

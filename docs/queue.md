@@ -395,7 +395,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
   (0x3A0, 88.9%, code); SeManager: func_00245190 (0x250, 77.2%, code).
 - [x] Part K: tu_001B5390: func_001BF3A0 (0x1C0, 91.0%, order); StgTexture: func_001FCB90
   (0x100, 92.2%, regs).
-- [ ] Part L: tu_0033B5C0: func_0033B6D0 (0x3E0, 57.3%, code); tu_0024A750: func_0024A750
+- [x] Part L: tu_0033B5C0: func_0033B6D0 (0x3E0, 57.3%, code); tu_0024A750: func_0024A750
   (0x390, 44.3%, flow, standalone file in staging/nonmatching); tu_001F2180: func_001F4A20
   (0x260, 67.1%, flow).
 - [ ] Part M: tu_00342260: func_00343290 (0x160, 65.1%, order); tu_0014FF00: func_00150080
