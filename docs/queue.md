@@ -212,6 +212,9 @@ study is in), and in Parts A / B the units of the parked files they match.
   func_001954B0 wait only for it, so a match gives three functions. Its unit's matched
   siblings are the model; three forms, then the order sweep on the best one; matched:
   all three go in together.
+- [ ] Part E (apply, launched when study 322 has left the units):
+  `staging/fixes/tu_0017CEA0__func_0017CFA0.c` (study 322 Part E; no units.csv change; the
+  unit is all C then), its idioms into the guide.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files
   (standing line 3).
 
