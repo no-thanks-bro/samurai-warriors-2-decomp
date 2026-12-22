@@ -8032,3 +8032,10 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *A run of points on an arc where the angle counter goes up between the vertices (`addiu a3, s4, 1`)
   and each vertex has a stack vector of its own*: one macro per vertex (vu0Micro20 into two locals, the
   two texture floats, t260_xyz) with `n++;` between them, none after the last (func_00262770).
+- *[code] An item byte tested through one address and read again in the branch through an address made
+  from the start, then used in two products*: the test through the plain view, the read once into a `u8`
+  local with the index cast to an enum, `u8 n = GS->chr[(E)c].bon[8] & ~0x80;`. The same read written
+  twice, through an inline, swaps the operands of the first `mult` (func_0019E7D0: 95.7% -> 99.8% ->
+  MATCH). Where the original makes the address again at several places, not all of them take the cast:
+  the ones with it share one address (func_001A0580: the two tests only 88.9%, the product's byte too
+  80.3%, none 70.8%).

@@ -167,6 +167,43 @@ func_00264A70 (item 299 Part D), no parked file; func_00267350 parked at 87.6%.
   compiler's early folding.
 - Lead for func_00264A70 (its asm was not read): it draws this part each frame, so T260_ARC / T260_ST may fit the strips.
 
+## Part E
+
+### Summary
+
+func_0019E7D0 (tu_0019E2E0, 0x7F0, 507 insns) MATCH, +1 function, 2032 bytes: the officer's record and battle stats, the
+twin of func_0019DA50. The lead of Part A was right: the enum index makes the item byte's address again. No data range or
+header changed; it stays global (StatePreBattle.c calls it). The parked func_001A0580's diff shows the same miss: one run
+of the same form, 70.8% -> 91.1% (still parked, the new version is in nonmatching/).
+
+| form (one run) | score |
+| --- | --- |
+| the byte read once into a `u8` local through `chr[(T19ESide)c]` | MATCH |
+| read twice through an inline with an enum parameter | 99.8%, one `mult` with swapped operands |
+| the same, the index `pl[p].chara` read again | 99.8% |
+
+### Parked
+
+func_001A0580 (0x5A0): best 91.1%, 34 rows, 360 / 357 insns. The run was one grid of 128 versions: the enum index (the two
+item tests only: 88.9%) with four small differences that the diff shows (the exp pointer, one exit, a local for the new
+level, the sums' order). 32 of the versions (an inline for the byte) did not compile: `t19e_cnt` stands below the
+function. Left: the spilled copy of the level, the product's byte with 0xD8 folded into the symbol, the registers of both
+MAX, one sum's order; the leads are in the header.
+
+### New idioms (in the guide)
+
+One entry at the end of docs/guide/idioms.md, one index line: a byte read again through a new address, and which reads
+take the enum cast.
+
+### What remains in the unit
+
+func_001A0380 (62.2%) and func_001A0580 (91.1%), both parked.
+
+### For the next review
+
+- func_001A0580 is worth one part: four separate small misses, three with a lead not tried.
+- docs/parked_triage.md was not rebuilt; its rows for these two functions are old.
+
 ## Part F
 
 ### Summary

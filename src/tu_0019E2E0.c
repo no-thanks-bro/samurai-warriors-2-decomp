@@ -253,8 +253,102 @@ void func_0019E2E0(int p)
     b->f1C = it.f1;
 }
 
-/* func_0019E7D0: NON-MATCHING (95.7%, the item byte re-read with its address recomputed), best attempt in nonmatching/tu_0019E2E0/func_0019E7D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_0019E7D0);
+/* the officer's record: his sc_ubase record 0x1A4 + i copied to the player's slot 0x250 + p, the
+ * eight stats clamped into it and, with b, set in the battle entry (tu_0019D020.c's func_0019DA50
+ * is the character's twin). The enum index makes the item byte's address again. */
+//@ func_0019E7D0 0x19E7D0
+void func_0019E7D0(int p, int b)
+{
+    T19ESt *s;
+    T19ERec *r;
+    s16 b1;
+    s16 b2;
+    int i;
+    s16 v;
+    {
+        T19ESide k;
+        if (p == 0) {
+            k = T19E_P2;
+        } else {
+            k = T19E_P3;
+        }
+        s = T19E_ST(k);
+    }
+    i = T19E_GS->mine[p].f0;
+    r = T19E_REC(p + 0x250);
+    func_00118E30(r, T19E_REC(i + 0x1A4), 0x2C);
+    r->f28 |= 0x80000000;
+    b2 = 0;
+    b1 = 0;
+    {
+        int c = T19E_GS->pl[p].chara;
+        if (t19e_on(T19E_GS->chr[c].bon[8])) {
+            u8 n = T19E_GS->chr[(T19ESide)c].bon[8] & ~0x80;
+            b1 = n * T19E_TBL->kind[8][7];
+            b2 = n * 5;
+        }
+    }
+    v = func_001A5D60(i) + b1;
+    if (r->f28 & 0x80000000) {
+        r->st[0] = T19E_CLAMP(v, 0x1AE);
+    }
+    if (b) {
+        s->hp = v;
+    }
+    v = func_001A5DD0(i) + b1;
+    if (r->f28 & 0x80000000) {
+        r->st[1] = T19E_CLAMP(v, 0x1AE);
+    }
+    if (b) {
+        s->f06 = v;
+    }
+    v = func_001A5E40(i) + b2;
+    v = v - (0x15E - v) / 8;
+    if (r->f28 & 0x80000000) {
+        r->st[2] = T19E_CLAMP(v, 0x15E);
+    }
+    if (b) {
+        s->f0A = T19E_CLAMP(v, 1000);
+    }
+    v = func_001A5EB0(i) + b2;
+    v = v - (300 - v) / 7;
+    if (r->f28 & 0x80000000) {
+        r->st[3] = T19E_CLAMP(v, 300);
+    }
+    if (b) {
+        s->f0C = T19E_CLAMP(v, 1000);
+    }
+    v = func_001A5F20(i) + b2;
+    v = v - (300 - v) / 7;
+    if (r->f28 & 0x80000000) {
+        r->st[4] = T19E_CLAMP(v, 300);
+    }
+    if (b) {
+        s->f0E = T19E_CLAMP(v, 300);
+    }
+    v = func_001A5F90(i) + b2;
+    v = v / 3 + 80;
+    if (r->f28 & 0x80000000) {
+        r->st[5] = T19E_CLAMP(v, 300);
+    }
+    if (b) {
+        s->f10 = t19e_fmax(t19e_fmin(0.1f * v, 24.0f), 1.0f);
+    }
+    v = func_001A6000(i) + b2;
+    v = v / 3 + 80;
+    if (r->f28 & 0x80000000) {
+        r->st[6] = T19E_CLAMP(v, 300);
+    }
+    if (b) {
+        s->f14 = t19e_fmax(t19e_fmin(0.1f * v, 24.0f), 1.0f);
+    }
+    v = func_001A6070(i) + b2;
+    v = v - (300 - v) / 7;
+    if (r->f28 & 0x80000000) {
+        r->st[7] = T19E_CLAMP(v, 300);
+    }
+    r->f28 &= ~0x80000000;
+}
 
 //@ func_0019EFC0 0x19EFC0
 void func_0019EFC0(int p)
@@ -473,7 +567,7 @@ int func_0019F230(int c, u8 lv, int f)
 /* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);
 
-/* func_001A0580: NON-MATCHING (70.8%, batch 268: frame 0xA0 vs 0xB0, item-byte CSE), best attempt in nonmatching/tu_0019E2E0/func_001A0580.c */
+/* func_001A0580: NON-MATCHING (91.1%: frame 0xA0 vs 0xB0, the level copy, MAX registers), best attempt in nonmatching/tu_0019E2E0/func_001A0580.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0580);
 
 /* item kind k: its rate (T19ETbl.kind) */

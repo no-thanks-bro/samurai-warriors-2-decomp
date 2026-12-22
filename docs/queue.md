@@ -113,7 +113,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 297 | real build | fresh functions with a model in their own unit, one a part
+### [x] 297 | real build | fresh functions with a model in their own unit, one a part
 
 Needs nothing but this lane's order (one real-build agent at a time). Each part: one
 function from the asm, `tools/card.py` first - write it in the form of the model the part
@@ -136,7 +136,7 @@ line 3.
   study 304 Part D, similarity 0.53), func_002645E0 and func_00260E80 of the same unit
   (`docs/notes/batch304.md`, Part D).
 
-- [ ] Part E: func_0019E7D0 (tu_0019E2E0, 0x7F0, parked at 95.7%): one lead, three forms
+- [x] Part E: func_0019E7D0 (tu_0019E2E0, 0x7F0, parked at 95.7%): one lead, three forms
   at most - its header describes the miss that Part A closed in func_001A0B20: cast the
   record index to an enum so the compiler computes the record's address again
   (`docs/notes/batch297.md`, Part A). If it matches, one run of the same form on the
