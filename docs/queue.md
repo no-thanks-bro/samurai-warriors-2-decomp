@@ -159,8 +159,9 @@ this item: tu_002691D0, tu_001D34B0, tu_0019E2E0.
   func_00265BD0; tu_0025CDA0 func_0025F040 - its header names two edits: `extern const u8
   D_00378000[];` in the unit and the `.rodata` range 0x38BBE0-0x38BC40 in
   `config/units.csv`; tu_0027C110 func_0027EBA0 - the parked func_0027C110.c also
-  defines `T27E`, so `tools/check_parked.sh` on the unit afterwards; and what 306 Part C
-  left, `staging/improved/` too), the idioms of `docs/notes/batch304.md` Part D and
+  defines `T27E`, so `tools/check_parked.sh` on the unit afterwards; tu_0027C110
+  func_0027C110 - the unit's row in `config/units.csv` needs the `.data` range
+  0x36C9B0-0x36C9F0, the function stays global; `staging/improved/` too), the idioms of `docs/notes/batch304.md` Part D and
   `docs/notes/batch306.md` into the guide. `tools/check_fixes.py --apply` drops a comment
   directly below a fix file's header (batch 293 Part E): put it back by hand.
 
