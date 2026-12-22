@@ -8343,3 +8343,6 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   the load. A const cast at the access does not do it (func_00288190, D_0038C9F0).
 - *[order] Is a store waiting for a load?* Probe: `__restrict` on the pointer the store goes through. If the block becomes right,
   look for what makes the two independent (a const table); restrict itself broke the loops (func_00288190).
+- *[order] `sll; addu (v * 3); lui %hi(BLOCK)` of a member load `o = GAME->sq[v].owner;`, ours the `lui; addiu` first*: the flag's
+  preset before the load, `ok = 0; o = GAME->sq[v].owner;` (five address forms and the pragma sweep had changed nothing;
+  func_0033C5A0, func_0033C8C0). In general: a load's address out of order -> move the constant assignment beside it.

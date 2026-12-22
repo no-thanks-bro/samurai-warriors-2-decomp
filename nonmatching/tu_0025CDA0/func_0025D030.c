@@ -1,4 +1,4 @@
-/* func_0025D030 (0x25D030, 0x270, tu_0025CDA0) - PARKED, batch 176. 95.5% (7 bad, 156 / 156).
+/* func_0025D030 (0x25D030, 0x270, tu_0025CDA0) - PARKED, batch 176. best 96.2% (7 bad, 156 / 156; 95.5% until batch 307).
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025D030.c
  * Turns character c about its partner's position to heading a (rotates c->f40 about c->f90 by
  * the wrapped angle difference). Exact apart from the FPU colouring of the rotation: the
@@ -9,9 +9,12 @@
  * written `dx * co + dz * s` / `dz * co - dx * s` (mula of s * dz first; `co * dx + ...` gives
  * 94.2%). Declaration-order and dx / dz statement-order variants changed nothing or lost.
  * Batch 175 (2 runs, no gain): x as a later web of `a`, dz of `t` / `d`, all 16 operand orders
- * of the four products. */
+ * of the four products.
+ * Batch 307: tools/order_sweep.py moved `dx = x - px;` above the first wrap (96.2%; three more seeds from there: no gain).
+ * regwhatif: the graph differs - in the original the web of x (f2) also holds dx (`sub.s f2, f2, f6` late). `x -= px`
+ * / `z -= pz` for dx / dz with both statement orders and six operand orders (48 versions): 95.5% at best. */
 //@ func_0025D030 0x25d030
-//== a_co_3012_sw
+//== R1_171
 #pragma push
 #pragma opt_common_subs off
 void func_0025D030(Chara *c, f32 a) {
@@ -26,11 +29,11 @@ void func_0025D030(Chara *c, f32 a) {
     x = c->f40.x;
     z = c->f40.z;
     t = wrap_h(d);
+    dx = x - px;
     s = vu0Micro00(t);
     d = wrap_h(d);
     co = vu0Micro10(d);
     dz = z - pz;
-    dx = x - px;
     c->f40.x = dx * co + dz * s;
     c->f40.z = dz * co - dx * s;
     c->f40.x += px;

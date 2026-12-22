@@ -166,8 +166,8 @@ static int func_0033C250(int lim);
 int func_0033C2D0(int sq, int d);
 static int func_0033C320(int *cnt, int j);
 static int func_0033C400(int j, int sq, int d);
-int func_0033C5A0(int j, int from, int sq, int d, int far);
-int func_0033C8C0(int j, int from, int sq, int d);
+static int func_0033C5A0(int j, int from, int sq, int d, int far);
+static int func_0033C8C0(int j, int from, int sq, int d);
 int func_0033D680(int j);
 
 /* ---- inlines ---- */
@@ -390,11 +390,118 @@ static int func_0033C400(int j, int sq, int d) {
     return 0x50;
 }
 
-/* func_0033C5A0: NON-MATCHING (98.5% (owner-address scheduling)), best attempt in nonmatching/tu_0033BE60/func_0033C5A0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033C5A0);
+/* The last test of func_0033C5A0 / func_0033C8C0: keep v unless the cost x is below diff
+ * (an inline: the result goes through v1 and a `bnez; nop; b` pair). */
+static inline int t33_pick(int x, int diff, int v, int t) {
+    if (x >= diff) {
+        return v;
+    }
+    return t;
+}
 
-/* func_0033C8C0: NON-MATCHING (98.5% (owner-address scheduling)), best attempt in nonmatching/tu_0033BE60/func_0033C8C0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033C8C0);
+/* computer player j looks for another way to sq that does not enter its target t the planned
+   way, and gets the square v a throw of d reaches on it when the detour is worth it, else t
+   (0x50 when far is set) */
+//@ func_0033C5A0 0x33c5a0
+static int func_0033C5A0(int j, int from, int sq, int d, int far) {
+    int t;
+    int price;
+    int dist;
+    int v;
+    int diff;
+    int o;
+    int ok;
+
+    t = D_005F2B30.pl[j].sq;
+    dist = D_005F2B30.pl[j].dist;
+    price = D_005F2B30.pl[j].price;
+    D_005F2B30.pen[0].a = t;
+    D_005F2B30.pen[0].b = D_005F2B30.n[t].prev;
+    D_005F2B30.pen[0].c = D_005F2B30.n[D_005F2B30.n[t].prev].prev;
+    D_005F2B30.pen[0].d = 0x50;
+    func_0033C1F0(from);
+    v = func_0033C2D0(sq, d);
+    D_005F2B30.pl[j].f3 = v;
+    if (far) {
+        t = 0x50;
+    }
+    diff = D_005F2B30.n[sq].dist - dist;
+    if (diff >= 0x19) {
+        return t;
+    }
+    ok = 0;
+    o = T33_GAME->sq[v].owner;
+    if (j == o) {
+        ok = 1;
+    } else {
+        switch (t33_cell(v)->kind) {
+        case 1:
+        case 2:
+            if (o == 4) {
+                ok = 1;
+            }
+            break;
+        case 3:
+        case 4:
+            ok = 1;
+            break;
+        }
+    }
+    if (ok) {
+        return t33_pick((int)(10.0f * ((f32)price / (f32)T33_GAME->pl[j].money)) + 4, diff, v, t);
+    }
+    return t33_pick((int)(20.0f * (1.0f - (f32)(u32)T33_GAME->sq[v].price / (f32)price)), diff, v, t);
+}
+
+/* as func_0033C5A0, with the square at the distance of the throw (the plan f3) as the one to
+   avoid */
+//@ func_0033C8C0 0x33c8c0
+static int func_0033C8C0(int j, int from, int sq, int d) {
+    int t = D_005F2B30.pl[j].sq;
+    int u = D_005F2B30.pl[j].f3;
+    int dist = D_005F2B30.pl[j].dist;
+    int price = D_005F2B30.pl[j].price;
+    int v;
+    int diff;
+    int o;
+    int ok;
+
+    D_005F2B30.pen[1].a = u;
+    D_005F2B30.pen[1].b = D_005F2B30.n[u].prev;
+    D_005F2B30.pen[1].c = D_005F2B30.n[D_005F2B30.n[u].prev].prev;
+    D_005F2B30.pen[1].d = 0x50;
+    func_0033C1F0(from);
+    v = func_0033C2D0(sq, d);
+    if (t == v || u == v) {
+        return t;
+    }
+    diff = D_005F2B30.n[sq].dist - dist;
+    if (diff >= 0x19) {
+        return t;
+    }
+    ok = 0;
+    o = T33_GAME->sq[v].owner;
+    if (j == o) {
+        ok = 1;
+    } else {
+        switch (t33_cell(v)->kind) {
+        case 1:
+        case 2:
+            if (o == 4) {
+                ok = 1;
+            }
+            break;
+        case 3:
+        case 4:
+            ok = 1;
+            break;
+        }
+    }
+    if (ok) {
+        return t33_pick((int)(10.0f * ((f32)price / (f32)T33_GAME->pl[j].money)) + 4, diff, v, t);
+    }
+    return t33_pick((int)(20.0f * (1.0f - (f32)(u32)T33_GAME->sq[v].price / (f32)price)), diff, v, t);
+}
 
 /* player j's home square on the current board (the home table row of its kind) */
 static inline int t33_home(int j) {

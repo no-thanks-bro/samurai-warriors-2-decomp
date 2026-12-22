@@ -276,6 +276,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The constants of two straight-line float values in another order → swap the two assignments 8310-8311 "The constants of two straight-line float values"
 - A constant store the original keeps above `k = 0`, in a block that loads from a `.rodata` table → declare the table `extern const` 8341-8343 "A constant store that the original keeps above"
 - Is a store waiting for a load? → probe with `__restrict` on the store's pointer, then look for the const table 8344-8345 "Is a store waiting for a load?"
+- `v * 3` before the `lui` of the block in a member load, ours the `lui; addiu` first → the flag preset `ok = 0;` before the load 8346-8348 "of a member load `o = GAME->sq[v].owner;`"
 
 ## [code] instructions added or missing
 

@@ -275,7 +275,7 @@ Units of this item: Bullet, ScenePreBattle, StgAmbient, tu_0020A1F0; Part E: wha
 - [ ] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
 - [ ] Part C: func_0021EB30 (StgAmbient, 0xA20).
 - [ ] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).
-- [ ] Part E (apply; the main session launches it between two other parts once study 318
+- [x] Part E (apply; the main session launches it between two other parts once study 318
   has ended): standing line 3 on what study 318 Parts F / G left for tu_0027C110
   func_00288190, tu_00300360 func_00309C20 and StateConfig func_001EB700; then
   `tools/order_sweep.py`, two seeds each, on the parked files above 95% that
