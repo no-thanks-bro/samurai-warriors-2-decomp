@@ -322,3 +322,22 @@ Idioms:
 - Part H took 11 variant runs (about 1700 versions) for four functions; every one closed on a type (index, counter, asm qualifier) or on the place of an
   assignment, none on a pragma. The two effect functions had been given up at 61.8% and 42.3% with the structure called right / wrong by the score:
   the length and the missing mnemonics (`--brief`) were the better guide than the score.
+
+## Part I - tu_0024DAA0: func_0024DB00 (MATCH; the unit is all C with it)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0024DB00 | 0x4E0 | MATCH (was 83.0% with a pragma) | the buff's time in a `const int` local computed before the flag is written; in case 3 the value, then the flag word's address, then the player's pointer (about 150 versions in 9 runs; no pragma) |
+
+Fix file: `staging/fixes/tu_0024DAA0__func_0024DB00.c`: two macros go in with it, no edit outside, no data range, stays global (caller func_0015AEF0
+of tu_00151020).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0024DAA0__func_0024DB00.c` -> MATCH, unit 3/3, data OK.
+
+### Idioms (Part I)
+
+- `[code]` / `[order]` a table load and a float computation done before a store in the original, ours forward-substitutes them past it (61%; the pragma
+  `opt_propagation off` fixed only part of the function) -> the computed value in a `const int` local (92.9% at once). The `const` belongs on the final
+  value: on the table's element alone it changes nothing (61.2%).
+- `[regs]` / `[code]` a record's address and a member's address both kept in s-registers, `addiu s0, a0, OFF; addiu s1, a0, OFF + m` from one common base
+  -> the member's address written from the array first (`f = &G->pl[i].f1C;`), then `p = &G->pl[i];`, and the first block through `p` too.
+  `f = &p->f1C` gives the right length with the registers swapped (96.5%), the first block through the array one `nop` too many (96.8%).
