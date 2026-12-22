@@ -132,8 +132,8 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
-on 2026-12-22, at the checkpoint after batch 306: sha1 OK, 81.386%, 4721 functions, all
-238 units pass `mwcc_try.py --data` (136 s); 203 parked files check OK.
+on 2026-12-22, at the checkpoint after batch 310: sha1 OK, 83.357%, 4735 functions, all
+238 units pass `mwcc_try.py --data` (139 s); 200 parked files check OK.
 Docker Desktop must be running for every build step.
 Nothing waits outside the build: `staging/` holds no file, `staging/fixes/` and
 `staging/improved/` are empty (`staging/nonmatching/` keeps the standalone parked files of
@@ -168,39 +168,58 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-22) after a sixth round with the new process — items 293, 295 (real
-build), 304 and 306 (harness studies) — and its checkpoint; nothing is running, nothing
-is half-done.** The user: "Continue for one round / checkpoint only. When your done with
-the round / checkpoint don't start the next round / checkpoint. I'll continue in a new
-chat." The round: 78.689% → 81.386% (+2.697 points, 14 functions, all of them new
-matches: ten fresh large ones and four that were parked) in about 2 h 45 for about 15.4M
-token equivalents — 5.7M a point (17.4M in the round before; `docs/process_review.md`,
-last section). It was the first round with Opus 5.6 agents (`CLAUDE.md` §1, set by the
-user 2026-12-22). Every commit passed its full check and the main session's
-`tools/verify.sh --clean` gave the same number. The standing checkpoint interval is 4
-batches. How many rounds the next sitting gets is the user's call (run the loop as usual
-until they say stop, or for the number of rounds or batches they name — then stop by
-yourself after the last one, with the full handoff).
+**Stopped (2026-12-22) after a seventh round with the new process — items 297, 299 (real
+build), 308 and 310 (harness studies) — and its checkpoint; nothing is running, nothing
+is half-done.** The user, in the same chat as the sixth round: "Continue for one more
+round / checkpoint". The round: 81.386% → 83.357% (+1.971 points, 14 functions, all of
+them new matches: eleven fresh ones and three that were parked) in about 1 h 40 for
+about 8.6M token equivalents — 4.4M a point (5.7M in the round before, 17.4M in the one
+before that; `docs/process_review.md`, last section). Every commit passed its full check
+and the main session's `tools/verify.sh --clean` gave the same number. The standing
+checkpoint interval is 4 batches. How many rounds the next sitting gets is the user's
+call (run the loop as usual until they say stop, or for the number of rounds or batches
+they name — then stop by yourself after the last one, with the full handoff).
 
-**Where the decomp stands:** 253 functions are left (`tools/next.py`, `tools/untried.py`):
-42 never tried (194k bytes, about 4.6 kB each), 203 parked (201k bytes, about 1 kB
+**Where the decomp stands:** 239 functions are left (`tools/next.py`, `tools/untried.py`):
+31 never tried (about 154k bytes, 5.0 kB each), 200 parked (about 195k bytes, 1 kB
 each), 8 others. Everything matched is in the build.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–306 and kept it; nothing was said about option B.
+The user tried it over batches 60–310 and kept it; nothing was said about option B.
 
 - **First when the user says to start / "continue":** resume checklist of
-  `docs/playbook.md` §1 (clean tree, Docker up), then launch **297 Part A** (real build:
-  the fresh function func_001A0B20) and **308 Part A** (harness study: the fresh function
-  func_00173380) together, each with the launch message of playbook §2 and
-  `subagent_type: "decomp-worker"`. Then part after part: real-build lane 297 → 299,
-  harness lane 308 → 310. A report whose `RESULT:` line ends `| CONTINUE` gets one fresh
+  `docs/playbook.md` §1 (clean tree, Docker up), then launch **301 Part A** (real build:
+  the fresh function func_00281FD0) and **312 Part A** (harness study: the fresh function
+  func_002933F0) together, each with the launch message of playbook §2 and
+  `subagent_type: "decomp-worker"`. Then part after part: real-build lane 301 → 303,
+  harness lane 312 → 314. A report whose `RESULT:` line ends `| CONTINUE` gets one fresh
   session for the same part (`docs/queue.md`, head). When two or more fix files wait in
   `staging/fixes/` and the real-build session is free, write an apply part into the
   running real-build item (the units of the fix files must not be the running study's).
-  The **checkpoint** comes after four items (297, 299, 308, 310): `tools/verify.sh
-  --clean`, `tools/agent_cost.py` on the sessions (playbook §4 step 3a). Next free batch
-  numbers: 301 (real build), 312 (harness).
+  A lead a report names for a function of the item's own unit becomes a part of that
+  item at once. The **checkpoint** comes after four items (301, 303, 312, 314):
+  `tools/verify.sh --clean`, `tools/agent_cost.py` on the sessions (playbook §4 step 3a).
+  Next free batch numbers: 305 (real build), 316 (harness).
+- Decisions of the round of 2026-12-22, batches 297–310 (do not re-decide): **a report's
+  lead for the item's own unit becomes a part at once**; **a part stopped two
+  instructions short by its form cap gets one more session** (func_0034CC10, dropped from
+  study items two rounds ago, matched that way); "a newer sibling in the same unit" is a
+  poor filter for parked retries (3 of 201) - the leads come from newer idioms read
+  against the parked headers (`docs/notes/batch310.md`, Part C). In the build:
+  tu_001D34B0 is all C; MotionManager has func_001718D0 static and only func_00174ED0
+  untried (func_00172DD0 / func_00177CB0 parked); tu_0027C110 has `.data` to 0x36CA30 and
+  `.rodata` from 0x38C320, `D_005BE12A` as a sized array, func_0027DF30 and func_00281420
+  static, func_0027CBB0 global (callers in tu_00329680 / tu_0033BE60); tu_0019E2E0 has
+  `.data` 0x3632A0–0x3635B0, func_001A0B20 static; func_002E72F0 / func_002E7A60 are in
+  `include/ModelSugo6.h`, func_002898A0 in the new `include/tu_00289490.h`;
+  func_0016A1A0 / func_0016A420 keep an `int` second argument in MotionManager's view.
+  Method, new: the record index cast to an enum makes the compiler compute a record's
+  address again (closed three functions); the stick byte passed by value through a small
+  u8 inline inside the select's arm gives `daddiu` without a pragma; an enum-typed local
+  for a loop bound instead of the rebuild pragma; an inline nested four levels deep is
+  called, not expanded; a constant in an `s16` local is not folded into the screen-y
+  formula; one `int` shared by two blocks swaps registers - a local for each block;
+  `MATCH*` on the last miss can be a real error (a wrong symbol).
 - Decisions of the round of 2026-12-22, batches 293–306 (do not re-decide): **the
   model of a fresh function is looked for in its own unit first** (a matched or parked
   sibling), then by callees, the twin of another unit last; **a parked function whose
@@ -1725,6 +1744,24 @@ The user tried it over batches 60–306 and kept it; nothing was said about opti
     round after the process changes and the first with Opus 5.6 agents (about 15.4M token
     equivalents and 2 h 45 for +2.697 points); full handoff. The round: 78.689% → 81.386%
     (4707 → 4721 functions, 238 C units).
+  - Batch 297 (six parts): func_001A0B20, func_0027DF30, func_0027CBB0, func_00262770
+    matched from the asm; the parked func_0019E7D0 through the enum index (func_001A0580
+    70.8% → 91.1%); study 308's four fix files put in. 82.876%, 4730 functions.
+  - Batch 308 (study, four parts): four fresh functions matched as fix files -
+    func_00173380, func_00174150, func_001718D0 (MotionManager), func_00299650 (PartsSugo6).
+  - Batch 310 (study, four parts): the parked func_001D34B0 (95.1%) and func_0034CC10
+    (97.6%, in two sessions) matched as fix files; the lists of parked functions with a
+    newer idiom (five leads).
+  - Batch 299 (four parts): three tool fixes (`check_fixes.py --apply` keeps a comment,
+    `card.py` names a parked sibling, `regwhatif.py --passes`), study 310's two fix files
+    put in; func_00287030, func_00281420, func_00264A70 matched from the asm. 83.357%,
+    4735 functions.
+  - Checkpoint after batch 310 + stop (2026-12-22): `tools/verify.sh --clean` PASS at
+    83.357% in 139 s; 200 parked files pass; nothing waits in `staging/`; the seventh
+    round after the process changes (about 8.6M token equivalents and 1 h 40 for +1.971
+    points); full handoff. The round: 81.386% → 83.357% (4721 → 4735 functions, 238 C
+    units).
+
 
 
 
@@ -3697,6 +3734,22 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
   file is applied, so the apply part is launched when the study has left that unit.
   (7) Both lanes tick parts in `docs/queue.md`; a tick lands in the other lane's commit
   now and then - harmless.
+- **Checkpoint after batch 310 (2026-12-22), the seventh round with the new process:**
+  +1.971 points (14 functions) for 8.6M token equivalents in 18 sessions - 4.4M a point
+  (5.7M the round before). (1) Fresh functions: eleven of eleven matched, each in one
+  session of 12–42 turns (0.3–1.3M); no part needed the relay. (2) The model rule held
+  with one correction: the model was a function of the same unit every time, but often
+  not the one the item named - the card and the unit's source find it; a parked sibling
+  that shares the callees was the model once (func_00267350 for func_00264A70). (3)
+  Leads from a report turned into a part of the same item at once: three of three
+  matched (func_0019E7D0 through Part A's enum index, func_0034CC10 through one more
+  session after its cap, func_00299650's select). (4) The list part (310 Part C, 0.5M):
+  the filter it was given found nothing (3 of 201 parked functions have a newer sibling
+  in their unit), reading the newer idioms against the parked headers found five leads -
+  item 314 is written from them. (5) Agents went past the cap of ten runs four times by
+  one to twenty variants files and matched each time; the cap stays a signal to stop
+  and save, not a hard stop for a function that is closing. (6) The harness lane was
+  done after 35 minutes of the round's 100: its next item has six parts.
 
 
 ## How to build / verify

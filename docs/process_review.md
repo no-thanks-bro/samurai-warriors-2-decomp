@@ -348,3 +348,26 @@ What it says:
   four more in the harness lane, two parked ones with a lead, one tools part): 2–2.5
   points for 15–20M. The fresh functions left get larger and their units thinner in
   models, so the price of a point will rise again.
+
+## Measured: the seventh round (batches 297–310, 2026-12-22)
+
+81.386% → 83.357%: +1.971 points, 14 functions (eleven fresh, three parked), 8.6M token
+equivalents in 18 sessions, about 1 h 40 - **4.4M a point** (5.7M in the sixth round).
+
+| what | cost | functions |
+|---|---|---|
+| item 297: four fresh functions, one parked with a lead, one apply part | 3.3M | 5 |
+| item 299: a tools part with an apply, three fresh functions | 2.4M | 3 |
+| study 308: four fresh functions as fix files | 1.8M | 4 |
+| study 310: two parked functions (one in two sessions), one list part | 1.1M | 2 |
+
+What it says:
+
+- **Every part closed in one session**; the longest had 42 turns (1.3M). The mean was
+  0.48M a session.
+- **The functions were smaller** (2.9 kB on average against 4.3 kB the round before),
+  which is why fourteen functions gave fewer points.
+- **Forecast for the next round** (five fresh functions in the real build and six in the
+  harness lane, about ten parked ones with a lead): 2–2.5 points for 10–14M. Of the 31
+  functions never tried, the twelve largest hold two thirds of the bytes and sit in
+  units with few models; they will cost more.
