@@ -15,6 +15,10 @@ void func_002FABC0(struct CpBuf *b);
 void func_002FADD0(struct CpBuf *b, int mode, int x, int y, int z, int w, int h, u8 a, int pl);
 void func_002FB870(u64 *p, int i, int x, int y, int z, int w, int h, int alpha);
 int func_002FCF30(struct CpBuf *b, u8 sel);
+/* (batch 301) also PartsSugo6.c's pad set-up panel */
+void func_002FBB50(struct CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha, int k);
+void func_002FCC00(struct CpBuf *b, int i, int x, int y, int w, int h, int icon, int str, int k, u8 hl,
+                   u8 alpha);
 int func_002FD9E0(struct CpBuf *b, struct CpBuf *pk, int *l, int n, u8 c, u8 sel);
 int func_002FDCA0(struct CpBuf *b, int *l, int n, u8 c, u8 side, u8 sel);
 int func_002FDD20(struct CpBuf *b, int *l, int n, u8 c, u8 sel);

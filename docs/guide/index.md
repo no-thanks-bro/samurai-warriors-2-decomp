@@ -43,6 +43,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A record byte read as `%lo(D_X + 4) + k * size`, `lbu 4` (the member's offset in the symbol), ours folds both into the load → index a record view from the member's address, `((T *)D_X[0].member)[k].f` 7386-7389 "A record byte read as"
 - `lbu a1, 0x4382(v0)` (a member offset kept in the load), ours folds it into `%lo` → the global through a cast view, `((GameState *)&D_004DEAB0)->pl[k].f42` 7487-7489 "lbu a1, 0x4382"
 - The struct base in an s-register from the prologue (`lui s5; addiu s5`, first load `lw a0, 0x1724(s5)`), ours folds the first load into `%lo` and reloads → the cast view `(ScEnts *)&D_004C7970` 7518-7520 "The struct base in an s-register"
+- `daddiu v1, zero, 0xC80; addiu v1, v1, 0x7000` (a constant x * 16 made with `daddiu`), ours `addiu` → `(int)((u32)x * 16) + 0x7000` with an int x 8113-8115 "A constant x * 16 made with"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -54,6 +55,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `jal fptodp; jal _dpfle` with a double constant in a1 → a float compared as a double, `(double)fabs(x) <= (double)K`; symbol_addrs names both 7146-7149 "jal fptodp; jal _dpfle"
 - A vu0.h inline called instead of inlined (`vu0FTOI4Vector`) → one inline level too many: the outermost helper becomes a macro with block-local variables 7743-7745 "vu0FTOI4Vector called instead of inlined"
 - vu0ApplyMatrix and a clip test stay `jal` inside an inline that does a projection → the outer level as a `do { Vec t; ... } while (0)` macro 7975-7977 "inside an inline that does a"
+- `jal dpmul; jal dptoul` on 0x40600000 / 0x3FF00000 / 0x3FE00000 shifted up by 32 → `u8 = 128.0 * (cond ? 1.0 : 0.5)`; symbol_addrs names dpmul 8134-8135 "A double product in a u8 colour"
 
 ## [flow] branches, blocks, returns differ
 
@@ -91,6 +93,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `beqz s1, else; nop; b join; nop` after a link is loaded into s1 (a select "the link, else the object"), ours one `bnez s1, join` → read the link twice in an if / else 7957-7961 "a link loaded into the selected register"
 - A clip ladder `c.lt.s; bc1t; c.le.s; bc1t` per axis → `v->x < -v->w || !(v->x <= v->w)` in an if-return inline 7978-7980 "the clip ladder"
 - `daddiu v0, zero, 0x80` as a stick's default and the 0 / 1 built twice per pad test → the two-level pad test (`on` inside `ok`, inlines that return early), not types.h's padn_ok 8010-8012 "stick default and the 0 / 1"
+- `beqz v0` after a switch on a value from the call before it, and a case that falls through makes another call → one local takes both results, the second callee an `int` function without a return 8125-8127 "one local takes both results"
+- `bne; nop; b; addiu 0x50; nop; addiu 0x39; nop; slt; bnez` as a loop test → an inline with an enum local set in both arms, on the left of the test (`count() > i`) 8141-8143 "A two-way count as a loop test"
 
 ## [regs] same instructions, other registers
 
@@ -162,6 +166,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A 0 / 1 flag in s1 below two ints in s2 / s3 → declare the ints before `int moved = 0;` 8019-8020 "flag in s1 below two ints"
 - One s16 value of a clamp kept twice in the original (raw and sign-extended), once in ours → `s16 clamp(s16, s16)` around `s16 lower(int, int)`, not the MIN / MAX macros 8047-8051 "A clamp of an s16 where ours"
 - A pad pointer and k * 0x68 in each other's registers → no pointer local, `((Pad68 *)(u8 *)D_0043FA00)[k]` at each test 8052-8055 "A pad test whose pad pointer"
+- One of several look-alike loops has its counter and pointers in other s registers, or counter and pointer IV swapped (regwhatif: "one value in ours but two in the original") → a counter of its own for that loop 8130-8133 "One of several look-alike loops"
 
 ## [order] the same instructions in another order
 
@@ -219,6 +224,12 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `li; lw; beq` before a pointer's `addiu` in the delay slot, ours the addiu early and `v0` / `v1` swapped → read the word as a member of the big struct it lies in, not through its own symbol 7911-7914 "li v1, 3; lw v0"
 - A constant counter set between the `lui` and `addiu` of the loop pointer, one place too early → the pointer before the counter in the for-init 7988-7989 "a constant counter set between the"
 - `addiu + 0x10` of a table's base before the index is multiplied, ours after it → an inline `fx(table, i)` that returns `t + i`, also for a constant index 8000-8002 "before the index is multiplied, ours after it"
+- A float product and its `trunc.w.s` started before the stores of a vector whose call takes the result → the int in a local before the stores 8116-8118 "An alpha made from a float product"
+- Two s16[4] rectangles filled before a call in the wrong order → the screen rectangle before the texel one 8119-8121 "Two s16 rectangles filled before a call"
+- `lw a0; daddu a3, 0; sb; daddu t0, 0` before a `jal`, ours has the zero first → the callee takes its floats before its trailing ints 8122-8124 "the zero argument loaded first in ours"
+- A four-s16 template copied as `lh 4; lh 0; lh 2; sh 4; lh 6` → a struct of four s16, not an `s16[4]` 8128-8129 "A template of four s16 copied"
+- A sprite at x + (cx - 3) whose x sum is formed once (`addu a3; sll 4; addiu a3, 0xE`) → `cx - 3` in a block local 8139-8140 "the offset of a small sprite"
+- `v.x -= a; v.y -= b;` between two uses of a vector, y stored first in the original → x first in the source 8144-8146 "A drifting corner"
 
 ## [code] instructions added or missing
 
@@ -374,3 +385,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A flag byte's store in the `bne` delay slot of the next test, the original has a `nop` there and the tested byte in the stored value's register → read the byte into a local through the stored-to block 8096-8101 "A value loaded once and tested twice"
 - A board size (or another global byte) loaded once, late, and tested twice, ours loads it twice or too early, no store before it → the index in a local, the byte as the argument of each selection 8102-8106 "The board size read once, late"
 - `a % 4 == b % 4`, b loaded first, a's remainder made first → b in an int local, a in the test 8107-8109 "with b loaded first but a's remainder"
+- `addiu v1, zero, 0x70; addiu v1, v1, 0xC8; sll 4` (a sprite's x + width added at run time), ours one folded constant → x and width in int locals, not literals in the sprite macro 8110-8112 "A constant x + width added at run time"
+- `addiu s0, s2, 0x2F0A; lbu 0(s0)` in ours, `lbu 0x2F0A(s2)` in the original, a byte read several times in a loop → the byte as a plain index of the u8 block 8136-8138 "A record byte whose address is hoisted"

@@ -336,7 +336,7 @@ a unit's public types and prototypes, once another C file needs them (named afte
 
 ### `include/tu_002F9D10.h`
 
-(batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)`
+(batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)`. Batch 301: `func_002FBB50` / `func_002FCC00` (a window's bar and a key row; PartsSugo6.c's pad set-up panel)
 
 ### `include/tu_002C2160.h`
 

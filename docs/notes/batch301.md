@@ -165,3 +165,29 @@ b % 4` with b loaded first.
 ### What remains in the unit
 
 Parked: func_00288190 (99.6%), no lead from this part.
+
+## Part F
+
+### Summary
+
+Study 312's five PartsSugo6 fix files go in, in two commits. **First commit: func_002933F0 (0x6C0), func_00293B70 (0xA20),
+func_002952B0 (0x9F0), func_0029B250 (0x7C0)**, all MATCH and static, +4 functions, 8848 bytes.
+
+| address | size | runs | what it needed |
+| --- | --- | --- | --- |
+| 0x2933F0 | 0x6C0 | apply | nothing outside the function |
+| 0x293B70 | 0xA20 | apply | nothing |
+| 0x2952B0 | 0x9F0 | apply | nothing |
+| 0x29B250 | 0x7C0 | apply | the four edits of its header, below |
+
+Checks: `tools/check_fixes.py --apply` on the four: 4 MATCH, the unit 83 / 83, data OK, all three layouts OK;
+`tools/harness_all.py`: 238 units, 0 bad; `tools/check_parked.sh`: 195 parked files, 0 broken, the unit's three keep their scores.
+
+### What changed outside the functions
+
+- `src/PartsSugo6.c`: func_0028D090 takes `f32 sx, f32 sy` before `int b, int c`; func_0029A5C0 is `static int` without a return.
+- `config/symbol_addrs.txt`: `dpmul = 0x1251C0` (was func_001251C0). Splat takes no text after `type:func` on such a line: the
+  comment has a line of its own.
+- `config/units.csv`: the unit's `.data` ends at 0x36CB50, its `.sdata` at 0x39C190 (both the ends of the file map's rows).
+- `tu_002F9D10.h`: func_002FBB50 / func_002FCC00, instead of the fix file's local prototypes.
+- The idioms of study 312's Parts A, B, D and E: thirteen entries at the end of docs/guide/idioms.md, one index line each.

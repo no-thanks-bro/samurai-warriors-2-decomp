@@ -8107,3 +8107,40 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] / [regs] `a % 4 == b % 4` with b loaded first but a's remainder made first*: `int b = p->f00;` as a statement, then
   `if (a % 4 == b % 4)`; both written in the test, or an inline that takes both, load a first or swap the registers
   (func_00284FB0: 98.8% -> MATCH).
+- *[code] A constant x + width added at run time, `addiu v1, zero, 0x70; addiu v1, v1, 0xC8; sll 4`, ours has one folded
+  constant*: `int x = 0xC8; int w = 0x70;`, the packet words written with x and w (func_002933F0: 88.1% -> 93.3%; s16 locals
+  92.1%, u32 ones 99.8% against the matching version).
+- *[referent] A constant x * 16 made with `daddiu`, `daddiu v1, zero, 0xC80; addiu v1, v1, 0x7000`*: `(int)((u32)x * 16) +
+  0x7000` with an int x (`<< 4` too). `x * 16 + 0x7000` 99.5%, `(int)(x * 16)` and `x * 16u` 99.8%, an s64 product 96.3%
+  (func_002933F0).
+- *[order] An alpha made from a float product (`trunc.w.s`) is started before the position stores of the call that takes it*:
+  the int result in a local defined before the stores, not the product in the call's arguments (func_002933F0: 93.3% ->
+  99.8% with the entry above; a float local for the product 97.7%).
+- *[order] Two s16 rectangles filled before a call (screen r, texels q) with their stores exchanged*: r before q (func_002933F0:
+  94.0% the other way round). An else arm's 8-aligning `nop` that is missing next to it comes back by itself once the code
+  before it has the right length: do not change the `if`.
+- *[order] `lw a0; daddu a3, 0; sb; daddu t0, 0` before a `jal`, the zero argument loaded first in ours*: the callee's float
+  parameters stand before its trailing ints (the func_0028CF00 rule); no spelling of the call or its stores moves it
+  (func_0028D090 for func_0029B250: 99.2% -> MATCH; one int before the floats 99.6%).
+- *[flow] `beqz v0` on the result of the call before a switch, while a case that falls through makes another call in between*:
+  one local takes both results, `done = f(); switch (st) { case 0: done = g(j); case 1: if (done)`, g an `int` function
+  that falls off its end (g = func_0029A5C0, a `void` one until then; func_0029B250).
+- *[order] A template of four s16 copied as `lh 4; lh 0; lh 2; sh 4; lh 6`*: a struct of four s16 (`PsBox r = {...}`); an
+  `s16 r[4] = {...}` loads 0, 2, 4, 6 (func_0029B250: 95.9% -> 99.2% with the entry below).
+- *[regs] One of several look-alike loops has its counter and walking pointers in other s registers, or the counter and the
+  pointer IV swapped; regwhatif: "the graph differs", one value in ours but two in the original*: a counter of its own for
+  that loop, an `int i` in the case's block (func_0029B250: 95.9% -> 98.4%) or a second one, `j` (func_002952B0: 97.8% ->
+  MATCH; three counters for its three loops 98.3%, the first two loops sharing one 96.1%).
+- *[calls] A double product in a u8 colour: `jal dpmul; jal dptoul` (dpmul was func_001251C0) on the constants 0x40600000 /
+  0x3FF00000 / 0x3FE00000 shifted up by 32*: `col = 128.0 * (i == k ? 1.0 : 0.5);` (func_0029B250).
+- *[code] A record byte whose address is hoisted into an s register, ours `addiu s0, s2, 0x2F0A; lbu 0(s0)`, the original `lbu
+  0x2F0A(s2)`*: `D_005BE140[0x2F0A + i * 6]`, not a member of a struct laid over `D_005BE140 + i * 6` (func_002952B0:
+  93.9% -> 97.8%).
+- *[order] `addu a3; sll 4; addiu a3, 0xE`: the offset of a small sprite, x + (cx - 3), added once for both corners*: cx - 3 and
+  cy - 3 in block locals; as macro arguments, or the whole sum in a local, 88.7% (func_002952B0: -> 93.9%).
+- *[flow] A two-way count as a loop test with its branches kept, `bne; nop; b; addiu 0x50; nop; addiu 0x39; nop; slt at; bnez
+  at`*: an inline with an enum local set in both arms, on the left of the test, `ps_mapcount() > i` (func_002952B0;
+  ModelSugo6.c's sg_sq_count).
+- *[order] A drifting corner, `v.x -= a; v.y -= b;` between two uses of the vector, y stored first in the original*: x first in
+  the source, the scheduler turns them (func_00293B70; y first 99.4%). The `lq; sq` of a stack vector, + 1792.0 / + 1936.0,
+  65534.0 - z, `vftoi4`, z >> 4 is an inline that stands in four units: mn_scr (MiniMap.c), t260_scr, t1b5_scr, ps_scr.
