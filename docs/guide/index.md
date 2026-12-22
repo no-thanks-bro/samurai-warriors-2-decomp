@@ -113,6 +113,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `b J+4` with J's first instruction in the delay slot, ours `b J; nop`, and the branch comes from a `return` of an inline called under an `if` → the `if` into the inline, or the block written out with a second local 8490-8492 "the branch comes from a `return` of an inline"
 - `bnez; b; a1 = 0; a1 = 1` for a 0 / 1 argument, ours `sltu`; the pragma leaves the rest out of order → no pragma, an enum local set in if / else 8519-8520 "for a 0 / 1 argument, ours"
 - A loop with an early exit: the original pads its labels and its switch default `b` keeps the `nop`, ours drops the pads and fills the `b` → the whole loop in an inline, the exit a `return` 8539-8541 "A loop with an early exit whose labels"
+- One `b L; nop` of the original is `b L+4; li v0, 1` in ours, L the shared `return 1` → an earlier path ends in `break`, not in a `return 1` of its own 8581-8583 "One `b L; nop` of the original is"
 
 ## [regs] same instructions, other registers
 
@@ -329,6 +330,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `addu a1, a1, v0` of a sum of two scaled values, ours the operands swapped → the last scaled value in an `int` local of its own 8552-8554 "of a sum of two scaled values, ours"
 - The element copy of a `.data` template interleaved another way with what follows → an initialiser through a cast, `T t = *(T *)&D;` 8533-8535 "The element copy of a `.data` template"
 - A run of like statements `*(T *)(TABLE[n] + c + base) = src[n]`, all instructions right, the base's `addiu` too early → the value and the offset in two locals every statement sets again 8555-8558 "A run of like statements"
+- A struct copy in a repeated macro: the original forms the destination before the source, ours the source first → the index and the source as locals of the function, set again at each use 8575-8578 "A struct copy `chara[c].r[k] = *src`"
 
 ## [code] instructions added or missing
 
@@ -534,3 +536,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One `nop` too many before the label after a clamp in a loop → the clamp as a select, `c = x > 15 ? 15 : x;`, before any pragma or `if (0)` 8536-8538 "before the label after a clamp in a loop"
 - A table element's address computed again for a second read of the same index, ours shares it → an unsigned index in one of the two reads 8559-8561 "address (sll / subu chain) computed again"
 - A copy of a struct pointer before an inlined block and its members loaded again → the object through its own symbol (a byte array, cast) in the caller and in the inline, not `&TABLE[1]` 8562-8564 "A copy of a struct pointer"
+- An address computed three times from one kept index, ours shares it → three spellings of the index: `[(u32)i]`, `[i]`, `[(s32)i]` 8579-8580 "An address computed three times from one index"
+- A global loaded in the delay slot of a switch's range check, ours loads it in each case → a local read before the switch 8584-8585 "A load of a global in the delay slot of a switch"

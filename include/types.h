@@ -868,6 +868,7 @@ void func_0030B500(void *buf, int x, int y, int a, int *b);  /* text draw, tu_00
 extern int D_005EC5D8[];                    /* .bss word before SaveLoad D_005EC5E0 (StateConfig.c, StateShop.c) */
 extern u32 D_004E0BF8[];                    /* money (sc_ctrl.c, StateShop.c) */
 extern u8 D_004E1889[];                     /* .bss BGM unlocked bits (StateConfig.c, tu_0017BFE0.c, tu_002F9D10.c) */
+extern u8 D_004E188E[];                     /* D_004DEAB0 + 0x2DDE: bit array, the items seen (StatePostBattle.c, tu_0034D1E0.c) */
 extern int D_0036DCF0[];                    /* .data BGM id per sound-test index (StateConfig.c, tu_002F9D10.c) */
 extern u8 D_004E18C5[];                     /* (sc_ctrl.c, StateShop.c) */
 extern u8 D_0037A34F[];                     /* .rodata, one byte (lui-addressed): the rate of item kind 0x26 */
@@ -980,6 +981,7 @@ extern char *const D_00388EC0[];
 /* batch 71 (StateShop.c 0x2E3A40; moved from the other unit's local copy) */
 /* func_0019D260: include/tu_0019D020.h since batch 237 */
 extern u8 D_004E5723[];                     /* .bss flag byte (SceneStageSel.c) */
+extern u8 D_004E584B[];                     /* .bss flag byte (StateShop.c, StatePostBattle.c, tu_0015FFD0.c, tu_0023C8C0.c, tu_0027C110.c) */
 extern char *D_0037FAE0[];                  /* .rodata string pointer table (ScenePreBattle.c; StateShop asm too) */
 void func_001A4910(int a);                  /* tu_001A1EB0, asm (StateDemo.c) */
 /* batch 73 (SceneCharaSel.c promoted; moved from the other units' local copies) */

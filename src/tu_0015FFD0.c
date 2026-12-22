@@ -40,7 +40,6 @@ extern s16 D_004E2FCC[];        /* = GS->f451C .. f4522 (tu_001A1EB0.c) */
 extern s16 D_004E2FCE[];
 extern s16 D_004E2FD0[];
 extern s16 D_004E2FD2[];
-extern u8 D_004E584B[];         /* .bss flag byte (StateShop.c) */
 extern u8 D_004E584C[];         /* .bss: 4 = the floor menu (StateShop.c) */
 
 /* SceneTitle.c (defined there, no header line yet) */

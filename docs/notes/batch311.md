@@ -232,3 +232,31 @@ The three MAX spellings tried with it (the macro, an inline with a pointer, `do 
 - func_00194F50 had five earlier rounds (declaration orders, an order sweep, spellings) at the same 87.3%. What helped was reading which value the
   compiler had folded, in the PCode stages. A parked `[regs]` file whose regwhatif line names a MAX / MIN temp or a converted value is worth one run with
   the conversion in an inline and the bound as an `if`. Not tried on other files here.
+
+## Part I
+
+### Summary
+
+The fix file of study 324 Part A is in: **+1 function, 6,864 bytes, MATCH**: func_0022DAF0 (StatePostBattle, 0x22DAF0, 0x1AD0, was 74.6%). It stays
+global (the state table holds its address). StatePostBattle has 18 of 19 functions in C; func_0022BEA0 (46.7%, parked) is its last asm function.
+What made it match: `docs/notes/batch324.md`, Part A. `tools/check_fixes.py --apply`: MATCH 1714/1714, the unit's `--data` clean, the three jump tables
+at their addresses. No `config/units.csv` change.
+
+### By hand
+
+- StatePostBattle.c: `#include "SeManager.h"` moved from the middle of the file to the top; the head comment (18 of 19, the parked line, the jump tables).
+- D_004E584B (local in five units) and D_004E188E (in two) are in `include/types.h` now, the local externs gone; func_0031FE60 is in `include/saveload.h`.
+- tu_0023C8C0.c keeps its local prototypes of func_00322ED0 and func_0031FE60: it calls `func_00322ED0(5)`, the header (and the definition) say `(void)`, so
+  it cannot include `saveload.h`. A comment there says so.
+- func_0022BEA0's parked file was BROKEN by the new prototype: its caller passes `&W.b[p]` in a1, so it has two parameters. Repaired, still 46.7%. Two forms
+  tried with it in one run: every `b->` as `W.b[p].` 21.2%, `b` as the parameter itself 19.6%.
+- The guide: the four idioms of study 324 Part A with their index lines (836 references OK), two rows of `docs/guide/headers.md`; `docs/parked_triage.md` rebuilt.
+
+### Checks
+
+`tools/harness_all.py`: 238 units, 0 bad, after the edits. `tools/check_parked.sh`: 145 files, 0 BROKEN. Triage: 149 files (150 before).
+
+### For the next review
+
+- func_0022BEA0: that the original never reads its second parameter is new, but it did not help the two forms above; the shift loop is still the open part.
+- Lead of study 324 Part A, not tried: other parked functions with repeated record copies could take the function-level locals.

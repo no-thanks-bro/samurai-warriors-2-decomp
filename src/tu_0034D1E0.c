@@ -116,7 +116,6 @@ typedef struct {
 extern const T34DRow D_0039A140[5];
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_002C2160.c) */
-extern u8 D_004E188E[];         /* bit arrays of the game state */
 extern u8 D_004E189E[];         /* (StateShop.c) */
 extern u8 D_004E18A5[];         /* (StateShop.c) */
 extern u8 D_004E187F[];

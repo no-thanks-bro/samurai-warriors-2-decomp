@@ -3,7 +3,9 @@
    (n = 0 stored in every pass - the original's), kind 0x28 from the chara table, kinds 0..39 whose
    GameChara.fC5 byte grew during the battle (the snapshot D_004E235C), then the battle's own
    pick-ups SPOGS->f4480[8] (owner p) merged in by kind order (keep-max for an existing kind, else a
-   sorted insertion with 8-byte record shifts). Only caller func_0022DAF0 (asm).
+   sorted insertion with 8-byte record shifts). Only caller func_0022DAF0 (C since batch 311),
+   which passes &W.b[p] in a1 as well: two parameters, the second never read by the original.
+   (Batch 311: every b-> as W.b[p]. 21.2%, b as the parameter 19.6%.)
    Re-run (against the unit):
      tools/dk.sh python3 tools/mwcc_try.py src/StatePostBattle.c --variants nonmatching/StatePostBattle/func_0022BEA0.c --short
    Template with all tried parts: scratch_b83/t_bea0.c (not kept; the parts are listed here).
@@ -44,7 +46,7 @@
 typedef enum { SPO_F0, SPO_F1 } SpoF5;
 #define SPO_F5(dst, x) { SpoF5 f_ = (x) == 0 ? SPO_F0 : SPO_F1; (dst) = f_; }
 
-void func_0022BEA0(int p)
+void func_0022BEA0(int p, SpoB *bArg)
 {
     int ch = SPOGS->pl[p].chara;
     SpoB *b = &W.b[p];
@@ -113,7 +115,7 @@ void func_0022BEA0(int p)
 //== b83
 #define SPO_F5(dst, x) (dst) = (x) ? 1 : 0;
 
-void func_0022BEA0(int p)
+void func_0022BEA0(int p, SpoB *bArg)
 {
     int ch = SPOGS->pl[p].chara;
     SpoB *b = &W.b[p];

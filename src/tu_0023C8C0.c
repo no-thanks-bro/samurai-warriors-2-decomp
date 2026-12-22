@@ -1136,11 +1136,10 @@ void func_002401F0(void) {
  * `case 1: break;` (the original tests 1 before 0); case 4's inner path falls to the shared
  * `return 0`; the page switch's case 0 is one if / else-if / else chain ending in break (an early
  * `return 1` in the first arm made the DDD0 arm's branch copy the return's li into its slot). */
-extern u8 D_004E584B[];
-int func_00322ED0(int k);
+int func_00322ED0(int k);       /* called with 5 here; saveload.h has (void), so that header stays out */
+void func_0031FE60(int k);
 void func_0031FD10(void);
 void func_0031FDF0(void);
-void func_0031FE60(int k);
 static void func_0023C9A0(void);
 static int func_0023D6A0(int p);
 static inline int t23_k18(u8 x) {

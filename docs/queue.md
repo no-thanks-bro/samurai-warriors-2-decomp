@@ -240,7 +240,7 @@ study is in), and in Parts A / B the units of the parked files they match.
   the unit's `.rodata` range 0x376ED0-0x376F08 in `config/units.csv` in the same commit);
   edits as each fix file's header says; the idioms of those parts into the guide;
   `docs/parked_triage.md` rebuilt.
-- [ ] Part I (apply, launched between two other parts): the fix files of study 324 whose
+- [x] Part I (apply, launched between two other parts): the fix files of study 324 whose
   units it has left: `staging/fixes/StatePostBattle__func_0022DAF0.c` (Part A: one
   `#include`, no units.csv change); idioms into the guide; `docs/parked_triage.md` rebuilt.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files

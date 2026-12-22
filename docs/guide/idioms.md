@@ -8572,3 +8572,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   then a late number; the second value, whose MAX is a block further on, keeps its local's number. The conversion in an inline
   (`static inline int cell(f32 p) { return (int)(k * p - 0.5f); }`) for both, the upper bound as `if (hi < x) { x = hi; }` and not
   `x = MIN(hi, x)`, then the locals declared in reverse register order (func_00194F50, 87.3% -> MATCH; with one of the three missing at most 88.1%).
+- *[order] / [regs] A struct copy `chara[c].r[k] = *src` from a macro used several times: the original reads the index and forms the
+  character's address before the source, ours the source first, and no order of block locals changes it*: the index and the
+  source as locals of the FUNCTION, set again at each use in the wanted order (`c = ..; src = ..; copy`): a local with a second
+  definition is not substituted into its use (func_0022DAF0, 98.8% -> 99.9%).
+- *[code] An address computed three times from one index that stays in a register, ours shares it*: three spellings of the index,
+  `[(u32)i]`, `[i]`, `[(s32)i]`; a cast used twice is merged again (func_0022DAF0: without the `(s32)` 89.4%, without the `(u32)` 95.2%).
+- *[flow] One `b L; nop` of the original is `b L+4; li v0, 1` in ours, L the shared `return 1`*: the cause is not that branch but an
+  EARLIER path, which has a `return 1` of its own in ours and falls to the end by `break` in the original: the first branch in layout
+  order takes the fill (func_0022DAF0, 99.9% -> MATCH).
+- *[code] A load of a global in the delay slot of a switch's range check, its value used in two cases, ours loads it in each case*:
+  read it into a local before the switch (func_0022DAF0, page 8's floor `D_004E2FA8`).

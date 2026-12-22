@@ -283,7 +283,6 @@ extern char *const D_00389154;
 extern char *const D_00389168;  /* (func_002E1BE0) */
 extern char *const D_00389170;
 extern char *const D_00389160;  /* (func_002E3ED0) */
-extern u8 D_004E584B[];         /* .bss flag byte (func_002E3A40; D_004E5723: types.h) */
 extern u8 D_004E18C6[];         /* .bss: 1 = mark every new item (func_002E2980; 2 in func_002E0BD0) */
 
 /* ---- functions ---- */

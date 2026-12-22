@@ -181,7 +181,6 @@ extern char *D_00396420[];          /* .rodata message pointers (another unit's)
 extern u8 D_004E2E32[];             /* = pl[0].f42, the pad index */
 extern SgBits D_004E2E34[];         /* b1: player 0 is the computer */
 extern s16 D_004E2FD6[];            /* the price of the square the battle is on */
-extern u8 D_004E584B[];             /* .bss (StateShop.c) */
 extern u8 D_004E584C[];             /* .bss: 4 = the floor menu (StateShop.c) */
 extern char D_005C1610[];           /* .bss message buffer in PartsSugo6.c's work block (+ 0x380) */
 extern s16 D_005C1810[];            /* .bss, the work block + 0x580 (func_00280FB0) */

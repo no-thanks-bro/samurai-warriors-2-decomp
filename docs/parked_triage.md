@@ -8,13 +8,13 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | class | functions | bytes |
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
-| 3 flow | 34 | 44608 |
+| 3 flow | 33 | 37744 |
 | 4 regs | 17 | 14560 |
 | 4 order | 50 | 41552 |
 | 4 code | 48 | 38784 |
-| total | 150 | 141840 |
+| total | 149 | 134976 |
 
-Rows marked WAITS: 1 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 0 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -36,7 +36,6 @@ Rows marked WAITS: 1 (a matching fix, a better version, or the file matches as i
 | tu_0019BA20 | func_0019C050 | 0x3a0 | 82.8% | flow | blocks 36 / ours 37 |
 | tu_0030BFF0 | func_00315430 | 0x6c0 | 80.9% | flow | jump 7 / ours 6, blocks 41 / ours 39 |
 | tu_001E2F60 | func_001E4370 | 0x160 | 79.8% | flow | blocks 14 / ours 13 |
-| StatePostBattle | func_0022DAF0 | 0x1ad0 | 74.6% | flow | WAITS: a matching fix staging/fixes/StatePostBattle__func_0022DAF0.c (tools/check_fixes.py --apply) - jump 84 / ours 83 |
 | PartsSugo6 | func_0029C020 | 0x730 | 72.2% | flow | blocks 61 / ours 62 |
 | tu_0025CDA0 | func_0025FFA0 | 0x2b0 | 71.8% | flow | jump 6 / ours 5, blocks 27 / ours 25 |
 | tu_00167600 | func_00167AD0 | 0x1000 | 71.3% | flow | blocks 191 / ours 198 |
