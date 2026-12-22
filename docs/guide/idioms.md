@@ -8450,3 +8450,13 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   first, everything else exact*: the table loaded there is declared `const` (the neighbouring tables' `const` makes no
   difference). The rule of "A `.rodata` table declared const", with a float conversion of the entry (D_003988A0,
   func_0031B3D0).
+- *[flow] / [code] No padding `nop` before the labels of one loop while another loop of the same function has them (or a `b`
+  whose delay slot is filled from its target in that loop), and an unused 16-byte hole in the frame*: the unpadded loop held
+  code that MWCC removes late, `if (0) { vu0CopyVector(&dbg, &pos); }` (a statement after `continue;` / `break;` does the
+  same; `int off = 0; if (off)` does not). The dead block keeps its vector's stack slot. Without a pragma;
+  `opt_returnloopdepthinstatementvalue on` takes the padding of every loop (func_0014EAC0; func_00346ED0, 98.8% -> MATCH).
+- *[regs] / [order] A helper's three matrix operands, `dest->m[k]` and `parent->m[k]` loaded before `addiu + 0x20`, ours the
+  `addiu` first*: the three as locals in that order, `Mat *to = ...; Mat *up = ...; Mat *own = &c->m20;` (func_0014EAC0).
+- *[regs] An angle wrapped twice (`a - 2PI * (int)(a / 2PI)`, then into -PI..PI) that stays in one register, ours moves to
+  another one at the second step*: the wrap as the one-expression inline (`return PI < a ? a - 2PI : (-PI >= a ? 2PI + a : a);`,
+  tu_00147B30's t147_wrap), not vu0.h's `wrap_h` with its early return (func_0014EAC0).

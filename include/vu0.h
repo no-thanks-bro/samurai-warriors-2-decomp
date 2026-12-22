@@ -419,7 +419,7 @@ static inline void vu0TransMatrix(void *d, void *m, void *v)
 
 /* d = a x b fully unrolled: a in vf1..vf4, b columns vf5..vf8, result vf9..vf12
  *                                                    62 / 2 (tu_00147B30 only) */
-/* UNTESTED (tu_00147B30 only) */
+/* SOLVED 0x14EAC0 (tu_00147B30, batch 309: twice) */
 static inline void vu0MulMatrixUnrolled(void *d, void *a, void *b)
 {
     __asm__ __volatile__(VU0_NR

@@ -193,3 +193,46 @@ tu_0017DAE0: nothing, 12 of 12 functions are C. tu_0030BFF0: func_00315430 and f
 
 - The duplicated-expression class has one solved case now (the variable reassigned for the second use). Not tried on the
   parked files of that class (StatePostBattle 0x22BD20, func_0033DA40); there it is a division, here a product.
+
+## Part C
+
+### Summary
+
+func_0014EAC0 (tu_00147B30, fresh) is in the build. **+1 function, 2,512 bytes, MATCH, global** (its only caller
+func_00149B00 is asm). No data range: the `.data` template D_00362D70 (0, 0, 1, 0) stays extern. And a cause for an open class:
+**func_00346ED0 (tu_00346AD0, 0x570, parked at 98.8%) matches in the harness with the same form**; it is not in the build (not a unit
+of this item), the matching version stands first in its parked file.
+
+| address | unit | size | linkage | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x14EAC0 | tu_00147B30 | 0x9D0 | global | an `if (0)` block with a vector in the second loop; the unit's t147_wrap; matrix operands as locals; h, e, i declared in this order |
+
+What it does: places the hanging bones (group 1) of a model: their matrices from the parents', then each one's position, kept out of
+the body on one of five sides and at its length from the tip. New types T147Hang (0x20, four at the head of T147Par), T147Par.f8C,
+T147MatP.f8 (matrix up to date), T147VU (the template).
+
+Runs: about 25 (over the ten of the item), nearly all on one question. After six the function was exact but for the padding: the
+original pads the labels of loop 1 and none of loop 2, and has 16 unused bytes in the frame. No pragma gives that mixture
+(`opt_returnloopdepthinstatementvalue on` takes all padding). Scanning the whole ELF for functions with both kinds of loop and
+cutting down the matched func_001718D0 by script pointed to code that MWCC removes late.
+
+- Tried and not the cause of missing padding: the loop's form (for / while / do / goto, continue, return, switch), calls, each
+  vu0.h helper, conversions, an inline body.
+- What does it: `if (0) { ... }`, or a statement after `continue;` / `break;`. What does not: `int off = 0; if (off) ...`.
+- The content of the `if (0)` block is a guess: the bytes only say that it used a 16-byte vector declared between `front` and
+  the two leg positions.
+- Three idioms at the end of `docs/guide/idioms.md`, with their lines in `docs/guide/index.md`; also named in
+  `docs/decomp_guide.md` section 8 (the filled `b` class).
+
+### What remains in the unit
+
+func_00149B00 (Part D) and func_0014F880 (parked, 81.2%). For Part D: func_0014EAC0's arguments are (model, root matrix,
+rotation matrix, frame index); the second one is on the caller's stack at sp + 0x1320, the third at sp + 0x12E0.
+
+### For the next review
+
+- An apply part for func_00346ED0: version `if0` of `nonmatching/tu_00346AD0/func_00346ED0.c` into the unit.
+- The same form is untried on the other parked files that use the pragma or miss padding: func_002C44C0 and func_002C4840
+  (tu_002C2160, both 97.3% with the pragma), func_001F6A10 (tu_001F5F00: eight unaligned labels and no padding). func_001A4250
+  and func_002C7B50 name the pragma in their headers too. func_001C7E30 and func_00161920 match with the pragma; an `if (0)` may be
+  the original's form there as well.

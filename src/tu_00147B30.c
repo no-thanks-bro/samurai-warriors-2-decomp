@@ -25,7 +25,8 @@ typedef struct { Vec r[4]; } Mat;
 /* the two matrix buffers of a bone (0x10; ModelInst2.f1F8[]), indexed by the frame SPR 0x150 */
 typedef struct {
     Mat *m[2];          /* 0x00 */
-    u8 pad08[8];
+    u8 f8;              /* 0x08 1 = m is up to date */
+    u8 pad09[7];
 } T147MatP;
 
 /* a bone (0x70; src's Ent70) */
@@ -88,9 +89,20 @@ typedef struct {
     int fC;             /* 0x0C 1 = relocated */
 } T147File;
 
+/* a hanging bone of group 1 (0x20) */
+typedef struct {
+    Vec tip;            /* 0x00 its tip in the parent bone's space */
+    f32 f10;            /* 0x10 length */
+    f32 f14;            /* 0x14 distance to keep from the body */
+    f32 f18;            /* 0x18 length along the pose's direction */
+    f32 f1C;            /* 0x1C drop */
+} T147Hang;
+
 /* ModelManager.c MdlParam (0xA0) as read here */
 typedef struct {
-    u8 pad00[0x90];
+    T147Hang hang[4];   /* 0x00 */
+    u8 pad80[0xC];
+    s8 f8C[4];          /* 0x8C side of the body a hanging bone is on (5 and up: free) */
     u8 f90, f91, f92, f93, f94, f95;    /* 0x90 bone groups */
     u8 f96, f97, f98;
     u8 f99;             /* 0x99 */
@@ -219,13 +231,26 @@ typedef struct {
     u32 fC;
 } T147O10;
 
+/* a vector copied from its .data template by the row and by members (guide, "Template double
+   copy": the array first) */
+typedef struct {
+    f32 x, y, z, w;
+} T147V4;
+typedef union {
+    f32 a[4];
+    Vec q;
+    T147V4 s;
+} T147VU;
+
 /* ---- externs ---- */
 
 extern u64 D_00362D30[4];   /* .data GIF tag templates of a primitive (0x20 each) */
 extern u64 D_00362D50[4];
+extern T147VU D_00362D70;   /* .data: a model's front, (0, 0, 1, 0) */
 
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
+void func_00143948(void *d, void *s);                          /* gcclib_00143718 (gcc): copy x, y, z */
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 
 /* this unit, defined below or still asm */
@@ -251,6 +276,7 @@ void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t);
 /* the key streams of bone group k at time x, blended (u, v0 / v1, w0 / w1) */
 void func_0014DDB0(T147Inst2 *p, T147Anm *a, int k, int flag, f32 x, f32 u, f32 v0, f32 v1,
                    f32 w0, f32 w1);
+void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k);
 void func_0014F4B0(T147Inst2 *p, u8 alpha);
 void func_0014FC20(T147Inst *p);
 
@@ -1525,7 +1551,186 @@ void func_0014E750(T147Inst2 *p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014EAC0);
+/* EE min.s / max.s (cmnparts.c's cp_min / cp_max) */
+static inline f32 t147_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline f32 t147_max(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* the hanging bones (group 1: sleeves, skirts, hair) of a ModelInst2 for frame k, below the
+   matrix root. First each bone's matrix, made with those of its parents that are not up to
+   date yet, with the last frame's position kept; then each bone is moved: towards its tip in
+   the parent's space (f18 along it, f1C down), out of the body on the side f8C names (the
+   body's angle is the yaw of rot), and to the bone's length from the tip.
+   The `if (0)` block is needed (a switched-off debug copy in the original?): code MWCC
+   removes late keeps the vector's stack slot and turns the loop's label padding off. */
+//@ func_0014EAC0 0x14eac0
+void func_0014EAC0(T147Inst2 *p, Mat *root, Mat *rot, int k) {
+    T147Mdl *m = T147_MDL(p);
+    T147Hang *h;        /* h, e, i in this order: the s-registers */
+    T147Bone *e;
+    int i;
+    T147Bone *bones;
+    s8 *kind;
+    f32 ang;
+    Vec v;
+    Vec tip;
+    Vec pos;
+    Vec dir;
+    Vec d;
+    T147VU front = D_00362D70;
+    Vec dbg;
+    Vec b4;
+    Vec b5;
+    T147Bone *chain[40];
+    vu0ApplyMatrix(&front, rot, &front);
+    ang = vu0Micro30(front.q.x, front.q.z);
+    if (m->f20 != NULL) {
+        bones = p->f208;
+        e = &bones[m->f2A];
+        for (i = 0; i < m->f2B; i++, e++) {
+            T147Bone *b;
+            int n;
+            int cnt;
+            vu0CopyVector(&v, &e->f64->m[k ^ 1]->r[3]);
+            for (b = e, n = 0; b != NULL; b = b->f60) {
+                chain[n++] = b;
+            }
+            cnt = 0;
+            for (n--; n >= 0; n--) {
+                if (chain[n]->f64->f8 == 0) {
+                    break;
+                }
+                cnt++;
+            }
+            if (cnt == 0) {
+                T147Bone *c = chain[n];
+                vu0MulMatrixUnrolled(c->f64->m[k], root, &c->m20);
+                chain[n]->f64->f8 = 1;
+                n--;
+            }
+            for (; n >= 0; n--) {
+                Mat *to = chain[n]->f64->m[k];
+                Mat *up = chain[n + 1]->f64->m[k];
+                Mat *own = &chain[n]->m20;
+                vu0MulMatrixUnrolled(to, up, own);
+                chain[n]->f64->f8 = 1;
+            }
+            vu0CopyVector(&e->f64->m[k]->r[3], &v);
+        }
+        h = m->f20->hang;
+        bones = p->f208;
+        kind = m->f20->f8C;     /* after bones: the s-registers */
+        e = &bones[m->f2A];
+        for (i = 0; i < m->f2B; i++, h++, e++) {
+            Mat *mt = e->f64->m[k];
+            f32 r;
+            f32 len;
+            int side;
+            vu0ApplyMatrix(&tip, bones[e->f60->f69].f64->m[k], h);
+            vu0DivVector(&tip, &tip, tip.w);
+            vu0SubVector(&dir, &tip, &mt->r[3]);
+            vu0Normalize(&dir, &dir);
+            vu0ScaleVector(&d, &dir, h->f18);
+            d.y += h->f1C;
+            vu0AddVector(&pos, &d, &mt->r[3]);
+            side = kind[i];
+            if (side < 5) {
+                T147Bone *b = p->f208;
+                f32 a = ang;
+                f32 s;
+                f32 c;
+                f32 x;
+                f32 z;
+                f32 g;
+                Vec *o;
+                if (e->f60->f69 == 1) {
+                    a = ang + b[1].v10.x;
+                } else if (e->f60->f69 == 9) {
+                    a = ang - b[8].v10.x;
+                }
+                a = a - 6.2831855f * (f32)(int)(a / 6.2831855f);
+                a = t147_wrap(a);
+                o = &b->f64->m[k]->r[3];
+                vu0SubVector(&v, &pos, o);
+                vu0Micro20(-a, &s, &c);
+                x = v.x * c + v.z * s;
+                z = -v.x * s + v.z * c;
+                v.x = v.y = v.z = 0.0f;
+                switch (side) {
+                case 0:
+                    if (x < h->f14) {
+                        g = h->f14 - x;
+                        vu0Micro20(a, &s, &c);
+                        v.x = g * c;
+                        v.z = -g * s;
+                    }
+                    break;
+                case 1:
+                    if (-x < h->f14) {
+                        g = -h->f14 - x;
+                        vu0Micro20(a, &s, &c);
+                        v.x = g * c;
+                        v.z = -g * s;
+                    }
+                    break;
+                case 2:
+                    vu0CopyVector(&b4, &b[4].f64->m[k]->r[3]);
+                    vu0CopyVector(&b5, &b[5].f64->m[k]->r[3]);
+                    g = t147_max(t147_max(vu0DistanceXZ(&b4, o), vu0DistanceXZ(&b5, o)), h->f14);
+                    if (z < g) {
+                        g = g - z;
+                        vu0Micro20(a, &s, &c);
+                        v.x = g * s;
+                        v.z = g * c;
+                    }
+                    g = t147_min(b4.y, b5.y) - 8.0f;
+                    if (!(pos.y <= g)) {
+                        v.y = g - pos.y;
+                    }
+                    break;
+                case 3:
+                    if (-z < h->f14) {
+                        g = -h->f14 - z;
+                        vu0Micro20(a, &s, &c);
+                        v.x = g * s;
+                        v.z = g * c;
+                    }
+                    break;
+                case 4:
+                    if (z < h->f14) {
+                        g = h->f14 - z;
+                        vu0Micro20(a, &s, &c);
+                        v.x = g * s;
+                        v.z = g * c;
+                    }
+                    break;
+                }
+                if (0) {
+                    vu0CopyVector(&dbg, &pos);
+                }
+                pos.x += v.x;
+                pos.y += v.y;
+                pos.z += v.z;
+            }
+            r = h->f10 - 0.5f * vu0DistanceXZ(&pos, &tip);
+            vu0SubVector(&d, &pos, &tip);
+            len = vu0Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+            if (!(len <= r)) {
+                pos.x = tip.x + r * d.x / len;
+                pos.y = tip.y + r * d.y / len;
+                pos.z = tip.z + r * d.z / len;
+            }
+            func_00143948(&mt->r[3], &pos);
+        }
+    }
+}
 
 //@ func_0014F490 0x14f490
 void func_0014F490(T147Inst2 *p) {
