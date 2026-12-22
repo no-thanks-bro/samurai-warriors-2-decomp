@@ -83,12 +83,15 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATC
 ## Part C
 
 **Summary.** tu_00236970: func_00238780 (0x2D0, was 70.1%) **MATCH** (fix file). The unit then has only func_002391A0 open.
+tu_00300360: func_0030A990 (0x120, was 98.6%) **MATCH** (fix file).
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_00238780 | 0x238780 | 0x2D0 | 6 (about 130 versions) | the real table types (`u8 buf[8][16][8]`, `TuBlk [][16][8]`, a bit-field store) instead of byte arithmetic; the count of the last inner loop read as `((FldInfo **)c)[0]->f1D` |
+| func_0030A990 | 0x30A990 | 0x120 | 1 (48 versions) | the mask first in the `&`, the byte read before it through `u8 *const q` |
 
-Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/fixes/tu_00236970__func_00238A50.c` -> both MATCH, unit 36/36.
+Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/fixes/tu_00236970__func_00238A50.c` -> both MATCH, unit 36/36; the same with
+`staging/fixes/tu_00300360__func_0030A990.c` -> MATCH.
 
 ### Idioms (Part C)
 
@@ -97,3 +100,6 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/
   the declaration order of the two row pointers decides their registers (func_00238780).
 - A count that the original loads again in a later loop where ours keeps the first load -> read that one through another
   type, `((FldInfo **)c)[0]->f1D`; only the place that is reloaded, not all of them (func_00238780).
+- `[order]` one `and` with its operands swapped where the byte is loaded before the mask is built -> the mask first in the
+  source and the byte read through a `const` pointer local, `u8 *const q = &bits[k]; m = *q; (1 << s) & m`: a plain (or const)
+  u8 local is propagated into the `&` and the load moves behind the mask (func_0030A990).
