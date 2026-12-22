@@ -49,3 +49,45 @@ start of func_0029F470 (read only to its first segment) is the same code with 30
 ### For the next review
 
 Nothing to decide. The real-build item that applies this file has to do the `StV3` move first.
+
+## Part B
+
+### Summary
+
+func_0029F470 (SceneTitle, 0x690, never tried before): **MATCH**, fix file
+`staging/fixes/SceneTitle__func_0029F470.c`. It draws the chosen menu entry at x 256 while it fades
+out (phase 0x10): width 1 to 3, height 1 to 2 and down to 0.
+
+**Three edits outside the function come first** (none changes code): the `StV3` typedef and extern
+line move up (the same move as Part A's), the inline `st_fmax` moves up with them, and a prototype
+`static void func_002A7610(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy);` stands above the
+function. Checked against a copy of the live unit with only these edits, alone and with Part A's file
+(live `include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b316b/SceneTitle.c staging/fixes/SceneTitle__func_0029E680.c staging/fixes/SceneTitle__func_0029F470.c
+MATCH        staging/fixes/SceneTitle__func_0029E680.c  394/394  head +34, desc +2 lines
+MATCH        staging/fixes/SceneTitle__func_0029F470.c  417/417  dup -6 (StPt, StMat, D_0038D390, st_is1, ST_SEG, st_out), desc +2 lines
+unit SceneTitle: 63/63 MATCH, data OK
+fix files: 2   MATCH 2
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x29F470 | 0x690 | 3 | Part A's file with a new tail; `v` declared before `s`; the store order `r[1], r[0], r[2], r[3]` |
+
+### Idioms
+
+- `[regs]` two float locals computed one after the other hold each other's register (f1 / f2) ->
+  declare them in the other order and assign them in the original's order (`f32 v; f32 s; ... s = ..;
+  v = ..;`). `tools/regwhatif.py` said "swap the numbers of r32 and r33". It also gave back the one
+  `nop` ours was short of.
+- `[code]` one `nop` more than the original around `mul.s; adda.s; madd.s` of `a + b * w * w` with
+  `w = v - 1.0f` -> write `(v - 1.0f)` twice in the expression, not `v -= 1.0f` before it.
+- `[order]` a rect with a constant x and a computed y -> `r[1] = y` before `r[0] = 0x100`
+  (96.9%; `r[0]` first 95.4%, the two -1 first 94.7%, all with the register swap still open).
+
+### For the next review
+
+Nothing to decide. Parts A and B are best applied together: one move of `StV3` and `st_fmax`. For
+Parts C and D: `st_out` with an unused `x` leaves a lone `addiu` of its address, as the original has.
