@@ -195,15 +195,40 @@ The first commit of func_001A6730's file lacked the `//== fix` line (NOT APPLIED
 
 ## Part E
 
+**Summary.** tu_0030BFF0: func_0031D9C0 and func_00315430, both **MATCH** (2384 bytes; were 84.7 / 80.9%). One fix file each. With them the unit
+has no asm function left (111/111). func_00315430 needs one `sed` line and a **wider data range**; func_0031D9C0 needs nothing.
+
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_0031D9C0 | 0x31D9C0 | 0x290 | 1 (720 versions) | the icon's fields in locals, in two pairs: v / u before the RGBAQ word, h / w before the second UV word |
+| func_00315430 | 0x315430 | 0x6C0 | 4 (about 55 versions) | the colours D_0039C298 / D_0039C29C defined in the file right behind it; the first two entry checks one `||`; the count byte as `*(c + (u32)side)`; the message index in a local |
 
-Check: `tools/check_fixes.py staging/fixes/tu_0030BFF0__func_0031D9C0.c` -> MATCH 163/163, `unit tu_0030BFF0: 110/110 MATCH, data OK`.
-Edits outside the function: none (the icon table D_00398940 stays asm data).
+Check: `tools/check_fixes.py --unit-file scratch_b326E/uT.c staging/fixes/tu_0030BFF0__func_0031{5430,D9C0}.c` (uT.c = the live unit with the `sed`
+line of the header) -> MATCH 429/429, 163/163, `unit tu_0030BFF0: 111/111 MATCH, data OK; new data items: .sdata +2`.
+
+### Edits outside func_00315430 (also in its header; all three in one step, promote it alone)
+
+- `src/tu_0030BFF0.c`: `extern u8 D_0039C298[4];` -> `extern u8 D_0039C298[];` (the `sed` line in the fix file).
+- `config/units.csv`, row tu_0030BFF0: the .sdata column `0x39C290-0x39C298` -> `0x39C290-0x39C2A0` (the file map's rows already say so). Not built here.
+- The two definitions stand behind the function in the fix file. Both stay global (tu_002C2160, tu_002ED2E0, SceneMugenSel read them through `[]`).
 
 ### Idioms (Part E)
 
 - `[order]` a sprite's packet words where the original loads two texel fields around the RGBAQ store and the other two behind the UV store -> the
   fields in locals set in pairs right before the word that first needs each (`v = t[i].v; u = t[i].u; p[4] = ..; p[5] = ..; h = ..; w = ..; p[7] = ..`).
-  All four locals together, or only one pair, stay at 69-97%.
+  All four locals together, or only one pair, stay below a match.
+- `[referent]` / `[code]` one small `.sdata` object reached with `lui / addiu` in an early function of a file and gp-relative in its later ones -> the
+  file declares it `extern T D[];` at the top and **defines** it (`T D[4] = {..};`) between those functions. A later sized `extern` does not do it.
+- `[flow]` an entry check that ends `bgtz next; nop; b end; ld ra` where ours has one `blez end` -> two checks are one condition,
+  `if ((A && B <= 0) || (C && D <= 0)) return;`.
+- `[code]` / `[regs]` `addu t, p, i; lbu 0(t)` with p = record + OFF kept, ours `addu; lbu OFF(t)` -> `p = rec->arr;` and the read as `*(p + (u32)i)`; a
+  later plain `p[i]` stays as it is. It also gave the right register to two values that had looked like a colouring question.
+
+### Leads for others (Part E)
+
+- Parked files whose header says "reached with lui / addiu here, gp-relative elsewhere in the unit": the definition behind the function.
+- Parked sprite functions with the fields of a texel table read in place: the pairs of locals.
+
+### For the next review (Part E)
+
+- func_00315430's data range is untested in the real build (see above).
