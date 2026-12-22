@@ -111,6 +111,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop from a call's result up to a small constant unrolled 8x with `0x7FFFFFFF` / `0x80000000` checks, ours rolled → the result into a local of its own, the loop's init from it 8463-8465 "A loop from a call's result"
 - `b J+4` with J's first instruction in the delay slot, ours `b J; nop`, and the branch comes from a `return` of an inline called under an `if` → the `if` into the inline, or the block written out with a second local 8490-8492 "the branch comes from a `return` of an inline"
 - `bnez; b; a1 = 0; a1 = 1` for a 0 / 1 argument, ours `sltu`; the pragma leaves the rest out of order → no pragma, an enum local set in if / else 8519-8520 "for a 0 / 1 argument, ours"
+- A loop with an early exit: the original pads its labels and its switch default `b` keeps the `nop`, ours drops the pads and fills the `b` → the whole loop in an inline, the exit a `return` 8539-8541 "A loop with an early exit whose labels"
 
 ## [regs] same instructions, other registers
 
@@ -220,6 +221,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A value that is only tested loaded into a1 (a2, ...), ours a0, a call follows → it is an argument of that call: the callee's prototype has too few parameters 8507-8509 "A value that is only tested is loaded into a1"
 - A parameter, a new record and an item in rotated registers, an `lq a2, 0; sq a2, 0` copy, no loop → `vu0CopyVector(&d, &s)`, not a struct assignment 8514-8516 "A parameter, a new record and an item in rotated registers"
 - A loop that compares a word with a table byte, `beq` operands and pointer steps swapped → both values in enum locals, the one loaded first declared first, `second != first` 8524-8525 "A loop that compares a word with a table byte"
+- A compiler-made copy (`daddu v1, t2` of an s16 local at a compare) must take the lower register, `regwhatif.py` wants it numbered after a named value → each stuck value of `--passes` a local of its own in that branch, all at once 8542-8544 "A compiler-made copy"
+- A key curve with prev in f2 and `s[1]` loaded before `s[3]` → `d = s[0] - prev; u = (t - prev) / d;`, `u * u` written out 8545-8546 "A key curve with prev in f2"
 
 ## [order] the same instructions in another order
 
@@ -319,6 +322,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The index computed before the raised count, ours the other way round → `n = &g->node[g->n]; g->n++;`, not `g->node[g->n++]` 8517-8518 "the index computed before the raised count"
 - A 0 / 1 int put into or compared with a bitfield, loads and record address in another order → `a ? 1 : 0`, not `!= 0`, the record indexed again at each use 8521-8523 "A 0 / 1 int put into or compared with a bitfield"
 - A global read once before a loop, its `lui` in v1, ours v0 → the loop stores to a member of the same object: a struct extern, the global read inside the loop 8526-8528 "A global read once before a loop"
+- The element copy of a `.data` template interleaved another way with what follows → an initialiser through a cast, `T t = *(T *)&D;` 8533-8535 "The element copy of a `.data` template"
 
 ## [code] instructions added or missing
 
@@ -521,3 +525,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A form that was right in an old draft scores worse than a wrong one while another part is wrong → after a large step, try the plain form of the remaining part again 8495-8497 "A form that was right in an old draft"
 - An array element on the stack loaded again for a store after an asm block, ours keeps it in a register → no local for the element, `chain[n]` at each use (also right in the copies in a loop) 8501-8503 "An array element on the stack loaded twice"
 - A clamp's division computed again in the else arm, ours reuses the quotient → if / else, both arms assign the divided variable itself 8529-8532 "whose division the original computes again in the else arm"
+- One `nop` too many before the label after a clamp in a loop → the clamp as a select, `c = x > 15 ? 15 : x;`, before any pragma or `if (0)` 8536-8538 "before the label after a clamp in a loop"

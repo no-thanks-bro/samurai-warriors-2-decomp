@@ -45,3 +45,38 @@ What made each match: `docs/notes/batch322.md`. The three `sed` edits of the fix
 - The rebuilt triage marks four parked files `WAITS` for fix files of the running study: func_002C44C0 and func_002C4840 (tu_002C2160),
   func_00166C40 (tu_001652F0), func_001F6A10 (tu_001F5F00). They were not touched here and need an apply part.
 - func_0029A6F0 (PartsSugo6, 39.7%), the twin of func_001EA8C0, can now copy its form from `src/StateConfig.c`.
+
+## Part G
+
+### Summary
+
+The four fix files of study 322 Part H are in: **+4 functions, 3,984 bytes, all MATCH**. tu_001F5F00 has no asm function left, tu_001652F0
+one (func_00166FC0, parked at 72.4%), tu_002C2160 two (func_002C4DA0 85.1%, func_002C7B50 97.3%, both parked).
+
+| address | unit | size | was | linkage |
+| --- | --- | --- | --- | --- |
+| 0x166C40 | tu_001652F0 | 0x380 | 77.8% | global (MotionManager.c, tu_00167600.c) |
+| 0x1F6A10 | tu_001F5F00 | 0x510 | 77.2% | global (sc_ctrl.c, tu_001DB650.c) |
+| 0x2C44C0 | tu_002C2160 | 0x380 | 97.3% | static |
+| 0x2C4840 | tu_002C2160 | 0x380 | 97.3% | static |
+
+What made each match: `docs/notes/batch322.md`, Part H. One `tools/check_fixes.py --apply` with all four: 4 of 4 MATCH, the three units clean,
+no edit outside the functions needed.
+
+### By hand, after the apply
+
+- func_002C44C0 and func_002C4840 static (`tools/make_static.py`). `tools/static_scan.py` still lists func_002C3AD0: it must stay global (batch 215).
+- `void func_00166C40(Chara *o)` is in `include/tu_001652F0.h`; the local prototypes of MotionManager.c and tu_00167600.c are gone, both include the header.
+- tu_001F5F00: the two types of func_001F6A10 moved to the unit's type section; the head comment no longer calls it parked.
+- Old "parked" mentions of the four corrected: D_0038E800's comment in tu_002C2160, the idiom on `const` tables, the header of the parked func_00166FC0
+  (it now points to func_00166C40's matched form).
+- The guide: the five idioms of Part H with their index lines (822 references OK). `docs/parked_triage.md` rebuilt: 157 files (161 before).
+
+### Checks
+
+`tools/harness_all.py`: 238 units, 0 bad, after the code edits. `tools/check_parked.sh`: 153 files, 0 BROKEN.
+
+### For the next review
+
+- func_00166C40's forms are in `src/tu_001652F0.c` now (study 322 Part K names the deleted fix file's forms for func_00166FC0).
+- func_002C7B50 and func_001A4250 name the padding pragma: their clamps have not been tried in the select form (study 322 Part H's lead).

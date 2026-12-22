@@ -228,7 +228,7 @@ study is in), and in Parts A / B the units of the parked files they match.
   macro, as `VU0_MULMATRIXUNROLLED`): find them with a scan of the parked diffs, take only
   files whose own diff shows that `jal`, six at most; and look at the largest functions
   left for one repeated block (one inline expanded N times) - a list in the notes.
-- [ ] Part G (apply, launched when study 322 has left the units): the fix files of study 322
+- [x] Part G (apply, launched when study 322 has left the units): the fix files of study 322
   Part H (no edit outside the functions): `staging/fixes/tu_002C2160__func_002C44C0.c`,
   `tu_002C2160__func_002C4840.c`, `tu_001F5F00__func_001F6A10.c`,
   `tu_001652F0__func_00166C40.c`; its idioms into the guide; `docs/parked_triage.md`

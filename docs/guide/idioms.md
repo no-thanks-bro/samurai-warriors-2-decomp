@@ -5751,8 +5751,8 @@ table - dropped, as §5 says; the end is the next extern item). sha1 OK at the f
   with a stack argument (`sd zero, 0(sp)` for the ninth word) whose x / y come from a `.rodata`
   position table, the original issues the table's `lui` before the `sd` when the first argument
   is a pointer load; `extern int T[][2]` puts the `sd` first, `extern const int T[][2]` gives the
-  original (func_002C69E0 / 0x2C7350 / 0x2C5FC0 MATCH; the parked twins func_002C44C0 / 0x2C4840
-  94.6% -> 97.3% with `extern const T2C2Pos D_0038E800[8];`). Arms whose first argument is a
+  original (func_002C69E0 / 0x2C7350 / 0x2C5FC0 MATCH; the twins func_002C44C0 / 0x2C4840
+  94.6% -> 97.3%, MATCH since batch 322, with `extern const T2C2Pos D_0038E800[8];`). Arms whose first argument is a
   global keep the `sd` first either way. A `.data` template copied as a whole stays non-const
   (const makes the copy `lq / sq`). The same family as "A `const` table extern decides which
   filler the scheduler takes" above.
@@ -8530,3 +8530,17 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   quotient*: if / else, not `?:`, and both arms assign the divided variable itself, `if (n / 3 > 6) n = 6; else n = n / 3;`
   with n an int (func_0022BD20; the second solved case of "a duplicated expression the original does not CSE", after
   func_0017DAE0's `t = t * t;`).
+- *[order] The element copy of a `.data` template and the first statements after it interleaved another way, as `t = D;` and as
+  `T t = D;`*: an initialiser through a cast, `T t = *(T *)&D;`; only initialiser and cast together match (func_002C44C0 and
+  func_002C4840, 97.3% -> MATCH; the cast as an assignment 95.0%).
+- *[code] One `nop` too many before the label after a clamp in a loop (`slti at; bnez at; nop; li`)*: the clamp as a select with
+  the limit first, `c = x > 15 ? 15 : x;`, not `if (c > 15) c = 15;`. Look for this before
+  `#pragma opt_returnloopdepthinstatementvalue on` and before an `if (0)` block (func_002C44C0: the pragma is not needed then).
+- *[flow] A loop with an early exit whose labels the original pads and whose switch default `b` keeps its `nop`, ours drops the
+  pads and fills the `b`*: the whole loop in an inline, the exit a `return` (func_00166C40, 83.7% -> 95.9%). The opposite
+  direction of the `if (0)` idiom.
+- *[regs] A compiler-made copy (`daddu v1, t2` of an s16 local at the first compare) must take the lower register, and
+  `regwhatif.py` wants it numbered after a named value*: give each stuck value of `--passes` a local of its own in that branch,
+  all at the same time; one alone may score lower (func_001F6A10: 71.9% / 86.1% alone, both MATCH).
+- *[regs] A key curve with prev in f2 and `s[1]` loaded before `s[3]`*: `d = s[0] - prev; u = (t - prev) / d;` and `u * u` written
+  out, no `u2` local (func_00166C40, 90.5% -> 95.9%; the form of tu_001652F0's t165_keys).

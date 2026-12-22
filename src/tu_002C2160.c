@@ -273,7 +273,7 @@ extern T2C2Pos D_003983F0[];    /* .rodata icon table (6 users) */
 extern u8 D_0036E218[][4];      /* .data colours of the level digits (another unit's) */
 extern T2C2T9 D_0036D070;       /* .data the eight limits of the two bar pages (+ one word) */
 extern T2C2T9 D_0036D0A0;
-extern const T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -); const: study 216 rule 1 (the twins func_002C44C0 / 0x2C4840 94.6% -> 97.3%) */
+extern const T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -); const: study 216 rule 1 (func_002C44C0 and func_002C4840 need it) */
 extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used; tu_002ED2E0.c) */
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_00315390, tu_0034D1E0 too) */
@@ -362,9 +362,9 @@ void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
 static int func_002C8EA0(void *a, CpBuf *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
 void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
 void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c);
-void func_002C44C0(T2C2Lv *a, T2C2Lv *b);
+static void func_002C44C0(T2C2Lv *a, T2C2Lv *b);
 static void func_002CBBD0(CpBuf *b, int v, int k);
-void func_002C4840(T2C2Lv *a, T2C2Lv *b);
+static void func_002C4840(T2C2Lv *a, T2C2Lv *b);
 static void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
 static int func_002CC9B0(CpBuf *pk, int k);
 void func_002CAFD0(int k, u8 r0, u8 r1, int p);
@@ -922,11 +922,57 @@ static void func_002C4490(void)
     W.b0.f8 = 0;
 }
 
-/* func_002C44C0: NON-MATCHING (97.3% (scheduling ties; 94.6% before D_0038E800 was const)), best attempt in nonmatching/tu_002C2160/func_002C44C0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C44C0);
+/* The first bar page of the result screen: the level's eight values, each before and after as a
+   share of its limit, the total's bar above them */
+//@ func_002C44C0 0x2c44c0
+static void func_002C44C0(T2C2Lv *a, T2C2Lv *b)
+{
+    T2C2T9 t = *(T2C2T9 *)&D_0036D070;
+    f32 r0[8];
+    f32 r1[8];
+    f32 r2[8];
+    int i;
+    T2C2Blink *const bl = &W.b0;
+    for (i = 0; i < 8; i++) {
+        r0[i] = (f32)a->f8[i] / (f32)((u32 *)&t)[i];
+        r1[i] = (f32)b->f8[i] / (f32)((u32 *)&t)[i];
+        r2[i] = (f32)(b->f8[i] - a->f8[i]) / (f32)((u32 *)&t)[i];
+    }
+    func_001ADFA0(0x124, 0x86, 0, 4, 4, 0x60, 0, (f32)b->f4 / 99999.0f, 0.0f, 1.0f);
+    func_0030C1B0(bl);
+    for (i = 0; i < 8; i++) {
+        int c0 = i + 5 > 9 ? 9 : i + 5;
+        int c1 = i + 11 > 15 ? 15 : i + 11;
+        func_001AE8F0(D_0038E800[i].f0, D_0038E800[i].f4, 0, c0, c1, c1, 0x60, 0, 0x80, bl->f4,
+                      r0[i], r2[i], r1[i], 1.0f);
+    }
+}
 
-/* func_002C4840: NON-MATCHING (97.3% (scheduling ties; 94.6% before D_0038E800 was const)), best attempt in nonmatching/tu_002C2160/func_002C4840.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C4840);
+/* The second bar page of the result screen: the level's eight values, each before and after as a
+   share of its limit, the total's bar above them */
+//@ func_002C4840 0x2c4840
+static void func_002C4840(T2C2Lv *a, T2C2Lv *b)
+{
+    T2C2T9 t = *(T2C2T9 *)&D_0036D0A0;
+    f32 r0[8];
+    f32 r1[8];
+    f32 r2[8];
+    int i;
+    T2C2Blink *const bl = &W.b0;
+    for (i = 0; i < 8; i++) {
+        r0[i] = (f32)a->f8[i] / (f32)((u32 *)&t)[i];
+        r1[i] = (f32)b->f8[i] / (f32)((u32 *)&t)[i];
+        r2[i] = (f32)(b->f8[i] - a->f8[i]) / (f32)((u32 *)&t)[i];
+    }
+    func_001ADFA0(0x124, 0x9E, 0, 4, 4, 0x60, 0, (f32)b->f4 / 99999.0f, 0.0f, 1.0f);
+    func_0030C1B0(bl);
+    for (i = 0; i < 8; i++) {
+        int c0 = i + 5 > 9 ? 9 : i + 5;
+        int c1 = i + 11 > 15 ? 15 : i + 11;
+        func_001AE8F0(D_0038E800[i].f0, D_0038E800[i].f4, 0, c0, c1, c1, 0x60, 0, 0x80, bl->f4,
+                      r0[i], r2[i], r1[i], 1.0f);
+    }
+}
 
 /* v reached limit k of character ch's row at D_00378680 + 0x340 (k 8 / 9: fixed limits) */
 //@ func_002C4BC0 0x2C4BC0

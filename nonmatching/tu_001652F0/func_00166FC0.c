@@ -10,8 +10,8 @@
    Diff class: register allocation only - the instruction sequence is the original's (243 / 243).
    (1) the motion lookup: the original keeps f110 in a3 and e in a2 and loads e->f02 before
    f110->f1C (ours t0 / a3, f1C first); (2) the key loop: w in t8 / type t9 / j t8 (ours t5 / t8 /
-   t9), `sltu t5` (ours at); (3) the curve: prev in f2, u2 in f3 (ours f1 / f5) - the same as the
-   parked func_00166C40, so probably a shared form (an inline of the curve did not change it);
+   t9), `sltu t5` (ours at); (3) the curve: prev in f2, u2 in f3 (ours f1 / f5) - the same as
+   func_00166C40 had before it matched (batch 322; src/tu_001652F0.c), so take its forms;
    (4) after the loop act in t0 and the bones in a3 (ours a3 / t0).
    What helped (59.3% -> 72.4%): act = m->f30 as a local before the instance test, a second
    counter / pointer for the last loop, `if (r->v00.y < -1.0f * y) r->v00.y = -1.0f * y;`,

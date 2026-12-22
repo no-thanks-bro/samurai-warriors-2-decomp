@@ -13,7 +13,7 @@
    kind with its goal (func_001F6240), the map-cell mark (func_001F63F0), stop / restart
    (func_001F64D0 / func_001F6470), percentage changes of the attack / defence / troops
    (func_001F6660 / func_001F6560 / func_001F6760) and a percentage change of the troops
-   (func_001F6A10, parked: the unit's own, or with flag 0x20000 those of its officer's entry
+   (func_001F6A10: the unit's own, or with flag 0x20000 those of its officer's entry
    D_004E5BE0.e[f14] and of that entry's list).
 
    No data of its own; everything is extern. */
@@ -90,6 +90,22 @@ typedef struct T1F5U {
     u32 flags;          /* 0x80 */
     u32 f84;            /* 0x84 */
 } T1F5U; /* 0x88 */
+
+/* the troop counts of an entry T1F5E */
+typedef struct {
+    s16 max;            /* 0x80 maximum */
+    s16 cur;            /* 0x82 */
+    s16 peak;           /* 0x84 */
+} T1F5Tr;
+
+/* Big4E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_001DB650.c's TdbE) */
+typedef struct T1F5E {
+    u8 pad00[4];
+    struct T1F5E *f04;  /* 0x04 next */
+    u8 pad08[0x80 - 8];
+    T1F5Tr f80;         /* 0x80 troops */
+    u8 pad86[0xC0 - 0x86];
+} T1F5E;
 
 #define T1F5_POS(u) (((u)->flags & 0x20000) ? &(u)->f30 : &(u)->f28)
 
@@ -336,5 +352,63 @@ void func_001F6760(Unit88 *arg, int a) {
     u->f52 = MAX(MIN(u->f50, (s16)n), 0);
 }
 
-/* func_001F6A10: NON-MATCHING (77.2%), best attempt in nonmatching/tu_001F5F00/func_001F6A10.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001F5F00", func_001F6A10);
+/* Raises the troops of a unit by a percent of their maximum: an officer's own and its list's, or
+   a troop unit's two counts (with b the second one follows the first) */
+//@ func_001F6A10 0x1f6a10
+void func_001F6A10(Unit88 *arg, int a, int b, int c) {
+    T1F5U *u = (T1F5U *)arg;
+    T1F5E *p;
+    T1F5E *e;
+    T1F5Tr *t;
+    int n;
+    s16 v;
+    if (c && (u->flags & 0x20000)) {
+        return;
+    }
+    if (u->flags & 0x20000) {
+        e = (T1F5E *)&D_004E5BE0.e[u->f14];
+        t = &e->f80;
+        n = t->cur + t->max * a / 100;
+        v = MAX(MIN(t->max, n), 1);
+        t->cur = MAX(MIN(t->max, v), 0);
+        if (t->peak < t->cur) {
+            t->peak = t->cur;
+        }
+        if (b) {
+            return;
+        }
+        for (p = e->f04; p != NULL; p = p->f04) {
+            t = &p->f80;
+            n = t->cur + t->max * a / 100;
+            v = MAX(MIN(t->max, n), 1);
+            t->cur = MAX(MIN(t->max, v), 0);
+            if (t->peak < t->cur) {
+                t->peak = t->cur;
+            }
+        }
+    } else {
+        s16 max = u->f4C;
+        s16 old = u->f4E;
+        s16 cur;
+        s16 add;
+        s16 max2;
+        s16 cur2;
+        n = old + max * a / 100;
+        cur = MAX(MIN(max, n), 1);
+        u->f4E = MAX(MIN(max, cur), 0);
+        cur2 = u->f52;
+        if (b) {
+            n = cur2 + (cur - old);
+            add = MAX(MIN(u->f50, n), 1);
+            u->f52 = MAX(MIN(u->f50, add), 0);
+        } else {
+            s16 cap = u->f50;
+            max2 = cap - max;
+            max2 = max2 / 9 * u->f74;
+            n = cur2 - old + max2 * a / 100;
+            add = MAX(MIN(max2, n), 1);
+            n = cur + add;
+            u->f52 = MAX(MIN(cap, (s16)n), 0);
+        }
+    }
+}

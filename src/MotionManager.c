@@ -14,6 +14,7 @@
 #include "tu_0017CEA0.h" /* the search grid func_0017CEA0 / func_0017D2C0 (batch 253) */
 #include "effect.h"      /* func_001CE7B0 */
 #include "tu_002E9440.h" /* func_002EB0E0 */
+#include "tu_001652F0.h" /* func_00166C40 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -2473,7 +2474,6 @@ static void func_001718D0(void);
 static void func_00174ED0(int n);
 void func_00166FC0(Chara *c);
 void func_00166280(Chara *c);
-void func_00166C40(Chara *c);
 void func_00167390(Chara *c);
 void func_00167AD0(Chara *c);
 /* the EE timer 0 count: read between the phases (a profiler) */

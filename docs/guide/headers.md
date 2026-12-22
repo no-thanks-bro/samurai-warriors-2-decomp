@@ -28,7 +28,7 @@ Old section numbers (`guide §N`, `section N` in notes, tools and this text) poi
 | `include/tu_001DB650.h` | battle unit group functions (`Rec6C *`) |
 | `include/tu_001D5740.h` | battle helpers on `Chara *`, `func_001D83F0` |
 | `include/tu_0021DBE0.h` | `func_0021E060` |
-| `include/tu_001652F0.h` | `func_001659B0` |
+| `include/tu_001652F0.h` | `func_001659B0`, `func_00166C40` |
 | `include/MiniMap.h` | MiniMap functions other units call |
 | `include/tu_00257480.h` | effect slot functions effect.c calls |
 | `include/tu_00234E40.h` | flash / fade functions |
@@ -161,7 +161,7 @@ declarations several units share whose owner is unknown or still asm: `PackHeade
 
 ### `include/tu_001652F0.h`
 
-(batch 197, new; tu_001652F0.c and tu_001BF8E0.c include it, includes `types.h`) **`void func_001659B0(Chara *o, u32 f, int v)`** (the definition had `u8 v` and only stores it with `sb` - same code; tu_001BF8E0's parked func_001BFC90 passes its kind byte unmasked and dropped its renamed local `int` copy; every unit and parked score unchanged). Not in it: `func_001659F0` (the definition takes the unit's own view `T165Ch *`, tu_001BF8E0.c declares `Chara *`)
+(batch 197, new; tu_001652F0.c and tu_001BF8E0.c include it, includes `types.h`) **`void func_001659B0(Chara *o, u32 f, int v)`** (the definition had `u8 v` and only stores it with `sb` - same code; tu_001BF8E0's parked func_001BFC90 passes its kind byte unmasked and dropped its renamed local `int` copy; every unit and parked score unchanged). Not in it: `func_001659F0` (the definition takes the unit's own view `T165Ch *`, tu_001BF8E0.c declares `Chara *`) Batch 311: `void func_00166C40(Chara *o)` (the root motion; MotionManager.c and tu_00167600.c had it local and include the header now).
 
 ### `include/MiniMap.h`
 

@@ -10,12 +10,12 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | 2 calls | 1 | 2336 |
 | 3 flow | 35 | 46336 |
 | 4 regs | 18 | 15040 |
-| 4 order | 55 | 45536 |
-| 4 code | 50 | 42672 |
+| 4 order | 52 | 42848 |
+| 4 code | 49 | 41376 |
 | match | 2 | 1664 |
-| total | 161 | 153584 |
+| total | 157 | 149600 |
 
-Rows marked WAITS: 6 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -81,8 +81,6 @@ Rows marked WAITS: 6 (a matching fix, a better version, or the file matches as i
 | tu_00250FD0 | func_00254940 | 0xd0 | 98.0% | order | same instructions, other order: first at +0x30 (daddu / ours sw) |
 | tu_0034D1E0 | func_0034FF80 | 0x7b0 | 98.0% | order | same instructions, other order: first at +0x5a4 (lbu / ours lq) |
 | tu_00250FD0 | func_00254AB0 | 0x160 | 97.7% | order | same instructions, other order: first at +0x54 (lui / ours lw) |
-| tu_002C2160 | func_002C44C0 | 0x380 | 97.3% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002C44C0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
-| tu_002C2160 | func_002C4840 | 0x380 | 97.3% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002C4840.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | tu_0020A1F0 | func_0020F690 | 0x230 | 97.1% | order | same instructions, other order: first at +0xc (lw / ours mtc1) |
 | tu_00236970 | func_00236970 | 0x110 | 96.9% | order | same instructions, other order: first at +0x10 (daddu / ours sq) |
 | tu_00236970 | func_002374F0 | 0x5a0 | 96.9% | order | same instructions, other order: first at +0x30 (lhu / ours daddu) |
@@ -111,7 +109,6 @@ Rows marked WAITS: 6 (a matching fix, a better version, or the file matches as i
 | tu_002AF810 | func_002AF950 | 0xa70 | 81.1% | order | same instructions, other order: first at +0x4 (daddu / ours sd) |
 | tu_0020A1F0 | func_0020B750 | 0x150 | 78.3% | order | same instructions, other order: first at +0xe0 (lbu / ours lw) |
 | ScenePreBattle | func_002CF4C0 | 0x3a0 | 78.0% | order | same instructions, other order: first at +0x14 (sq / ours daddu) |
-| tu_001652F0 | func_00166C40 | 0x380 | 77.8% | order | WAITS: a matching fix staging/fixes/tu_001652F0__func_00166C40.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | tu_001A1EB0 | func_001A52A0 | 0x2d0 | 77.5% | order | same instructions, other order: first at +0x70 (dsll32 / ours lui) |
 | StateShop | func_002DF5C0 | 0x760 | 76.4% | order | same instructions, other order: first at +0x1c0 (lui / ours sll) |
 | tu_0017B170 | func_0017B170 | 0x8e0 | 74.4% | order | same instructions, other order: first at +0x2b4 (lw / ours addiu) |
@@ -160,7 +157,6 @@ Rows marked WAITS: 6 (a matching fix, a better version, or the file matches as i
 | cmnparts | func_001AF1F0 | 0x140 | 81.2% | code | 80 / ours 79 insns; ours lacks: addiu |
 | tu_00250FD0 | func_00254090 | 0x3b0 | 79.0% | code | 233 / ours 233 insns; ours has more: sra; ours lacks: srl |
 | SeManager | func_00245190 | 0x250 | 77.2% | code | 145 / ours 143 insns; ours lacks: dsll32, dsra32 |
-| tu_001F5F00 | func_001F6A10 | 0x510 | 77.2% | code | WAITS: a matching fix staging/fixes/tu_001F5F00__func_001F6A10.c (tools/check_fixes.py --apply) - 324 / ours 325 insns; ours has more: ds... |
 | tu_00114ED0 | func_00115C60 | 0x100 | 73.8% | code | 61 / ours 61 insns; ours has more: nop, addu; ours lacks: addiu, andi |
 | tu_001A1EB0 | func_001A63F0 | 0x340 | 71.5% | code | 205 / ours 207 insns; ours has more: addu, daddu, lui; ours lacks: addiu |
 | tu_00197AB0 | func_00198C20 | 0x1f0 | 71.4% | code | 122 / ours 126 insns; ours has more: lq x2, sq x2, daddu; ours lacks: ld |
