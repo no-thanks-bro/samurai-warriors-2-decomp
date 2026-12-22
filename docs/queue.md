@@ -223,6 +223,11 @@ study is in), and in Parts A / B the units of the parked files they match.
   (study 322 Part G, no edit first). Two commits are fine. The idioms of
   `docs/notes/batch322.md` Parts C / E / F / G into the guide;
   `docs/parked_triage.md` rebuilt.
+- [ ] Part F: the lead of batch 309 Part D: parked `[calls]` files whose compiled code has a
+  `jal` to a `vu0.h` helper the original expands inline (the helper's asm as a statement
+  macro, as `VU0_MULMATRIXUNROLLED`): find them with a scan of the parked diffs, take only
+  files whose own diff shows that `jal`, six at most; and look at the largest functions
+  left for one repeated block (one inline expanded N times) - a list in the notes.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files
   (standing line 3).
 
