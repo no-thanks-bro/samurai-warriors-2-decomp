@@ -495,3 +495,29 @@ and tu_001F2180 (49 of 49) have no parked function left.
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001F2180__func_001F4A20.c` -> `MATCH 149/149`, `unit tu_001F2180: 49/49 MATCH, data OK`.
 `tools/verify.sh staging/tu_0024A750.c` -> `VERIFY PASS` (func_0024A750 228/228).
 For the next review: func_0024AAE0 has no part in the queue.
+
+## Part M (tu_0014FF00, tu_00342260)
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00150080 | 0x150080 | 0x150 | 91.5% | its .bss vector is a function-local static in the original; the extern declared `const`, the store through a cast |
+
+### func_00150080 for the real build
+
+`staging/fixes/tu_0014FF00__func_00150080.c` needs one edit in the unit first (without it: 91.5%):
+`sed -i 's|^extern QVec D_0047C0D0; |extern const QVec D_0047C0D0; |' src/tu_0014FF00.c`. The unit is all C with it.
+
+Check: `tools/dk.sh python3 tools/check_fixes.py --unit-file <a copy of the unit with that edit> staging/fixes/tu_0014FF00__func_00150080.c`
+-> `MATCH 82/82`, `unit tu_0014FF00: 17/17 MATCH, data OK`.
+
+### New idioms (Part M)
+
+- *[order] A store into a `.bss` / `.sbss` object that the original sinks below stores through unknown pointers (packet words, the scratchpad
+  write pointer), ours keeps it in source order*: the object is a function-local `static` in the original. A trial with a real
+  `static QVec v;` in the function shows it; for the build (no .bss from C yet) `extern const QVec D_X;` and the store through a cast
+  `((QVec *)&D_X)->w = ...` schedule the same way (a file-level `static` or any other extern form does not) - func_00150080. The same
+  as the .sbss flag of func_00115580, here without a section attribute.
+
+### Leads for others (Part M)
+
+- func_00168AD0 (tu_00167600): D_004C3F70 / D_004C3F74 are used by this function only - try them as function-local statics (above; unchecked).
