@@ -207,7 +207,7 @@ Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103060,
   StgAmbient, tu_0021DBE0, tu_00327170, ObjAction, tu_002DC670, tu_00289F90.
 
-- [ ] Part A: tu_001A1EB0: func_001A7580 (0x400, 98.4%, regs), func_001A72A0 (0x2D0, 98.3%,
+- [x] Part A: tu_001A1EB0: func_001A7580 (0x400, 98.4%, regs), func_001A72A0 (0x2D0, 98.3%,
   order), func_001A6FD0 (0x2D0, 97.8%, regs).
 - [ ] Part B: tu_001A1EB0: func_001A3FA0 (0x2B0, 95.3%, regs), func_001A36D0 (0x1B0, 88.7%,
   code), func_001A50E0 (0x180, 88.3%, order), func_001A52A0 (0x2D0, 77.5%, order).
