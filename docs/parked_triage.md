@@ -11,9 +11,9 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | 3 flow | 47 | 61536 |
 | 4 regs | 22 | 17072 |
 | 4 order | 66 | 54848 |
-| 4 code | 63 | 57936 |
+| 4 code | 61 | 55488 |
 | match | 2 | 1664 |
-| total | 201 | 195392 |
+| total | 199 | 192944 |
 
 Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
@@ -180,10 +180,8 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | im_manager | func_00223EB0 | 0x2f0 | 90.4% | code | 186 / ours 188 insns; ours has more: nop x2 |
 | tu_001AD1A0 | func_001ADFD0 | 0x760 | 90.4% | code | 470 / ours 469 insns; ours has more: nop x3; ours lacks: sll, dsll32, dsra32, addiu |
 | tu_001FEBA0 | func_00202100 | 0x340 | 89.4% | code | 208 / ours 208 insns; ours has more: lui; ours lacks: nop |
-| tu_0027C110 | func_00285670 | 0x2d0 | 89.0% | code | 180 / ours 182 insns; ours has more: lui, lbu |
 | tu_0016E9E0 | func_0016ED30 | 0x3a0 | 88.9% | code | 232 / ours 234 insns; ours has more: addiu x2 |
 | tu_001A1EB0 | func_001A36D0 | 0x1b0 | 88.7% | code | 105 / ours 106 insns; ours has more: addiu |
-| tu_0027C110 | func_00284FB0 | 0x6c0 | 88.6% | code | 429 / ours 431 insns; ours has more: addiu, lbu |
 | Stage | func_001957B0 | 0x310 | 87.3% | code | 195 / ours 197 insns; ours has more: nop x2 |
 | tu_00102A50 | func_00102FF0 | 0x40 | 86.7% | code | 15 / ours 14 insns; ours lacks: daddu |
 | tu_0020A1F0 | func_00210120 | 0x100 | 85.9% | code | 63 / ours 64 insns; ours has more: daddu |
