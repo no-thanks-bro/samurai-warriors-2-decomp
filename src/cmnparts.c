@@ -1,6 +1,6 @@
 /* cmnparts.c -- 0x1AE940-0x1B2E80 (40 functions, 0x4540 bytes): the common UI-parts drawing API
-   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30; batch 241: 34; batch 303: 38; batch 311: 39
-   (left: func_001AF1F0, parked).
+   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30; batch 241: 34; batch 303: 38; batch 311: 39;
+   batch 313: all 40.
    Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py; docs/notes/batch50.md, batch52.md.
 
    Data of this unit (all still owned by the asm side / splat):
@@ -176,7 +176,30 @@ void func_001AEAF0(CpObj *o, int x, int y, int z, int w, int h, int a, int f, in
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001AF1F0);
+void func_00104640(void *p, void *img, u32 size, int dbp, int dpsm, int dbw, int x, int y, int w, int h);
+
+/* Points the two uploads of a parts object at the image and the palette of glyph c */
+//@ func_001AF1F0 0x1af1f0
+void func_001AF1F0(CpObj *o, u16 c, int sel) {
+    CpTex *w = &D_004E2FE0.tex;
+    int k = (u8)c;
+    int hi = (u8)(c >> 8);
+    u8 *img;
+
+    if (k < 0x1A) {
+        k = hi + k * 4;
+    } else {
+        k += 0x4E;
+    }
+    img = w->buf + k * 0x1600;
+    if (sel) {
+        func_00104640(o, img, 0x1200, 0x1324, 0x13, 2, 0, 0, 0x40, 0x48);
+        func_00104640(o->f90, (void *)((int)img + 0x1200), 0x400, 0x1320, 0, 0x10, 0, 0, 0x10, 0x10);
+    } else {
+        func_00104640(o, img, 0x1200, 0x1D04, 0x13, 2, 0, 0, 0x40, 0x48);
+        func_00104640(o->f90, (void *)((int)img + 0x1200), 0x400, 0x1D00, 0, 0x10, 0, 0, 0x10, 0x10);
+    }
+}
 
 /* the sprite of func_001AEAF0 again, without the packet set-up (batch 241: MATCH in 2 runs) */
 //@ func_001AF330 0x1af330
@@ -325,7 +348,7 @@ int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f3
 
 /* Draws the glyph id at pos in a packet of its own, queued at depth k; returns its advance */
 //@ func_001B0150 0x1b0150
-f32 func_001B0150(int id, void *pos, int k, int col, int alpha, int f, f32 sx, f32 sy) {
+static f32 func_001B0150(int id, void *pos, int k, int col, int alpha, int f, f32 sx, f32 sy) {
     u64 *p;
     f32 r;
     int n = D_00361E98[0] * D_00361E9A[0];

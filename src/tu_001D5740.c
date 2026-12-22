@@ -1,6 +1,6 @@
 /* tu_001D5740 -- 0x1D5740-0x1D8470 (20 functions, 0x2D30 bytes). Written in staging by batch
    116, promoted by batch 117; func_001D5B60 (the step sounds / dust, jump table at 0x378600)
-   by batch 119. One parked (nonmatching/tu_001D5740/func_001D5740.c); func_001D5B10 matched in batch 155.
+   by batch 119. All C since batch 313; func_001D5B10 matched in batch 155.
    Battle helpers of the characters (Chara, 0x630): most functions take a character and work on
    its battle entry, the record D_004E5BE0.e[o->f178] (types.h Obj4F5940, 0xC0; here the view
    T57E), whose e[0] / e[1] belong to the two players. The callers are the character code
@@ -235,8 +235,47 @@ static inline void t57_rumble(Chara *o) {
     func_0016BD30(o, k, 0, 1, 0x3C);
 }
 
-/* func_001D5740: NON-MATCHING (95.7% (store order: the last two stores of each arm swapped)), best attempt in nonmatching/tu_001D5740/func_001D5740.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5740);
+/* Pairs the battle entries of two characters, clamps the partner's life and hands it the
+   player's flag object */
+//@ func_001D5740 0x1d5740
+void func_001D5740(Chara *o, Chara *p) {
+    T57E *a = T57_E(o->f178);
+    T57E *b;
+    T57Life *l;
+    s16 v;
+    u32 f;
+    a->f0C = T57_E(p->f178);
+    b = a->f0C;         /* read back: b's stores may then alias the flag slots */
+    b->f0C = a;
+    v = b->f80.f0;
+    l = &b->f80;
+    l->f2 = MAX(v, 0);
+    if (l->f4 < l->f2) {
+        l->f4 = l->f2;
+    }
+    l->f4 = MAX(MIN(l->f0, v), 0);
+    b->fBC &= 0xFFF8003F;
+    b->f7D = 0;
+    f = a->fB8;
+    if (f & 0xC) {
+        if (f & 4) {
+            if (D_004FC4AC.flag[1] == b) {
+                t57_drop(&D_004FC4AC.flag[1]);
+            }
+            t57_drop(&D_004FC4AC.flag[0]);
+            b->fB8 |= 0x20000;
+            D_004FC4AC.flag[0] = b;
+        } else {
+            if (D_004FC4AC.flag[0] == b) {
+                t57_drop(&D_004FC4AC.flag[0]);
+            }
+            t57_drop(&D_004FC4AC.flag[1]);
+            b->fB8 |= 0x40000;
+            D_004FC4AC.flag[1] = b;
+        }
+        b->fA6 = a->fA6;
+    }
+}
 
 //@ func_001D59D0 0x1D59D0
 void func_001D59D0(Chara *o, Chara *p, int f) {

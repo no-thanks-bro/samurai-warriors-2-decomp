@@ -109,4 +109,12 @@ Made static with group 2: func_001E3290, func_001E39D0, func_001E4150, func_001E
 | 3 | func_00210B60 (static), func_00210E40, func_00211A80 (tu_00210B60; the unit is all C) | study 328 Parts E, F | eleven GS words declared as arrays, func_00210CD0 static |
 | 3 | func_0023C070 (tu_0023BAE0; the unit is all C) | study 326 Part G | none |
 
-func_001DBBF0 (tu_001DB650) static too.
+func_001DBBF0 (tu_001DB650) must stay global (static breaks a caller).
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 4 | func_0025FFA0 (tu_0025CDA0; the unit is all C) | study 330 Part F | stale comments |
+| 4 | func_002C4DA0, func_002C7B50 (tu_002C2160; the unit is all C) | study 330 Part G | stale comments, one in StatePostBattle.c |
+| 4 | func_0021DBE0 (tu_0021DBE0), func_00329370 (tu_00327170); both units are all C | study 326 Part I | stale comments |
+| 4 | func_001AF1F0 (cmnparts), func_001D5740 (tu_001D5740); both units are all C | study 332 Part J | head comments; func_00104640's prototype stays local (its unit types the first parameter T104Up *, the callers void *) |
+| 4 | func_0033B6D0 (tu_0033B5C0; the unit is all C) | study 334 Part L | none |

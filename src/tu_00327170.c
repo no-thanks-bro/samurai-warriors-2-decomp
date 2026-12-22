@@ -30,7 +30,7 @@
 #include "PartsSugo6.h"     /* func_00292EA0, func_0029C000 */
 #include "tu_0017BFE0.h"    /* func_0017C150, func_0017C170 */
 #include "SeManager.h"      /* func_00244890 */
-#include "vu0.h"            /* vu0CopyVector (func_00329370, parked) */
+#include "vu0.h"            /* vu0CopyVector (func_00329370) */
 #include "tu_0028AFD0.h"    /* func_0028AFD0, func_0028C210 */
 
 /* ---- types ---- */
@@ -187,27 +187,27 @@ void func_00292F50(void);
 void func_00292FD0(void);
 void func_00293AB0(void);
 void func_0029BD70(void);
-void func_0029C020(void);                   /* PartsSugo6.c, asm */
+void func_0029C020(void);                   /* PartsSugo6.c */
 void func_0029C750(void);
-void func_00299BF0(u8 a);                   /* PartsSugo6.c, asm: the board UI mode */
+void func_00299BF0(u8 a);                   /* PartsSugo6.c: the board UI mode */
 int func_0029A830(int k);                   /* PartsSugo6.c (C since batch 239) */
 void func_001DB2E0(void);                   /* StateBattle.c */
 void func_001DB380(void);                   /* tu_001DB380? asm */
-void func_002E8B20(void);                   /* ModelSugo6.c, asm */
+void func_002E8B20(void);                   /* ModelSugo6.c */
 
 /* ---- this unit ---- */
-int func_00327170(void);
+static int func_00327170(void);
 int func_003271D0(void);
 int func_003271E0(void);
-int func_003271F0(void);
-u8 func_003277D0(int m);
-int func_00327840(void);
-int func_00327DB0(void);
-int func_00327EA0(void);
-int func_003283A0(void);
-int func_00328670(void);
-int func_00328850(void);
-int func_00328ED0(void);
+static int func_003271F0(void);
+static u8 func_003277D0(int m);
+static int func_00327840(void);
+static int func_00327DB0(void);
+static int func_00327EA0(void);
+static int func_003283A0(void);
+static int func_00328670(void);
+static int func_00328850(void);
+static int func_00328ED0(void);
 int func_00328F10(void);
 void func_00329210(void);
 void func_00329230(void);
@@ -232,7 +232,7 @@ static inline u32 t327_rand(void)
     (l)->f11 = (a);                                                                       \
     (l)->len = 0x3C;
 
-/* a lerp still running (func_003283A0, parked) */
+/* a lerp still running (func_003283A0) */
 static inline int t327_busy(T327Lerp *l)
 {
     if (l->len == 0) {
@@ -284,7 +284,7 @@ static inline int t327_sq_count(void)
 
 /* the number of pads in use */
 //@ func_00327170 0x327170
-int func_00327170(void)
+static int func_00327170(void)
 {
     int n = 0;
     int i;
@@ -313,7 +313,7 @@ int func_003271E0(void)
    the member T327_SB.n - the remainder guard of the unrolled first loop reloads it (a byte
    stored into a whole one-byte object is forwarded); the back test is pad_rep(). */
 //@ func_003271F0 0x3271f0
-int func_003271F0(void)
+static int func_003271F0(void)
 {
     int n = func_00327170();
     int i;
@@ -377,7 +377,7 @@ int func_003271F0(void)
 
 /* the first pad whose trigger bits meet m (5 = none) */
 //@ func_003277D0 0x3277D0
-u8 func_003277D0(int m)
+static u8 func_003277D0(int m)
 {
     int i;
 
@@ -400,7 +400,7 @@ u8 func_003277D0(int m)
    the loop, base + 0x1DC in the hoisted loop load); the pads as func_00327EA0's */
 
 //@ func_00327840 0x327840
-int func_00327840(void)
+static int func_00327840(void)
 {
     u32 rep = 0;
     u32 trig = 0;
@@ -497,7 +497,7 @@ int func_00327840(void)
 /* phase 2: when func_0029A830 says so, board UI mode 1, player D_0039C7D2's f04 = 5, the
    panels 2-4 faded in; next phase 1, else 2 */
 //@ func_00327DB0 0x327DB0
-int func_00327DB0(void)
+static int func_00327DB0(void)
 {
     T327Lerp *l;
 
@@ -525,7 +525,7 @@ extern u8 D_005C1CDC[];
 
 
 //@ func_00327EA0 0x327ea0
-int func_00327EA0(void)
+static int func_00327EA0(void)
 {
     u32 rep = 0;
     u32 trig = 0;
@@ -640,7 +640,7 @@ int func_00327EA0(void)
 extern u8 D_005C127A[];
 
 //@ func_003283A0 0x3283a0
-int func_003283A0(void)
+static int func_003283A0(void)
 {
     u32 m = 0;
     u32 i;
@@ -701,7 +701,7 @@ int func_003283A0(void)
 //@ func_00328670 0x328670
 #pragma push
 #pragma opt_rebuildconditionals off
-int func_00328670(void)
+static int func_00328670(void)
 {
     int i;
 
@@ -758,7 +758,7 @@ extern T327N D_0039C2A8;
    (the cast store into b would reload it); up as `x = old - 1; if (x < 4) x = 4;` with the
    `old >= 4` arm first (MAX gives other branches) */
 //@ func_00328850 0x328850
-int func_00328850(void)
+static int func_00328850(void)
 {
     int old = PS.f594;
     int done = 0;
@@ -857,7 +857,7 @@ int func_00328850(void)
 
 /* phase 9: the loading screen; when the file waits are done -> 10 */
 //@ func_00328ED0 0x328ED0
-int func_00328ED0(void)
+static int func_00328ED0(void)
 {
     if (!func_00102930(0)) {
         func_00355130();
@@ -987,5 +987,73 @@ void func_00329290(void)
     func_001BF590(1, 6, 8);
 }
 
-/* func_00329370: NON-MATCHING (96.9%:), best attempt in nonmatching/tu_00327170/func_00329370.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00329370);
+/* a square of the board tables: the big board's from 0, the small board's from 0x460 */
+static inline T327SqT *t327_sq(int i)
+{
+    const u8 *e;
+    if (G->size == 1) {
+        e = D_0038C9F0 + i * 14;
+    } else {
+        e = D_0038C9F0 + i * 14 + 0x460;
+    }
+    return (T327SqT *)e;
+}
+/* the same in two steps (keeps the arms as branches) */
+static inline T327SqT *t327_sq_step(int i)
+{
+    const u8 *e;
+    if (G->size == 1) {
+        e = D_0038C9F0 + i * 14;
+    } else {
+        e = D_0038C9F0 + i * 14;
+        e += 0x460;
+    }
+    return (T327SqT *)e;
+}
+
+/* The end of the sugoroku board's loading scene: sets the squares and their objects up and goes
+   to board UI mode 5, or frees the board's parts */
+//@ func_00329370 0x329370
+void func_00329370(void)
+{
+    int i;
+    int j;
+    QVec v;
+
+    if (D_0039C894.cur == 0x16) {
+        func_003550D0();
+        func_001DB380();
+        for (i = 0; t327_sq_count() > i; i++) {
+            G->sq[i].f0 = t327_sq(i)->f4;
+        }
+        func_002E8B20();
+        D_005C5C30.a[0]->f1D4 = 0;
+        D_005C5C30.a[1]->f1D4 = 0;
+        D_005C5C30.b[0]->f290 = 1;
+        D_005C5C30.b[1]->f290 = 1;
+        D_005C5C30.b[2]->f290 = 1;
+        D_005C5C30.b[3]->f290 = 1;
+        for (i = 0; t327_sq_count() > i; i++) {
+            v.x = 330.0f * t327_sq(i)->x;
+            v.y = 0.0f;
+            v.z = 330.0f * t327_sq(i)->z;
+            v.w = 1.0f;
+            vu0CopyVector(&(&D_005C5C30)->c[i]->pos, &v);
+            G->sq[i].f0 = t327_sq_step(i)->f4;
+        }
+        for (j = 0; j < 4; j++) {
+            for (i = 0; i < 3; i++) {
+                func_00289490(j, i);
+            }
+        }
+        PS.f588 = PS.f587;
+        PS.f587 = 5;
+        func_00299BF0(5);
+    } else {
+        func_0017C150();
+        func_00292FD0();
+        func_00292EA0();
+        func_0029C000();
+        func_0028C210();
+    }
+}

@@ -357,11 +357,11 @@ int func_003149E0(T2C2Cnt *c);
 void func_00314A70(T2C2Cnt *c);
 void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
 
-/* ---- this unit, defined later or still asm ---- */
+/* ---- this unit, defined later ---- */
 
 static int func_002C8EA0(void *a, CpBuf *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
-void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
-void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c);
+static void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);
+static void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c);
 static void func_002C44C0(T2C2Lv *a, T2C2Lv *b);
 static void func_002CBBD0(CpBuf *b, int v, int k);
 static void func_002C4840(T2C2Lv *a, T2C2Lv *b);
@@ -547,7 +547,7 @@ void func_0030C740(int x, int y, int w, int h, int z, int a);
 #define T2C2_ENT(b) ((CpEnt *)((u8 *)(b) + 0x10))
 
 //@ func_002C2AA0 0x2c2aa0
-void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f)
+static void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f)
 {
     int i;
     if (f == 1) {
@@ -1033,8 +1033,52 @@ static int func_002C4CB0(int ch, int k, u32 v)
     return 0;
 }
 
-/* func_002C4DA0: NON-MATCHING (85.1% (join padding + scheduling)), best attempt in nonmatching/tu_002C2160/func_002C4DA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C4DA0);
+typedef struct { int v[10]; } T2C2I10;
+typedef struct { int x, y; } T2C2XY;
+typedef enum { T2C2_OFF, T2C2_ON } T2C2Sw;
+extern T2C2I10 D_0036D0D0;      /* .data the ten limits */
+extern T2C2XY D_0038E730[2];    /* .rodata the places of the numbers */
+extern T2C2XY D_0038E740[2];
+extern T2C2XY D_0038E750[8];
+extern T2C2XY D_0038E790[8];
+
+/* draws the numbers of a result page: two totals, eight values and, when the total changed, the
+   eight differences */
+//@ func_002C4DA0 0x2c4da0
+static void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c)
+{
+    T2C2I10 t = *(T2C2I10 *)&D_0036D0D0;
+    int i;
+    int f;
+    for (i = 0; i < 2; i++) {
+        switch (mode) {
+        case 0:
+            f = func_002C4CB0(c, t.v[i], b[i]) ? T2C2_ON : T2C2_OFF;
+            func_00314660(b[i], f, D_0038E740[i].x, D_0038E740[i].y, 0, 0xE, 0xE, 0x80, 0);
+            break;
+        case 1:
+            f = func_002C4BC0(c, t.v[i], b[i]) ? T2C2_ON : T2C2_OFF;
+            func_00314660(b[i], f, D_0038E730[i].x, D_0038E730[i].y, 0, 0xE, 0xE, 0x80, 0);
+            break;
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        switch (mode) {
+        case 0:
+            f = func_002C4CB0(c, t.v[i + 2], b[i + 2]) ? T2C2_ON : T2C2_OFF;
+            break;
+        case 1:
+            f = func_002C4BC0(c, t.v[i + 2], b[i + 2]) ? T2C2_ON : T2C2_OFF;
+            break;
+        }
+        func_00314810(b[i + 2], f, D_0038E750[i].x, D_0038E750[i].y, 0, 0xE, 0xE, 0x80, 0);
+    }
+    if (b[0] - a[0] != 0) {
+        for (i = 0; i < 8; i++) {
+            func_002C2E40(b[i + 2] - a[i + 2], 0, D_0038E790[i].x, D_0038E790[i].y, 0, 0xE, 0xE, 0x80, 0);
+        }
+    }
+}
 
 //@ func_002C50D0 0x2C50D0
 static void func_002C50D0(void)
@@ -1797,8 +1841,50 @@ void func_002C7350(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
     D_0047C0B8[0] = 1;
 }
 
-/* func_002C7B50: NON-MATCHING (97.3% (two if-join padding nops)), best attempt in nonmatching/tu_002C2160/func_002C7B50.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7B50);
+/* draws the item page: the item the player got, four rows of the record list, the list buttons
+   and the scroll bar */
+//@ func_002C7B50 0x2c7b50
+void func_002C7B50(void *a, CpBuf *b, CpBuf *c, u8 row, u8 pos, u8 f, int g, T2C2A *h, T2C2List *l,
+                   u8 j)
+{
+    s16 r[4];
+    u8 fl;
+    u8 buf[0x80];
+    int done;
+    int hide;
+    int top;
+    int i;
+    T2C2Sw sel;
+    int idx;
+    int y;
+    done = func_001B4EF0(&W.lerp[30], r, &fl, 0, 1.0f) ? 0 : 1;
+    W.f38C = done;
+    if ((done || g != 4) && (done || r[2] >= W.lerp[30].cur[2]) && (!W.f390 || W.lerp[30].tgt[2] < r[2])) {
+        hide = (r[2] < W.lerp[30].cur[2] || r[2] == 0) ? 1 : 0;
+        func_00316E10(a, b, r[0], r[1], r[2], r[3], 0, &h->e[j], 0, hide);
+        if (!hide) {
+            func_00120820(buf, D_00388EC0[0x20E], j + 1, h->n);
+            func_0030B610(buf, r[0] + 0xD8, r[1] + 6, 0, 0, 6, 16.0f);
+        }
+    }
+    top = pos - row;
+    for (i = 0, idx = top, y = 0x4E; i < 4; i++, idx++, y += 0x42) {
+        sel = i == row && g == 3;
+        if (i == row) {
+            done = (func_001B4EF0(&W.lerp[29], r, &fl, 0, 1.0f) ? 0 : 1);
+            W.f38C = done || W.f38C;
+            func_002C3610(a, b, c, r[0], y, 0, &l->it[(u32)idx], sel);
+        } else {
+            func_002C3610(a, b, c, 0xF6, y, 0, &l->it[(u32)idx], sel);
+        }
+    }
+    if (g == 2 || g == 3) {
+        func_002C2AA0(c, D_0036D010, 2, f, 0, 1);
+    } else if (g == 4) {
+        func_002C2AA0(c, D_0036D010, 2, f, 0, 0);
+    }
+    func_001A8860(0x1E0, 0x4E, 0, 0x10, 0x106, 0x80, 8, 4, top, 0);
+}
 
 /* the description box of item id (< 0x28: an item with its name plate; 0x28..0x34: the
    specials, two of them print a number of W.f36C into the text); a and b are not used. The
