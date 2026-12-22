@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–310
-(fifty-six checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–318
+(fifty-eight checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -471,6 +471,20 @@ and the files are its to apply; a list part ("which parked functions have a new 
 costs 0.5M and writes the next study item - give it the newer idioms to read against
 the parked headers, not a similarity filter.
 
+The sitting of batches 301–318 (two rounds): 6.22 points for 19.3M (3.1M a point), 24 of
+24 fresh functions and 28 parked ones. What it adds: **when the user names more than one
+round, a lane that has finished its items of the round starts the next round's item at
+once** (write it into the queue, commit, launch) - the checkpoint between the rounds is
+then made when the slower lane ends, on what has reported; **an apply part is written
+into the running real-build item whenever a study part reports a fix file of a unit the
+study has left** (say in the launch message which files in `staging/` are the session's
+and which belong to the running study); **a task that ends without a hand-back report**
+while `git status` shows its files modified was still in its commit check - send it one
+message (`SendMessage` to its id: finish the commit, hand in the report) and wait; **the
+part ticks of `docs/queue.md` land in whichever commit runs next**, also the main
+session's `--only docs/queue.md` commit - check `git status -sb` before that commit and
+expect the other lane's tick in it.
+
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
 The interval is the user's number (2026-11-28: every 4 batches; 6 was too many, every
@@ -755,6 +769,9 @@ When the user says stop, wrap up, or that the usage limit is near:
 - 2026-12-22, the same chat, after that stop: "Continue for one more round / checkpoint" —
   items 297, 299, 308 and 310 (no cut-off), the checkpoint and the full handoff; 301 /
   312 were not started. Option A stays.
+- 2026-12-22, the same chat, after that stop: "continue for 2 rounds" — items 301, 303, 312,
+  314, a checkpoint without a stop, items 305, 307, 316, 318, the checkpoint and the full
+  handoff; 309 / 320 were not started. Option A stays.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

@@ -13,12 +13,12 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 310 (2026-12-22; 83.357%, 4735 functions, 238 C units;
-`tools/verify.sh --clean` PASS). Stopped after it on the user's word (one more round);
-nothing is running. The seven rounds since the process changes are measured in the last
+Last checkpoint: after batch 307 (2026-12-22; 89.576%, 4787 functions, 238 C units;
+`tools/verify.sh --clean` PASS). Stopped after it on the user's word (two rounds);
+nothing is running. The nine rounds since the process changes are measured in the last
 sections of `docs/process_review.md`. Nothing waits outside the build (`staging/` holds
-no file): every point of progress is a new match - 239 functions are left
-(`tools/next.py`: 31 never tried, 200 parked, 8 others).
+no file): every point of progress is a new match - 187 functions are left
+(`tools/untried.py`: 7 never tried, 172 parked, 8 others).
 
 How the lanes run (playbook §2):
 - Workers are launched with `subagent_type: "decomp-worker"` (12k tokens of fixed context
@@ -41,8 +41,8 @@ How the lanes run (playbook §2):
 - One real-build session at a time; one harness session at a time. **The two lanes never
   work in the same unit at the same time** (a fix file is checked against the unit as it
   is in `src/`): the queue gives each lane its own units.
-- Next: 301 Part A (real build) and 312 Part A (harness) together. Real-build lane: 301 →
-  303. Harness lane: 312 → 314. The next checkpoint is after 301, 303, 312 and 314.
+- Next: 309 Part A (real build) and 320 Part A (harness) together. Real-build lane: 309 →
+  311. Harness lane: 320 → 322. The next checkpoint is after 309, 311, 320 and 322.
 - A study's fix files (`staging/fixes/`) and improved parked versions
   (`staging/improved/`) are put in by a real-build part of their own
   (`tools/check_fixes.py --apply`, then `tools/check_parked.sh` on the unit's parked
@@ -62,7 +62,16 @@ How the lanes run (playbook §2):
   function that calls the same callees, and only then the twin `tools/next.py` names (in
   the round of batches 293–306 the named twin of another unit was the model in none of
   seven parts; the unit's own functions were). With a model 28 of 28 matched in the
-  rounds of batches 283–310; without one 0 of 3.
+  rounds of batches 283–310; without one 0 of 3. In the rounds of batches 301–318 all 24
+  fresh functions matched, each in one session.
+- **A sibling of nearly the same size is written as a copy of the matched one** (the
+  report names it: "0.93 / 0.99 by opcodes"); the second of such a pair cost 0.2–0.3M
+  (batch 303 Part D, batch 305 Part D).
+- **A lane that ends its round early starts its next item at once** when the user has
+  named more than one round; with one round it rests (playbook §3).
+- **A study's last part and the apply part**: the main session writes an apply part into
+  the running real-build item as soon as a study part reports a fix file whose unit the
+  study has left; fix files of the study's current unit wait.
 - **A lead a report names for a function of the item's own unit becomes a part of that
   item at once** (round of batches 297–310: three such parts, three matches, 0.2–0.5M
   each). A part stopped by its form cap two instructions short, with the next step
@@ -74,11 +83,7 @@ How the lanes run (playbook §2):
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it. If the user names a
   number of rounds or batches, write it here at the start.
-**This sitting (user, 2026-12-22): two rounds - items 301, 303, 312 and 314, a checkpoint,
-four more items, then the checkpoint and the full handoff; a third round is not started.**
-Round one (301, 303, 312, 314) ended with the checkpoint after batch 303 (2026-12-22); round two is 305, 307, 316 and 318.
-
-Next free batch numbers: **309** (real-build lane, odd numbers), **320** (harness lane).
+Next free batch numbers: **313** (real-build lane, odd numbers), **324** (harness lane).
 
 ---
 
@@ -119,170 +124,54 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [x] 301 | real build | one fresh function and the parked ones of three units that now have a model
+### [ ] 309 | real build | parked sweeps, then tu_00147B30: one parked function with a twin and its two fresh ones
 
-Needs nothing but this lane's order (one real-build agent at a time). Each part: its
-function(s) with the named lead; a fresh function goes `tools/card.py` first and at most
-ten runs, a parked one three forms at most (not matched: the best version over the
-parked file, the next step in its header). Read the diff at each step and the compiler's
-stages (`tools/regwhatif.py --keep`, `--passes`) for an order or numbering miss. Units of
-this item: tu_0027C110, tu_00260250, tu_0019E2E0 (the harness lane stays out). First
-part: standing line 3.
+Needs nothing but this lane's order (one real-build agent at a time). A fresh function
+goes `tools/card.py` first (its "same unit" and "nearest parked" lines name the model)
+and gets at most ten runs; a parked one three forms at most (not matched: the best
+version over the parked file, the next step in its header). Every loop end is looked at
+for `slt at` first: such a test is written `n > i`, without the rotateloops pragma
+(`docs/notes/batch305.md`, Part B). Units of this item: tu_00147B30, and in Part A the
+units of the parked files the sweep matches (the harness lane's units of items 320 / 322
+are left out of the sweep).
 
-- [x] Part A: func_00281FD0 (tu_0027C110, 0x1700, fresh - the unit's last untried
-  function): model func_00281420 of the same unit, matched in batch 299 Part C - it uses
-  the same two messages D_003964A8 / D_003964AC (`T27_PAY`, `t27_b5`, the sell steps), the
-  enum index for "the record's address made again", and the pad inlines `t27_on` /
-  `t27_ok` / `t27_oktrig` / `t27_human` (`docs/notes/batch299.md`, Part C;
-  `docs/notes/batch297.md`, Part C).
-- [x] Part B: func_00267350 (tu_00260250, 0xCE0, parked at 87.6%): written again as a
-  copy of its twin func_00264A70 (matched in batch 299 Part D: the same draw at the other
-  screen place) with its own constants - not a patch of the parked file. The twin's u8
-  inlines close the `slt v1` / `slt at` difference its header lists
-  (`docs/notes/batch299.md`, Part D).
-- [x] Part C: func_00280960 (tu_0027C110, 0x400, 95.3%), then func_00280520 (0x440,
-  95.5%) - one lead: the original loads the board size once and tests it twice; pass the
-  size as an argument of the unit's `t27_cells` / `t27_cellsu` inlines, as func_0032AD30
-  (tu_00329680) does with `t329_cells(D_005C127A.size, k)` (`docs/notes/batch310.md`,
-  Part C, lead 2).
-- [x] Part D: func_00285670 (tu_0027C110, 0x2D0, 89.0%), then func_00284FB0 (88.6%) -
-  the same lead as Part C (size loaded twice; in the second a square read twice), and
-  the pad inlines of batch 297 Part C, which read the same pad byte (lead 3).
-- [x] Part E: func_001A0580 (tu_0019E2E0, parked at 91.1%): four separate small misses,
-  three with a lead not tried - in the header of its parked file
-  (`docs/notes/batch297.md`, Part E).
+- [ ] Part A (tools, no new decomp by hand): `tools/sweep_parked.py --class order --min
+  85` and `--class code,flow --min 95`, one seed each (batch 307 Part E ran order / regs
+  above 95%: 2 of 17 order files matched, 0 of 11 regs); what matches goes in, a table
+  of the rest in the notes. Then the two parked Stage files that `docs/parked_triage.md`
+  lists as 100% and `WAITS` (func_00195130, func_001954B0): read what they wait for and
+  put them in if it is there now. Then `docs/parked_triage.md` rebuilt.
+- [ ] Part B: func_0014DDB0 (tu_00147B30, 0x5E0, parked at 78.3%): written again as a
+  copy of its twin func_0014DBB0 (in the build since batch 305 Part A: the enum second
+  name, `!(hi < idx)`, the key order idx, n, cnt, q); its two tables follow the unit's
+  `.rodata` range directly - widen it to 0x376DF0 (`docs/notes/batch305.md`, Part A).
+- [ ] Part C: func_0014EAC0 (tu_00147B30, 0x9D0, fresh).
+- [ ] Part D: func_00149B00 (tu_00147B30, 0x3C60, fresh - the largest function left):
+  ten runs, then `| CONTINUE` once if it stands above 85%; a second continuation only
+  above 95%.
 
-- [x] Part F (apply; the main session launches it between two other parts, once study
-  312 Part E has reported - PartsSugo6 is the study's unit until then): standing line 3
-  on the PartsSugo6 fix files of study 312, in two commits. First the plain ones in one
-  group: func_002933F0 (Part A), func_002952B0 (Part D), func_0029B250 (Part B - its
-  header names four edits made first: func_0028D090's float parameters before its
-  trailing ints, func_0029A5C0 `static int`, `dpmul = 0x1251C0` in
-  `config/symbol_addrs.txt`, the unit's `.data` end 0x36CB50 and `.sdata` end 0x39C190)
-  and Part E's file if it has no data edit. Then alone, so that a sha1 miss names it:
-  func_0029C7A0 (Part C - a wider `.rodata` range for its two jump tables, one
-  `INCLUDE_RODATA` line for the shared vector `D_0038D300` and a type change on that
-  extern; fallback: the function stays asm and the fix file waits, with the reason in
-  the notes). Details: the fix files' headers and `docs/notes/batch312.md`. Then
-  `tools/check_parked.sh` on the unit and the idioms of the notes into the guide. A fix
-  file of MotionManager belongs to the running study.
+Notes → `docs/notes/batch309.md`.
+Commit: `tools/commit_batch.sh build 309 "<what>"` — a commit per part.
 
-Notes → `docs/notes/batch301.md`.
-Commit: `tools/commit_batch.sh build 301 "<what>"` — a commit per part.
+### [ ] 311 | real build | the fix files of studies 320 / 322, and two list parts
 
-### [x] 303 | real build | three tool fixes, then fresh functions of tu_002691D0, one a part
+Needs: 309 ticked. Units of this item: those of the fix files (never a unit the running
+study is in), and in Parts A / B the units of the parked files they match.
 
-Needs: 301 ticked (one real-build agent at a time). Parts B–D: one function from the
-asm, `tools/card.py` first, at most ten runs. Their models are the unit's own matched
-functions - the card's "same unit" and "nearest parked" lines; func_0026F750 and
-func_0026EBA0 (the KO counters, `docs/notes/batch295.md`, Parts A / E) are the newest.
-Units of this item: tu_002691D0.
+- [ ] Part A: `.rodata` tables declared without `const` in `include/` (D_0039B550,
+  D_0039BE40, D_0039BE60, D_00378680 and what a search adds - batch 318 Part F matched
+  func_00288190 by one `const`): for each table the parked functions that read it, one
+  run each with the table const (the edit goes in only with a match, and then every unit
+  that uses the table is checked). A table of the results in the notes.
+- [ ] Part B: parked files that carry a `#pragma` (`grep -l "#pragma" nonmatching/`): one
+  run each without it and with the newest form its header's residual points to (batch 305
+  Part B: `opt_rotateloops off` had held two files at 87% and hidden the right form). At
+  most twelve files, the highest scores first; a table in the notes.
+- Apply parts: the main session writes them here as studies 320 / 322 report fix files
+  (standing line 3).
 
-- [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
-  every unit must still pass), then `docs/parked_triage.md` rebuilt. First: standing
-  line 3.
-- [x] Part B: func_002696A0 (tu_002691D0, 0xB10).
-- [x] Part C: func_0026B840 (tu_002691D0, 0x1990).
-- [x] Part D: func_0026D1D0 (tu_002691D0, 0x19D0).
-
-1. `tools/check_fixes.py --apply` still drops a comment that stands directly below the
-   `//@` tag of a fix file (batch 297 Part F; batch 299 Part A fixed the one below the
-   header).
-2. `tools/card.py`, "nearest parked in the unit": a parked sibling that shares most of
-   the function's callees is named whatever its branch similarity (batch 299 Part D:
-   func_00267350 shared 6 of 7 callees and was shown only as "best 0.47").
-3. `tools/check_parked.sh --unit U` without file names runs every parked file against U
-   (163 false BROKEN lines): take the unit's own directory then.
-
-- [x] Part E (apply; run first, before Part A): standing line 3 on study 314's fix
-  files, one group: tu_001E2F60 func_001E73A0, im_manager func_00223EB0 (the unit's
-  comments that go stale are listed in `docs/notes/batch314.md`, Part A), sc_ctrl
-  func_00188660 and func_00188A20 (static candidates: `tools/static_scan.py`),
-  tu_0033BE60 func_0033DA40 (stays global), tu_002ED2E0 func_002EE2A0 (static
-  candidate; the unit's head comment goes stale), tu_0031EF00 func_0031F300. None needs
-  an edit outside its function. Then `tools/check_parked.sh` on those units and the
-  idioms of `docs/notes/batch314.md` Parts A-E into the guide. **Leave every
-  MotionManager file in `staging/fixes/` / `staging/improved/` alone** (the running
-  study's unit; Part F applies them).
-- [x] Part F (apply; the main session launches it once study 314 Part F has reported):
-  MotionManager func_00174ED0 (study 312 Part F - first the edit its header names: the
-  draw-list type `Mm10` gets a float as its first word and moves above func_00174150
-  with eight externs) and what study 314 Part F left for func_00172DD0; the idioms of
-  `docs/notes/batch312.md` Part F and `docs/notes/batch314.md` Part F into the guide.
-
-- [x] Part G (apply; the main session launches it between two other parts): the four
-  SceneTitle fix files of study 316 Parts A-D in one group (func_0029E680, func_0029F470,
-  func_0029ECB0, func_002A11B0). First the edits their headers name: the typedef `StV3`
-  with the extern line of `D_0038D3D0` / `D_0038D430` and `st_fmax` move up in the unit;
-  func_002A7610 takes its floats before the two trailing ints - in its definition and
-  a prototype (no C function calls it yet; `docs/notes/batch316.md`, Part C). Then
-  `tools/check_parked.sh` on the unit and the idioms of the notes into the guide. A fix
-  file of cmnparts or tu_001652F0 belongs to the running study.
-
-- [x] Part H (apply; the main session launches it between two other parts): standing
-  line 3 on study 316's last fix files, two commits. First cmnparts in one group:
-  func_001B04F0 (its prototype in `src/cmnparts.c` becomes `int ... u32 *out ...` first),
-  func_001AF990 and func_001AFF60 (two prototype edits first; func_001AF990 static) -
-  the exact lines are in the fix files' headers and `docs/notes/batch316.md`, Parts E /
-  G; `staging/improved/cmnparts__func_001B0150.c` (96.8%) over its parked file. Then
-  alone: tu_001652F0 func_00166280 - the unit's row in `config/units.csv` gets the
-  `.rodata` range 0x376ED0-0x376EF0 (its jump table from C); the function stays global.
-  Then `tools/check_parked.sh` on both units and the idioms of `docs/notes/batch316.md`
-  Parts E-G into the guide.
-
-Notes → `docs/notes/batch303.md`.
-Commit: `tools/commit_batch.sh build 303 "<what>"` — a commit per part.
-
-### [x] 305 | real build | study 318's fix files, then tu_002691D0: its two parked files and one giant (second round of the sitting)
-
-Needs: 303 ticked (one real-build agent at a time). Units of this item: SceneTitle,
-tu_001FEBA0, tu_002EC250, tu_00147B30, MotionManager, tu_0019E2E0 (Part A, all left by
-study 318) and tu_002691D0. A file in `staging/` of tu_0027C110, tu_00300360 or
-StateConfig belongs to the running study (318 Parts F / G) - item 307 applies those.
-
-- [x] Part A (apply): standing line 3 on the fix files of study 318 Parts A-E, a commit
-  per group, each promoted so that a sha1 miss names it (`docs/notes/batch318.md` has the
-  exact rows and lines):
-  1. SceneTitle func_002A1970 alone - first the unit's `config/units.csv` row gets the
-     `.sdata` range 0x39C190-0x39C198 (Part A's notes; the build with it has not been run).
-  2. tu_001FEBA0 func_001FF360 (static; brings `#include "vu0.h"` and one extern).
-  3. tu_002EC250 func_002EC600, tu_00147B30 func_0014DBB0 and func_00147B90 - the new
-     `.rodata` ranges of both units first (Part C's notes; three jump tables from C).
-  4. MotionManager func_00177CB0 and tu_0019E2E0 func_001A0380 (no config change; both
-     units are then all C - their head comments; `D_0037A34F` has two local externs).
-  Then `tools/check_parked.sh` on those units and the idioms of the notes into the guide.
-- [x] Part B: the parked func_00276CA0 (87.1%) and func_00277330 (85.0%) of tu_002691D0,
-  three forms each at most: a value set in the main loop's for-init after the counter
-  (batch 303 Part B's form - `docs/notes/batch303.md`, Parts B / C), then
-  `tools/order_sweep.py` (batch 303 Part D) on the best version.
-- [x] Part C: func_00270C00 (tu_002691D0, 0x2EA0, fresh): `tools/card.py` first; the
-  models are func_0026B840 / func_0026D1D0 (batch 303 Parts C / D: start from a copy of
-  the nearer one if the card's opcode similarity is above 0.8) and the unit's VU0
-  inlines. At most ten runs, then `| CONTINUE` once if it stands above 90%.
-- [x] Part D: func_00273AA0 (tu_002691D0, 0x2EE0, fresh): as Part C; look at Part C's
-  result first (the two are neighbours of nearly the same size).
-
-Notes → `docs/notes/batch305.md`.
-
-### [x] 307 | real build | fresh functions of four units, one a part; study 318's last files (second round of the sitting)
-
-Needs: 305 ticked. Parts A-D: one never-tried function from the asm, `tools/card.py`
-first (its "same unit" and "nearest parked" lines name the model), at most ten runs.
-Units of this item: Bullet, ScenePreBattle, StgAmbient, tu_0020A1F0; Part E: what study
-318 Parts F / G left.
-
-- [x] Part A: func_001B3A90 (Bullet, 0xFA0).
-- [x] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
-- [x] Part C: func_0021EB30 (StgAmbient, 0xA20).
-- [x] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).
-- [x] Part E (apply; the main session launches it between two other parts once study 318
-  has ended): standing line 3 on what study 318 Parts F / G left for tu_0027C110
-  func_00288190, tu_00300360 func_00309C20 and StateConfig func_001EB700; then
-  `tools/order_sweep.py`, two seeds each, on the parked files above 95% that
-  `docs/parked_triage.md` lists in class order or regs - a table of the results in the
-  notes (does the tool pay off outside the function it was made for?).
-
-Notes → `docs/notes/batch307.md`.
+Notes → `docs/notes/batch311.md`.
+Commit: `tools/commit_batch.sh build 311 "<what>"` — a commit per part.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.
@@ -304,143 +193,67 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [x] 312 | harness-only (study) | fresh functions from the asm, one a part
+### [ ] 320 | harness-only (study) | the five fresh functions outside tu_00147B30, one a part
 
 Needs nothing but this lane's order (one harness session at a time). Each part: one
 function of a C unit that is still `INCLUDE_ASM` and was never tried - `tools/card.py`
 first; write it in the form of its model (a matched or parked sibling of its unit first -
 the card's "same unit" and "nearest parked" lines - then a C function that calls the same
 callees, and only then the twin); a store-blast switch goes through `tools/case_stores.py
---draft` and the model's inlines; at most ten runs; checked standalone against the unit
-(`tools/mwcc_try.py`, then `tools/check_fixes.py` on the fix file). Matched →
-`staging/fixes/<Unit>__func_XXXXXXXX.c`; its header opens with one short sentence of
-what the function does, then names every edit outside the function (a data range, a
-linkage, a prototype, an `#include`). Not matched → `staging/improved/<Unit>__func_XXXXXXXX.c`
-with what is left and the next step in its header. Units of this item: PartsSugo6,
-MotionManager (the real-build lane stays out).
+--draft` and the model's inlines; every loop end with `slt at` is written `n > i`; at
+most ten runs; checked standalone against the unit (`tools/mwcc_try.py`, then
+`tools/check_fixes.py` on the fix file). Matched → `staging/fixes/<Unit>__func_XXXXXXXX.c`;
+its header opens with one short sentence of what the function does, then names every
+edit outside the function (a data range, a linkage, a prototype, an `#include`). Not
+matched → `staging/improved/<Unit>__func_XXXXXXXX.c` with what is left and the next step
+in its header. Units of this item: SceneStageSel, tu_0017DAE0, tu_0030BFF0, tu_001B5390
+(the real-build lane stays out).
 
-- [x] Part A: func_002933F0 (PartsSugo6, 0x6C0). The unit's newest match is
-  func_00299650 (study 308 Part D: the two-level pad test, the `psp_clamp` noreorder
-  clamp, a second pointer to the camera block - `docs/notes/batch308.md`, Part D).
-- [x] Part B: func_0029B250 (PartsSugo6, 0x7C0).
-- [x] Part C: func_0029C7A0 (PartsSugo6, 0x8E0).
-- [x] Part D: func_002952B0 (PartsSugo6, 0x9F0).
-- [x] Part E: func_00293B70 (PartsSugo6, 0xA20).
-- [x] Part F: func_00174ED0 (MotionManager, 0x1AD0 - the unit's last untried function):
-  models func_00174150, func_001718D0 and func_00173380 of the same unit, matched in
-  study 308 (`docs/notes/batch308.md`, Parts A–C: a separate `int r` for each block, the
-  five index forms, the rider select).
+- [ ] Part A: func_002B1D00 (SceneStageSel, 0x1290).
+- [ ] Part B: func_002B2F90 (SceneStageSel, 0x14D0; look at Part A's result first).
+- [ ] Part C: func_0017DAE0 (tu_0017DAE0, 0x1BE0 - the unit's first function).
+- [ ] Part D: func_0031B3D0 (tu_0030BFF0, 0x1DA0).
+- [ ] Part E: func_001BBBA0 (tu_001B5390, 0x1EF0; the unit's `t1b5_scr` / `T1B5_PT`
+  corner code, the same as SceneTitle's `st_scr` / `ST_PT`).
 
-Notes → `docs/notes/batch312.md`.
-Commit: `tools/commit_batch.sh study 312 "<what>" staging/fixes/<each fix file>
+Notes → `docs/notes/batch320.md`.
+Commit: `tools/commit_batch.sh study 320 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [x] 314 | harness-only (study) | parked functions with a lead from study 310's lists, one lead a part
+### [ ] 322 | harness-only (study) | parked functions with a lead from the rounds of batches 301-318, one lead a part
 
-Needs: 312 ticked (one harness session at a time). Each part names its function(s), what
+Needs: 320 ticked (one harness session at a time). Each part names its function(s), what
 is left and the form to try; three forms at most, then save the best version with the
-next step and stop (a part that stops two or three instructions short says so in
-`NEEDS FABLE`). Copy the parked file to `scratch_b314/`; keep the compiler's stages
-(`tools/regwhatif.py --keep DIR`, `--passes`) and read them before writing a form. The
-leads are written out in `docs/notes/batch310.md`, Part C. Matched → `staging/fixes/`;
-better → `staging/improved/`; no gain → one header line in the notes.
+next step and stop. Copy the parked file to `scratch_b322/`; keep the compiler's stages
+(`tools/regwhatif.py --keep DIR`, `--passes`) and read them before writing a form; rule
+out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). Matched →
+`staging/fixes/`; better → `staging/improved/`; no gain → one header line in the notes.
 
-- [x] Part A: func_001E73A0 (tu_001E2F60, 0x6E0, 96.6%), then func_00223EB0 (im_manager,
-  0x2F0, 90.4%) - lead 1: the max.s / min.s clamp as one asm statement between `VU0_NR`
-  and `VU0_RE`, as `psp_clamp` in `src/PartsSugo6.c` (the parked header's note that MWCC
-  refuses an asm naming %0 twice is out of date).
-- [x] Part B: func_00188660 (sc_ctrl, 93.7%), then its twin func_00188A20 (87.0%): no
-  `#pragma opt_rebuildconditionals off`; `live` and the 0 / 1 index w as enum `?:`
-  selects (batch 295 Part B's step; batch 299 Part B: an enum-typed local for a bound).
-- [x] Part C: func_0033DA40 (tu_0033BE60, 0x710, 88.5%) - lead 4: the original loads
-  sq[i] again after the sort's inner loop; a volatile read in the swap, as func_0033D680
-  of the same unit.
-- [x] Part D: func_002EE2A0 (tu_002ED2E0, 0x790, 91.7%) - lead 5: its slices through an
-  inline like `tbf_sl(p, t, c, uv0, uv1, x, y, w, h, z)` of func_0030DCC0
-  (tu_0030BFF0), which computes `x + w` and `y + h` in its body.
-- [x] Part E: the member view `D_004DEAB0.f4310` (batch 295 Part C) on the three small
-  parked functions whose own diff shows a miss at that read - func_0031F300
-  (tu_0031EF00, 77.7%), func_001941E0 (Stage, 91.0%), func_00199120 (tu_00197AB0, 98.5%:
-  the views of D_004E2DF0 and D_004E2DC4 both at once) - one run each, no other file.
-- [x] Part F: func_00172DD0 (MotionManager, parked at 74.4%): its difference (3), the
-  rider select, in the form func_00173380 needed (`docs/notes/batch308.md`, Part A);
-  its hoisted loop start with a separate local for each block (Part B). Needs 312 Part F
-  reported (the same unit).
+- [ ] Part A: func_002AC6E0 (SceneCharaSel, 0xE40, 68.5%): its two loops
+  `for (i = 0; i < w->n; i++)` end with `slt at` in the original - write `w->n > i`, no
+  rotateloops pragma (`docs/notes/batch305.md`, Part B).
+- [ ] Part B: func_00277A00 (tu_002691D0, 48.8% - the unit's last asm function): below
+  60%, so written again from the asm in the forms of func_00276CA0 / func_00277330 (the
+  digit loops with `n > j`) and func_00270C00 (the division in the loop head,
+  `i++, a /= 10`) - `docs/notes/batch305.md`, Parts B / C.
+- [ ] Part C: func_001B0150 (cmnparts, 0x100, 96.8%): its own parameter order, or a
+  third place of the scales in func_001AF990's prototype (its header says it in full;
+  func_001AFF60 must still match). Then func_001B4B70 (Bullet, 85.7% - the unit's last
+  asm function): its parked file has its own types; move it to the unit's types
+  (`BulletOwner *`, the forms of func_001B3A90 - `docs/notes/batch307.md`, Part A) first.
+- [ ] Part D: func_0021F9B0 (StgAmbient, 99.6%), then func_002210F0 (96.2%) - the unit's
+  last two: the forms of func_0021EB30 (batch 307 Part C; the 16-byte vector template is
+  one vector, not a matrix).
+- [ ] Part E: the `vu0CopyVector` lead of study 318 Part D on the parked loops whose
+  header says constants are not hoisted and whose body has a 16-byte struct assignment
+  (a grep of `nonmatching/` headers for "hoist"): one run each, four files at most.
+- [ ] Part F: the member lead of study 318 Part G on parked `[regs]` functions where two
+  `lui`s of neighbouring `.bss` bytes are swapped (the bytes stored as members of one
+  global, one value read into a local first): find them with a scan of the parked diffs,
+  one run each, four files at most; func_001EA8C0 and func_001EAAB0 (StateConfig) first.
 
-Notes → `docs/notes/batch314.md`.
-Commit: `tools/commit_batch.sh study 314 "<what>" staging/fixes/<each fix file>
-staging/improved/<each file>` — a commit per part.
-
-### [x] 316 | harness-only (study) | fresh functions from the asm, one a part (second round of the sitting)
-
-Needs: 314 ticked (one harness session at a time). Launched before the checkpoint
-because the harness lane finished its round early (playbook §3); it counts for the
-sitting's second round. Every part exactly as the opening paragraph of item 312 says
-(one never-tried function, `tools/card.py` first - its "same unit" and "nearest parked"
-lines name the model -, at most ten runs, matched → `staging/fixes/`, not matched →
-`staging/improved/` with the next step). Units of this item: SceneTitle, cmnparts,
-tu_001652F0 (the real-build lane stays out).
-
-- [x] Part A: func_0029E680 (SceneTitle, 0x630).
-- [x] Part B: func_0029F470 (SceneTitle, 0x690; it and Part A share the twin
-  func_00311390 of tu_0030BFF0.c - look at each other's result first).
-- [x] Part C: func_0029ECB0 (SceneTitle, 0x7C0).
-- [x] Part D: func_002A11B0 (SceneTitle, 0x7C0).
-- [x] Part E: func_001B04F0 (cmnparts, 0x620).
-- [x] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
-  tu_00151020.c - func_00156EB0 and the unit's pad-field macros, `docs/notes/batch289.md`).
-
-- [x] Part G (a lead of Part E; three forms at most): func_001AF990 (cmnparts, parked at
-  83.2%) - it has the register problem that func_001B04F0's first idiom closed, the form
-  its own header names as untried (`docs/notes/batch316.md`, Part E; check against the
-  unit together with Part E's fix file and its prototype edit). If it matches: one run
-  each on the parked func_001AFF60 and func_001B0150 (90.8%), whose headers blame this
-  callee not being static C.
-
-Notes → `docs/notes/batch316.md`.
-Commit: `tools/commit_batch.sh study 316 "<what>" staging/fixes/<each fix file>
-staging/improved/<each file>` — a commit per part.
-
-### [x] 318 | harness-only (study) | two fresh functions with a model, then parked functions with a lead (second round of the sitting)
-
-Needs: 316 ticked (one harness session at a time). Fresh parts (A, B) as the opening
-paragraph of item 312 says; parked parts (C-G) as the opening paragraph of item 314 says
-(three forms at most, the compiler's stages first, matched → `staging/fixes/`, better →
-`staging/improved/`). Units of this item: SceneTitle, tu_001FEBA0, tu_002EC250,
-tu_00147B30, MotionManager, tu_0019E2E0, tu_0027C110, tu_00300360, StateConfig (the
-real-build lane stays out).
-
-- [x] Part A: func_002A1970 (SceneTitle, 0x1E30, fresh - the unit's last untried
-  function): it reads the same table of curve points as func_0029E680, func_0029F470,
-  func_0029ECB0 and func_002A11B0, matched in study 316 Parts A-D and in `src/` since
-  batch 303 Part G - their types, macro and inlines (`docs/notes/batch316.md`).
-- [x] Part B: func_001FF360 (tu_001FEBA0, 0x2110, fresh): it has two max.s / min.s clamp
-  pairs - one asm statement between `VU0_NR` and `VU0_RE` each, as `psp_clamp`
-  (`src/PartsSugo6.c`) and `e2_clamp` (`src/tu_001E2F60.c`); the unit's own matched
-  functions (func_00201470 first) are the model for the rest.
-- [x] Part C: the key-loop lead of study 316 Part F (a value gets a second name in a
-  later block, `ty = type; switch (ty)` - `docs/notes/batch316.md`, Part F) on the three
-  parked functions with the same key loop: func_002EC600 (tu_002EC250, 0x3A0, 88.8%), then func_0014DBB0
-  (tu_00147B30, 0x1C0, 81.2%) and func_00147B90 (tu_00147B30, 0x1A0, 45.1%), two runs
-  each.
-- [x] Part D: func_00177CB0 (MotionManager, parked at 69.6% - the unit's last asm
-  function): the lead in its header (study 314 Part F: the pointer assigned in two
-  steps, loop variables shared by both passes; `docs/notes/batch314.md`, Part F).
-- [x] Part E: func_001A0380 (tu_0019E2E0, parked at 62.2% - the unit's last asm
-  function): its header's untried lead; the unit's player struct has the members it
-  needs since batch 301 Part E (`docs/notes/batch301.md`, Part E). Below 60% after the
-  first form: write it again from the asm in func_001A0580's forms.
-- [x] Part F: func_00288190 (tu_0027C110, parked at 99.6% - the unit's last asm
-  function): the forms that closed its siblings in batch 301 Parts C / D - the board
-  size read through the board block (`D_005BE140 + 0x313F`) into a local, `t27_cellpos`,
-  an int local before a `% 4` test, the enum index.
-- [x] Part G: func_00309C20 (tu_00300360, 0x190, 99.0%, class regs), then func_001EB700
-  (StateConfig, 0x470, 98.6%, class regs): first rule out a wrong value - compare every
-  immediate, offset and symbol of the diff's rows, not only the registers (study 314
-  Part D: a "register" miss was a wrong `y + 8`); then `tools/regwhatif.py --passes`.
-
-Notes → `docs/notes/batch318.md`.
-Commit: `tools/commit_batch.sh study 318 "<what>" staging/fixes/<each fix file>
+Notes → `docs/notes/batch322.md`.
+Commit: `tools/commit_batch.sh study 322 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**

@@ -371,3 +371,34 @@ What it says:
   harness lane, about ten parked ones with a lead): 2–2.5 points for 10–14M. Of the 31
   functions never tried, the twelve largest hold two thirds of the bytes and sit in
   units with few models; they will cost more.
+
+## Measured: the eighth and ninth round (batches 301–318, 2026-12-22)
+
+83.357% → 89.576%: +6.219 points, 52 functions (24 fresh, 28 parked), 19.3M token
+equivalents in 49 sessions - **3.1M a point** (4.4M in the seventh round).
+
+| what | cost | functions |
+|---|---|---|
+| item 301: one fresh function, six parked with a lead, one apply part | 2.4M | 12 (5 from study 312) |
+| item 303: tools, three fresh functions, four apply parts | 3.4M | 20 (17 from studies) |
+| study 312: six fresh functions as fix files | 3.2M | 6 |
+| study 314: ten parked functions with a lead, eight matched | 1.5M | 8 |
+| item 305: an apply part, two parked and two fresh giants | 1.6M | 11 (7 from study 318) |
+| item 307: four fresh functions, an apply part, the parked sweep | 2.2M | 9 (3 from study 318) |
+| study 316: six fresh functions, two parked ones | 2.3M | 8 |
+| study 318: two fresh giants, eight parked ones | 2.7M | 10 |
+
+(Round one, to the checkpoint after batch 303: 10.4M, 83.357% → 86.647%; it holds the
+apply of eight functions of study 316, whose cost is in round two. Round two: 8.9M,
+86.647% → 89.576%.)
+
+What it says:
+
+- **Every part closed in one session**; no continuation was needed. The mean was 0.39M
+  a session.
+- **A parked function with a lead cost 0.15–0.4M**, a fresh one 0.3–0.7M, the second of a
+  sibling pair 0.2M.
+- **Forecast for the next round** (six fresh functions, among them the 15 kB
+  func_00149B00, about fifteen parked ones with a lead, two sweep parts): 2.5–3.5 points for
+  9–12M. After it the fresh functions are gone and a round is worth what its parked
+  matches weigh - about 0.4 points per ten.
