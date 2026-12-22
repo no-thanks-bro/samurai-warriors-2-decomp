@@ -219,8 +219,9 @@ study is in), and in Parts A / B the units of the parked files they match.
   (study 322 Part F: `src/tu_0023C8C0.c` first gets the edit in the fix file's header, the
   `sed` line there); `staging/fixes/cmnparts__func_001B0150.c` and
   `staging/fixes/Bullet__func_001B4B70.c` (study 322 Part C: the same, each unit first gets
-  the `sed` edit in its fix file's header). Two commits are fine. The idioms of
-  `docs/notes/batch322.md` Parts C / E / F into the guide;
+  the `sed` edit in its fix file's header); `staging/fixes/StatePostBattle__func_0022BD20.c`
+  (study 322 Part G, no edit first). Two commits are fine. The idioms of
+  `docs/notes/batch322.md` Parts C / E / F / G into the guide;
   `docs/parked_triage.md` rebuilt.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files
   (standing line 3).
@@ -317,6 +318,8 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   three forms each.
 - [ ] Part I: func_0029A6F0 (PartsSugo6, parked at 39.7%): written again as a copy of its
   twin func_001EA8C0 (StateConfig, study 322 Part F: enum locals, flags as `? 1 : 0`).
+- [ ] Part J: func_00218550 (MiniMap): the untried lead of study 322 Part G (its notes, "Part
+  G"); its own diff first.
 - Parts E, F, G, H: no file of a unit that item 309 Part G edits (tu_001B5390, cmnparts,
   tu_00268030, SceneCharaSel, tu_002691D0, StgAmbient, tu_00346AD0) while that part is open.
 
