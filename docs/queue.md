@@ -150,6 +150,21 @@ part: standing line 3.
   three with a lead not tried - in the header of its parked file
   (`docs/notes/batch297.md`, Part E).
 
+- [ ] Part F (apply; the main session launches it between two other parts, once study
+  312 Part E has reported - PartsSugo6 is the study's unit until then): standing line 3
+  on the PartsSugo6 fix files of study 312, in two commits. First the plain ones in one
+  group: func_002933F0 (Part A), func_002952B0 (Part D), func_0029B250 (Part B - its
+  header names four edits made first: func_0028D090's float parameters before its
+  trailing ints, func_0029A5C0 `static int`, `dpmul = 0x1251C0` in
+  `config/symbol_addrs.txt`, the unit's `.data` end 0x36CB50 and `.sdata` end 0x39C190)
+  and Part E's file if it has no data edit. Then alone, so that a sha1 miss names it:
+  func_0029C7A0 (Part C - a wider `.rodata` range for its two jump tables, one
+  `INCLUDE_RODATA` line for the shared vector `D_0038D300` and a type change on that
+  extern; fallback: the function stays asm and the fix file waits, with the reason in
+  the notes). Details: the fix files' headers and `docs/notes/batch312.md`. Then
+  `tools/check_parked.sh` on the unit and the idioms of the notes into the guide. A fix
+  file of MotionManager belongs to the running study.
+
 Notes → `docs/notes/batch301.md`.
 Commit: `tools/commit_batch.sh build 301 "<what>"` — a commit per part.
 
