@@ -365,7 +365,7 @@ real-build lane stays out).
   pairs - one asm statement between `VU0_NR` and `VU0_RE` each, as `psp_clamp`
   (`src/PartsSugo6.c`) and `e2_clamp` (`src/tu_001E2F60.c`); the unit's own matched
   functions (func_00201470 first) are the model for the rest.
-- [ ] Part C: the key-loop lead of study 316 Part F (a value gets a second name in a
+- [x] Part C: the key-loop lead of study 316 Part F (a value gets a second name in a
   later block, `ty = type; switch (ty)` - `docs/notes/batch316.md`, Part F) on the three
   parked functions with the same key loop: func_002EC600 (tu_002EC250, 0x3A0, 88.8%), then func_0014DBB0
   (tu_00147B30, 0x1C0, 81.2%) and func_00147B90 (tu_00147B30, 0x1A0, 45.1%), two runs

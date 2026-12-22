@@ -86,3 +86,62 @@ unit tu_001FEBA0: 13/13 MATCH, data OK
 ### For the next review
 
 Nothing to decide. The real-build item that applies this file needs no `config/units.csv` change.
+
+## Part C
+
+### Summary
+
+The key-loop lead closed all three parked functions, **MATCH** as fix files (0x700 bytes): func_002EC600
+(tu_002EC250; the unit's last asm function), func_0014DBB0 and func_00147B90 (tu_00147B30). The plain lead
+(`ty = type; switch (ty)`, both u32) changed nothing in any of them: the second name must have **another
+type**.
+
+**Outside the functions**: their jump tables come from C now, so `config/units.csv` needs the `.rodata`
+ranges first (the build with these rows was not run, harness lane):
+
+```
+tu_00147B30,c,0x147B30-0x14FF00,0x376D50-0x376DB0,,       (was 0x376D70-0x376D90; both fix files)
+tu_002EC250,c,0x2EC250-0x2ECBE0,0x38F4F0-0x38F510,,       (was empty)
+```
+
+With only one of the two tu_00147B30 files: func_00147B90 `0x376D50-0x376D90`, func_0014DBB0
+`0x376D70-0x376DB0`. Checked against the live units and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002EC250__func_002EC600.c staging/fixes/tu_00147B30__func_00147B90.c staging/fixes/tu_00147B30__func_0014DBB0.c
+MATCH        staging/fixes/tu_002EC250__func_002EC600.c  230/230
+MATCH        staging/fixes/tu_00147B30__func_00147B90.c  102/102
+MATCH        staging/fixes/tu_00147B30__func_0014DBB0.c  112/112  dup -1 (T147Ty)
+unit tu_00147B30: 61/61 MATCH, data OK; new data items: .rodata +2
+unit tu_002EC250: 16/16 MATCH, data OK; new data items: .rodata +1
+```
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x2EC600 | 0x3A0 | 88.8% | 2 (+1 for the enum spelling) | `type` at the start of the bone block, a second name of another type, key order k, n, cnt, q |
+| 0x14DBB0 | 0x1C0 | 81.2% | 6 with the inline form (over the cap of 2) | the same, and the upper bound as `!(hi < idx)`; the loop stays in the function (as the shared inline 93.8%) |
+| 0x147B90 | 0x1A0 | 45.1% | 4 (over the cap of 2) | the same second name in the inline; key order idx, n, cnt, q (q first: 45.1%) |
+
+The runs over the cap were sweeps after `regwhatif.py` had named the one value to renumber.
+
+### Idioms
+
+- `[regs]` a decoder loop where `regwhatif.py` says "number (the switch value) anywhere first", and
+  `ty = type; switch (ty)` changes nothing -> give the second name **another type**: `u32 type; T147Ty ty;`
+  (an enum). A copy of the same type is folded. `int ty` is enough in func_002EC600 but not in
+  func_0014DBB0 or func_00147B90; the enum matched in all three. In func_0014DBB0 a cast in the switch (`(int)type`, `(T147Ty)type`) is
+  folded too, and u8 / s8 / u16 / 64-bit names add instructions.
+- `[regs]` `sltu t3, hi, idx; bnez t3` for an upper bound, ours `sltu at` -> `!(hi < idx)` (`hi >= idx` gives the
+  register too; `idx <= hi` gives `at`). The score fell (81.2% -> 48.2%) until the switch value was fixed as
+  well: the temporary is one more neighbour for the loop's values, so the two residuals only close together.
+- When a form gives the right instructions but a lower score, run `regwhatif.py` on **that** version before
+  dropping it: it went from "no single move or swap" to one move (func_0014DBB0's parked header listed
+  `!(idx > hi)` and `!(hi < idx)` as no help).
+
+### For the next review
+
+- **Lead: func_0014DDB0** (tu_00147B30, 0x5E0, parked at 78.3%). Its header names the same residuals (the
+  upper bound in a register, the w / cnt / type registers): try the enum second name in both loops, the bound
+  as `!(hi < idx)` and the key order idx, n, cnt, q. Its tables (0x376DB0, 0x376DD0) follow func_0014DBB0's
+  directly. Not tried here (not in the item).
+- An apply part for the three fix files can be queued for the real-build lane (three `.rodata` tables).
