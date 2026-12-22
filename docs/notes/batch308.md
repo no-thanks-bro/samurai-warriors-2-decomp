@@ -132,3 +132,71 @@ count to D_0039C4B0; only its start was read here).
 
 - Nothing to decide. `tools/card.py`'s m2c draft still fails in this unit (item 299 Part A).
 - func_001718D0 (Part C) names the same two models; whether they fit was not checked.
+
+## Part C
+
+### Summary
+
+func_001718D0 (MotionManager, 0xEC0, 942 insns; never tried) written from the asm: **MATCH at the
+third round of variants** (two more rounds before them gave only compile errors). Fix file:
+`staging/fixes/MotionManager__func_001718D0.c`.
+
+Check (against the live `src/MotionManager.c` and `include/`, with the fix files of Parts A and B):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MotionManager__func_001718D0.c staging/fixes/MotionManager__func_00173380.c staging/fixes/MotionManager__func_00174150.c
+MATCH        staging/fixes/MotionManager__func_001718D0.c  942/942  head +163, desc +1 line
+MATCH        staging/fixes/MotionManager__func_00173380.c  547/547  head +71, desc +1 line
+MATCH        staging/fixes/MotionManager__func_00174150.c  861/861  head +54, desc +1 line
+unit MotionManager: 47/47 MATCH, data OK
+fix files: 3   MATCH 3
+```
+
+| address | size | rounds | what made it match |
+| --- | --- | --- | --- |
+| 0x1718D0 | 0xEC0 | 3 (4, 48, 30 versions) + 1 set of single-change checks | the declaration order c, o, i, n, the products `K * v` through an inline |
+
+What the function is: it keeps the characters from standing inside each other. Pass 1 marks who
+takes part (byte 0x197), pass 2 strikes or pushes apart every pair closer than the sum of the
+radii, pass 3 counts the frames in which a character gave way (0x17A) and lets a ridden 0x3C
+character strike the ones in front of it.
+
+How it got there: 75.5% (first draft, already 942 insns), 91.5% (o at function level, declaration
+order), MATCH. The item's two models gave nothing here; the useful ones were the unit's
+func_00173C10 (the grid search), func_00172790 (mm_held, the volatile abs), tu_00151020.c's `fx`
+inline and angle wrap.
+
+Edits outside the function: none (no data, linkage or #include). The unit already declares it
+`void func_001718D0(void)` for its only caller, the C func_00178440. At the apply (none tested):
+- it could be `static` like func_00172790 / func_00172CD0;
+- `struct Chara` could name 0x150 (f32), 0x17A (u16) and the bits of 0x197, all padding in
+  `include/types.h`; the fix file reaches them through a cast to MmCol;
+- MmcList, mmc_held and mmc_abs are copies of ChList, mm_held and mm_abs, which the unit defines
+  below this function: those could move up and replace them.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+The score is that of the matching version with only this form taken back.
+
+- `[regs]` a float constant times a loaded value (`0.5f * p->y`): the original has the constant in
+  $f0 and the value in $f1, ours the other way round, and the order of the operands in the C
+  changes nothing: the product through an inline `f32 mul(f32 k, f32 v) { return k * v; }`
+  (98.1%; an inline that takes the object and holds the constant does not help).
+- `[regs]` the values of three loops over the same table: an inner loop's object pointer declared
+  at function level, after the outer pointer and before the counters (93.7% as a loop local).
+- `[code]` a `nop` more after `bne kind` where the original has the next load in the delay slot:
+  the load belongs before the test, `a = c->m.fAC; if (o->f118 == 0x3C) { b = o->m.fAC; ...`
+  (96.2%).
+- `[order]` `addiu + 0x10` before the index is multiplied, ours after it: the known `fx(table, i)`
+  inline of tu_00151020.c, also for a constant index (99.5% / 99.9%).
+- `[regs]` `bne v1, a0` on two equal fields: the second operand first into a local of its own type
+  (`u8 a = o->f154; return t->f154 == a;`), 99.3%; `o->f154 == t->f154` leaves the operands swapped.
+
+### Remaining in the unit
+
+`INCLUDE_ASM` once Parts A, B and C are applied: func_00172DD0 and func_00177CB0 (parked),
+func_00174ED0 (0x1AD0).
+
+### For the next review
+
+- Nothing to decide. The three fix files of the unit match together (47/47).
