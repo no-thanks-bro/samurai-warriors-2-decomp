@@ -7,7 +7,8 @@
    func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
    D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
    Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
-   func_0027DF30 C; Part C: func_0027CBB0 C. Batch 299 Part B: func_00287030 C.
+   func_0027DF30 C; Part C: func_0027CBB0 C. Batch 299 Part B: func_00287030 C; Part C:
+   func_00281420 C.
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -25,6 +26,7 @@
      .bss    0x5C127A            the turn block (PartsSugo6.c's SgTurn, ModelSugo6.c's u8[]
                                  labels), here T27Turn with the flag bits at 0x5C1284..0x5C1287
      .data   0x36CA30..0x36CB10  the getter / setter tables (function addresses of this unit)
+     .rodata 0x38C320            jtbl of func_00281420; 0x38C340 the one of func_00281FD0 (asm)
      .rodata 0x38C3A0 / 0x38C3D0 / 0x38C3F0 jtbls of func_00285EF0 / func_00286110 /
                                  func_00286D40 (all from C since batch 241)
      .rodata 0x38C430 / 0x38C980 the message index tables (u16 pairs) */
@@ -37,7 +39,8 @@
 #include "saveload.h"       /* func_00323100 */
 #include "SeManager.h"      /* func_00244890, func_00244500 */
 #include "tu_0017BFE0.h"    /* func_0017C170 */
-#include "ModelSugo6.h"     /* func_002E8CA0 */
+#include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60, func_002E8CA0 */
+#include "tu_00289490.h"    /* func_002898A0 */
 #include "PartsSugo6.h"     /* func_0029C000, func_0029BC70, func_0029BCF0 */
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_001A1EB0.h"    /* func_001A60E0 */
@@ -189,6 +192,8 @@ extern u8 *D_00396498[];            /* .rodata message pointer (= D_00396420[30]
 extern char *D_003964B0[];          /* .rodata message pointer (= D_00396420[36]; func_0027F780) */
 extern char *D_0039649C[];          /* .rodata message pointers (= D_00396420[31] .. [33]; func_00286110) */
 extern char *D_003964A0[];
+extern char *D_003964A8[];          /* .rodata message pointers of func_00281420 */
+extern char *D_003964AC[];
 extern char *D_00396554[];          /* .rodata message pointers of func_00283830 */
 extern char *D_00396568[];
 extern char *D_00396574[];
@@ -215,7 +220,8 @@ static int func_0027EBA0(int j);
 static int func_0027F780(int sq, int j, int a2);
 int func_00280520(int sq, int j, void *p, int a3);
 static int func_00280FB0(int sq, int j);
-int func_00281420(int sq, int j, int a2);
+static int func_00281420(int sq, int j, int a2);
+int func_00280960(int sq, int j, int a2);
 int func_00281FD0(int sq, int j, int a2);
 static int func_00283830(int sq, int j);
 static int func_002845C0(int sq, int j);
@@ -347,6 +353,7 @@ typedef struct {
 #define T27_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define T27_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define T27_CLAMP(v) T27_MAX(T27_MIN((v), 99999), -99999)
+#define T27_MONEY(k) ((int)T27_GAME->pl[k].f00)
 
 /* scratchpad LCG (0x7000015C) and a roll below n (tu_00289490.c's t289_rand / t289_roll) */
 static inline u32 t27_rand(void) {
@@ -1490,7 +1497,142 @@ static int func_00280FB0(int sq, int j) {
 }
 
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00281420);
+/* the message box on / off (bit b5 of D_005C1815) */
+static inline void t27_b5(int on) {
+    D_005C1815[0].b5 = on;
+}
+/* half the price of square s; player j pays it to player o */
+#define T27_HALF(s) ((u32)T27_GAME->sq[s].f0 >> 1)
+#define T27_PAY(j, o, s)                                                    \
+    T27_GAME->pl[j].f00 = T27_CLAMP(T27_MONEY(j) - (int)T27_HALF(s));       \
+    T27_GAME->pl[o].f00 = T27_CLAMP((int)T27_HALF(s) + T27_MONEY(o))
+
+/* player j stands on the square sq of player a2: he pays half its price (steps 1 and 2); with
+   money below 0 he sells a square (steps 4 to 7) and is checked again, or is out of the game when
+   he has none left. Returns the state D_005BE122 when it is below 13, else 8 = done, 7 = running */
+//@ func_00281420 0x281420
+static int func_00281420(int sq, int j, int a2) {
+    int out;
+    int x;
+    int y;
+    char fmt[0x100];
+    u8 buf[0x100];
+    char name[0x80];
+    u32 half;
+    u8 st;
+    switch (D_005BE130[0]) {
+    case 0:
+        func_00288060(3, 1);
+        D_005BE130[0]++;
+        break;
+    case 1:
+        func_00120C98(fmt, D_003964A8[0]);
+        half = T27_HALF(sq);
+        func_00120820(buf, fmt, half, func_0019D0B0(name, T27_GAME->pl[a2].f15));
+        func_00120C98(D_005C1610, buf);
+        t27_b5(1);
+        D_005BE128[0] = 0xB4;
+        D_005BE130[0]++;
+        break;
+    case 2:
+        if (T27_GAME->pl[j].f2C.b1) {
+            if (t27_trigw(j) & 0x40) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE128[0] = 0;
+                t27_b5(0);
+                T27_PAY(j, a2, sq);
+                D_005BE130[0]++;
+            }
+        } else if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                t27_b5(0);
+                T27_PAY(j, a2, sq);
+                D_005BE130[0]++;
+            }
+        }
+        break;
+    case 3:
+        if (T27_MONEY(j) >= 0) {
+            QVec v;
+            v.x = 0.0f;
+            v.y = -150.0f;
+            v.z = 0.0f;
+            v.w = 0.0f;
+            func_002E8010(j, 0xED, &v);
+            func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE130[0] = 10;
+        } else if (func_002898A0(j) > 0) {
+            func_00120C98(fmt, D_003964AC[0]);
+            func_00120820(buf, fmt, -T27_MONEY(j));
+            func_00120C98(D_005C1610, buf);
+            t27_b5(1);
+            D_005BE128[0] = 0xB4;
+            D_005BE130[0]++;
+        } else {
+            int s;
+            SG_GAME->pl[j].f14 = 1;
+            D_005C5C30.b[SG_GAME->pl[j].f22]->f290 = 0;
+            s = D_005C127A.size == 1 ? (int)T27_HT->h[T27_GAME->pl[j].f15].big
+                                     : (int)T27_HT->h[T27_GAME->pl[j].f15].small;
+            func_002E72F0(s, &x, &y);
+            func_002E7A60(s, x, y);
+            D_005BE122[0] = 10;
+            D_005BE130[0] = 10;
+        }
+        break;
+    case 4:
+        if (T27_GAME->pl[j].f2C.b1) {
+            if (t27_trigw(j) & 0x40) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE128[0] = 0;
+                t27_b5(0);
+                D_005BE130[0]++;
+            }
+        } else if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                t27_b5(0);
+                D_005BE130[0]++;
+            }
+        }
+        break;
+    case 5:
+        if (func_0027FCE0(j, &out, !T27_GAME->pl[j].f2C.b1)) {
+            D_005BE128[0] = 60;
+            D_005BE12D[0] = out;
+            D_005BE130[0]++;
+        }
+        break;
+    case 6:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005BE130[0]++;
+            }
+        }
+        break;
+    case 7:
+        if (func_00280960(D_005BE12D[0], j, 0)) {
+            if (T27_GAME->pl[j].f17 < 0x50) {
+                D_005C1570[0] = T27_GAME->pl[j].f17;
+            }
+            t27_look(T27_GAME->pl[(T27E)j].f17);    /* enum index: the record's address again */
+            D_005BE130[0] = 3;
+        }
+        break;
+    }
+    st = D_005BE122[0];
+    if (st < 13) {
+        D_005BE130[0] = 0;
+        D_005BE122[0] = 13;
+        return st;
+    }
+    if (D_005BE130[0] >= 10) {
+        return 8;
+    }
+    return 7;
+}
 
 //@ func_00281E80 0x281e80
 static int func_00281E80(int sq, int j) {
@@ -1563,7 +1705,6 @@ static int func_00283810(int sq, int j, int a2) {
    store and the money load T27_GAME->pl[j].f00 are then one object, so MWCC keeps the store
    above the load (idioms.md "A store (or load) of a separate label inside a big block"). */
 
-#define T27_MONEY(k) ((int)T27_GAME->pl[k].f00)
 /* a message step: the piece colour, message m, 3 s, the message box on */
 #define T27_MSG1(m)                                                         \
     if (j >= 4) {                                                           \

@@ -5,6 +5,8 @@
 
 #include "common.h"
 
+void func_002E72F0(int i, int *t0, int *t1);    /* the two model numbers of board square i (batch 299) */
+void func_002E7A60(int i, int t0, int t1);      /* gives square i these two models */
 void func_002E8A90(void);
 void func_002E8CA0(void);
 void func_002E9140(int load);

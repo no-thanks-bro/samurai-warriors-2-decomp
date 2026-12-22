@@ -16,6 +16,7 @@
      .rodata 0x38C9F0   the square tables (types.h; the home squares at 0x77E) */
 
 #include "common.h"
+#include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60 */
 #include "types.h"          /* D_0038C9F0, QVec */
 #include "sugoroku.h"       /* D_005BE140 */
 #include "SeManager.h"      /* func_00244890 */
@@ -67,8 +68,6 @@ typedef struct {
    after the `sh` as in the original (batch 284; as D_005C127A.size: 99.0%) */
 #define T28D_TURN ((T28DTurn *)(D_005BE140 + 0x313A))
 
-void func_002E72F0(int i, int *t0, int *t1);        /* ModelSugo6.c */
-void func_002E7A60(int i, int t0, int t1);          /* ModelSugo6.c */
 void func_002E7B50(int i, int id, QVec *ofs);       /* ModelSugo6.c */
 
 int func_00288D20(int sq);

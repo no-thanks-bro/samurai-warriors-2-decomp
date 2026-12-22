@@ -14,6 +14,7 @@
      .bss    0x4DEAB0   the game state (types.h; the chara levels) */
 
 #include "common.h"
+#include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60 */
 #include "types.h"          /* GameState, D_004DEAB0, QVec */
 #include "sugoroku.h"       /* D_005BE140, SgBits */
 #include "SeManager.h"      /* func_00244890 */
@@ -49,8 +50,6 @@ typedef struct {
 #define T289D_GAME ((T289DGame *)D_005BE140)
 
 void func_00288060(int k, int on);                  /* tu_0027C110.c */
-void func_002E72F0(int i, int *t0, int *t1);        /* ModelSugo6.c */
-void func_002E7A60(int i, int t0, int t1);          /* ModelSugo6.c */
 void func_002E7AF0(int i, int c);                   /* ModelSugo6.c */
 void func_002E7B50(int i, int id, QVec *ofs);       /* ModelSugo6.c */
 void func_002E83A0(int a, int b, int id, QVec *ofs);    /* ModelSugo6.c */

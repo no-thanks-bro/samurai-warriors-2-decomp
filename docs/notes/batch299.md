@@ -110,3 +110,48 @@ func_00285670, func_00288190.
   been written otherwise.
 - The three new idioms were not tried on the parked functions. The cell-address one is cheap where a parked diff shows
   the cell of x and z computed once in one version and twice in the other.
+
+## Part C
+
+### Summary
+
+func_00281420 (tu_0027C110, 0xA60, 663 insns) **MATCH**, +1 function, 2656 bytes. A player stands on another player's
+square: he pays half its price (steps 1 and 2); with money below 0 he sells a square (steps 4 to 7) and is checked
+again, or is out of the game when he has none left. It is static now (its only caller is
+func_00285EF0 of the same unit).
+
+| step | score |
+| --- | --- |
+| first draft from func_00280FB0 / func_00283830's forms (t27_trigw, T27_CLAMP, t27_look), 64 versions | 95.5% |
+| the player's square read a second time through an enum (or u32) index for the camera | MATCH |
+
+Runs: 2 variants files (64 and 7 versions). What the first file decided:
+- the button: t27_trigw (u32 index), not t27_trig (u8: 9 points worse). The item's lead (t27_oktrig) was not needed: the
+  asm has the xori / sltiu form of types.h's padn_ok, not the branches of t27_ok;
+- the flag b5 of D_005C1815 through a setter inline (`andi v1, zero, 1` stays for a constant 0); on: the flag before the
+  timer, off: the timer before the flag;
+- half the price in a local before the call that builds the player's name.
+
+### New idioms
+
+None. The camera miss is the known "a record's address made again" entry (index cast to an enum).
+
+### What changed outside the function
+
+- `.rodata` of the unit now starts at 0x38C320 (was 0x38C3A0): the jump table of this function, then func_00281FD0's at
+  0x38C340, which comes from its asm.
+- func_002E72F0 / func_002E7A60 are declared in ModelSugo6.h (three local copies gone); new header tu_00289490.h
+  (func_002898A0). T27_MONEY moved up to T27_CLAMP.
+- `tools/harness_all.py`: 238 units, 0 bad; the unit 91 / 91.
+
+### What remains in the unit
+
+func_00281FD0 (no parked file, no item yet); parked: func_00280520, func_00280960, func_00284FB0, func_00285670,
+func_00288190.
+
+### For the next review
+
+- func_00281FD0 (called for square kinds 3 and 5) uses the same two messages D_003964A8 / D_003964AC, so its steps
+  probably include this function's: take func_00281420 as its model (T27_PAY, t27_b5, the sell steps).
+- `tools/check_parked.sh --unit U` without file names runs every parked file against U (163 false BROKEN lines); give
+  it the unit's directory instead.

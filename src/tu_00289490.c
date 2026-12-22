@@ -18,6 +18,7 @@
      .rodata 0x38C9F0            the square tables (types.h D_0038C9F0) */
 
 #include "common.h"
+#include "tu_00289490.h"
 #include "macros.h"         /* SPR */
 #include "types.h"          /* D_004DEAB0 / GameState, D_0038C9F0 */
 #include "sugoroku.h"       /* D_005BE140, SgBits, func_00289970 */
@@ -113,7 +114,6 @@ void func_0033C1F0(int s);          /* tu_0033BE60.c: the path search from squar
 /* ---- this unit ---- */
 
 int func_00289630(int j);
-int func_002898A0(int j);
 static int func_00289E20(int j, int *sq);
 
 /* the board's square count (the enum target keeps the select as branches with padded

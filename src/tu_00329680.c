@@ -19,6 +19,7 @@
    func_00331B60 is parked in nonmatching/tu_00329680/. */
 
 #include "common.h"
+#include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60 */
 #include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
                                func_00120820 / func_00120C98 */
 #include "macros.h"         /* SPR */
@@ -170,8 +171,6 @@ u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of sq
 int func_00280960(int sq, int j, int a2);       /* tu_0027C110, asm (parked) */
 int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm (tu_0027C110.c) */
 int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
-void func_002E72F0(int i, int *t0, int *t1);    /* ModelSugo6.c */
-void func_002E7A60(int i, int t0, int t1);      /* ModelSugo6.c */
 void func_0019F230(int c, int n, int x);        /* tu_0019E2E0.c: int, a u8 level there */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */

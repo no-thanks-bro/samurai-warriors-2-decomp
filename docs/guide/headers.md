@@ -75,6 +75,7 @@ Old section numbers (`guide §N`, `section N` in notes, tools and this text) poi
 | `include/tu_0030BFF0.h` | item lists `T310Pl`, values, blink, text helpers |
 | `include/tu_0030B0B0.h` | message log, text helpers, list cursor (not sc_ctrl.c / tu_00245B90.c) |
 | `include/tu_0027C110.h` | board-event function `func_0027FCE0` |
+| `include/tu_00289490.h` | board-game function `func_002898A0` (a player's squares) |
 | `include/tu_0034D1E0.h` | treasure page draws |
 | `include/tu_003524F0.h` | save block functions |
 | `include/tu_00100DE0.h`, `include/tu_00100840.h` | display / vsync / DMA (included by types.h); CD read queue |
@@ -264,6 +265,8 @@ the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 
 ### `include/sc_ctrl.h`, `StateDemo.h`, `DistantView.h`, `PartsSugo6.h`, `ModelSugo6.h`
 
 (batch 67, new; each included by its owner too, so the definitions are checked against it) StateBattle.c's local prototypes of those units: sc_ctrl `func_00181F90` / `1832F0` / `184EA0` / `184F10` / `185000` / `185A80` / `185AC0`; StateDemo `func_001C5F10` / `1C5F90` / `1C5FC0` (batch 255: **`int func_001C5F00(void)`**, the demo flag - the definition said `u8`, same code; tu_0015FFD0.c tests it without an `andi`); DistantView `func_0023AC90` / `0023BA50`, `func_0023ADC0` / `0023B120` / `func_0023B820(int)` (asm); PartsSugo6 `func_00292EA0` / `00293B20` / `0029C000`; ModelSugo6 `func_002E8A90` / `002E8CA0` / `func_002E9140(int load)` (ModelSugo6.c's forward declaration dropped). All `void`. The same batch added StateBattle.c's other prototypes to the existing owner headers: `Field.h` `func_0018C9A0` (asm) / `0018CB40` / `0018CBC0`; `Stage.h` `func_00193BC0`, `func_00193C00(f32)`, `func_001942F0`, `func_001943A0`, `func_00194420` (asm), `func_00196080`; `ModelManager.h` `func_001C55F0`; `effect.h` `func_001CDD10(int)` (asm), `func_001CE200`, `func_001CE460`, `func_001CFAC0(int)`; `StgTexture.h` `func_001FCC90`; `ev_config.h` `func_002176E0`; `SeManager.h` `func_00245970` / `002459C0` / `00245AD0`; `SceneTitle.h` `func_002A8DC0` / `002A8ED0`; `RelayCamera.h` `func_00343B20`, `int func_00343CA0(f32)`, `func_00343D60`, `func_00343F20`; `tu_00161620.h` `func_00161FA0(void *, void *, void *cam)` (asm); MotionManager.h see its row. StateBattle.c keeps only the prototypes of asm-only units; batch 71: `int func_00183090(int c, int id)` (StateShop.c; sc_ctrl.c had a one-parameter prototype - its func_00183200 passes `k` on in a1 and now writes it)
+Batch 299: `ModelSugo6.h` also declares `func_002E72F0` / `func_002E7A60` (the two models of a board square; the
+local copies in tu_00288D20.c, tu_002890D0.c and tu_00329680.c are gone).
 
 ### `include/SceneMugenSel.h`
 
@@ -336,6 +339,10 @@ a unit's public types and prototypes, once another C file needs them (named afte
 ### `include/tu_0030B0B0.h`
 
 (batch 257, new; tu_0030B0B0.c, PartsSugo6.c, ScenePreBattle.c, SceneTitle.c, tu_0023C8C0.c, tu_002C2160.c, tu_0030BFF0.c and tu_0034D1E0.c include it; self-contained: common.h) the definitions' types of func_0030B0B0 (`f32 *pt, char *s`: a message into the log), func_0030B140 / 0x30B180 (the log to / from a save buffer), func_0030B1C0, func_0030B1D0 (clear the log), func_0030B220 (`..., int *b, f32 sc`), func_0030B2C0, func_0030B750 (`void *s, ...`) and func_0030BC00 (`..., u8 m, u8 n`: the list cursor). The callers' views changed with it and stayed the same code: four units' `char *s` for func_0030B750, SceneTitle.c's `int b` for func_0030B220 (it passes 0), tu_0023C8C0.c's `int m, int n` for func_0030BC00. sc_ctrl.c (`ScPt8 *`) and tu_00245B90.c (`T245XZ *`) keep their own view of func_0030B0B0 and do not include it. The unit's other exported functions (func_0030B380 / 0x30B420 / 0x30B500 / 0x30B610 / 0x30B810) stay in types.h.
+
+### `include/tu_00289490.h`
+
+(batch 299, new; tu_00289490.c and tu_0027C110.c include it) `func_002898A0(int j)`.
 
 ### `include/tu_0027C110.h`
 

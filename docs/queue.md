@@ -163,7 +163,7 @@ tu_0027C110, tu_00260250.
 - [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
   every unit must still pass). First: standing line 3.
 - [x] Part B: func_00287030 (tu_0027C110, 0x5E0): models as in item 297 Part B.
-- [ ] Part C: func_00281420 (tu_0027C110, 0xA60), the same. Lead of batch 297 Part C: the
+- [x] Part C: func_00281420 (tu_0027C110, 0xA60), the same. Lead of batch 297 Part C: the
   unit's pad inlines `t27_on` / `t27_ok` / `t27_oktrig` / `t27_human` (the two-level pad
   test) probably fit - its asm reads the same pad byte; an inline nested four levels
   deep is called, not expanded (`docs/notes/batch297.md`, Part C).

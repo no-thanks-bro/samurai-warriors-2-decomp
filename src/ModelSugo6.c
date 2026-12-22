@@ -135,7 +135,6 @@ void func_002EC250(SgObjB *p);
 void func_002EC2D0(SgObjB *p, int a, int b, int c);
 extern f32 D_0036D7A0[4];        /* .data, third argument of func_0014FF00 */
 extern f32 D_0036D7B0[4];
-void func_002E72F0(int i, int *t0, int *t1);
 void func_002E8170(int a, int b);
 static void func_002E8570(void);
 static void func_002E88B0(void);
