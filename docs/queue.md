@@ -65,6 +65,8 @@ For the main session:
   `switch (flag) { case 0: break; default: return; }` (`docs/notes/batch330.md`, Part F).
 - A flag preset to 0 / 1 before a test (a class guide section 8 lists without a fix): a compare
   value negated in place (func_001FCB90, `docs/notes/batch334.md`, Part K).
+- A stray `nop` or a flag built as 1 / 0: the flag as an enum type, or passed to an inline whose
+  parameter has another type; seven candidates are in `docs/notes/batch330.md`, Part G.
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
