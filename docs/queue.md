@@ -55,6 +55,8 @@ For the main session:
 - A parked form that came out of an order sweep: go back to the natural statement order and look
   at the kind of misses, not the score. Natural order with register misses only is the better
   start, even at a lower score (func_0017B170, `docs/notes/batch332.md`, Part G).
+- An old standalone parked file misses the inlines its unit gained later: look through the
+  unit's own inlines in `src/` first (func_00156AF0 closed on one, `docs/notes/batch326.md`, Part F).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
