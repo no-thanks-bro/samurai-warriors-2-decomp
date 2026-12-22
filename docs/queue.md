@@ -76,7 +76,9 @@ How the lanes run (playbook §2):
   number of rounds or batches, write it here at the start.
 **This sitting (user, 2026-12-22): two rounds - items 301, 303, 312 and 314, a checkpoint,
 four more items, then the checkpoint and the full handoff; a third round is not started.**
-Next free batch numbers: **305** (real-build lane, odd numbers), **320** (harness lane).
+Round one (301, 303, 312, 314) ended with the checkpoint after batch 303 (2026-12-22); round two is 305, 307, 316 and 318.
+
+Next free batch numbers: **309** (real-build lane, odd numbers), **320** (harness lane).
 
 ---
 
@@ -230,6 +232,57 @@ Units of this item: tu_002691D0.
 
 Notes → `docs/notes/batch303.md`.
 Commit: `tools/commit_batch.sh build 303 "<what>"` — a commit per part.
+
+### [ ] 305 | real build | study 318's fix files, then tu_002691D0: its two parked files and one giant (second round of the sitting)
+
+Needs: 303 ticked (one real-build agent at a time). Units of this item: SceneTitle,
+tu_001FEBA0, tu_002EC250, tu_00147B30, MotionManager, tu_0019E2E0 (Part A, all left by
+study 318) and tu_002691D0. A file in `staging/` of tu_0027C110, tu_00300360 or
+StateConfig belongs to the running study (318 Parts F / G) - item 307 applies those.
+
+- [ ] Part A (apply): standing line 3 on the fix files of study 318 Parts A-E, a commit
+  per group, each promoted so that a sha1 miss names it (`docs/notes/batch318.md` has the
+  exact rows and lines):
+  1. SceneTitle func_002A1970 alone - first the unit's `config/units.csv` row gets the
+     `.sdata` range 0x39C190-0x39C198 (Part A's notes; the build with it has not been run).
+  2. tu_001FEBA0 func_001FF360 (static; brings `#include "vu0.h"` and one extern).
+  3. tu_002EC250 func_002EC600, tu_00147B30 func_0014DBB0 and func_00147B90 - the new
+     `.rodata` ranges of both units first (Part C's notes; three jump tables from C).
+  4. MotionManager func_00177CB0 and tu_0019E2E0 func_001A0380 (no config change; both
+     units are then all C - their head comments; `D_0037A34F` has two local externs).
+  Then `tools/check_parked.sh` on those units and the idioms of the notes into the guide.
+- [ ] Part B: the parked func_00276CA0 (87.1%) and func_00277330 (85.0%) of tu_002691D0,
+  three forms each at most: a value set in the main loop's for-init after the counter
+  (batch 303 Part B's form - `docs/notes/batch303.md`, Parts B / C), then
+  `tools/order_sweep.py` (batch 303 Part D) on the best version.
+- [ ] Part C: func_00270C00 (tu_002691D0, 0x2EA0, fresh): `tools/card.py` first; the
+  models are func_0026B840 / func_0026D1D0 (batch 303 Parts C / D: start from a copy of
+  the nearer one if the card's opcode similarity is above 0.8) and the unit's VU0
+  inlines. At most ten runs, then `| CONTINUE` once if it stands above 90%.
+- [ ] Part D: func_00273AA0 (tu_002691D0, 0x2EE0, fresh): as Part C; look at Part C's
+  result first (the two are neighbours of nearly the same size).
+
+Notes → `docs/notes/batch305.md`.
+
+### [ ] 307 | real build | fresh functions of four units, one a part; study 318's last files (second round of the sitting)
+
+Needs: 305 ticked. Parts A-D: one never-tried function from the asm, `tools/card.py`
+first (its "same unit" and "nearest parked" lines name the model), at most ten runs.
+Units of this item: Bullet, ScenePreBattle, StgAmbient, tu_0020A1F0; Part E: what study
+318 Parts F / G left.
+
+- [ ] Part A: func_001B3A90 (Bullet, 0xFA0).
+- [ ] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
+- [ ] Part C: func_0021EB30 (StgAmbient, 0xA20).
+- [ ] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).
+- [ ] Part E (apply; the main session launches it between two other parts once study 318
+  has ended): standing line 3 on what study 318 Parts F / G left for tu_0027C110
+  func_00288190, tu_00300360 func_00309C20 and StateConfig func_001EB700; then
+  `tools/order_sweep.py`, two seeds each, on the parked files above 95% that
+  `docs/parked_triage.md` lists in class order or regs - a table of the results in the
+  notes (does the tool pay off outside the function it was made for?).
+
+Notes → `docs/notes/batch307.md`.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.

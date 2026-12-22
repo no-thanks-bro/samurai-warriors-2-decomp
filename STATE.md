@@ -168,6 +168,15 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Running (2026-12-22): a sitting of two rounds on the user's word ("continue for 2
+rounds"). Round one - items 301, 303 (real build), 312 and 314 (harness studies) - is
+done and checked: 83.357% → 86.647% (4735 → 4767 functions), `tools/verify.sh --clean`
+PASS, about 10.4M token equivalents in 26 sessions. Round two - items 305, 307 (real
+build), 316 (done) and 318 (running) - is in `docs/queue.md`; after it comes the
+checkpoint with the full handoff, and a third round is not started.** If a new chat
+finds this paragraph, the sitting was cut off: `git status`, then go on with the open
+parts of `docs/queue.md` and do that checkpoint.
+
 **Stopped (2026-12-22) after a seventh round with the new process — items 297, 299 (real
 build), 308 and 310 (harness studies) — and its checkpoint; nothing is running, nothing
 is half-done.** The user, in the same chat as the sixth round: "Continue for one more
@@ -1761,6 +1770,15 @@ The user tried it over batches 60–310 and kept it; nothing was said about opti
     round after the process changes (about 8.6M token equivalents and 1 h 40 for +1.971
     points); full handoff. The round: 81.386% → 83.357% (4721 → 4735 functions, 238 C
     units).
+  - Round of batches 301, 303, 312, 314 (2026-12-22): 32 functions, 83.357% → 86.647%.
+    301: func_00281FD0 fresh, six parked functions of tu_0027C110 / tu_00260250 /
+    tu_0019E2E0 through their leads. 312 (study): six fresh functions (five PartsSugo6,
+    MotionManager func_00174ED0). 314 (study): eight of ten parked functions with a lead.
+    303: three tool fixes, three fresh functions of tu_002691D0 (func_002696A0,
+    func_0026B840, func_0026D1D0), `tools/order_sweep.py`, and the apply parts for
+    studies 314 and 316 (SceneTitle four, cmnparts three, tu_001652F0 one). Checkpoint:
+    `tools/verify.sh --clean` PASS at 86.647%.
+
 
 
 
