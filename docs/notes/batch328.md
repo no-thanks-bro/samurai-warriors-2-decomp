@@ -164,3 +164,20 @@ clean. `tools/check_fixes.py --unit-file <src/SceneTitle.c with the sed line of 
 
 - `regwhatif.py --passes` should print the neighbour lists itself (an option; real-build lane).
 - `staging/fixes/SceneTitle__func_002A9360.c` needs its `sed` line and the four unpackers in the same step.
+
+## Part E (rest)
+
+**Summary.** tu_00210B60: func_00211A80 (0x180, was 84.4%) **MATCH** (fix file; one run, 144 versions). The other three functions of the
+part were done in Part D's session.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00211A80 | 0x211A80 | 0x180 | 1 (144 versions) | the Chara pointer in two locals, `Chara *p = &D_00484350[ch]; Chara *c = p;`: the first call of each branch takes p, the second c |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00210B60__func_00211A80.c` -> MATCH, unit 10/10, data OK.
+
+### Idioms (Part E)
+
+- `[code]` one `daddu a0, s0` too many before the first call of each branch, where the original builds the pointer in a0 and copies
+  it to the s-register in a delay slot -> a second local `T *c = p;` and the first call written with p, the later ones with c. The
+  copy is not propagated away because p is still used after it (func_00211A80).
