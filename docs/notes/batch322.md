@@ -389,7 +389,7 @@ The original loads the byte into a1 because a1 is the second argument of the cal
 func_0015E9D0 with one argument, so nothing asked for a1. The definition (src/tu_00151020.c) and the calls in src/tu_0024D360.c have two.
 The step to the unit's types needs the member f1A in BulletOwner (padding until now).
 
-I scanned the parked files under `nonmatching/` for prototypes with another number of parameters than the C definition: 14 other rows in 9 files.
+I scanned the parked files under `nonmatching/` for prototypes with another number of parameters than the C definition: 14 other rows in 10 files.
 I looked at the ones in Stage, tu_00151020 and tu_00300360: in Stage and tu_00151020 the declared function is not called in the parked file, and
 tu_00300360's is a known, commented difference. ObjAction func_002B9B40 has `()` prototypes; the four rows of saveload func_003205E0
 were not looked at.
