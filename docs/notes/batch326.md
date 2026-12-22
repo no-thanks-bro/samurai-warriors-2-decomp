@@ -263,3 +263,36 @@ Check: `tools/check_fixes.py staging/fixes/tu_00151020__func_00156AF0.c staging/
 ### For the next review (Part F)
 
 - Nothing to decide.
+
+## Part G
+
+**Summary.** tu_0023BAE0: func_0023C070 (the message window's opening) **MATCH** (2032 bytes; was 89.4%). One fix file, no edit outside the
+function. With it the unit has no asm function left (10/10).
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0023C070 | 0x23C070 | 0x7F0 | 14 (about 9000 versions) | one `id` variable for the voice of all three kinds; the record pointer set after the side's store; kind 3's stores in pairs, the higher member first |
+
+Check: `tools/check_fixes.py staging/fixes/tu_0023BAE0__func_0023C070.c` -> MATCH 508/508, `unit tu_0023BAE0: 10/10 MATCH, data OK`.
+
+### Idioms (Part G)
+
+- `[regs]` a rotation of the s-registers (block pointer, parameter, a case's local) that no declaration order moves, regwhatif: "number the local
+  after <inline locals> and before <the hoisted base>" -> the local is **reused**: give it an earlier web in a case that stands before it in the
+  text (`if (play) { id = m->f110; f(id); }` in case 0, then `id = m->f110;` in case 2). The assignment inside the `if` matters: before the `if`,
+  or only in a case that stands after it, it did not match.
+- `[order]` / `[regs]` a record's address computed in other registers next to a store of a value read before it -> the pointer declared first and
+  assigned **after** that store (`D[0] = side; u = &tab[m->k];`), not initialised at its declaration.
+- `[order]` a run of member copies whose loads come out as 12E, 12C / 13C, 138 / 130, 128 -> the source goes in pairs, the higher member first in each
+  pair. Sweep the orders as blocks of pairs (6 blocks, each pair both ways: 5760 versions, about a minute) instead of single statements; the
+  best miss then shows which two pairs to exchange.
+
+### Leads for others (Part G)
+
+- Before a sweep of declaration places for an s-register rotation: `tools/regwhatif.py ... --passes N=M` with the local moved behind each group
+  of values. The place that gives the original's registers says if the local is a declared one (early) or a later web of a reused variable (late).
+- Parked switch functions with a value read again in several cases (a voice, an id): one variable for all cases.
+
+### For the next review (Part G)
+
+- Nothing to decide.
