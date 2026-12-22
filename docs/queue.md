@@ -142,6 +142,14 @@ line 3.
   (`docs/notes/batch297.md`, Part A). If it matches, one run of the same form on the
   parked func_001A0580 (70.8%) only if its own diff shows that miss.
 
+- [ ] Part F (apply; the main session launches it between two other parts): standing
+  line 3 - `tools/check_fixes.py --apply` on the three MotionManager fix files of study
+  308 Parts A-C (func_00173380 - its two `#include` lines go to the top of the unit;
+  func_00174150; func_001718D0), `tools/check_parked.sh` on the unit, the idioms of
+  `docs/notes/batch308.md` Parts A-C into the guide. A comment directly below a fix
+  file's header is dropped by `--apply`: put it back by hand. Any other file in
+  `staging/fixes/` or `staging/improved/` (PartsSugo6) belongs to the running study.
+
 Notes → `docs/notes/batch297.md`.
 Commit: `tools/commit_batch.sh build 297 "<what>"` — a commit per part.
 
