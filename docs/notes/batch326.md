@@ -144,6 +144,50 @@ func_001A4AD0 uses the type T1AGv that came with func_001A36D0's fix (already in
 
 ## Part D
 
+**Summary.** tu_001A1EB0: func_001A6730 and func_001A1F20, both **MATCH** (2432 bytes; were 7.6 / 30.3%). One fix file each. With them and the fix
+files already waiting the unit has no asm function left (`check_fixes.py`: 64/64). func_001A1F20 needs a **data range** in `config/units.csv`.
+
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001A6730 | 0x1A6730 | 0x110 | 2 (about 170 versions) | no pointer local: every access spelled out from the global; the table bytes as in func_001A63F0 |
+| func_001A1F20 | 0x1A1F20 | 0x870 | about 35 (about 6000 versions) | the loops as inlines, the entry through an accessor held in a local inside the loop, five initialised arrays |
+
+Check: `tools/check_fixes.py staging/fixes/tu_001A1EB0__func_001A1F20.c` -> MATCH 540/540, `unit tu_001A1EB0: 64/64 MATCH, data OK; new data
+items: .data +5` against the live unit; func_001A6730 -> MATCH 66/66, 62/62.
+The first commit of func_001A6730's file lacked the `//== fix` line (NOT APPLIED); the next commit put it in.
+
+### Edits outside func_001A1F20 (also in its header)
+
+- `config/units.csv`, row tu_001A1EB0: data column `0x3635B0-0x363600` (the tables 0x3635B0 / C0 / D0 / E0 / F0, all this function's alone).
+  D_00363600 (func_001A2C50) stays extern, so the range ends inside the file map's row (0x3635B0-0x363610). Not built here: promote it alone.
+- Tidier, not needed: its two `#include` lines to the unit's head; the second, identical `T1A_RAND` / `t1a_rnd` above t1a_luck goes.
+
+### Idioms (Part D)
+
+- `[regs]` a loop's own pointer, counter and flag in the lowest registers (v0 / v1 / a3) while the constants and the address terms of a hoisted
+  `&GLOBAL.e[p]` avoid them, ours the reverse -> that address is computed **inside** the loop (hoisted by the compiler), through an inline accessor
+  kept in a pointer local of the loop body: `T *q = get(p); if (.. q->f68 ..)`. `get(p)->f68` without the local hoists `addiu t, base, 0x68` too.
+- `[regs]` / `[code]` an s-register (a bigger frame) because a global's base is shared by two loops, the original forms it again -> one loop through
+  the cast view (`GS->pl[i]`), the other as a direct member (`D_004DEAB0.f4480[i]`).
+- `[order]` element copies of tables from `.data` with `lwc1 / swc1`, also for an int table -> initialised local arrays, `int a[4] = {..}`; explicit
+  copies from externs schedule otherwise. Declared in the order of their data; the frame gets them in reverse.
+- `[code]` a table's base formed again and added to the **kept** `id * 8` -> one access through the struct view (`TBL->kind[id][5]`), the other
+  through the symbol (`D_00378680[0x1B9C + id * 8]`): the product is shared, the address is not.
+- `[code]` `addiu t, id, 0xC1; addu t, t, ch; lbu 4(t)` -> the block at the character's f04 and an enum index (study 330 Part B's form); with the
+  block's own pointer in hand (`addiu v0, ch, 4; addu; lbu 0`) the byte offset is added first: `*(u8 *)((u32)(id + 0xC1) + (u32)ch)`.
+- `[regs]` a loop's counter and flag swapped with the stepped pointers in a block late in the function -> reuse two function-level variables that
+  were used before (a later web is coloured first); which of the two is the counter decides their order.
+- `[regs]` three registers rotated in a small loop (two loaded bytes, a stored constant) -> the stores first, then the two loads as locals.
+- `[regs]` `cvt.s.w f3, f0; ..; mul.s f3, f3, f0` -> `base = (f32)a[i]; base *= b[j];`; `pr` declared before `base` for the f3 / f4 order.
+- `sltiu; beqz; li 1` then `sltu v1, zero, t0` -> the flag normalised once more: `big = big != 0;`.
+- `[referent]` `lbu 0x14E(v0)` ours folds into `%lo(D + 0x14E)` for one use -> `((Chara *)((u8 *)D_00484350 + s * 0x630))->f14E`.
+
+### Leads for others (Part D)
+
+- Parked large functions with a plain register cascade from the first block: write the first loop as an inline and move the hoisted address into it
+  (30% -> 80% here came from the first two loops alone).
+- Parked files that copy a `.data` table element by element from externs: initialised arrays (needs the unit's data column).
+
+### For the next review (Part D)
+
+- func_001A1F20's data range is untested in the real build (see above).
