@@ -97,3 +97,31 @@ func_0034DEF0 (Part D).
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0034D1E0__func_0034FF80.c` -> `MATCH 490/490`, `unit tu_0034D1E0: 24/24 MATCH, data OK`.
 In a copy of the unit with the prototype static too: func_0034FF80 and its caller func_00350730 MATCH, data and layout OK.
 For the next review: nothing.
+
+## Part D (tu_0034D1E0, tu_00250FD0)
+
+### func_0034DEF0 (0x780, was 16.3%): MATCH 480/480
+
+A nine-slice frame, the sibling of func_002FBC70 (tu_002F9D10). Nine files of versions; the steps that raised it:
+
+| step | score |
+| --- | --- |
+| h reassigned, static, corners as expressions (`w - lw - rw + (x + lw)` is simplified to `x + w - rw`) | 17-20% |
+| the coordinates as locals set in place (between the sprites' words), not at the head | 89.8% |
+| `iw = w - lw - rw` / `ih = h - th - bh` as locals, `x + lw` / `sy + th` written out in the first sprites | 98.8% |
+| mw, mh, `x1 = x + lw`, `y1 = sy + th`, y2 locals too, set after their first written-out use | MATCH |
+
+Fix file: `staging/fixes/tu_0034D1E0__func_0034DEF0.c` (static: only func_0034E670 calls it; four macros above it).
+With it and Part C's file tu_0034D1E0 has no parked function left.
+
+New idioms:
+
+- *[code] / [order] Everything after the head differs, the original computes a coordinate in the block after a `div` (just before
+  its first use), ours in the head*: a local is computed where it is assigned, MWCC does not sink it. Set each local between two
+  packet words, right before the word that first uses it; written out as an expression instead, `w - a - b + (x + a)` is
+  simplified to `x + w - b` - func_0034DEF0.
+- *[regs] `addu t0, tmp, x1` / `or s2, v, u` with the operands swapped where the source order changes nothing*: the operands are
+  ordered by the weight of their expressions, the lighter one first. Make the one the original has first lighter: a local for its
+  sum or its load (`mw = T[k].mw;`, `y1 = sy + th;`) set after the first use, the other one left written out - func_0034DEF0.
+- *Method*: `mwcc_try.py --opdiff`'s "equal mnemonics" and hunk count is the better guide than the score while the registers are
+  all wrong (17-25% either way, but 480 / 480 mnemonics at the right structure).
