@@ -219,7 +219,7 @@ void func_00267350(void *p, T1FEE *e);          /* tu_00260250 */
 void func_00268130(void *p, CpObj *o);          /* tu_00268030 (C since batch 215) */
 void func_00268A00(void);                       /* tu_00268030 (asm) */
 void func_002691D0(int k);                      /* tu_002691D0.c */
-void func_002696A0(int k);                      /* tu_002691D0 (asm) */
+void func_002696A0(int k);                      /* tu_002691D0 */
 void func_0026AA90(int k, int a);               /* tu_002691D0.c */
 void func_0026B060(int k, int a);
 void func_0026B6D0(int k);

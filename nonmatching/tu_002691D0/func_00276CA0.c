@@ -33,25 +33,6 @@
    no change.
    Batch 291 Part B (1 run): `0.5f * (f32)(1.1666666f * (f32)v.y)` in t26a_xyz (the func_0018B1B0 /
    func_00181470 cast form) - 87.1%, no change (same bad count). */
-#include "vu0.h"
-typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T26AIVec;
-static inline u64 t26a_scr(QVec *s) {
-    T26AIVec i;
-    QVec b;
-    vu0CopyVector(&b, s);
-    b.x += 1792.0f;
-    b.y += 1936.0f;
-    b.z = 65534.0f - b.z;
-    vu0FTOI4Vector(&i, &b);
-    i.z >>= 4;
-    return SCE_GS_SET_XYZ(i.x, i.y, i.z);
-}
-static inline u64 t26a_xyz(QVec *p) {
-    QVec v;
-    vu0CopyVector(&v, p);
-    v.y = 0.5f * (f32)(1.1666666f * v.y);
-    return t26a_scr(&v);
-}
 //@ func_00276CA0 0x276ca0
 //== best
 #pragma push

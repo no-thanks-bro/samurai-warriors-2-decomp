@@ -137,3 +137,46 @@ No compile runs were needed: after the edits `tools/check_fixes.py --apply` on t
 - `D_0039C3C8` has a local extern in six units now (SceneTitle is the sixth): a candidate for a header.
 - `t1b5_scr` / `T1B5_PT` (tu_001B5390) and `st_scr` / `ST_PT` (here) are the same code: a candidate for a shared header.
 - `tools/static_scan.py` still lists func_0029DE40, left global by an earlier batch; not tried here.
+
+## Part B
+
+### Summary
+
+func_002696A0 (tu_002691D0, 0xB10, 708 insns; the battle time left on a player's screen, each frame) written from the asm:
+**MATCH** in 19 compile runs (the item's cap is ten: 98.4% stood after run 5, the other 14 went into one block). +1 function, 2832 bytes. Global
+(tu_001FEBA0's func_00204790 calls it). tu_002691D0: 18 of 25 functions C now. Parked: none.
+
+| run | what | score |
+| --- | --- | --- |
+| 1 | draft: 32 versions of the head and of the time expression | 88.3% |
+| 2-4 | the frame buffer in a local in the last loop; the offset as `(k == 0) ? 0 : 0xC0` | 93.9% |
+| 5 | the four clears as an inner loop that MWCC unrolls | 98.4% |
+| 6-10 | the effect block's statement orders (f2B--, v.z, v.w, the size), 768 versions | 98.6% |
+| 11 | the size set in the loop body from the quotient t | 98.7% |
+| 12-17 | other places and spellings of the size, the start height as a local | 98.7% |
+| 18-19 | the size in the for-init after `i = 0` | MATCH |
+
+### Models
+
+- The card's "same unit" functions gave only the record / buffer locals. The pieces came from a search for the constants:
+  `st_time` (SceneTitle; `ss_hms` in SceneStageSel is the same) for the `% 60` / `/ 60` block with the NULL-tested stack
+  addresses, `mn_scr` / `mn_xyz` (MiniMap) for the VU0 part.
+- What it does: draws mm : ss . cc of the time shown last (`r->f00`) in f000; a digit of mm / ss that differs from the time now
+  is drawn again in f280 and shrinks over 30 frames (`r->f2B`).
+
+### Outside the function
+
+- `vu0.h` is included; `t26a_scr` / `t26a_xyz` / `T26AIVec` stand in the unit now, and were taken out of the parked files of
+  func_00276CA0 and func_00277330 (still 87.1% / 85.0%).
+- The comments of `f000`, `f280`, `f00`, `f2B` say what they are.
+
+### New idioms (in the guide)
+
+Two: a value set in the for-init after the counter; four constant stores as an inner loop that is unrolled.
+
+### For the next review
+
+- func_00276CA0 / func_00277330 (87.1% / 85.0%) have the same kind of open preheader (which invariants are hoisted, and
+  where): a value set in their main loop's for-init is a form their headers do not list. Not tried here (parked).
+- `mn_scr` / `mn_xyz` now stand under other names in four units (MiniMap, tu_00260250, here, and `ps_scr` in PartsSugo6);
+  `st_time` in three: candidates for a shared header.

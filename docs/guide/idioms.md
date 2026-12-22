@@ -8236,3 +8236,11 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   93.3% with the colour before the UV words).
 - *[code] `mtc1; nop` where the original loads an int local whose address was taken a second time with `lwc1`*: `w *= 2.0f;
   h *= 2.0f;`, not `w = (int)((f32)w * 2.0f)` (func_002A11B0).
+- *[order] / [regs] A loop preheader that has the loop's hoisted constants first and then a `mul.s` of one of them, the quotient
+  it reads still in f0*: a value used all through the loop is set in the for-init after the counter,
+  `for (i = 0, size = 16.0f * t; ...)`; before `i = 0` 98.6%, as the first statement of the loop body 98.7%
+  (func_002696A0).
+- *[code] Four constant stores to the elements of an array member at the top of a loop, each address from its own `ori at; addu`,
+  ours with the addresses copied through registers*: the block pointer in a local (`bb = h->buf[i];`), then an inner
+  `for (j = 0; j < 4; j++) { q = &bb->part[k].f280[j]; q->rgbaq = ...; }` that MWCC unrolls; the four stores written out by
+  hand gave 83 - 94% (func_002696A0).

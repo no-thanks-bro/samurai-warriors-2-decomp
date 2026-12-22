@@ -20,6 +20,7 @@
 #include "common.h"
 #include "types.h"          /* D_004DEAB0 (GameState), D_004E2F70, func_00107040 */
 #include "macros.h"         /* SCE_GS_SET_* */
+#include "vu0.h"            /* vu0CopyVector, vu0FTOI4Vector */
 #include "tu_00104290.h"  /* the packet functions (batch 257) */
 
 /* ---- types ---- */
@@ -56,8 +57,8 @@ typedef struct {
 
 /* a player's part of a frame buffer (tu_001FEBA0's T1FEBuf + 0xA310 + k * 0x1740) */
 typedef struct {
-    T26AQuad f000[8];       /* 0x000 func_002691D0's sprites */
-    T26AQuad f280[4];       /* 0x280 func_002691D0's sprites */
+    T26AQuad f000[8];       /* 0x000 the time left: mm : ss . cc */
+    T26AQuad f280[4];       /* 0x280 mm ss again: old digits, shrinking after a change */
     T26AQuad f3C0;          /* 0x3C0 */
     T26AStrip f410[5];      /* 0x410 */
     T26AStrip f640[5][2];   /* 0x640 */
@@ -85,7 +86,7 @@ typedef struct {
 
 /* a player's state record (D_00583100 + 0x3E8 + k * 0x2C) */
 typedef struct {
-    int f00;            /* 0x00 (tu_002691D0) */
+    int f00;            /* 0x00 the frames left shown last (func_002696A0) */
     int f04;            /* 0x04 */
     int f08;            /* 0x08 */
     int f0C;            /* 0x0C */
@@ -101,7 +102,7 @@ typedef struct {
     u8 f28;             /* 0x28 */
     u8 f29;             /* 0x29 */
     u8 f2A;             /* 0x2A */
-    u8 f2B;             /* 0x2B (tu_002691D0) */
+    u8 f2B;             /* 0x2B frames left of the changed digits' effect */
 } T26ARec;              /* 0x2C */
 
 /* the HUD block at 0x583100 (tu_001FEBA0's T1FEHud) as this unit uses it */
@@ -243,7 +244,174 @@ void func_002691D0(int k) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002696A0);
+/* the battle time left, in frames */
+#define T26A_LEFT (D_004E2FB0[0] - D_004E2FAC[0] < 0 ? 0 : D_004E2FB0[0] - D_004E2FAC[0])
+
+/* frames (60 per second) to minutes, seconds, milliseconds (SceneTitle.c's st_time) */
+static inline void t26a_time(int t, int *ms, int *sec, int *min) {
+    if (ms != NULL) {
+        *ms = t % 60 * 1000 / 60;
+    }
+    if (sec != NULL) {
+        *sec = t / 60 % 60;
+    }
+    if (min != NULL) {
+        *min = t / 60 / 60;
+    }
+}
+
+typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T26AIVec;
+/* screen position -> GS XYZ (MiniMap.c's mn_scr / mn_xyz) */
+static inline u64 t26a_scr(QVec *s) {
+    T26AIVec i;
+    QVec b;
+    vu0CopyVector(&b, s);
+    b.x += 1792.0f;
+    b.y += 1936.0f;
+    b.z = 65534.0f - b.z;
+    vu0FTOI4Vector(&i, &b);
+    i.z >>= 4;
+    return SCE_GS_SET_XYZ(i.x, i.y, i.z);
+}
+static inline u64 t26a_xyz(QVec *p) {
+    QVec v;
+    vu0CopyVector(&v, p);
+    v.y = 0.5f * (f32)(1.1666666f * v.y);
+    return t26a_scr(&v);
+}
+
+/* Draws the battle time left on player k's screen each frame: mm : ss . cc in small digits (not
+   from 10 minutes on); for 30 frames after a digit changed the old one shrinks away over it. */
+//@ func_002696A0 0x2696a0
+void func_002696A0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    T26AHud *const h = &D_00583100;
+    T26ABuf *b = D_005833E0[SPR(int, 0x150)];
+    int min;
+    int sec;
+    int ms;
+    int min0;
+    int sec0;
+    int ms0;
+    int split;
+    int ofs;
+    int i;
+    int j;
+    T26ABuf *bb;
+    f32 size;
+    f32 t;
+    T26AQuad *q;
+    QVec v;
+
+    /* the time now, and the time shown last (this function draws that one) */
+    split = 0;
+    t26a_time(T26A_LEFT, &ms, &sec, &min);
+    t26a_time(r->f00, &ms0, &sec0, &min0);
+    ofs = 0;
+    if (D_004E2F70[0] & 2) {
+        split = 1;
+        ofs = (k == 0) ? 0 : 0xC0;
+    }
+    if (min >= 10) {
+        r->f00 = T26A_LEFT;
+        return;
+    }
+    q = &b->part[k].f000[0];
+    if (min0 < 10) {
+        q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+    } else {
+        q->rgbaq = T26A_GREY;
+        func_001A7AA0(min0 / 10, q->hdr);
+    }
+    q = &b->part[k].f000[1];
+    q->rgbaq = T26A_GREY;
+    func_001A7AA0(min0 % 10, q->hdr);
+    q = &b->part[k].f000[2];
+    q->rgbaq = T26A_GREY;
+    q = &b->part[k].f000[3];
+    q->rgbaq = T26A_GREY;
+    func_001A7AA0(sec0 / 10, q->hdr);
+    q = &b->part[k].f000[4];
+    q->rgbaq = T26A_GREY;
+    func_001A7AA0(sec0 % 10, q->hdr);
+    q = &b->part[k].f000[5];
+    q->rgbaq = T26A_GREY;
+    q = &b->part[k].f000[6];
+    q->rgbaq = T26A_GREY;
+    func_001A7AA0(ms0 / 100, q->hdr);
+    q = &b->part[k].f000[7];
+    q->rgbaq = T26A_GREY;
+    func_001A7AA0(ms0 / 10 % 10, q->hdr);
+    if (r->f2B > 0) {
+        /* the old digits, 16 high at first, shrink to nothing at the middle of their height */
+        t = (f32)(u32)r->f2B / 30.0f;
+        r->f2B--;
+        v.z = 0.0f;
+        v.w = 1.0f;
+        /* size set in the for-init, after i: before the loop or in its body it is not a match */
+        for (i = 0, size = 16.0f * t; i < 4; i++) {
+            q = &b->part[k].f280[i];
+            if (i < 2) {
+                if (split) {
+                    v.x = i * 0xE + 0x10;
+                    v.y = (f32)(ofs + 0x10) + 0.5f * (16.0f - size);
+                } else {
+                    v.x = i * 0xE + 0x180;
+                    v.y = 280.0f + 0.5f * (16.0f - size);
+                }
+                q->xyz0 = t26a_xyz(&v);
+                v.x += 16.0f;
+                v.y += size;
+                q->xyz1 = t26a_xyz(&v);
+            } else {
+                if (split) {
+                    v.x = (i + 1) * 0xE + 0x10;
+                    v.y = (f32)(ofs + 0x10) + 0.5f * (16.0f - size);
+                } else {
+                    v.x = (i + 1) * 0xE + 0x180;
+                    v.y = 280.0f + 0.5f * (16.0f - size);
+                }
+                q->xyz0 = t26a_xyz(&v);
+                v.x += 16.0f;
+                v.y += size;
+                q->xyz1 = t26a_xyz(&v);
+            }
+        }
+    } else {
+        for (i = 0; i < 2; i++) {
+            bb = h->buf[i];
+            for (j = 0; j < 4; j++) {
+                q = &bb->part[k].f280[j];
+                q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+            }
+            if (min / 10 != min0 / 10) {
+                r->f2B = 30;
+                q = &bb->part[k].f280[0];
+                q->rgbaq = T26A_GREY;
+                func_001A7AA0(min0 / 10, q->hdr);
+            }
+            if (min % 10 != min0 % 10) {
+                r->f2B = 30;
+                q = &bb->part[k].f280[1];
+                q->rgbaq = T26A_GREY;
+                func_001A7AA0(min0 % 10, q->hdr);
+            }
+            if (sec / 10 != sec0 / 10) {
+                r->f2B = 30;
+                q = &bb->part[k].f280[2];
+                q->rgbaq = T26A_GREY;
+                func_001A7AA0(sec0 / 10, q->hdr);
+            }
+            if (sec % 10 != sec0 % 10) {
+                r->f2B = 30;
+                q = &bb->part[k].f280[3];
+                q->rgbaq = T26A_GREY;
+                func_001A7AA0(sec0 % 10, q->hdr);
+            }
+        }
+    }
+    r->f00 = T26A_LEFT;
+}
 
 //@ func_0026A1B0 0x26a1b0
 static void func_0026A1B0(int k) {
