@@ -179,7 +179,10 @@ are left out of the sweep).
   Part B; static; the unit is all C then) and
   `staging/fixes/StgAmbient__func_002210F0.c` (study 322 Part D: func_002211D0 then uses
   the new inline too and the old `amb_map` goes, by hand); the idioms of
-  `docs/notes/batch322.md` Parts A / B / D into the guide.
+  `docs/notes/batch322.md` Parts A / B / D into the guide. In the same commit
+  func_00346ED0 (tu_00346AD0): its matching version is the first one in
+  `nonmatching/tu_00346AD0/func_00346ED0.c` (batch 309 Part C) - put it in, checked with
+  `tools/check_parked.sh` and the unit's `mwcc_try.py --data`.
   Any other file in `staging/fixes/` or
   `staging/improved/` belongs to the running study.
 
@@ -297,11 +300,13 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   duplicated expression the original does not share) on the parked function at 0x22BD20
   (StatePostBattle), then func_0033DA40: read each one's own diff first, and take the file
   only when the duplicated expression is its miss (`docs/notes/batch309.md`, Part F).
-- [ ] Part H: the cause study 322 Part D found in func_002210F0 (its notes, "Part D") on
-  func_00346ED0, then func_00166C40: each one's own diff first, the file only when it shows
-  that miss; three forms each.
+- [ ] Part H: the `if (0) { ... }` form of batch 309 Part C (a block removed late: no label
+  padding in its loop, an unused stack slot) on func_002C44C0, func_002C4840 and
+  func_001F6A10, then the cause study 322 Part D found in func_002210F0 (its notes, "Part
+  D") on func_00166C40: each one's own diff first, the file only when it shows that miss;
+  three forms each.
 - Parts E, F, G, H: no file of a unit that item 309 Part G edits (tu_001B5390, cmnparts,
-  tu_00268030, SceneCharaSel, tu_002691D0, StgAmbient) while that part is open.
+  tu_00268030, SceneCharaSel, tu_002691D0, StgAmbient, tu_00346AD0) while that part is open.
 
 Notes → `docs/notes/batch322.md`.
 Commit: `tools/commit_batch.sh study 322 "<what>" staging/fixes/<each fix file>
