@@ -297,6 +297,7 @@ Leads for others:
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_0019C050 | 0x3A0 | MATCH (was 82.8%), 7 runs | the parameter `u32 m` (it was int); the ids read as `ids[k]`, not through a pointer; set-up order n, w, u, stop; `k` declared before `w` before `u` |
+| func_00102FF0 | 0x40 | MATCH (was 86.7%), 4 runs | it returns the arena's size (the caller ignores it) |
 
 Check of func_0019C050: **one edit outside the function**, the unit's prototype gets the u32
 parameter (the `sed` line is in the fix file's header). On a copy of the unit with that line,
@@ -311,3 +312,12 @@ New idioms:
   converted copy, which is hoisted out of the loop and spilled on its own. Give it the callee's type.
 - `beqz` of an inner loop's entry test before `addiu s2, sp, N` (ours: before the branch) -> the
   array read as `ids[k]`, no pointer of its own.
+- `subu v0, v0, a0; jal f; daddu a1, v0` (ours `subu a1, v0, a0` in the delay slot), f static and
+  already compiled -> the value is used after the call and f is known to leave v0 alone: the function
+  returns it (`return n;`), also when no caller looks at the result. Neither a local, an inline, a cast
+  nor a pragma (290 versions) gives the copy.
+
+Check of func_00102FF0: **one edit outside the function**, its prototype returns u32 (the `sed` line is
+in the fix file's header). On a copy of the unit with that line, `tools/dk.sh python3
+tools/check_fixes.py --unit-file COPY staging/fixes/tu_00102A50__func_00102FF0.c` -> MATCH, unit 12/12,
+data OK.
