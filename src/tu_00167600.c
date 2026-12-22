@@ -141,7 +141,6 @@ typedef struct {
    *)o)->f168` or `*(f32 *)((u8 *)o + 0x168)`, makes MWCC keep the word's address in a register
    when it is used more than once, func_001699F0). f194 is s16 in types.h; this unit loads it
    lhu, so it keeps its own u16 view. */
-#define CH_F194(o) (*(u16 *)&(o)->f194)             /* types.h: s16; the code loads it lhu */
 
 /* a unit block record D_004E5BE0.e[] (Obj4F5940, 0xC0) as func_001693F0 reads it */
 typedef struct {
@@ -589,14 +588,14 @@ static void func_001698B0(Chara *o, T167Mot *m, QVec *dir, s16 k)
         } else {
             o->f157 = 0;
         }
-    if (CH_F194(o) > (s16)(k * 5)) {
-            CH_F194(o) -= (s16)(k * 5);
+    if (o->f194 > (s16)(k * 5)) {
+            o->f194 -= (s16)(k * 5);
         } else {
-            CH_F194(o) = 0;
+            o->f194 = 0;
         }
-    if (o->f157 == 0 || CH_F194(o) == 0) {
+    if (o->f157 == 0 || o->f194 == 0) {
         o->f157 = 0;
-        CH_F194(o) = 0;
+        o->f194 = 0;
         func_00152330(o);
         x = func_0016B230(o) ? 0x200 : 0;
         SPR(int, 0xD60) = 1;
@@ -733,7 +732,7 @@ int func_00169C30(Chara *o, Chara *p, T167Mot *m, QVec *pos, s16 *out, int v)
                 y = 0;
             }
             b = func_001694F0(p, m);
-            if ((il = o->f157 != 0 || CH_F194(o) != 0)) {
+            if ((il = o->f157 != 0 || o->f194 != 0)) {
                 h = func_001D34B0(o, p, m, pos);
                 func_00153770(o, p, m, &d, h, k, 1);
                 o->b19D_1 = 0;

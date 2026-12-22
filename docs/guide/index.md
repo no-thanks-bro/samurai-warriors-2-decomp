@@ -267,3 +267,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A comma condition `if (e = X, s->f = 1, e)` gives the registers but a 16-byte stack home for e (frame 0x10 too big) 7706-7710 "A comma condition `if (e = X"
 - A header's "`(f32)` casts tried" without where → still try the cast on the variable inside `K * ((f32)v - c)` (second match) 7711-7715 "Confirmation of 7655-7660"
 - A 7/6 product `K * (v - c)` whose `lui`s are already in the original's order → the `(f32)` cast does nothing (0 of 4); try it only when ours builds K first 7716-7721 "Scope of 7655-7660"
+- An inline's pointer local and the record it loads in swapped s-registers (regwhatif "number mv after t") → read one field of the record through a small inline that takes it 7722-7727 "An inline's pointer local"
+- The `addiu` of a pointer local in the delay slot before a guarded call (ours a nop, the first load folded) → the guarded call goes into the inline that owns the pointer 7728-7730 "in the delay slot of the test before a guarded"
+- An output argument's address computed before a wrap / ternary (ours folded into the store) → a pointer local declared before the angle 7731-7734 "the address of an output argument"
+- Two f-registers both copied from the f12 parameter → two locals initialised from it 7735-7737 "Two f-registers both copied from f12"

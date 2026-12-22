@@ -148,7 +148,7 @@ void func_00168AD0(Chara *o, int k)
     }
     *g++ = 0x47;
     if (sh) {
-        if (o->pad186[0] < 0x80) {
+        if (o->f186 < 0x80) {
             *g++ = 0x44;
         } else {
             *g++ = 0x48;
@@ -156,7 +156,7 @@ void func_00168AD0(Chara *o, int k)
         *g++ = 0x42;
     }
     T8_PKT = (u32 *)g;
-    nb = o->pad186[0];
+    nb = o->f186;
     f = (f32)nb;
     q = T8_PKT;
     *q++ = 0x10000001;

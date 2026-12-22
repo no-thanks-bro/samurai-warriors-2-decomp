@@ -148,7 +148,7 @@ typedef struct {
 } UnitE;
 /* +0x80 of a D_004E5BE0.e[] record: the s16 pair at +0x86 / +0x88 (func_00151C00,
    func_00157F00), a float at +0x94 (func_00155830 jump speed) */
-typedef struct { u8 pad0[6]; s16 f6; s16 f8; u8 padA[0x14 - 0xA]; f32 f14; } E80;
+typedef struct { u8 pad0[2]; s16 f2; u8 pad4[2]; s16 f6; s16 f8; u8 padA[0x14 - 0xA]; f32 f14; } E80;
 /* records at 0x583544 + 0x14 * side */
 typedef struct {
     int f0;
@@ -1031,7 +1031,7 @@ void func_002AF8A0(QVec *pos, int a, int b, f32 f);
 
 /* f194 read as u16 (lhu) */
 inline int chr_busy(Chara *o) {
-    return o->f157 || (u16)o->f194;
+    return o->f157 || o->f194;
 }
 
 /* knock-back by a hit: direction from v (y = 0, normalised; facing unless keep_dir),
@@ -2637,7 +2637,7 @@ typedef struct {
 } T151Trace; /* 0x40 (frame size of func_00159190) */
 
 //@ func_00159190 0x159190
-void func_00159190(Chara *o) {
+static void func_00159190(Chara *o, f32 dt) {
     int k = 1;
     Chara *c = CH(o->f15B);
     if (o->f15A == k) {
@@ -2885,7 +2885,7 @@ inline void wpn_kind(Chara *o, Atk *t, u8 k) {
    attack's frame-f05 events, the step sounds of actions 0xE / 0xF / 0xB1 / 0x79 / 0xB4; 1: the
    step sounds), last the Mov f64 timer: 0 while it runs, 1 when it is out */
 //@ func_0015AEF0 0x15aef0
-int func_0015AEF0(Chara *o, f32 dt) {
+static int func_0015AEF0(Chara *o, f32 dt) {
     Mov *mv = &o->m;
     Act *a = o->m.f30;
     Atk *t = a->f14;
@@ -3353,7 +3353,7 @@ inline int act_queued_r(Chara *o) {
 }
 
 //@ func_0015DF70 0x15df70
-void func_0015DF70(Chara *o, f32 dt) {
+static void func_0015DF70(Chara *o, f32 dt) {
     MdlSub *s;
     int done;
     Mov *mv = &o->m;
@@ -3581,4 +3581,299 @@ static int func_0015EA30(int k) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015EB70);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015EE50);
+/* one frame of a character: the time step a scaled by the slow-downs and speed-ups (Mov f68 /
+   f6C keep it, then * rate), the input flags f13C cleared where o may not act, the pending
+   action (func_0015AEF0; 0 = held, nothing more this frame), the timers, the velocity Mov v00,
+   the action / motion / movement steps, the players' camera and pose record, the sounds.
+   dt and d are both copies of the parameter a; the target address z is taken before the wrap. */
+//@ func_0015EE50 0x15ee50
+void func_001622C0(T161Rec *r);               /* tu_00161620.c */
+int func_0016B210(Chara *o);                  /* tu_0016B1C0.c */
+void func_0016B9E0(int i, QVec *pos, QVec *rot, QVec *v30, u16 act, int b, f32 t);  /* tu_0016B970.c */
+void func_0016B970(int i);                    /* tu_0016B970.c */
+void func_0024D9A0(Chara *c);                 /* tu_0024D360.c */
+void func_0024DA20(Chara *c);                 /* tu_0024D360.c */
+int func_0024E5C0(Chara *c);                  /* tu_0024DFE0.c */
+f32 func_002780C0(int k);                     /* tu_00277F50.c */
+int func_0029DA60(Chara *c);                  /* tu_0029D080.c */
+f32 func_002DD350(Chara *c);                  /* tu_002DC670.c */
+void func_00159A80(Chara *o, f32 dt);         /* asm */
+void func_0015C640(Chara *o, f32 dt);         /* asm */
+extern int D_0039C4A4;                        /* .sbss MotionManager.c */
+
+inline void set_b19C_5(Chara *o, s8 v) {
+    o->b19C_5 = v;
+}
+inline void set_b9C_6(Mov *mv, int v) {
+    mv->b9C_6 = v;
+}
+/* bit 19C.1 and no action flag 0x8000000 and no attack with the flags 0x1C */
+inline int mounted_ok(Chara *o) {
+    Act *a;
+    if (!o->b19C_1 || ((a = o->m.f30)->f18 & 0x8000000)) {
+        return 0;
+    }
+    if (a->f14 ? a->f14->f28 & 0x1C : 0) {
+        return 0;
+    }
+    return 1;
+}
+/* 1 unless the unit record's flag 0x100000 is set */
+inline int unit_slow(int i) {
+    Obj4F5940 *e = &D_004E5BE0.e[i];
+    if (((UnitE *)e)->fB8 & 0x100000) {
+        return 0;
+    }
+    return 1;
+}
+/* the character whose unit record counts: a kind 0x3C object's Mov fAC, else o itself */
+inline Chara *rider_of(Chara *o) {
+    if (o->f118 == 0x3C && o->m.fAC) {
+        return o->m.fAC;
+    }
+    return o;
+}
+/* does the slow-motion rate D_0039BF7C apply to o */
+inline int world_slow(Chara *o) {
+    if (D_004E2F70[0] & 8) {
+        return 0;
+    }
+    if (D_0039C4A4) {
+        return unit_slow(rider_of(o)->f178);
+    }
+    return 0;
+}
+/* the rate of the slow-down kind f18A */
+inline f32 slow_rate(Chara *o) {
+    if (o->f18A == 1) {
+        return 0.3f;
+    } else if (o->f18A == 2) {
+        return 0.2f;
+    } else if (o->f18A == 3) {
+        return 0.1f;
+    }
+    return 1.0f;
+}
+/* is the model's blend timer running */
+inline int blend_on(Chara *o) {
+    Mdl *m = MDL(o);
+    if (m && m->s210.f4 > 0.0f) {
+        return 1;
+    }
+    return 0;
+}
+/* the attack's first frame; t passed to an inline is numbered before mv (s3 / s2) */
+inline f32 atk_f05(Atk *t) {
+    return (f32)(int)t->f05;
+}
+/* the clones' update (func_00159190) and the character's timers: f168 / f18B (started by an
+   attack with flag 0x80000 at its frame f05), then the countdowns of a battle frame */
+inline void act_timers(Chara *o, f32 dt) {
+    Mov *mv = &o->m;
+    Atk *t;
+    if (o->b19C_7) {
+        func_00159190(o, dt);
+    }
+    t = mv->f30->f14;
+    if (o->f168 > 0.0001f) {
+        o->f168 -= dt;
+        if (mv->f30->f18 & 0x40) {
+            o->f168 = 0.0f;
+        }
+        if (o->f168 <= 0.0001f) {
+            o->f168 = 0.0f;
+            o->f18B = 0;
+        }
+    }
+    if (t && (t->f2C & 0x80000) && t151_cross(mv->f3C, dt, atk_f05(t))) {
+        o->f168 = 600.0f;
+        if (func_0029DA60(o)) {
+            o->f168 *= 1.2f;
+        }
+        if (t->f2C & 0x20) {
+            o->f18B = 2;
+        } else if (t->f2C & 0x10) {
+            o->f18B = 1;
+        } else {
+            o->f18B = 0;
+        }
+    }
+    if (D_0039C4A8 == 0 && !(D_004E2F70[0] & 0x2800000)) {
+        if (o->f15E > 0) {
+            if (o->b19D_6 || o->b19D_7) {
+                func_0024D9A0(o);
+            }
+            o->f15E--;
+            if (o->f15E == 0) {
+                clr_bits(o, 0);
+            }
+        }
+        if (o->f187) {
+            o->f187--;
+            if (o->f187 == 0) {
+                o->f18A = 0;
+            }
+        }
+        if (o->f192) {
+            o->f192--;
+        }
+        if (o->f194) {
+            o->f194--;
+            if (o->f194 == 0) {
+                o->f157 = 0;
+            }
+        }
+        if (o->f1CC != -1 || o->f1CE != -1) {
+            func_0024DA20(o);
+            if (!o->b19C_1) {
+                o->f1CC = -1;
+                o->f1CE = -1;
+            }
+        }
+    }
+    if (o->b19E_2 && (mv->f30->f18 & 0x800)) {
+        func_0024E5C0(o);
+    }
+}
+/* the sounds of the current action: two at frames f0D / f0F, the voice of the attack at f1B */
+inline void act_sounds(Chara *o, f32 dt) {
+    Mov *mv = &o->m;
+    Act *a = o->m.f30;
+    Atk *t = a->f14;
+    int id;
+    if (a->f0D != 0xFF && t151_cross(mv->f3C, dt, (f32)(int)a->f0D)) {
+        func_0015E9D0(&id, a->f0C);
+        if (id != 0x23F || !o->b19D_5) {
+            func_002EB0E0(o->f14E, id);
+        }
+    }
+    if (a->f0F != 0xFF && t151_cross(mv->f3C, dt, (f32)(int)a->f0F)) {
+        func_0015E9D0(&id, a->f0E);
+        if (id != 0x23F || !o->b19D_5) {
+            func_002EB0E0(o->f14E, id);
+        }
+    }
+    if (o->f118 < 0x3C && !o->b19C_7 && t && t->f1B != 0xFF && t151_cross(mv->f3C, dt, (f32)(int)t->f1B)) {
+        if (t->f1A == 0xE) {
+            if (o->f14E >= 2) {
+                func_002EADC0(o->f14E, 0x16);
+            }
+        } else {
+            int k = func_0015EA30(t->f1A);
+            if (k != -1) {
+                func_002EADC0(o->f14E, k);
+            }
+        }
+    }
+}
+
+void func_0015EE50(Chara *o, f32 a, f32 rate) {
+    Mov *mv = &o->m;
+    f32 dt = a;
+    f32 d = a;
+    if (!(D_004E2F70[0] & 0x800000)) {
+        set_b19C_5(o, 0);
+        if (mounted_ok(o)) {
+            d *= func_002780C0(o->f182);
+        } else if (world_slow(o)) {
+            d *= D_0039BF7C;
+            set_b19C_5(o, d < 0.9999f);
+        } else if (o->f187) {
+            d *= slow_rate(o);
+        }
+        if (o->f14E < 2 && o->f168 > 0.0001f && o->m.f30->f14) {
+            d *= 1.1f;
+            if (func_0029DA60(o)) {
+                d *= 1.1f;
+            }
+        }
+        if (o->f172 > 0) {
+            d *= func_002DD350(o);
+        }
+        dt *= (d > 1.2f) ? 1.2f : d;
+    }
+    mv->f6C = dt;
+    mv->f68 = dt;
+    dt *= rate;
+    if (D_004E2F70[0] & 0x80000) {
+        o->f13C &= 0x3C000000;
+    }
+    if ((D_004E2F70[0] & 0xC) && (D_004E2F70[0] & 0x4000000)) {
+        o->f13C = 0;
+        vu0CopyVector(&o->f1D0, SPR_VEC);
+    } else {
+        Obj4F5940 *e = &D_004E5BE0.e[o->f178];
+        E80 *s = (E80 *)(e->data + 0x80);
+        if (o->b19C_1 && s->f8 == 0) {
+            o->f13C &= 0x3C000000;
+        } else if (s->f2 == 0) {
+            o->f13C = 0;
+            vu0CopyVector(&o->f1D0, SPR_VEC);
+        }
+    }
+    if (!func_0015AEF0(o, dt)) {
+        set_b9C_6(mv, 0);
+        return;
+    }
+    act_timers(o, dt);
+    {
+        Act *a = o->m.f30;
+        QVec *v = &o->m.v00;
+        if ((a->f18 & 0x20) && !(a->f18 & 0x800)) {
+            if (a->f00 == 0x61) {
+                f32 *z = &v->z;
+                f32 r = -2.3561945f + o->f50.y;
+                r = PI_WRAP(r);
+                vu0Micro20(r, &v->x, z);
+                v->y = 0.0f;
+                vu0ScaleVector(v, v, 8.0f);
+            } else {
+                QVec w;
+                f32 l;
+                vu0ScaleVector(&w, &o->f1D0, 0.2f * dt);
+                vu0AddVector(v, v, &w);
+                l = vu0DistanceXZ(v, SPR_VEC);
+                if (l > 5.0f) {
+                    vu0DivVector(v, v, l);
+                    vu0ScaleVector(v, v, 5.0f);
+                }
+            }
+        } else {
+            v->x = 0.0f;
+            v->z = 0.0f;
+        }
+    }
+    func_0015C240(o, dt);
+    if (!mv->b9C_6) {
+        func_0015DF70(o, dt);
+    }
+    func_00159A80(o, dt);
+    func_0015C640(o, dt);
+    if (o->b19C_7) {
+        func_00159340(o, dt);
+    }
+    {
+        Gnd *g = vp(GND(o));
+        if (GND(o)->b18_1 && !(o->m.f30->f18 & 0x20)) {
+            QVec p;
+            vu0ScaleVector(&p, &g->f20, dt);
+            p.w = 0.0f;
+            p.y = 0.0f;
+            vu0AddVector(&o->f40, &o->f40, &p);
+        }
+    }
+    if (o->f14E < 2) {
+        if (((o->f13C & 0x10) || (o->f13C & 0x400)) && func_0016B210(o)) {
+            func_001622C0((T161Rec *)&D_004C3F50[o->f14E]);
+        }
+        if (func_00159120(o)) {
+            func_0016B9E0(o->f14E, &o->f40, &o->f50, &o->f1D0, mv->f30->f00, mv->b9C_1, mv->f3C);
+        } else {
+            func_0016B970(o->f14E);
+        }
+    }
+    if (!o->b19C_7 && !blend_on(o)) {
+        act_sounds(o, dt);
+    }
+    set_b9C_6(mv, 0);
+}

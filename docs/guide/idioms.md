@@ -7719,3 +7719,19 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   files with the same 7/6 product (MiniMap func_00218550, tu_001AD1A0 func_001ADFD0, tu_002691D0
   func_00276CA0 / func_00277330): the same bad count each (MiniMap's `lui`s were already in the
   original's order); an int y (`K * (f32)(y + 4)`, the int add before the cvt) has its cast.
+- *[regs] An inline's pointer local (`Mov *mv`) and the record it loads (`t = mv->f30->f14`) in
+  swapped s-registers, regwhatif "number mv after t", no declaration order moves them*: a local
+  that is copied (passed to an inline or call) is numbered above one that is not, so read one
+  field of t through a small inline (`atk_f05(t)` = `(f32)(int)t->f05`, or `atk_fl(t, m)` = `t->f2C
+  & m`); an inline that took the whole test moved the FPRs instead (func_0015EE50, batch 293 Part
+  B, 98.8% -> MATCH).
+- *[code] `addiu s2, s1, 0x1E0` in the delay slot of the test before a guarded call, ours a nop
+  and the first load folded to `0x210(s1)`*: the guarded call belongs to the inline that owns the
+  pointer (declare `mv` first, then `if (flag) f(o);`, then the load through mv) (func_0015EE50).
+- *[code] `addiu a1, v0, 8` (the address of an output argument) computed before a wrap /
+  ternary, ours folded into the store `swc1 f0, 8(v0)`*: a pointer local declared before the angle
+  (`f32 *z = &v->z; f32 r = ..; r = PI_WRAP(r); vu0Micro20(r, &v->x, z);`); it also gives the add's
+  FPRs. Declared after r it gives other registers (func_0015EE50).
+- *[regs] Two f-registers both copied from f12 at the entry (`mov.s f20, f12; mov.s f21, f12`),
+  ours the second from the first*: two locals initialised from the parameter, the parameter itself
+  used for nothing else (`f32 dt = a; f32 d = a;`) (func_0015EE50).

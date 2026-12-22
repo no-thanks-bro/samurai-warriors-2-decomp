@@ -47,10 +47,6 @@ inline T24DFx *t24d_fx(T24DFx *t, int k) {
     return &t[k];
 }
 
-/* the record indices of the second effect (Chara 0x1CC / 0x1CE, -1 = off) */
-#define T24D_F1CC(c) (*(s16 *)((u8 *)(c) + 0x1CC))
-#define T24D_F1CE(c) (*(s16 *)((u8 *)(c) + 0x1CE))
-
 /* ---- functions of other units ---- */
 
 int func_0015E9D0(int *out, int id);                /* tu_00151020.c */
@@ -156,21 +152,21 @@ void func_0024D9A0(Chara *c) {
 
 //@ func_0024DA00 0x24DA00
 void func_0024DA00(Chara *c, T24DItem *t) {
-    T24D_F1CC(c) = t->f18;
+    c->f1CC = t->f18;
 }
 
 //@ func_0024DA10 0x24DA10
 void func_0024DA10(Chara *c, T24DItem *t) {
-    T24D_F1CE(c) = t->f18;
+    c->f1CE = t->f18;
 }
 
 //@ func_0024DA20 0x24DA20
 void func_0024DA20(Chara *c) {
     int n = D_0039C4C8 + 1;
-    if (T24D_F1CC(c) != -1 && (n & 0xF) == 0) {
-        func_0024D480(c, T24D_F1CC(c));
+    if (c->f1CC != -1 && (n & 0xF) == 0) {
+        func_0024D480(c, c->f1CC);
     }
-    if (T24D_F1CE(c) != -1 && (n & 0xF) == 0) {
-        func_0024D7D0(c, T24D_F1CE(c));
+    if (c->f1CE != -1 && (n & 0xF) == 0) {
+        func_0024D7D0(c, c->f1CE);
     }
 }

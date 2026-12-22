@@ -57,7 +57,8 @@ typedef struct Atk {
     u8 f16;             /* 0x16 (func_0015AEF0: the flags of frames below both f05 and f16) */
     u8 pad17[0x19 - 0x17];
     u8 f19;             /* 0x19 the reaction kind it causes (1..5, 6 = held; tu_002DC670 func_002DCFC0) */
-    u8 pad1A[0x1C - 0x1A];
+    u8 f1A;             /* 0x1A voice id at frame f1B (func_0015EE50; 0xE: the shout 0x16) */
+    u8 f1B;             /* 0x1B frame, 0xFF = none */
     u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
     u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
     u8 pad1F;
@@ -77,7 +78,11 @@ typedef struct {
     s16 f06;            /* 0x06 */
     u16 f08;            /* 0x08 0xFFFF = none (func_00156450: second weapon slot) */
     u16 f0A;            /* 0x0A 0xFFFF = none (func_00156450: first weapon slot) */
-    u8 pad0C[8];
+    u8 f0C;             /* 0x0C sound id at frame f0D (func_0015EE50; func_0015E9D0 id) */
+    u8 f0D;             /* 0x0D frame, 0xFF = none */
+    u8 f0E;             /* 0x0E second sound id */
+    u8 f0F;             /* 0x0F its frame, 0xFF = none */
+    u8 pad10[4];
     struct Atk *f14;    /* 0x14 attack record (tu_00151020.c Atk) */
     u32 f18;            /* 0x18 flags */
     u32 f1C;            /* 0x1C flags */
@@ -176,7 +181,7 @@ typedef struct Chara {
     u8 f15A;            /* 0x15A */
     u8 f15B;            /* 0x15B index into D_00484350 */
     u16 f15C;           /* 0x15C */
-    s16 f15E;           /* 0x15E */
+    u16 f15E;           /* 0x15E countdown in battle frames (func_0015EE50) */
     f32 f160;           /* 0x160 */
     f32 f164;           /* 0x164 */
     f32 f168;           /* 0x168 timer (tu_00167600) */
@@ -197,14 +202,15 @@ typedef struct Chara {
     u8 f183;
     u8 f184;            /* 0x184 (tu_00167600: passed to the trail functions) */
     u8 f185;            /* 0x185 (SecretsScene.c) */
-    u8 pad186[2];
+    u8 f186;            /* 0x186 (tu_00167600) */
+    u8 f187;            /* 0x187 countdown: the slow-down f18A (func_0015EE50) */
     u16 f188;           /* 0x188 */
     u8 f18A;
     u8 f18B;            /* 0x18B (tu_00167600) */
     u8 pad18C[4];
     s16 f190;           /* 0x190 */
     u16 f192;           /* 0x192 (func_0015AEF0: nonzero adds flag 0x1000) */
-    s16 f194;           /* 0x194 */
+    u16 f194;           /* 0x194 countdown: f157 (func_0015EE50) */
     u8 f196;            /* 0x196 (func_00156AF0) */
     u8 pad197;
     s8 b198_0 : 1;      /* 0x198 */
@@ -257,7 +263,9 @@ typedef struct Chara {
     u8 f1BA;            /* 0x1BA (MotionManager.c) */
     u8 pad1BB;
     u8 f1BC;            /* 0x1BC musou gauge fraction in sixteenths (tu_0016B1C0.c func_0016B370) */
-    u8 pad1BD[0x1D0 - 0x1BD];
+    u8 pad1BD[0x1CC - 0x1BD];
+    s16 f1CC;           /* 0x1CC -1 = none (func_0024DA20) */
+    s16 f1CE;           /* 0x1CE -1 = none */
     QVec f1D0;          /* 0x1D0 */
     Mov m;              /* 0x1E0 */
     u8 pad290[0x630 - 0x290];

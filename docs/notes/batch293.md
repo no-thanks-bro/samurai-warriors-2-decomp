@@ -47,3 +47,72 @@ Guide: `docs/decomp_guide.md` (tool list), `docs/guide/procedure.md`, and the st
 
 - Nothing blocked. When an item is written, `card.py ADDR --only twins,models` (nine functions
   took 7 s) gives the candidates to name.
+
+## Part B
+
+### Summary
+
+func_0015EE50 (tu_00151020, 0xD20, 839 insns; never tried, no twin at 0.40) written from the asm:
+**MATCH** in 9 compile runs (96.2% on the first draft). Global (called from MotionManager and
+tu_0025CDA0). tu_00151020: 68 of 72 functions C now. Functions tried 1, matched 1.
+Standing line 3: `staging/improved/` empty; the untracked files in `staging/fixes/` belong to the
+running study and were left alone.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x15EE50 | 0xD20 | 9 | `f32 dt = a; f32 d = a;`; small inlines returning 0 / 1 for the slow-downs (mounted_ok, unit_slow, world_slow) and the rider pointer (rider_of, if / return form); the timer and sound blocks as inlines with their own `Mov *mv`; the func_00159190 call inside act_timers; `f32 *z = &v->z` before the angle; the attack's frame read through `atk_f05(t)` |
+
+What the function is: one frame of a character (o, time step a, rate). Unless game flag 0x800000,
+the step is scaled: a character with bit 19C.1 by func_002780C0(f182), else D_0039BF7C when
+D_0039C4A4 is on and the unit record's flag 0x100000 is clear (bit 19C.5 = slowed), else the
+slow-down kind f18A (0.3 / 0.2 / 0.1) while f187 runs; the players' 1.1 (twice with
+func_0029DA60) while the timer f168 runs; func_002DD350; at most 1.2. Mov f68 / f6C keep it, then
+it is multiplied by rate. The input flags f13C (and f1D0) are cleared by game flags and the unit
+record. func_0015AEF0 returning 0 ends the frame. Then act_timers (func_00159190 with bit 19C.7,
+f168 / f18B, the countdowns f15E / f187 / f192 / f194, func_0024DA20, func_0024E5C0), the
+velocity Mov v00 (action 0x61: 8 along the facing - 135 degrees; else f1D0 * 0.2 * dt added, at
+most 5), func_0015C240, func_0015DF70 (not with Mov bit 9C.6), func_00159A80, func_0015C640,
+func_00159340 (bit 19C.7), the ground's own velocity Gnd f20, the players' func_001622C0 and
+the pose record func_0016B9E0 / func_0016B970, and act_sounds (func_0015E9D0 / func_002EB0E0 at
+Act f0D / f0F, func_0015EA30 / func_002EADC0 at Atk f1B).
+
+Runs: 1 - first draft: 96.2% [flow]; 2 - rider_of, the E80 pointer through a record local, the
+guarded call inside act_timers, the angle forms x the two dt copies: 98.8% [regs] (s2 / s3 of
+act_timers: regwhatif "number mv after t"); 3-5 - declaration orders, the block written in the
+function, function-level locals, mv as a parameter, t through a pointer inline: no change; 6 - t
+passed to a nested inline: the s-registers right, the compare's branch wrong; 7-8 - its compare
+forms: 99.4% (FPRs of the compare); 9 - only the frame read through an inline (`atk_f05(t)`;
+`atk_fl(t, 0x80000)` for the flag test matches too): MATCH. `--data` 68/68, data OK.
+
+### Edits outside the function
+
+- include/types.h: Atk f1A / f1B, Act f0C..f0F, Chara f186 / f187 / f1CC / f1CE named; Chara f15E
+  and f194 u16 (were s16). docs/guide/headers.md records it.
+- src/tu_00151020.c: func_00159190 takes a second parameter `f32 dt` it does not use (the caller
+  sets f12); the E80 view names f2.
+- src/tu_0024D360.c (T24D_F1CC / F1CE) and src/tu_00167600.c (CH_F194): the cast macros are the
+  fields now. src/tu_0025CDA0.c: the prototype's comment no longer says asm.
+- nonmatching/tu_00167600/func_00168AD0.c: `pad186[0]` is `f186`.
+- `tools/harness_all.py`: units 238, bad 0; `tools/check_parked.sh`: 207 OK, 0 BROKEN (the two
+  MATCH as before).
+
+### Linkage
+
+`tools/static_scan.py tu_00151020`: four candidates; func_00159190, func_0015AEF0 and
+func_0015DF70 are static now (each tried alone, then together: 68/68). func_00156350 stays
+global.
+
+### New idioms
+
+Four, at the end of docs/guide/idioms.md with index lines: a record passed to a small inline is
+numbered before the pointer it came from; a guarded call inside the inline that owns the pointer;
+an output argument's address as a pointer local before a wrap; two locals from one f12 parameter.
+
+### What remains in the unit, next
+
+Untried: func_00159A80 (Part C), func_0015C640 (Part D); parked: func_00156AF0, func_0015EB70.
+Both untried ones are called here as `(Chara *o, f32 dt)`, after func_0015DF70.
+
+### For the next review
+
+- Nothing blocked. Tool calls used: about 30.
