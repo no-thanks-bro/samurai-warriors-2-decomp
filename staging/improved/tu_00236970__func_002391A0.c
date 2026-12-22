@@ -18,14 +18,14 @@
  * read after the store (`e->cell`): all 5 bad, no change - batch 96's numbering does not reach
  * these v0 / v1 temps. st.e / st.cell / the old cell each in a named local (u16 or int), all 6
  * declaration orders x 6 read orders: 16-20 bad (the loads move).
- * Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage. * Batch 328 Part A (about 600 versions, no gain): the original compares old cell (v0) with st.cell (v1),
+ * Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage. * Batch 328 Part A (about 900 versions with the sweeps, no gain): the original compares old cell (v0) with st.cell (v1),
  * so the source says `cc != st.cell` (6 bad here: then all six rows are one clean v0 / v1 swap).
  * tools/regwhatif.py on that form: match when the old cell's value is numbered after st.cell's, or
  * st.cell's before the old r->cur. The PCode at codegen entry shows why no local helps: each lhu goes
  * to a temp, zext, then a dmove to the named local, and the dmoves are propagated away, so the temps
  * keep the order in which the statements emit them (cur, cell, st.e, store, st.cell).
  * Tried on top of the above: const / __restrict__ locals and parameters, block boundaries (if (0), a label,
- * do while (0)) between the statements, 60 inlines for the step (flag or void, by pointer or by value),
+ * do while (0)) between the statements, about 60 inlines for the step (returning a flag or void, by pointer; by value not tried),
  * comma forms, s16 / u32 / s64 locals, a const member, the pragma sweep on both operand orders,
  * order_sweep. `TuRoute *__restrict__ r` does let MWCC move loads over the store, but loses two nops and the
  * tail's reload (77%). Next idea: a form that emits the load of the old cell after that of st.cell. */

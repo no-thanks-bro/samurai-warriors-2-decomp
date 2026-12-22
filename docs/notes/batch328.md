@@ -12,7 +12,7 @@ func_002391A0 (0x2C0) still 97.1%, see below.
 
 Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00236970.c staging/fixes/tu_00236970__func_002384D0.c` -> both MATCH.
 
-Parked: func_002391A0, best 97.1% (5 rows, `[regs]`), unchanged after about 600 versions. The old r->cur and its cell are in v0 and
+Parked: func_002391A0, best 97.1% (5 rows, `[regs]`), unchanged after about 900 versions (sweeps included). The old r->cur and its cell are in v0 and
 st.e / st.cell in v1 in the original, the other way round in ours. The form with the original's operand order (`cc != st.cell`) is a pure swap;
 `tools/regwhatif.py`: the old cell's value must be numbered after st.cell's. The PCode (`--keep`) shows that both are load temps numbered in the
 order the statements emit them, and that copies into named locals are propagated away. What was tried and the lead are in the header of
