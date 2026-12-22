@@ -46,6 +46,10 @@ For the main session:
 - Functions at about 97-99.9% with registers swapped, when no plain form is found: the pragma
   sweep with `opt_dead_assignments off` and pairs of pragmas (`opt_pulloutconstants off` with
   it) - it closed func_002AABA0 and func_002AD970 (`docs/notes/batch324.md`, Part C).
+- Two s-registers swapped where a parameter or value is copied: `v = *(u32 *)&param;` gives a
+  copy the compiler does not propagate away (`docs/notes/batch328.md`, Part B).
+- A global record read at an index: a view struct shifted by the index (`docs/notes/batch326.md`,
+  Parts B / C: it closed most of tu_001A1EB0).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 

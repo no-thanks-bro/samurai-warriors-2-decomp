@@ -11,3 +11,8 @@ One section per part. What made each function match is in the notes of the study
 | 1 | func_001A36D0, func_001A3FA0, func_001A50E0, func_001A63F0, func_001A6FD0, func_001A72A0, func_001A7580 (tu_001A1EB0); func_001A4990 made static | study 326 | `T1AByte` (a 1-byte struct) for T1ABuf.a and T1AGs.f25AA; the jump table 0x377C00 comes from C (inside the unit's .rodata range) |
 | 1 | func_00202100, func_00202CA0 (static), func_00203690 (tu_001FEBA0; the unit is all C); func_00202090 made static | study 332 Parts A, B | none |
 | 1 | func_00236970, func_002374F0, func_002384D0 (tu_00236970) | study 328 | none |
+| 2 | func_0023ADC0, func_0023B820 (DistantView) | study 332 Part C | head comment |
+| 2 | func_002AABA0, func_002AD970 (SceneCharaSel; the unit is all C) | study 324 Part C | head comment; the jump tables 0x38D9D0 / 0x38DA40 / 0x38DAB0 come from C (inside the unit's .rodata range) |
+| 2 | func_001A4250 (tu_001A1EB0) | study 326 Part C | none |
+| 2 | func_001C2770 (tu_001BF8E0) | study 324 Part D | none |
+| 2 | func_00254940, func_00254AB0 (tu_00250FD0) | study 334 Part D | none |

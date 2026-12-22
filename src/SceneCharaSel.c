@@ -3,16 +3,11 @@
    calls the load / set-up / free / draw entry points, the asm tu_00278E50 the rest). One work
    block D_005C1B00 (CsWork: the parts pack, 23 interpolators, the phase / cursor bytes and the
    character list), the game state D_004DEAB0 (item records at 0x254A, flag bits at 0x2144).
-   Functions in address order; a function still in asm is an INCLUDE_ASM line.
+   Functions in address order.
    Notes: docs/notes/batch70.md.
 
-   Status: 23 of 25 functions MATCH (harness, --data clean: the C literal and the jump table),
-   15 of the 16 functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660,
-   batch 77 from batch 76's fix), func_002AA470 (0x730 VU0, batch 81 from batch 80's fix), the
-   phase switch func_002ADEE0 (0x1440), func_002A9CB0 (0x7C0 VU0, both batch 85),
-   func_002A9410 (0x8A0, batch 101) and func_002AC6E0 (0xE40 VU0, batch 309 from batch 322's
-   fix); 2 parked (func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83). No
-   pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
+   Status: 25 of 25 functions MATCH (func_002AABA0 and func_002AD970, the last two, in batch
+   313 from study 324's fixes; both need pragmas).
 
    Data (docs/notes/batch70.md):
      .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
@@ -23,7 +18,7 @@
              (C literal; its only user is func_002AF330); config/units.csv range
              0x38D8F0-0x38DB90 since batch 111 (was 0x38DB20-0x38DB90): it also holds the jump
              tables of func_002AC6E0 (jtbl_0038D8F0 / 0x38D960) and func_002AD970 (0x38D9D0 /
-             0x38DA40 / 0x38DAB0; still asm, splat moves them into its .s file) */
+             0x38DA40 / 0x38DAB0) */
 
 #include "common.h"
 #include "macros.h"
@@ -467,8 +462,181 @@ static void func_002AA470(void)
     }
 }
 
-/* func_002AABA0: NON-MATCHING (97.7% (the text index kept vs the message pointer CSE across the font call)), best attempt in nonmatching/SceneCharaSel/func_002AABA0.c */
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AABA0);
+char *func_0019D370(int ch);            /* tu_0019D020: a character's title by its level */
+int func_00311B60(int ch, int i);       /* value i of the character is at its limit */
+extern char D_0038D8D8[];               /* .rodata "%d" (another unit's) */
+extern const u16 D_0038D870[][2];       /* .rodata the two messages of each character */
+/* the character's rows of D_00378680 (byte 1: the kind of its picture) */
+typedef struct { u8 pad0[0x1550]; struct { u8 f0; u8 f1; u8 pad2[0x1E]; } r[1]; } CsChRows;
+/* the font colour */
+#define CS_COL(c)                                                                        \
+    D_0047C0A4[0] = c;                                                                   \
+    D_0047C0A8[0] = c;                                                                   \
+    D_0047C0AC[0] = c;                                                                   \
+    D_0047C0B0[0] = c;
+/* text sel of the character at y, in smaller letters when it is higher than 0x28 */
+#define CS_MSG(sel, y)                                                                   \
+    k = D_0038D870[id][sel];                                                             \
+    func_001475B0(D_00388EC0[k], buf, 0xCC, &w, &h);                                     \
+    if (h > 0x28) {                                                                      \
+        D_0047C0C0[0] = 14.0f;                                                           \
+        D_0047C0C4[0] = 16.0f;                                                           \
+        k = D_0038D870[id][sel];                                                         \
+        func_001475B0(D_00388EC0[(u32)k], buf, 0xCC, NULL, NULL);                        \
+    }                                                                                    \
+    func_00146630(buf, r[0] + 0x10, r[1] + (y), 3, 0);
+
+#pragma push
+#pragma opt_dead_assignments off
+#pragma opt_pulloutconstants off
+/* the character panel of modes 0-2: c == 0 the labels, level, experience, name and value bars,
+   else the two images and the two texts about the character */
+//@ func_002AABA0 0x2aaba0
+void func_002AABA0(s16 *r, u8 a, int c)
+{
+    CsRect q;
+    s16 uv[4];
+    int w;
+    int h;
+    u8 buf[0x208];
+    u32 *pv;
+    int save;
+    int save2;
+    int x;
+    CsChara *ch;
+    int lv;
+    int col;
+    int k;
+    f32 sx;
+    f32 sy;
+    int id = W.list[W.cur];
+
+    func_002A7F90(r[0], r[1], 0, r[2], r[3], a, 3);
+    if (c == 0) {
+        save = D_0047C0A4[0];
+        CS_COL(6)
+        x = r[0] + 0x16;
+        func_0031DC50(9, x, r[1] + 8, 0, 3, a);
+        func_0031DC50(8, x, r[1] + 0x1A, 0, 3, a);
+        func_0031DC50(0xA, x, r[1] + 0x36, 0, 3, a);
+        func_0031DC50(0, x, r[1] + 0x4C, 0, 3, a);
+        func_0031DC50(1, x, r[1] + 0x5E, 0, 3, a);
+        func_0031DC50(2, x, r[1] + 0x70, 0, 3, a);
+        func_0031DC50(3, x, r[1] + 0x82, 0, 3, a);
+        save2 = D_0047C0CC[0];
+        D_0047C0CC[0] = 0x12;
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        ch = &((CsChara *)&D_004DEAB0)[id];
+        lv = ch->f24;
+        col = ((u8 *)ch)[0x28] == 0x31 ? 1 : 6;
+        func_00120820(buf, D_0038D8D8, ((u8 *)ch)[0x28] + 1);
+        func_0030B420(buf, r[0] + 0x48, r[1] + 8, 3, 0, col, 16.0f);
+        col = lv == 99999 ? 1 : 6;
+        func_00120820(buf, D_0038D8D8, lv);
+        func_0030B420(buf, r[0] + 0x48, r[1] + 0x1A, 3, 0, col, 16.0f);
+        func_00120820(buf, D_0038D8E0, func_0019D370(id));
+        CS_COL(6)
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_00146F10(buf, r[0] + 0x4A, r[1] + 0x36, 0x92, 0x10, 3, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        CS_COL(5)
+        D_0047C0CC[0] = save2;
+        func_001ADFA0(r[0] + 0x4A, r[1] + 0x2C, 0, 4, 4, 0x5C, 3, (f32)lv / 99999.0f, 0.0f, 1.0f);
+        pv = &ch->f04;
+        {
+            f32 v = (f32)*pv / 320.0f;
+
+            func_001ADFA0(r[0] + 0x4A, r[1] + 0x50, 0, 5, 5, 0x5C, 3, v, v, 1.0f);
+        }
+        col = func_00311B60(id, 0) ? 1 : 6;
+        func_00120820(buf, D_0038D8D8, *pv);
+        func_0030B610(buf, r[0] + 0xD4, r[1] + 0x4D, 3, 0, col, 14.0f);
+        pv = &ch->f08;
+        func_001ADFA0(r[0] + 0x4A, r[1] + 0x62, 0, 6, 6, 0x5C, 3, (f32)*pv / 320.0f, 0.0f, 1.0f);
+        col = func_00311B60(id, 1) ? 1 : 6;
+        func_00120820(buf, D_0038D8D8, *pv);
+        func_0030B610(buf, r[0] + 0xD4, r[1] + 0x5F, 3, 0, col, 14.0f);
+        pv = &ch->f0C;
+        func_001ADFA0(r[0] + 0x4A, r[1] + 0x74, 0, 7, 7, 0x5C, 3, (f32)*pv / 200.0f, 0.0f, 1.0f);
+        col = func_00311B60(id, 2) ? 1 : 6;
+        func_00120820(buf, D_0038D8D8, *pv);
+        func_0030B610(buf, r[0] + 0xD4, r[1] + 0x71, 3, 0, col, 14.0f);
+        pv = &ch->f10;
+        func_001ADFA0(r[0] + 0x4A, r[1] + 0x86, 0, 8, 8, 0x5C, 3, (f32)*pv / 200.0f, 0.0f, 1.0f);
+        col = func_00311B60(id, 3) ? 1 : 6;
+        func_00120820(buf, D_0038D8D8, *pv);
+        func_0030B610(buf, r[0] + 0xD4, r[1] + 0x83, 3, 0, col, 14.0f);
+        CS_COL(save)
+    } else {
+        save = D_0047C0A4[0];
+        CS_COL(6)
+        save2 = D_0047C0CC[0];
+        D_0047C0CC[0] = 0x12;
+        q = *(CsRect *)r;
+        q.v[2] = 0x90;
+        q.v[3] = 0x10;
+        q.v[0] += 0x10;
+        q.v[1] += 8;
+        switch (((CsChRows *)D_00378680)->r[id].f1) {
+        case 0:
+            uv[0] = 0;
+            uv[1] = 0x10;
+            uv[2] = 0x90;
+            uv[3] = 0x10;
+            break;
+        case 1:
+            uv[0] = 0;
+            uv[1] = 0;
+            uv[2] = 0x90;
+            uv[3] = 0x10;
+            break;
+        case 2:
+            uv[0] = 0;
+            uv[1] = 0x20;
+            uv[2] = 0x90;
+            uv[3] = 0x10;
+            break;
+        }
+        func_002A75A0(0x5B, q.v, uv, a, 0, 3);
+        sx = D_0047C0C0[0];
+        sy = D_0047C0C4[0];
+        q = *(CsRect *)r;
+        q.v[2] = 0x60;
+        q.v[3] = 0x10;
+        q.v[0] += 0x10;
+        q.v[1] += 0x20;
+        uv[0] = 0;
+        uv[1] = 0x20;
+        uv[2] = 0x60;
+        uv[3] = 0x10;
+        func_002A75A0(0x5C, q.v, uv, a, 0, 3);
+        CS_MSG(0, 0x32)
+        D_0047C0C0[0] = sx;
+        D_0047C0C4[0] = sy;
+        q = *(CsRect *)r;
+        q.v[2] = 0x60;
+        q.v[3] = 0x10;
+        q.v[0] += 0x10;
+        q.v[1] += 0x5C;
+        uv[0] = 0;
+        uv[1] = 0x30;
+        uv[2] = 0x60;
+        uv[3] = 0x10;
+        func_002A75A0(0x5C, q.v, uv, a, 0, 3);
+        CS_MSG(1, 0x6E)
+        D_0047C0A8[0] = save;
+        D_0047C0A4[0] = save;
+        D_0047C0B0[0] = save;
+        D_0047C0AC[0] = save;
+        D_0047C0C0[0] = sx;
+        D_0047C0CC[0] = save2;
+        D_0047C0C4[0] = sy;
+    }
+}
+#pragma pop
 
 /* the character panel (frame, labels, name, the five status bars). The "%s(%s)" call reads
    the THIRD argument's index byte first, through a volatile pointer (batch 76's scheduling
@@ -1079,8 +1247,73 @@ void func_002AD960(void)
     D_0039C714 = 0;
 }
 
-/* func_002AD970: NON-MATCHING (99.4% (D_0039C710 load in the delay slot or a1 / a2 swapped)), best attempt in nonmatching/SceneCharaSel/func_002AD970.c */
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AD970);
+typedef struct {
+    u8 pad0[0x2144];
+    u8 flags[0x40];
+} CsGs2;
+#define CS_ADD(w)                   \
+    (w)->list[(w)->n] = i;          \
+    (w)->n++;
+
+#pragma push
+#pragma opt_dead_assignments off
+/* builds the character list of the select screen for one player (k = 0: player 1, else 2) and
+   puts the cursor on that player's character */
+//@ func_002AD970 0x2ad970
+void func_002AD970(int k)
+{
+    CsWork *const w = &W;
+    int i;
+
+    W.n = 0;
+    W.cur = 0;
+    for (i = 0; i < 0x1A; i++) {
+        if (((CsGs2 *)&D_004DEAB0)->flags[i >> 3] & (u8)(1 << (i % 8))) {
+            if (D_004E2DC0[0] == 0) {
+                if (k == 0) {
+                    int c = cs_slot(i);
+
+                    if (c != 0x18) {
+                        if (cs_slot(D_0039C710) < 0x18 && c == cs_slot(D_0039C710)) {
+                            w->cur = w->n;
+                        }
+                        CS_ADD(w)
+                    }
+                } else if (i != D_004E2DF0[0]) {
+                    if (D_0039C714 < 0x1A && i == D_0039C714) {
+                        w->cur = w->n;
+                    }
+                    CS_ADD(w)
+                }
+            } else if (D_004E2DC0[0] == 1 || D_004E2DC0[0] == 2) {
+                if (k == 0) {
+                    if (D_0039C710 < 0x1A && i == D_0039C710) {
+                        w->cur = w->n;
+                    }
+                    CS_ADD(w)
+                } else if (i != D_004E2DF0[0]) {
+                    if (D_0039C714 < 0x1A && i == D_0039C714) {
+                        w->cur = w->n;
+                    }
+                    CS_ADD(w)
+                }
+            } else if (D_004E2DC0[0] == 3) {
+                int j;
+                int found = 0;
+
+                for (j = 0; j < func_003271D0(); j++) {
+                    if (i == SG_GAME->pl[j].fD) {
+                        found = 1;
+                    }
+                }
+                if (!found) {
+                    CS_ADD(w)
+                }
+            }
+        }
+    }
+}
+#pragma pop
 
 /* the phase switch (21 cases, jtbl_0038DB20 from C; batch 85): sets the interpolators of each
    phase - `put` = at once, `at` + `to` = slide - in the order of each record's last store

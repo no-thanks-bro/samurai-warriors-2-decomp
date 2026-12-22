@@ -1230,8 +1230,34 @@ static void func_00254790(T250Bar *r) {
 }
 
 /* clear the gauges and set up their packets in both buffers (tu_001FEBA0) */
-/* func_00254940: NON-MATCHING (one store scheduled late), best attempt in nonmatching/tu_00250FD0/func_00254940.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254940);
+/* the HUD block with the unit's state D_005833E8 behind it, as one object */
+typedef struct {
+    T250Hud h;          /* 0x000 */
+    T250St st;          /* 0x2E8 (= D_005833E8) */
+} T250HudSt;
+
+/* resets the gauges of both frames' packet buffers (count 0, 61 hidden bars, the end scissor) */
+//@ func_00254940 0x254940
+void func_00254940(void) {
+    T250Hud *const hud = &D_00583100;
+    T250St *const s = &((T250HudSt *)&D_00583100)->st;
+    int i;
+    int j;
+    s->n = 0;
+    for (i = 0; i < 2; i++) {
+        T250Buf *b;
+        T250Hdr *h;
+        s->cnt[i] = 0;
+        b = hud->buf[i];
+        for (j = 0; j < 61; j++) {
+            func_00254790(&b->bar[j]);
+        }
+        h = &b->end;
+        func_00105190(h->tag);
+        h->sc = T250_SC_ALL;
+        h->reg = 0x41;
+    }
+}
 
 /* the gauges of every active officer in view k */
 //@ func_00254A10 0x254a10
@@ -1247,5 +1273,37 @@ static void func_00254A10(int k) {
 
 /* the gauges of this frame (tu_001FEBA0): split screen, each view also shows the other
    player's gauge; the records left over from the last time this buffer was used are hidden */
-/* func_00254AB0: NON-MATCHING (loop bound hoisted vs reloaded), best attempt in nonmatching/tu_00250FD0/func_00254AB0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254AB0);
+//@ func_00254AB0 0x254ab0
+void func_00254AB0(void) {
+    T250St *const s = &((T250HudSt *)&D_00583100)->st;
+    T250Buf *b = D_00583100.buf[SPR(int, 0x150)];
+    int e0 = D_00484350[0].f178;
+    int e1 = D_00484350[1].f178;
+    int j;
+    int n;
+    D_0039C4C0 = &D_004C4130[0];
+    s->n = 0;
+    if (D_004E2F70[0] & 2) {
+        func_00254A10(0);
+        func_00254440(0, e1);
+        D_0039C4C0 = &D_004C4130[1];
+        func_00254A10(1);
+        func_00254440(1, e0);
+    } else {
+        func_00254A10(2);
+    }
+    n = s->cnt[SPR(int, 0x150)];
+    for (j = s->n; j < n; j++) {
+        b->bar[j].num[0].xyz0 = 0;
+        b->bar[j].num[0].xyz1 = 0;
+        b->bar[j].num[1].xyz0 = 0;
+        b->bar[j].num[1].xyz1 = 0;
+        b->bar[j].fill.xyz0 = 0;
+        b->bar[j].fill.xyz1 = 0;
+        b->bar[j].bar.v[0].xyz = 0;
+        b->bar[j].bar.v[1].xyz = 0;
+        b->bar[j].bar.v[2].xyz = 0;
+        b->bar[j].bar.v[3].xyz = 0;
+    }
+    s->cnt[SPR(int, 0x150)] = s->n;
+}

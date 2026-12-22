@@ -2,9 +2,8 @@
    Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. 2 of 8 functions use VU0 (func_0023ABD0, func_0023B120), written with
    include/vu0.h (batch 10).
-   Status: 5/8 MATCH (--data clean; func_0023AC90 matched in batch 42); parked in
-   nonmatching/DistantView/: func_0023ADC0 (69.5%, GS packet tables), func_0023B120 (42.6%, VU0 parts recognised),
-   func_0023B820 (17.1%, DMA packet; pointer-increment form unknown).
+   Status: 7/8 MATCH (--data clean); parked in nonmatching/DistantView/: func_0023B120 (42.6%,
+   VU0 parts recognised).
    Distant view (stage background): two LINKDATA images (D_0039C698[2]) uploaded with
    func_001077F0, handles in D_0059A410[2].
 
@@ -109,14 +108,147 @@ void func_0023AC90(void)
     func_00102FD0(1);
 }
 
-/* PARKED: nonmatching/DistantView/func_0023ADC0.c (69.5%, header store scheduling) */
-INCLUDE_ASM("asm/nonmatchings/DistantView", func_0023ADC0);
+#define DV_SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
+typedef struct { f32 stq[4]; u32 rgba[4]; int xyz[4]; } DvVtx3;    /* 0x30 */
+typedef struct { u64 h[6]; DvVtx3 v[18]; } DvPkt3;                  /* 0x390 */
+typedef struct { u32 rgba[4]; int xyz[4]; } DvVtx2;                 /* 0x20 */
+typedef struct { u64 h[2]; DvVtx2 v[18]; } DvPkt2;                  /* 0x250 */
+typedef struct { u64 v; } DvTex0;
+extern u64 D_00599380[2];
+extern u64 D_00599390[2];
+extern u64 D_005993A0[2];
+extern DvPkt2 D_005993B0[2][2];
+extern DvPkt3 D_00599CF0[2];
+extern int D_0036A7F0[18];
+extern int D_0036A840[2][18];
+extern int D_0036A8D0[18];
+extern int D_0036A920[2][18];
+extern u64 D_00368C98[];
+extern u64 D_00368CA0[];
+extern u64 D_00368CA8[];
+#pragma push
+#pragma opt_unroll_loops off
+
+/* uploads the two images of the distant view and builds its GS packets: the register packet
+   D_00599380, two textured strips of 18 vertices (D_00599CF0) and four plain ones (D_005993B0)
+   from the coordinate tables */
+//@ func_0023ADC0 0x23adc0
+void func_0023ADC0(void) {
+    u32 i, j, k, n;
+
+    func_00102FD0(0);
+    if (D_004E2DC0[0] != 2) {
+        for (i = 0; i < 2; i++) {
+            if (D_0039C698[i]) {
+                func_0023AB60(i);
+                if (D_004E2DC0[0] != 3) {
+                    func_00102E90(D_0039C698[i]);
+                    D_0039C698[i] = NULL;
+                }
+            } else {
+                D_0059A410[i] = ((u64)0x20000006 << 32) | 0x21311320;
+            }
+        }
+        D_00368CA8[0] = D_00368CA0[0] = D_00368C98[0] = D_0059A410[1];
+        {
+            u64 *const tag = D_00599380;
+
+            tag[0] = ((u64)0x10000000 << 32) | 0x8002;
+            {
+                u64 *const test = D_00599390;
+
+                test[0] = 0x30003;
+                test[1] = 0x47;
+                tag[1] = 0xE;
+                {
+                    u64 *const clamp = D_005993A0;
+
+                    clamp[0] = 4;
+                    clamp[1] = 8;
+                }
+            }
+        }
+        for (j = 0; j < 2; j++) {
+            D_00599CF0[j].h[0] = ((u64)0x10000000 << 32) | 1;
+            D_00599CF0[j].h[1] = 0xE;
+            D_00599CF0[j].h[2] = ((DvTex0 *)D_0059A410)->v;
+            D_00599CF0[j].h[3] = 6;
+            D_00599CF0[j].h[4] = ((u64)0x301E4000 << 32) | 0x8012;
+            D_00599CF0[j].h[5] = 0x412;
+            for (k = 0; k < 18; k++) {
+                D_00599CF0[j].v[k].rgba[0] = 0x80;
+                D_00599CF0[j].v[k].rgba[1] = 0x80;
+                D_00599CF0[j].v[k].rgba[2] = 0x80;
+                D_00599CF0[j].v[k].rgba[3] = 0x80;
+                D_00599CF0[j].v[k].stq[0] = 0.0f;
+                D_00599CF0[j].v[k].stq[1] = 0.0f;
+                D_00599CF0[j].v[k].stq[2] = 1.0f;
+                D_00599CF0[j].v[k].stq[3] = 0.0f;
+                D_00599CF0[j].v[k].xyz[0] = (D_0036A7F0[k] << 4) + 0x7000;
+                D_00599CF0[j].v[k].xyz[1] = ((D_0036A8D0[k] << 4) - 0xE00) / DV_SPR(int, 0x154) + 0x8000;
+                D_00599CF0[j].v[k].xyz[2] = 0;
+                D_00599CF0[j].v[k].xyz[3] = 0xFF0;
+            }
+        }
+        for (n = 0; n < 2; n++) {
+            for (j = 0; j < 2; j++) {
+                D_005993B0[n][j].h[0] = ((u64)0x20164000 << 32) | 0x8012;
+                D_005993B0[n][j].h[1] = 0x41;
+                for (k = 0; k < 18; k++) {
+                    D_005993B0[n][j].v[k].rgba[0] = 0x80;
+                    D_005993B0[n][j].v[k].rgba[1] = 0x80;
+                    D_005993B0[n][j].v[k].rgba[2] = 0x80;
+                    D_005993B0[n][j].v[k].rgba[3] = 0x80;
+                    D_005993B0[n][j].v[k].xyz[0] = (D_0036A840[n][k] << 4) + 0x7000;
+                    D_005993B0[n][j].v[k].xyz[1] = ((D_0036A920[n][k] << 4) - 0xE00) / DV_SPR(int, 0x154) + 0x8000;
+                    D_005993B0[n][j].v[k].xyz[2] = 0;
+                    D_005993B0[n][j].v[k].xyz[3] = 0;
+                }
+            }
+        }
+    }
+    func_00102FD0(1);
+}
+#pragma pop
 
 /* PARKED: nonmatching/DistantView/func_0023B120.c (42.6%, one more s-register: packet pointer split) */
 INCLUDE_ASM("asm/nonmatchings/DistantView", func_0023B120);
 
-/* PARKED: nonmatching/DistantView/func_0023B820.c (17.1%, packet pointer increments) */
-INCLUDE_ASM("asm/nonmatchings/DistantView", func_0023B820);
+#include "tu_00100DE0.h"
+/* packet steps: each returns the pointer behind what it wrote */
+static inline u32 *dv_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) { p[0] = a; p[1] = b; p[2] = c; p[3] = d; return p + 4; }
+static inline u32 *dv_w2(u32 *p, u32 a, u32 b) { p[0] = a; p[1] = b; return p + 2; }
+static inline u32 *dv_ad(u32 *p, u64 a, u64 b) { u64 *q = (u64 *)p; *q++ = a; *q++ = b; return (u32 *)q; }
+
+/* writes the DMA packet that draws plain strip i of the distant view: the register packet, the
+   frame and test registers, the stage's colour and the strip itself */
+//@ func_0023B820 0x23b820
+void func_0023B820(int i) {
+    u32 *p = DV_SPR(u32 *, 0x158);
+    DvPkt2 *pk = &D_005993B0[i][DV_SPR(int, 0x150)];
+    u8 *rgb;
+
+    if (D_004E2F70[0] & 0x100000) {
+        D_0039C650 = 2;
+    } else {
+        D_0039C650 = i;
+    }
+    p = dv_w4(p, 0x30000003, (u32)D_00599380, 0x13000000, 0x51000003);
+    p = dv_w2(p, 0x10000002, 0);
+    p = dv_w2(p, 0x11000000, 0x50000002);
+    p = dv_ad(p, ((u64)0x10000000 << 32) | 0x8001, 0xE);
+    p = dv_ad(p, (u64)func_00100FB0() | 0x3A000000 | ((u64)1 << 32), 0x4E);
+    rgb = func_002211D0(7, 0);
+    p = dv_w2(p, 0x10000002, 0);
+    p = dv_w2(p, 0x11000000, 0x50000002);
+    p = dv_ad(p, ((u64)0x10000000 << 32) | 0x8001, 0xE);
+    p = dv_ad(p, (u64)rgb[0] | ((u64)rgb[1] << 8) | ((u64)rgb[2] << 16), 0x3D);
+    p = dv_w4(p, 0x30000025, (u32)pk, 0x13000000, 0x51000025);
+    p = dv_w4(p, 0x10000002, 0, 0x11000000, 0x50000002);
+    p = dv_ad(p, ((u64)0x10000000 << 32) | 0x8001, 0xE);
+    p = dv_ad(p, (u64)func_00100FB0() | 0x3A000000, 0x4E);
+    DV_SPR(u32 *, 0x158) = p;
+}
 
 //@ func_0023BA50 0x23BA50
 void func_0023BA50(void)
