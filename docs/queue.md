@@ -206,7 +206,7 @@ Units of this item: StatePostBattle, tu_00167600, tu_00257480, SceneCharaSel, tu
 - [x] Part B: func_00167AD0 (tu_00167600).
 - [x] Part C: SceneCharaSel: func_002AABA0 (0xB00, 97.7%; ours has two `lhu` more; the forms
   of func_002AC6E0, study 322 Part A), func_002AD970 (0x570, 99.4%, order).
-- [ ] Part D: tu_001BF8E0: func_001C2770 (0xAF0, 99.1%; two jumps and two blocks short),
+- [x] Part D: tu_001BF8E0: func_001C2770 (0xAF0, 99.1%; two jumps and two blocks short),
   func_001C0380 (0x500, 93.1%, code).
 - [ ] Part E: tu_00257480: func_00257A50 (0xB20, 99.4%; four stack slots differ);
   tu_002AF810: func_002AF950 (0xA70, 81.1%, order).

@@ -195,11 +195,49 @@ table, `id * 4` in a local or in id, types and places of `id` and `k`, if (0) us
 
 ## Part D
 
-**Summary.** tu_001BF8E0: func_001C2770 (0xAF0, sets up a unit from its W record; was 99.1%) **MATCH**. Fix file
-`staging/fixes/tu_001BF8E0__func_001C2770.c`; nothing in the build changed.
+**Summary.** tu_001BF8E0: func_001C2770 (0xAF0, sets up a unit from its W record; was 99.1%) and func_001C0380 (0x500, a battle
+entry's life block; was 93.1%) **MATCH**. Two fix files, `staging/fixes/tu_001BF8E0__func_001C2770.c` and
+`staging/fixes/tu_001BF8E0__func_001C0380.c`; the unit is complete with them (24 of 24). Nothing in the build changed.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001C2770 | 0x1C2770 | 0xAF0 | 1 | the number of soldiers as one nested ternary into an `int` (func_001F5A90's form, `src/tu_001F2180.c`), the angle wrap as `wrap_h` of `vu0.h` |
+| func_001C0380 | 0x1C0380 | 0x500 | 3 | the maximum in an `int` local that the store goes through, compared as `(s16)max` and selected as `max`; f2 read into a local before the f4 clamp |
 
-Check: `tools/check_fixes.py staging/fixes/tu_001BF8E0__func_001C2770.c` -> `MATCH 697/697`, `unit tu_001BF8E0: 23/23 MATCH, data OK`.
+Check: `tools/check_fixes.py staging/fixes/tu_001BF8E0__func_001C0380.c staging/fixes/tu_001BF8E0__func_001C2770.c` -> both MATCH (317/317,
+697/697), `unit tu_001BF8E0: 24/24 MATCH, data OK`.
+
+### func_001C2770
+
+- `n = (flags & 8) ? (D_004E2DC8[0] == 0 ? r->f1E : 0) : r->f1E;` gives the original's block (`b L; addiu v0, 0x184`) and the registers at once; the
+  same as an `if` around the inner ternary matches too. With `u8 n` 98.1%.
+- `wrap_h` gives the `b .+1` before the `2pi + a` add; the parked file's own three-return inline did not.
+- The lead "the record table through a view type" was already in the parked file.
+
+### func_001C0380
+
+- 93.1 -> 96.2%: `int max; l->f0 = max = a;`, the outer clamp on `max`, the inner one on the parameter `a`. With `l->f0` in the outer clamp the
+  inner `a` moves every s-register (73.5%, "parked: renumbers every s-register"); as an `s16` local at most 93.1%.
+- -> 98.7%: `v = l->f2;` before `MIN(l->f0, v)`: the original loads f2 before f0, every form with both members in the macro loads f0 first or swaps the registers.
+- -> MATCH: `(s16)max < cur ? max : cur`; the original extends the value for the compare a second time and selects the unextended one.
+
+### Idioms
+
+- `[code]` a clamp compares a value extended once more (`dsll32; dsra32` of an already extended register) and selects the register before that extension ->
+  the value in an `int` local, `(s16)x < y ? x : y` (func_001C0380).
+- `[regs]` a parameter used raw in one MIN and as an extended copy in the next, the members written instead move all s-registers -> the stored member set
+  through an `int` local (`l->f0 = max = a;`) that the second MIN reads (func_001C0380, 73.5 -> 96.2%).
+- `[order]` `MIN(p->a, p->b)` loads a first, the original b -> b in a local before the statement.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the two files. One head adds the macro T1BF_LIFE_CUR; no include, extern, prototype or `config/units.csv` change.
+- By hand: the unit's head comment, if it names parked functions, after the apply (24 of 24 in C).
+- Linkage: func_001C2770 is global (tu_0019BA20.c calls it). func_001C0380's only caller is func_001C0930 of the same unit (`tools/refs.py`): a static
+  candidate, not tried.
+- The full build was not run (harness-only).
+
+### For the next review
+
+- Leads for others: a parked function with a life block or another clamp chain of s16 members (class `[code]`, two instructions `dsll32; dsra32` short) should
+  get the `int` local form above (a guess from this one function, not checked elsewhere).
