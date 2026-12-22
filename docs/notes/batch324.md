@@ -241,3 +241,20 @@ Check: `tools/check_fixes.py staging/fixes/tu_001BF8E0__func_001C0380.c staging/
 
 - Leads for others: a parked function with a life block or another clamp chain of s16 members (class `[code]`, two instructions `dsll32; dsra32` short) should
   get the `int` local form above (a guess from this one function, not checked elsewhere).
+
+## Part E
+
+**Summary.** func_00257A50 (tu_00257480, 0xB20, the effects of a hit or weapon id; was 99.4%) **MATCH**; the unit is complete with it. One fix
+file, `staging/fixes/tu_00257480__func_00257A50.c`. func_002AF950: see below. Nothing in the build changed.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00257A50 | 0x257A50 | 0xB20 | 2 variants runs, 1 pragma sweep | a local `q` set to the parameter `pb` in BOTH arms of the first if / else and used in its place |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00257480__func_00257A50.c` -> MATCH 710/710, unit 11/11 MATCH, data OK.
+
+### Idioms
+
+- `[order]` a spilled parameter's 4-byte home at +0xC of its 16-byte area, the original at +0 (research1 section 8, open since batch 6) -> a local that
+  takes the parameter in both arms of an early if / else (`q = pb;` twice) and is used in its place. One copy, a `const` copy, `if (0) q = pa;`,
+  `q = NULL` first, `pb = pb` and a second definition of pb itself do nothing (func_00257A50).
