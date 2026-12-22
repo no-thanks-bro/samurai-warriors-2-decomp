@@ -130,6 +130,43 @@ func_00280960, func_00284FB0, func_00285670, func_00288190.
   func_00281FD0, func_00284FB0 and func_00285670 reads the same pad byte (0x65) from a pointer. Not tried there; for
   the two parked ones one run each is cheap.
 
+## Part D
+
+### Summary
+
+func_00262770 (tu_00260250, 0x1E70, 1945 insns) MATCH, +1 function, 7792 bytes. It sets up every sprite of player k's part
+of the HUD at a fixed place low on the screen (func_00265BD0 does the same at another place): a frame, a gauge of three
+textured strips that make a quarter disc, 23 more sprites, two blend-mode packets, the item row (func_00260250). No data range
+or header changed; it stays global (func_00204350 of tu_001FEBA0 calls it).
+
+| step | score |
+| --- | --- |
+| first draft: func_00265BD0's start, order and T260_SPR, the strips through `t260_xyz` and vu0Micro20 | 96.3% |
+| the last rows' y constant in an `s16` local instead of an int (18 forms tried) | 99.7% |
+| pi / 2 as 1.5707964f, the first row's y 326 instead of 325 | MATCH |
+
+Runs: 3 (the draft, one variants file of 18 versions, the final check).
+
+### New idioms (in the guide)
+
+Two entries at the end of docs/guide/idioms.md, one index line each: a constant half folded in `x * 640 / 480`; points on
+an arc with one macro per vertex.
+
+### What changed outside the function
+
+`T260_ALPHA` and `T260_SPR` moved above func_00262770 (its first user); the stale `asm` mark at its prototype in
+tu_001FEBA0.c is gone. The unit's other 13 C functions match, func_00267350 (parked) keeps its 87.6%.
+
+### What remains in the unit
+
+func_00264A70 (item 299 Part D), no parked file; func_00267350 parked at 87.6%.
+
+### For the next review
+
+- The `s16` is what matches, not proof of the original's type: that local may have been something else that stops the
+  compiler's early folding.
+- Lead for func_00264A70 (its asm was not read): it draws this part each frame, so T260_ARC / T260_ST may fit the strips.
+
 ## Part F
 
 ### Summary

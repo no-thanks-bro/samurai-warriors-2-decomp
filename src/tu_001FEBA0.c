@@ -211,7 +211,7 @@ extern int D_004E2F88[];        /* game-state words: the counts */
 
 void func_001BF250(int f);                      /* tu_001B5390.c */
 void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.c: a sound */
-void func_00262770(void *p, int k);             /* tu_00260250 (asm) */
+void func_00262770(void *p, int k);             /* tu_00260250 */
 void func_002645E0(void *p, int k);             /* tu_00260250.c */
 void func_00264A70(void *p, T1FEE *e);          /* tu_00260250 (asm) */
 void func_00265BD0(void *p, int k);             /* tu_00260250.c */

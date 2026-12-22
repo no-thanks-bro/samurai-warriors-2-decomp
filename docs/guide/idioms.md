@@ -8024,3 +8024,11 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[flow] a float compare built as 0 / 1 (`c.lt.s; bc1t; nop; b; li v0, 1; daddu v0, zero`, then
   `beqz`)*: an int local set in if / else, `if (!(K < d)) { near = 1; } else { near = 0; }`; every
   ternary or inline form folds to `bc1; li; xori` (func_0027CBB0).
+- *[code] an int constant in `x * 640 / 480` half folded (`addiu a0, zero, C; daddiu v1, zero, 4 * C;
+  addu; sll 7`), ours folded (`lui; ori`) or unfolded (`sll; addu`)*: the constant in an `s16` local
+  set just before the loop (`s16 ty; ... ty = 363;`); an int local at the same place folds the product
+  (96.3%), set at the function's top it stays unfolded (79.0%), a `long` calls __divdi3 (func_00262770:
+  96.3% -> MATCH).
+- *A run of points on an arc where the angle counter goes up between the vertices (`addiu a3, s4, 1`)
+  and each vertex has a stack vector of its own*: one macro per vertex (vu0Micro20 into two locals, the
+  two texture floats, t260_xyz) with `n++;` between them, none after the last (func_00262770).

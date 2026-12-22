@@ -354,3 +354,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A block's address built again near the end (`lui a1; addiu a1`) while an earlier pointer to it is still in a saved register → a new pointer local in an inline or a block 8015-8018 "address built again at the end"
 - A `jal` to one of our own small inlines in a large function → four inlines deep: write the outermost one's test in the function as if / else 8021-8023 "to one of our own small inlines"
 - A float compare built as 0 / 1 (`c.lt.s; bc1t; nop; b; li v0, 1`, then `beqz`) → an int local set in if / else 8024-8026 "a float compare built as 0 / 1"
+- An int constant half folded in `x * 640 / 480` (`addiu a0, C; daddiu v1, 4 * C; addu; sll 7`) → the constant in an `s16` local set before the loop 8027-8031 "an int constant in `x * 640 / 480` half folded"
+- Points on an arc, the angle counter stepped between the vertices, a stack vector per vertex → one macro per vertex with `n++;` between 8032-8034 "A run of points on an arc"

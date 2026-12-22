@@ -540,7 +540,151 @@ void func_00262740(int k) {
     ((T260Hud *)&D_00583100)->pl[k].f18 = 0x3C;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00262770);
+#define T260_ALPHA(a, b, c, d, fix) \
+    ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | ((u64)(d) << 6) | ((u64)(fix) << 32))
+
+/* texture header, white, the UV corners and the place on the screen (y1 = the lower edge) */
+#define T260_SPR(q, h, id, u0, v0, u1, v1, x0, y0, x1, y1) \
+    func_00105910((q)->hdr, func_00107040(h, id), 0); \
+    (q)->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000); \
+    (q)->uv0 = SCE_GS_SET_UV(u0, v0); \
+    (q)->uv1 = SCE_GS_SET_UV(u1, v1); \
+    (q)->xyz0 = SCE_GS_SET_XYZ(T260_X(x0), T260_Y(y0), 0xFFFD); \
+    (q)->xyz1 = SCE_GS_SET_XYZ(T260_X(x1), T260_Y(y1), 0xFFFD)
+
+/* GS ST word from two float locals' bits (MiniMap.c MN_ST) */
+#define T260_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
+
+/* a point on the edge of the quarter disc (n = the angle, 12 steps for 90 degrees): its place
+   in the texture and on the screen */
+#define T260_ARC(vt) \
+    vu0Micro20(1.5707964f * (f32)n / 12.0f, &c, &d); \
+    u = 0.453125f - 32.0f * c / 512.0f; \
+    v = 0.7578125f + 30.0f * d / 256.0f; \
+    (vt).uv = T260_ST(u, v); \
+    pos.x = 48.0f - 32.0f * c; \
+    pos.y = 337.0f + 30.0f * d; \
+    (vt).xyz = t260_xyz(&pos)
+
+/* sets up every sprite of player k's part of the HUD at its fixed place low on the screen: a
+   frame, a gauge of three strips that make a quarter disc, the sprites and the item row (some
+   hidden until the draw) */
+//@ func_00262770 0x262770
+void func_00262770(T260Part *p, int k) {
+    T260Quad *q;
+    int i;
+    T260Strip *s;
+    T260Reg *t;
+    int x;
+    s16 ty;                 /* s16: an int constant would be folded into T260_SY */
+    int n;
+    QVec pos;
+    f32 u;
+    f32 v;
+    f32 c;
+    f32 d;
+    T260Pl *r = &((T260Hud *)&D_00583100)->pl[k];
+    r->f18 = 0;
+    r->f19 = 0;
+    r->f1A = 0;
+    q = &p->f870;
+    T260_SPR(q, D_004E3080[0], 0x3F93, 0x8, 0x8, 0x508, 0x4C8, 5, T260_SY(294), 85, T260_SY(294) + 88);
+    n = 0;
+    pos.z = 1.0f;
+    pos.w = 0.0f;
+    for (i = 0; i < 3; i++) {
+        s = &p->f9B0[i];
+        func_00105E90(s->hdr, func_00107040(D_004E3070[0], 0x3F2C));
+        s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        u = 0.453125f;
+        v = 0.7578125f;
+        s->v[0].uv = T260_ST(u, v);
+        pos.x = 48.0f;
+        pos.y = 337.0f;
+        s->v[0].xyz = t260_xyz(&pos);
+        T260_ARC(s->v[1]);
+        n++;
+        T260_ARC(s->v[2]);
+        n++;
+        T260_ARC(s->v[3]);
+        n++;
+        T260_ARC(s->v[4]);
+        n++;
+        T260_ARC(s->v[5]);
+    }
+    q = &p->f5A0[0];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0x388, 0x8C8, 0x508, 0x988, 63, T260_SY(326), 87, T260_SY(326) + 14);
+    T260_HIDE(q);
+    q = &p->f5A0[1];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0x508, 0x8C8, 0x578, 0x988, 87, T260_SY(326), 95, T260_SY(326) + 14);
+    T260_HIDE(q);
+    q = &p->f5A0[2];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0x588, 0x8C8, 0x788, 0x988, 95, T260_SY(326), 127, T260_SY(326) + 14);
+    T260_HIDE(q);
+    q = &p->f5A0[6];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0x388, 0x988, 0x4F8, 0xA38, 63, T260_SY(336), 87, T260_SY(336) + 14);
+    q = &p->f5A0[7];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0x508, 0x988, 0x578, 0xA38, 87, T260_SY(336), 95, T260_SY(336) + 14);
+    q = &p->f5A0[8];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0x588, 0x988, 0x778, 0xA38, 95, T260_SY(336), 127, T260_SY(336) + 14);
+    q = &p->f5A0[3];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0xC08, 0xB08, 0xD78, 0xBF8, 63, T260_SY(348), 87, T260_SY(348) + 18);
+    q = &p->f5A0[4];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0xD88, 0xB08, 0xDF8, 0xBF8, 87, T260_SY(348), 95, T260_SY(348) + 18);
+    q = &p->f5A0[5];
+    T260_SPR(q, D_004E3070[0], 0x3EF5, 0xE08, 0xB08, 0xFF8, 0xBF8, 95, T260_SY(348), 127, T260_SY(348) + 18);
+    q = &p->f2D0[0];
+    T260_SPR(q, D_004E3070[0], 0x3F2A, 0x888, 0xB08, 0x8F8, 0xB78, 87, T260_SY(328), 95, T260_SY(328) + 4);
+    T260_HIDE(q);
+    q = &p->f410[0];
+    T260_SPR(q, D_004E3070[0], 0x3F29, 0x808, 0xB08, 0x878, 0xB78, 87, T260_SY(328), 95, T260_SY(328) + 4);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x6B, 0x38, 0x08, 0x80, 0x3F800000);
+    T260_HIDE(q);
+    q = &p->f2D0[1];
+    T260_SPR(q, D_004E3070[0], 0x3F2A, 0x888, 0xB08, 0x8F8, 0xB78, 87, T260_SY(339), 95, T260_SY(339) + 8);
+    q = &p->f410[1];
+    T260_SPR(q, D_004E3070[0], 0x3F29, 0x808, 0xB08, 0x878, 0xB78, 87, T260_SY(339), 95, T260_SY(339) + 7);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x26, 0x4F, 0x40, 0x80, 0x3F800000);
+    q = &p->f2D0[3];
+    T260_SPR(q, D_004E3070[0], 0x3F2A, 0x888, 0xB08, 0x8F8, 0xB78, 87, T260_SY(339), 95, T260_SY(339) + 7);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x26, 0x4F, 0x40, 0x78, 0x3F800000);
+    q = &p->f2D0[2];
+    T260_SPR(q, D_004E3070[0], 0x3F2A, 0x888, 0xB08, 0x8F8, 0xB78, 87, T260_SY(351), 95, T260_SY(351) + 11);
+    q = &p->f410[2];
+    T260_SPR(q, D_004E3070[0], 0x3F29, 0x808, 0xB08, 0x878, 0xB78, 87, T260_SY(351), 95, T260_SY(351) + 10);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x5C, 0x26, 0x3E, 0x80, 0x3F800000);
+    for (i = 0; i < 2; i++) {
+        q = &p->f500[i];
+        T260_SPR(q, D_004E3070[0], 0x3EF8, 0x788, 0x9C8, 0x7F8, 0xA38, 87, T260_SY(351), 95, T260_SY(351) + 11);
+        T260_HIDE(q);
+    }
+    x = 68;
+    ty = 363;
+    for (i = 0; i < 3; i++) {
+        q = &p->f8C0[i];
+        T260_SPR(q, D_004E3070[0], 0x3F41, 0x1588, 0xC08, 0x1688, 0xD08, x, T260_SY(ty), x + 16, T260_SY(ty) + 18);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        T260_HIDE(q);
+        x += 14;
+    }
+    q = &p->fB60;
+    T260_SPR(q, D_004E3070[0], 0x3F40, 0x1588, 0xC08, 0x1678, 0xD08, x, T260_SY(ty), x + 16, T260_SY(ty) + 18);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    T260_HIDE(q);
+    q = &p->fBD0;
+    T260_SPR(q, D_004E3070[0], 0x3F40, 0x1588, 0xC08, 0x1678, 0xD08, x, T260_SY(ty), x + 16, T260_SY(ty) + 18);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    T260_HIDE(q);
+    t = &p->fC20;
+    func_00105190(t->tag);
+    t->val = T260_ALPHA(0, 1, 0, 1, 0x80);
+    t->reg = 0x43;
+    t = &p->fBB0;
+    func_00105190(t->tag);
+    t->val = T260_ALPHA(0, 2, 0, 1, 0);
+    t->reg = 0x43;
+    func_00260250(k, &p->f000, -16, 16);
+}
 
 /* func_002645E0: player k's part at the start of a battle - every sprite gets its texture
    header and cleared vertices (the draws fill them in), the record's f18..f1A cleared, then
@@ -614,18 +758,6 @@ void func_002645E0(T260Part *p, int k) {
 }
 
 INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00264A70);
-
-#define T260_ALPHA(a, b, c, d, fix) \
-    ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | ((u64)(d) << 6) | ((u64)(fix) << 32))
-
-/* texture header, white, the UV corners and the place on the screen (y1 = the lower edge) */
-#define T260_SPR(q, h, id, u0, v0, u1, v1, x0, y0, x1, y1) \
-    func_00105910((q)->hdr, func_00107040(h, id), 0); \
-    (q)->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000); \
-    (q)->uv0 = SCE_GS_SET_UV(u0, v0); \
-    (q)->uv1 = SCE_GS_SET_UV(u1, v1); \
-    (q)->xyz0 = SCE_GS_SET_XYZ(T260_X(x0), T260_Y(y0), 0xFFFD); \
-    (q)->xyz1 = SCE_GS_SET_XYZ(T260_X(x1), T260_Y(y1), 0xFFFD)
 
 /* sets up every sprite of player k's part of the battle HUD at its place on the screen (the
    texture header, colour, UV corners and position; half of them hidden until the draw) */
