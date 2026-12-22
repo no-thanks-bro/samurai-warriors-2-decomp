@@ -7676,7 +7676,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   the old order when their int argument is still in `v0` at the call (a direct call result): there
   the pre-allocation scheduler swaps the two copies by itself, so they match either way
   (func_001D0F10, study 302 Part B, 98.8% -> MATCH; callers func_00257650 / func_002F44C0 match
-  with the new order too).
+  with the new order too). func_002A7610 again (its caller func_0029ECB0: eleven spellings of the call moved nothing).
 - *[order] An index chain (`sll; addu; sll; addu; sll` of k * 0x29) run alone, with the table base
   `lui` after it and `ori at, 0xB3F0` in the second slot, where ours pairs the base `la`, an SPR
   read and stack `lwc1` with the chain*: read the float locals first in code order (`f32 aa = ..,
@@ -8213,3 +8213,26 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   inside the for-init, after the pointers and before `i = 0` (func_00174ED0).
 - *[regs] A search loop that sets its pointer after the loop's guard, ours before it*: index the array, `for (j = 0; ...)
   if (list[j].f4 == ...)`, no pointer in the for-init (func_00174ED0).
+- *[order] / [regs] A rounded value stored to a rect that the same expression also reads (`lh x; ...; sh`, a constant's `lui` in
+  v1, ours in a3)*: store the raw value first and read it back, `r[0] = x; r[1] = y; r[0] = r[0] * s + 256.0f * (1.0f - s);
+  r[2] = -1; ...`. The place counts: after `r[1]`, before `r[2]` (after `r[3]` 97.5%) (func_0029E680).
+- *[flow] `xori v1, a0, 1; sltiu v1, v1, 1; beqz v1` for `f == 1 ? 3 : 2`, ours a `bne`*: the test in an inline that returns
+  u8, `return f == 1;`; with an int return it still folds (func_0029E680).
+- *[flow] A range test or clamp whose `bc1t` skips the arm (`c.le.s 0, t; bc1t`, `c.lt.s 1, t; bc1t`), ours the operands turned
+  round and `bc1f`*: the constant on the left, `if (0.0f > t)`, `if (1.0f >= t)`; `!(t >= 0.0f)`, `!(t > 1.0f)` and `t <= 1.0f`
+  give the other form (func_0029E680). The clamp `if (1.0f > s) { s = 1.0f; }` the same way, not an fmax inline (func_002A11B0).
+- *[regs] Two float locals computed one after the other hold each other's register (f1 / f2)*: declare them in the other order and
+  assign them in the original's order, `f32 v; f32 s; ... s = ..; v = ..;`; it also gave back a missing `nop` (func_0029F470).
+- *[code] One `nop` too many around the `mul.s; adda.s; madd.s` of `a + b * w * w` with `w = v - 1.0f`*: write `(v - 1.0f)` twice
+  in the expression, not `v -= 1.0f` before it (func_0029F470).
+- *[order] A rect with a constant x and a computed y, the stores scheduled in another order*: `r[1] = y;` before `r[0] = 0x100;`,
+  then the two -1 (func_0029F470: 96.9%, `r[0]` first 95.4%). func_0029ECB0 has `r[0]` first: try both.
+- *[code] A grey level written to four colour bytes with one conversion a byte*: one float local, `c[0] = v; ... c[3] = v;`.
+  `64.0f - 64.0f * s * s` gives `adda.s; msub.s`; `64.0f + -64.0f * s * s` gives `madd.s` and three instructions more
+  (func_0029ECB0).
+- *[order] / [regs] A block of GS words with the alpha's conversion in the middle (the UV stores first, the four colour stores
+  last, `trunc.w.s ... mfc1` among the UV words; ours one `nop` short)*: the alpha in an int local before the UV words, the
+  colour word in a u64 local after them, then its stores (func_002A11B0: 96.0% with the conversion in the colour expression,
+  93.3% with the colour before the UV words).
+- *[code] `mtc1; nop` where the original loads an int local whose address was taken a second time with `lwc1`*: `w *= 2.0f;
+  h *= 2.0f;`, not `w = (int)((f32)w * 2.0f)` (func_002A11B0).

@@ -1,6 +1,6 @@
 /* SceneTitle.c -- 0x29DAD0-0x2A93A0 (71 functions, 0xB8D0 bytes).
    Batch 54: first C functions, written in the real build; functions tagged "//@ name 0xADDR"
-   for tools/mwcc_try.py. 7 functions use VU0 (all still asm). Status: 59/71 MATCH (batch 63:
+   for tools/mwcc_try.py. Status: 65/71 MATCH, asm: func_002A1970 (VU0) and the parked five (batch 63:
    func_002A0180, the menu scroll position, docs/notes/batch63.md) (--data
    clean; batch 56 added 20: the flag-list loops, the menu step pair, the phase set-ups
    func_002A44A0..func_002A5D50 built from the st_lerp_* inlines, docs/notes/batch56.md;
@@ -109,9 +109,10 @@ void func_002A6680(u8 k);
 static u64 func_002A7740(int i, int a);    /* the texture handle of pack image i (func_00104F90) */
 void func_0029DE40(void);
 static void func_0029E3C0(void);
-void func_0029E680(void);
-void func_0029ECB0(void);
-void func_0029F470(void);
+static void func_0029E680(void);
+static void func_0029ECB0(void);
+static void func_0029F470(void);
+static void func_002A7610(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b);
 static void func_0029FB00(int x, int y, u8 alpha);
 void func_002A1970(void);
 static void func_002A7270(int y, int alpha, int a);    /* VU0 (C since batch 225); 0x10, 1 from func_0029E3C0 */
@@ -499,11 +500,240 @@ static void func_0029E3C0(void)
     ST_DRAW(&w->lerp[17], 0x13)
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029E680);
+/* the two 8-entry {x, y, z} tables of the menu entries' positions (f170 == 1: 7 entries,
+   else 6); also read by the VU0 functions */
+typedef struct {
+    f32 x, y, z;
+} StV3;
+extern const StV3 D_0038D3D0[], D_0038D430[];
+#define ST_V3(i) (D_005C1860.f170 == 1 ? &D_0038D3D0[i] : &D_0038D430[i])
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029ECB0);
+static inline f32 st_fmax(f32 a, f32 b)
+{
+    f32 r;
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029F470);
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* the curve the menu entries run on: four cubic Bezier segments of points {x, y}, the end point
+   of a segment is the first of the next */
+typedef struct {
+    s16 x, y;
+} StPt;
+typedef struct {
+    QVec r[4];
+} StMat;
+extern const StPt D_0038D390[];
+
+/* the menu has 7 entries (else 6); u8: as an int the test folds to a bne */
+static inline u8 st_is1(void) { return D_005C1860.f170 == 1; }
+/* the four control points from point k on into the matrix m */
+#define ST_SEG(k)                                                                       \
+    m.r[0].x = D_0038D390[k].x;                                                         \
+    m.r[0].y = D_0038D390[k].y;                                                         \
+    m.r[0].z = 0.0f;                                                                    \
+    m.r[0].w = 0.0f;                                                                    \
+    m.r[1].x = D_0038D390[k + 1].x;                                                     \
+    m.r[1].y = D_0038D390[k + 1].y;                                                     \
+    m.r[1].z = 0.0f;                                                                    \
+    m.r[1].w = 0.0f;                                                                    \
+    m.r[2].x = D_0038D390[k + 2].x;                                                     \
+    m.r[2].y = D_0038D390[k + 2].y;                                                     \
+    m.r[2].z = 0.0f;                                                                    \
+    m.r[2].w = 0.0f;                                                                    \
+    m.r[3].x = D_0038D390[k + 3].x;                                                     \
+    m.r[3].y = D_0038D390[k + 3].y;                                                     \
+    m.r[3].z = 0.0f;                                                                    \
+    m.r[3].w = 0.0f;
+
+/* the point as ints; the NULL tests stay in the code for the caller's locals */
+static inline void st_out(int *x, int *y, QVec *o)
+{
+    if (x != NULL) {
+        *x = (int)o->x;
+    }
+    if (y != NULL) {
+        *y = (int)o->y;
+    }
+}
+
+/* draws the chosen menu entry's image while it slides from its place on the menu's curve to x
+   256 (phase 0xE, f5 counts 15 frames down) */
+//@ func_0029E680 0x29e680
+static void func_0029E680(void)
+{
+    int x;
+    int y;
+    s16 r[4];
+    QVec q;
+    QVec out;
+    StMat m;
+    StMat m2;
+    StWork *const w = &D_005C1860;
+    int k = D_005C1860.f7 >= 5 ? w->f7 + 1 : w->f7;
+    f32 s = (f32)w->f5 / 15.0f;
+    int n = st_is1() ? 3 : 2;
+    f32 t = (st_is1() ? &D_0038D3D0[n] : &D_0038D430[n])->x;
+    f32 u;
+
+    if (0.0f > t) {
+        t += 4.0f;
+    }
+    if (4.0f <= t) {
+        t -= 4.0f;
+    }
+    if (1.0f >= t) {
+        ST_SEG(0)
+    } else if (2.0f >= t) {
+        t -= 1.0f;
+        ST_SEG(3)
+    } else if (3.0f >= t) {
+        t -= 2.0f;
+        ST_SEG(6)
+    } else if (4.0f >= t) {
+        t -= 3.0f;
+        ST_SEG(9)
+    }
+    u = 1.0f - t;
+    q.x = u * u * u;
+    q.y = 3.0f * t * u * u;
+    q.z = 3.0f * t * t * u;
+    q.w = t * t * t;
+    vu0CopyMatrix(&m2, &m);
+    vu0ApplyMatrix(&out, &m2, &q);
+    st_out(&x, &y, &out);
+    r[0] = x;
+    r[1] = y;
+    /* read back from r[0]: with x in the expression two registers and the li order differ */
+    r[0] = r[0] * s + 256.0f * (1.0f - s);
+    r[2] = -1;
+    r[3] = -1;
+    func_002A7550(k + 3, r, 0x80, 1, 2);
+}
+
+/* draws the chosen menu entry at x 256 and three glow copies of it that grow from nothing to 10,
+   5 and 3 times its size while they fade out (phase 0xF, f5 counts 60 frames down) */
+//@ func_0029ECB0 0x29ecb0
+static void func_0029ECB0(void)
+{
+    u8 c[4];
+    int x;
+    int y;
+    s16 r[4];
+    QVec q;
+    QVec out;
+    StMat m;
+    StMat m2;
+    StWork *const w = &D_005C1860;
+    int k = D_005C1860.f7 >= 5 ? w->f7 + 1 : w->f7;
+    f32 s = 1.0f - (f32)w->f5 / 60.0f;
+    int n = st_is1() ? 3 : 2;
+    f32 t = (st_is1() ? &D_0038D3D0[n] : &D_0038D430[n])->x;
+    f32 u;
+    f32 v;
+
+    if (0.0f > t) {
+        t += 4.0f;
+    }
+    if (4.0f <= t) {
+        t -= 4.0f;
+    }
+    if (1.0f >= t) {
+        ST_SEG(0)
+    } else if (2.0f >= t) {
+        t -= 1.0f;
+        ST_SEG(3)
+    } else if (3.0f >= t) {
+        t -= 2.0f;
+        ST_SEG(6)
+    } else if (4.0f >= t) {
+        t -= 3.0f;
+        ST_SEG(9)
+    }
+    u = 1.0f - t;
+    q.x = u * u * u;
+    q.y = 3.0f * t * u * u;
+    q.z = 3.0f * t * t * u;
+    q.w = t * t * t;
+    vu0CopyMatrix(&m2, &m);
+    vu0ApplyMatrix(&out, &m2, &q);
+    st_out(&x, &y, &out);
+    r[0] = 0x100;
+    r[1] = y;
+    r[2] = -1;
+    r[3] = -1;
+    v = 64.0f - 64.0f * s * s;
+    c[0] = v;
+    c[1] = v;
+    c[2] = v;
+    c[3] = v;
+    v = 10.0f * s * s;
+    func_002A76E0(k + 3, r, c, v, v, 1, 2);
+    v = 5.0f * s * s;
+    func_002A76E0(k + 3, r, c, v, v, 1, 2);
+    v = st_fmax(0.0f, -2.0f + v);
+    func_002A76E0(k + 3, r, c, v, v, 1, 2);
+    func_002A7610(k + 3, r, 0x80, 1.0f, 1.0f, 1, 2);
+}
+
+/* draws the chosen menu entry's image at x 256 while it fades out, three times as wide and
+   squashed to no height at the end (phase 0x10, f5 counts 30 frames down) */
+//@ func_0029F470 0x29f470
+static void func_0029F470(void)
+{
+    int x;
+    int y;
+    s16 r[4];
+    QVec q;
+    QVec out;
+    StMat m;
+    StMat m2;
+    StWork *const w = &D_005C1860;
+    int k = D_005C1860.f7 >= 5 ? w->f7 + 1 : w->f7;
+    f32 v;
+    f32 s;
+    int n;
+    f32 t;
+    f32 u;
+
+    s = (f32)w->f5 / 30.0f;
+    v = 3.0f - (f32)w->f5 / 10.0f;
+    n = st_is1() ? 3 : 2;
+    t = (st_is1() ? &D_0038D3D0[n] : &D_0038D430[n])->x;
+    if (0.0f > t) {
+        t += 4.0f;
+    }
+    if (4.0f <= t) {
+        t -= 4.0f;
+    }
+    if (1.0f >= t) {
+        ST_SEG(0)
+    } else if (2.0f >= t) {
+        t -= 1.0f;
+        ST_SEG(3)
+    } else if (3.0f >= t) {
+        t -= 2.0f;
+        ST_SEG(6)
+    } else if (4.0f >= t) {
+        t -= 3.0f;
+        ST_SEG(9)
+    }
+    u = 1.0f - t;
+    q.x = u * u * u;
+    q.y = 3.0f * t * u * u;
+    q.z = 3.0f * t * t * u;
+    q.w = t * t * t;
+    vu0CopyMatrix(&m2, &m);
+    vu0ApplyMatrix(&out, &m2, &q);
+    st_out(&x, &y, &out);
+    r[1] = y;    /* before r[0]: the other orders shift the scheduling of the tail */
+    r[0] = 0x100;
+    r[2] = -1;
+    r[3] = -1;
+    func_002A7610(k + 3, r, (int)(128.0f * s), 1.0f + 2.0f * (1.0f - s * s),
+                  st_fmax(0.0f, 2.0f + -1.0f * (v - 1.0f) * (v - 1.0f)), 1, 2);
+}
 
 /* the save-slot summary panel (x, y, alpha): play mode, name, place, play time and the two
    level / rank numbers, drawn with the font.c state D_0047C0A4.. saved and restored. The save
@@ -698,22 +928,6 @@ static void func_002A0170(void)
     D_005C1860.f5 = 0xF;
 }
 
-/* the two 8-entry {x, y, z} tables of the menu entries' positions (f170 == 1: 7 entries,
-   else 6); also read by the VU0 functions (asm) */
-typedef struct {
-    f32 x, y, z;
-} StV3;
-extern const StV3 D_0038D3D0[], D_0038D430[];
-#define ST_V3(i) (D_005C1860.f170 == 1 ? &D_0038D3D0[i] : &D_0038D430[i])
-
-static inline f32 st_fmax(f32 a, f32 b)
-{
-    f32 r;
-
-    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
-    return r;
-}
-
 /* menu entry i's position while the menu scrolls by one entry (f6 = 1 / 2: the direction; f5
    counts 15 frames down): from entry k (the neighbour) to i, x the short way round the 4.0
    circle; the entry that wraps (m) dips through y */
@@ -880,7 +1094,102 @@ static void func_002A0C60(s16 *r, int alpha)
     func_00105310(p, 1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A11B0);
+extern int D_0039C3C8;      /* .sbss: the screen mode (tu_00100DE0.c); 1 = half height */
+typedef struct { int x, y, z, w; } __attribute__((aligned(16))) StIVec;
+
+/* a screen point as the GS XYZ word (tu_001B5390.c's t1b5_scr) */
+static inline u64 st_scr(QVec *s, f32 yo)
+{
+    StIVec i;
+    QVec b;
+
+    vu0CopyVector(&b, s);
+    b.x += 1792.0f;
+    b.y += yo;
+    b.z = 65534.0f - b.z;
+    vu0FTOI4Vector(&i, &b);
+    i.z >>= 4;
+    return SCE_GS_SET_XYZ(i.x, i.y, i.z);
+}
+/* d = the XYZ word of the point v, y scaled by 7 / 6 (tu_001B5390.c's T1B5_PT) */
+#define ST_PT(d)                                        \
+    {                                                   \
+        QVec q;                                         \
+        u64 r;                                          \
+        vu0CopyVector(&q, &v);                          \
+        if (D_0039C3C8 == 1) {                          \
+            q.y = 0.5f * (f32)(1.1666666f * q.y);       \
+            r = st_scr(&q, 1936.0f);                    \
+        } else {                                        \
+            q.y = (f32)(1.1666666f * q.y);              \
+            r = st_scr(&q, 1824.0f);                    \
+        }                                               \
+        d = r;                                          \
+    }
+
+/* draws pack image 0x3F centred on x, y at twice its size; over t 0..1 it fades in, then grows
+   to double that size while it fades out */
+//@ func_002A11B0 0x2a11b0
+static void func_002A11B0(int x, int y, f32 t)
+{
+    u64 *p;
+    u64 tex;
+    int w;
+    int h;
+    QVec v;
+    u64 c;
+    int al;
+    f32 s;
+    f32 a;
+
+    p = func_001051D0();
+    p[2] = 0x48;
+    p[3] = 0x43;
+    func_00105310(p, 2);
+    tex = func_002A7740(0x3F, 2);
+    func_001B1AF0(D_005C1830.buf, 0x3F, &w, &h);
+    w--;
+    h--;
+    p = func_00105C70(tex, 0);
+    s = 2.0f * t;
+    a = s;
+    if (1.0f < s) {
+        a = 2.0f - s;
+    }
+    /* al before the UV words, c after them: any other place moves the registers or the order */
+    al = (int)(128.0f * a);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[8] = SCE_GS_SET_UV(w << 4 | 8, 8);
+    p[11] = SCE_GS_SET_UV(8, h << 4 | 8);
+    p[14] = SCE_GS_SET_UV(w << 4 | 8, h << 4 | 8);
+    c = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    p[4] = c;
+    p[7] = c;
+    p[10] = c;
+    p[13] = c;
+    if (1.0f > s) {
+        s = 1.0f;
+    }
+    w *= 2.0f;
+    h *= 2.0f;
+    v.x = (f32)x - 0.5f * ((f32)w * s);
+    v.y = (f32)y - 0.5f * ((f32)h * s);
+    v.z = 0.0f;
+    v.w = 0.0f;
+    ST_PT(p[6])
+    v.x += (f32)w * s;
+    ST_PT(p[9])
+    v.x -= (f32)w * s;
+    v.y += (f32)h * s;
+    ST_PT(p[12])
+    v.x += (f32)w * s;
+    ST_PT(p[15])
+    func_00105D10(p, 2);
+    p = func_001051D0();
+    p[2] = (u64)0x80 << 32 | 0x44;
+    p[3] = 0x43;
+    func_00105310(p, 2);
+}
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A1970);
 
@@ -1632,7 +1941,7 @@ void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b)
 }
 
 //@ func_002A7610 0x2a7610
-static void func_002A7610(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
+static void func_002A7610(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 

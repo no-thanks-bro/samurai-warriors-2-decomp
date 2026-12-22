@@ -95,6 +95,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `daddiu v0, zero, 0x80` as a stick's default and the 0 / 1 built twice per pad test → the two-level pad test (`on` inside `ok`, inlines that return early), not types.h's padn_ok 8010-8012 "stick default and the 0 / 1"
 - `beqz v0` after a switch on a value from the call before it, and a case that falls through makes another call → one local takes both results, the second callee an `int` function without a return 8125-8127 "one local takes both results"
 - `bne; nop; b; addiu 0x50; nop; addiu 0x39; nop; slt; bnez` as a loop test → an inline with an enum local set in both arms, on the left of the test (`count() > i`) 8141-8143 "A two-way count as a loop test"
+- `xori v1, a0, 1; sltiu v1, v1, 1; beqz v1` for `f == 1 ? 3 : 2`, ours `bne` → the test in an inline that returns u8 8219-8220 "`xori v1, a0, 1; sltiu v1, v1, 1; beqz v1` for"
+- `c.le.s 0, t; bc1t` / `c.lt.s 1, t; bc1t` that skip the arm, ours the operands round and `bc1f` → the constant on the left: `0.0f > t`, `1.0f >= t` 8221-8223 "A range test or clamp whose `bc1t` skips the arm"
 
 ## [regs] same instructions, other registers
 
@@ -177,6 +179,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A preheader's flag word loaded late, ours first, the loop's registers shifted → the member `D_004DEAB0.f44C0`, not the array form 8199-8201 "loop's preheader loads a flag word late"
 - The pointers of one of several loops swapped with its counter → the pointers in that loop's block, the counter at function level 8210-8211 "The pointers of one of several loops"
 - A search loop's pointer set before the guard, original after it → index the array, no pointer in the for-init 8214-8215 "A search loop that sets its pointer"
+- Two float locals computed one after the other in each other's register (f1 / f2) → swap their declarations, keep the assignments in the original's order 8224-8225 "Two float locals computed one after the other hold each other's"
 
 ## [order] the same instructions in another order
 
@@ -242,6 +245,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `v.x -= a; v.y -= b;` between two uses of a vector, y stored first in the original → x first in the source 8144-8146 "A drifting corner"
 - An int loaded before a u8-to-float conversion's branch, converted after its join → the int in a local with more than one assignment 8205-8207 "An int loaded before a u8-to-float"
 - A global counter's `= 0` before a loop one place too early → in the for-init, after the pointers and before `i = 0` 8212-8213 "A global counter zeroed before a loop"
+- `lh x; ...; sh` of a rect's x with a constant's `lui` in v1, ours in a3 → store the raw value first and read it back, `r[0] = x; r[1] = y; r[0] = r[0] * s + ...;` 8216-8218 "A rounded value stored to a rect that the same expression also reads"
+- A rect with a constant x and a computed y, the tail's stores in another order → `r[1] = y;` before `r[0] = 0x100;` 8228-8229 "A rect with a constant x and a computed y"
+- A block of GS words, the UV stores first, the colour stores last, the alpha's `trunc.w.s; mfc1` among the UV words → the alpha in an int local before the UV words, the colour in a u64 local after them 8233-8236 "A block of GS words with the alpha's conversion in the middle"
 
 ## [code] instructions added or missing
 
@@ -412,3 +418,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An extra `nop` before the join of `if (x) o = o->link;` → an if / else into a new variable 8193-8195 "A `nop` before the join of"
 - A member loaded a second time (`lwc1`), ours `mtc1` of the value a test loaded → the second read through another struct type 8202-8204 "A member loaded a second time"
 - A clamp written back to its member keeps `&c->x` in a register in ours → the member as an element of an array member, `*(f32 *)c->pad150` 8208-8209 "A clamp written back to its member"
+- A `nop` too many around the `mul.s; adda.s; madd.s` of `a + b * w * w`, w = v - 1 → `(v - 1.0f)` written twice in the expression 8226-8227 "One `nop` too many around the `mul.s; adda.s; madd.s`"
+- A grey level written to four colour bytes, one conversion a byte → one float local, `c[0] = v; ... c[3] = v;`; `64.0f - 64.0f * s * s` for `adda.s; msub.s` 8230-8232 "A grey level written to four colour bytes"
+- `mtc1; nop` where the original has a second `lwc1` of an int local whose address was taken → `w *= 2.0f;`, not `w = (int)((f32)w * 2.0f)` 8237-8238 "`mtc1; nop` where the original loads an int local"

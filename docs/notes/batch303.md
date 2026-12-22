@@ -105,3 +105,35 @@ tu_002691D0: 3 files, 3 OK (no run over the other units' files); a unit without 
   func_0026F750 share a caller with func_002696A0, func_0026A9A0 shares one with func_0026B840 and func_0026D1D0.
 - Not covered: when `check_fixes.py` leaves out an item the unit already has, a comment separated from that item by a blank
   line now stays behind without its code. No fix file so far has this form.
+
+## Part G
+
+### Summary
+
+The four SceneTitle fix files of study 316 Parts A-D go in as one group, all MATCH: +4 functions, 7232 bytes. The unit's
+asm functions left are func_002A1970 (0x1E30, VU0, never tried) and the five parked LZ functions.
+
+| address | size | linkage | outside the function |
+| --- | --- | --- | --- |
+| 0x29E680 | 0x630 | static | `StV3`, its extern line, `ST_V3` and `st_fmax` moved up above it |
+| 0x29ECB0 | 0x7C0 | static | func_002A7610: floats before the two trailing ints, and a prototype |
+| 0x29F470 | 0x690 | static | the same two edits |
+| 0x2A11B0 | 0x7C0 | static | - |
+
+No compile runs were needed: after the edits `tools/check_fixes.py --apply` on the four files gave 4 MATCH, unit 65/65, data OK.
+
+- The first three came as global functions; their only caller, func_002A6BF0, is C in this unit, so they were made static
+  (`tools/static_scan.py`, `tools/make_static.py`): still 65/65.
+- Stale comments repaired: the status line in the unit's head, the "(asm)" mark at `StV3`.
+- Nine idioms at the end of `docs/guide/idioms.md`, one index line each (`tools/guide_index.py --check`: OK). The parameter
+  order rule of func_002A7610 was known: one example added to its entry.
+- Checks after the edits: `tools/harness_all.py`: 238 units, 0 bad; `tools/check_parked.sh`: 186 parked files, 0 broken
+  (all units before the three became static, SceneTitle's five again after it).
+
+### For the next review
+
+- func_002A1970 is the unit's only untried function; its callees func_002A11B0 and func_002A7610 are C now, and it reads the
+  same curve (`ST_SEG`, `st_out`).
+- `D_0039C3C8` has a local extern in six units now (SceneTitle is the sixth): a candidate for a header.
+- `t1b5_scr` / `T1B5_PT` (tu_001B5390) and `st_scr` / `ST_PT` (here) are the same code: a candidate for a shared header.
+- `tools/static_scan.py` still lists func_0029DE40, left global by an earlier batch; not tried here.
