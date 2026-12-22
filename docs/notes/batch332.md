@@ -259,3 +259,22 @@ Leads for others:
   `(u32)c->w`): the fields are probably u32 in the original.
 - A parked file whose header says "statement order from a sweep": put the statements back into the
   natural order and look at the class, not the score.
+
+## Part H - tu_00332E20: func_003376F0, func_003379F0; tu_0019BA20: func_0019C3F0
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_003376F0 | 0x300 | MATCH (was 98.9%), 4 runs | `u16 id = o->f54;`, then a second pointer to the object (its matrix) used from there on, then the call with `id` |
+| func_003379F0 | 0x310 | MATCH (was 97.9%), 1 run | the same |
+
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00332E20__func_003376F0.c
+staging/fixes/tu_00332E20__func_003379F0.c` -> 2 MATCH, unit 65/65, data OK. No full build was run
+here. No edit outside the functions. The unit is all C with them.
+
+New idiom:
+- `lhu v0, N(a0); jal; daddu a0, v0` (ours `lhu a0, N(a0)` in the delay slot) and the parameter kept in
+  an s-register for later -> the parameter is still live between the load and the call's argument: read
+  the argument into a local, copy the parameter to a second pointer (`T *q = o;`, any type), then make
+  the call, and use the second pointer from there on. With the copy before the load nothing changes.
+  The same `lhu v0 / daddu a0, v0` comes when a later argument is read through a0
+  (`f(p[0], p[1])`).
