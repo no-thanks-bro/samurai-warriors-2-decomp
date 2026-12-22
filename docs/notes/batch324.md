@@ -445,14 +445,17 @@ Not checked elsewhere:
 
 ## Part I
 
-**Summary.** func_0022BEA0 (StatePostBattle, 0x540, the list of new pick-ups) **MATCH** (was 46.7%): fix file
-`staging/fixes/StatePostBattle__func_0022BEA0.c`; with it the unit is all C. func_00168AD0 (tu_00167600): see below. Nothing in the build changed.
+**Summary.** func_0022BEA0 (StatePostBattle, 0x540, the list of new pick-ups; was 46.7%) and func_00168AD0 (tu_00167600, 0x7E0, a character's
+model draw set-up; was 84.8%) **MATCH**. Fix files `staging/fixes/StatePostBattle__func_0022BEA0.c` and `staging/fixes/tu_00167600__func_00168AD0.c`;
+with them both units are all C. No pragma, no parked file left behind; nothing in the build changed. The item is done.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_0022BEA0 | 0x22BEA0 | 0x540 | 6 variants runs (about 600 versions) | see below |
+| func_00168AD0 | 0x168AD0 | 0x7E0 | 10 variants runs (about 390 versions) | see below |
 
-Check: `tools/check_fixes.py staging/fixes/StatePostBattle__func_0022BEA0.c` -> `MATCH 333/333`, `unit StatePostBattle: 19/19 MATCH, data OK` (live unit).
+Check: `tools/check_fixes.py staging/fixes/StatePostBattle__func_0022BEA0.c` -> `MATCH 333/333`, `unit StatePostBattle: 19/19 MATCH, data OK` (live unit);
+`tools/check_fixes.py staging/fixes/tu_00167600__func_00168AD0.c` -> `MATCH 504/504`, `unit tu_00167600: 30/30 MATCH, data OK` (live unit).
 
 ### func_0022BEA0, in the order it was found
 
@@ -462,9 +465,45 @@ Check: `tools/check_fixes.py staging/fixes/StatePostBattle__func_0022BEA0.c` -> 
   keeps the array's address as a base of its own, as the original does; the final store through the same inline.
 - -> MATCH: the declaration order `i, j, id, m, q, e` (the entry pointer last). The last loop's counter may be `i` or one of its own.
 
+### func_00168AD0, in the order it was found
+
+- 84.8 -> 86.9%: the clamp as `1.0f > f ? f : 1.0f`, then `0.0f > f ? 0.0f : f`; the side test an inline that keeps the first compare in a local
+  (`u32 k = c; int r = k >= 2; if (r) { r = k < 4; } return r;`).
+- -> 96.0%: the open question of the parked file (o / counter / slot pointer in s3 / s2 / s0, ours s2 / s0 / s3). The colouring passes showed that the
+  slot pointer must be numbered before the values kept across the calls. So those are not locals: the three calls of func_00169350 stand in the
+  argument list (91.9%), and `i` is declared before `a`.
+- -> MATCH: one `andi` too many in `a > 0x20`: the first value of `a` from an inline that returns u8. The one-word pad nop went right with it.
+
+Tried on the way: a slot pointer stepped by hand (72.8%), the calls in an inline (86.9%), `if (0)` blocks in the loop (no effect), 27 forms of the 0x20 limit
+while the first value was written in place (none better).
+
 ### Idioms
 
+- `[regs]` a loop counter in a higher register than the compiler-made pointer of `o->w[i]` (a class of guide section 8 without a fix), and the loop body keeps call
+  results across calls -> no locals for the results, the calls nested in the argument list (`f(w, g(o, 1), g(o, 2), g(o, 3))`): their temporaries are then numbered
+  after the pointer; then the counter's declaration before the other long-lived locals (func_00168AD0, 86.9 -> 96.0%).
+- `[code]` one compare of a u8 local without the `andi 0xFF` that ours has, its other compares with it -> the local's first value from an inline that returns u8 (or
+  through a second u8 local) (func_00168AD0).
+- `[order]` / `[flow]` `andi v1, a0, 0xFF; sltiu v0, v1, 2; xori v0, v0, 1; beqz v0, J; nop; sltiu v0, v1, 4; J: bnez v0` (a range test as a value) -> an inline with a u8
+  parameter copied to a u32 local and the result built in two steps, `int r = k >= 2; if (r) { r = k < 4; } return r;`; `&&` and `?:` give branches (func_00168AD0).
 - `[code]` an 8x unrolled struct copy loop `a[m] = a[m - 1]` steps one pointer per copy (s0-s7) in ours, one or two in all in the original -> each element
   through an inline that returns its address, `*get(p, m) = *get(p, m - 1)` (func_0022BEA0).
 - `[code]` in that loop the source is `W + p * size + folded offset`, the destination goes through a hoisted `addiu t5, t4, 0x21C` -> the destination's inline takes
   the array into a pointer local (`T *l = W.b[p].e; return &l[i];`), the source's returns `&W.b[p].e[i]`. `l[m]` with `l` a local of the function gives eight pointers.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the two files; no `sed` line, no data range, no `config/units.csv` change.
+- By hand: the head comments of both units (StatePostBattle.c: "18 of 19 functions", func_0022BEA0 parked; tu_00167600.c: func_00168AD0 parked, and the remark at
+  func_00150F80 about it).
+- func_00168AD0's head declares seven callees of other units with `void *` views (as the parked file did); func_002AF950 is `(Chara *)` here, `(T2AFChr *)` in its definition.
+- Linkage: func_00168AD0 is global (MotionManager and tu_0025CDA0 call it). func_0022BEA0 is only called by func_0022DAF0 of its unit: a static candidate, not tried.
+- The full build was not run (harness-only).
+
+### Leads for others
+
+Not checked elsewhere:
+
+- Parked functions with call results in locals inside a loop, and a counter / pointer swap: nest the calls.
+- Parked functions with an unrolled struct copy loop that steps many pointers: the address inlines above.
+- Guide section 8 lists "a loop counter that the original keeps in the higher register against our pointer IV" as open: the first idiom above is one fix for it.

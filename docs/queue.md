@@ -225,7 +225,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 324 | harness-only (study) | fast lane: the largest parked functions
+### [x] 324 | harness-only (study) | fast lane: the largest parked functions
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: StatePostBattle, tu_00167600, tu_00257480, SceneCharaSel, tu_001BF8E0,
@@ -248,7 +248,7 @@ Units of this item: StatePostBattle, tu_00167600, tu_00257480, SceneCharaSel, tu
 - [x] Part H: tu_001E2F60: func_001E9A80 (0x600, 85.2%, code), func_001E5D60 (0x2B0, 89.5%,
   order), func_001E3580 (0x270, 84.4%, order), func_001E4150 (0x150, 85.4%, code),
   func_001E4370 (0x160, 79.8%, flow).
-- [ ] Part I: StatePostBattle: func_0022BEA0 (0x540, 46.7%; its caller func_0022DAF0 shows
+- [x] Part I: StatePostBattle: func_0022BEA0 (0x540, 46.7%; its caller func_0022DAF0 shows
   that it takes a second parameter, `docs/notes/batch311.md`, Part I); tu_00167600:
   func_00168AD0 (0x7E0, 84.8%, flow).
 
