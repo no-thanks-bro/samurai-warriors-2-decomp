@@ -370,7 +370,7 @@ real-build lane stays out).
   parked functions with the same key loop: func_002EC600 (tu_002EC250, 0x3A0, 88.8%), then func_0014DBB0
   (tu_00147B30, 0x1C0, 81.2%) and func_00147B90 (tu_00147B30, 0x1A0, 45.1%), two runs
   each.
-- [ ] Part D: func_00177CB0 (MotionManager, parked at 69.6% - the unit's last asm
+- [x] Part D: func_00177CB0 (MotionManager, parked at 69.6% - the unit's last asm
   function): the lead in its header (study 314 Part F: the pointer assigned in two
   steps, loop variables shared by both passes; `docs/notes/batch314.md`, Part F).
 - [ ] Part E: func_001A0380 (tu_0019E2E0, parked at 62.2% - the unit's last asm

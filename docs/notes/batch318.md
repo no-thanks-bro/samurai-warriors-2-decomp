@@ -145,3 +145,54 @@ The runs over the cap were sweeps after `regwhatif.py` had named the one value t
   as `!(hi < idx)` and the key order idx, n, cnt, q. Its tables (0x376DB0, 0x376DD0) follow func_0014DBB0's
   directly. Not tried here (not in the item).
 - An apply part for the three fix files can be queued for the real-build lane (three `.rodata` tables).
+
+## Part D
+
+### Summary
+
+func_00177CB0 (MotionManager, 0x590, 355 insns, was parked at 69.6%): **MATCH**, fix file
+`staging/fixes/MotionManager__func_00177CB0.c`. It runs one battle frame: the two search grids, the effects,
+every character. It was the unit's last asm function. No edit outside the function, no data range; it stays
+global (caller: StateBattle.c). Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MotionManager__func_00177CB0.c
+MATCH        staging/fixes/MotionManager__func_00177CB0.c  355/355  marker -1 line, head +28, desc +2 lines
+unit MotionManager: 50/50 MATCH, data OK
+```
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x177CB0 | 0x590 | 69.6% | 6 sweeps of forms (20, 192, 49, 21, 21, 24 versions) and two pragma sweeps (no gain) | the four steps below |
+
+The item allowed three forms: the first two sweeps reached 98.9%, four more went into the last nop.
+
+The item's lead (a pointer in two steps, loop variables shared by the passes) was not needed: the parked file
+already had `c` and `i` at function level, and its different loop registers came from the missing hoists.
+
+1. The rider's f1D0 copied with `vu0CopyVector`, not a struct assignment, and `c->b198_4` itself instead of the
+   cast view: 93.2% (`vu0CopyVector` with the cast view 78.0%). The original's `addiu v1; addiu v0; lq a2; sq a2`
+   is that asm. The matched file with the struct assignment put back: 71.8%.
+2. The action test as a value, `return a->f00 == 0x4E || a->f00 == 0x4F;`: 97.2%.
+3. The rider in a local (`l = c->m.fA8`): 98.9%.
+4. The kind tests with an int byte and the first compare in a local: MATCH.
+
+### Idioms
+
+- `[code]` / `[regs]` a loop whose constants (`1.0f`, `lui; ori` masks) the original hoists and ours rebuilds in the
+  body, next to `addiu v1, a1, K; addiu v0, s2, K; lq a2, 0(v0); sq a2, 0(v1)` -> `vu0CopyVector(&d, &s)`, not a
+  struct assignment: the one-vector case of the `vu0CopyMatrix` idiom (effect func_001D0F10, batch 257).
+- `[code]` `addiu s0, s1, 0x198` and `lb 0(s0)` for a bitfield, the original `lb 0x198(s2)` -> the struct's own
+  bitfield (`c->b198_4`), not a cast view of the byte; test this again after the hoisting is right (the parked
+  header said the two gave the same).
+- `[flow]` `xori; sltiu; bnez J; nop; xori; sltiu; J: bnez` with **no** pad nop before J (a rebuilt `||` value), ours
+  the same code with J 8-aligned (`int r = k == X; if (!r) r = k == Y;`) -> `int k = (u8)KIND(c); int r = k == X;
+  return r || k == Y;`. The type of k decides: `u8 k` branches on each compare, `u32 k` with `u32 r` or an enum r
+  adds a `sltu v0, zero, v0`.
+
+### For the next review
+
+- Queue an apply part for the fix file (real-build lane): nothing to change in `config/units.csv`. With it in,
+  MotionManager has no asm function left.
+- **Lead**: parked loops with "constants not hoisted" and a 16-byte struct assignment in the body: try
+  `vu0CopyVector` first (a grep of `nonmatching/` headers for "hoist"). Not tried here.
