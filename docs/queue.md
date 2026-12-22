@@ -118,7 +118,7 @@ item: tu_00151020 (the harness lane stays out).
   batches 298 / 289: the unit's pad-field macros, views and inlines are its forms
   (`docs/notes/batch289.md`, Parts B / C). When it is C, look at the linkage of the
   functions it calls (`tools/static_scan.py`; func_00156350 stays global).
-- [ ] Part C: func_00159A80 (tu_00151020, 0x1470), the same way.
+- [x] Part C: func_00159A80 (tu_00151020, 0x1470), the same way.
 - [ ] Part D: func_0015C640 (tu_00151020, 0x1930; twin func_0015AEF0 in the same unit).
 - [x] Part E (apply; the main session launches it between two other parts, once study
   304 Part C has reported - MotionManager is the study's unit until then): standing

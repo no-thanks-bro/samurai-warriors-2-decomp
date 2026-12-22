@@ -14,7 +14,8 @@ typedef struct {
     QVec f30;           /* 0x30 position */
     u8 pad40[0x30];
     int f70;            /* 0x70 */
-    u8 pad74[0x14];
+    u8 pad74[0x10];
+    f32 f84;            /* 0x84 (Bullet.c) */
     int f88;            /* 0x88 */
     s8 b8C_0 : 1;       /* 0x8C */
     s8 b8C_1 : 1;
@@ -22,7 +23,7 @@ typedef struct {
     s8 b8C_3 : 1;
     u8 pad8D[3];
     int f90;            /* 0x90 */
-    s16 f94;            /* 0x94 pool index */
+    u16 f94;            /* 0x94 pool index */
     s16 f96;            /* 0x96 */
     int f98;            /* 0x98 */
     int f9C;            /* 0x9C */

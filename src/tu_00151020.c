@@ -1290,7 +1290,8 @@ typedef struct {
     u8 pad000[0x1E8];
     MdlCnt *f1E8;
     MdlCnt *f1EC;
-    u8 pad1F0[0x208 - 0x1F0];
+    u8 pad1F0[0x204 - 0x1F0];
+    u32 f204;           /* 0x204 (func_00159A80: < 2 = no effects) */
     MdlSrc *f208;
     s8 b20C_0 : 1;
     s8 b20C_1 : 1;
@@ -1606,7 +1607,13 @@ typedef struct {
 #define GND(o) ((Gnd *)(o)->pad0D0)
 /* effect parameter records (0x48 bytes) at D_0039C4F0 + 0x10; the index is added inside the
    inline (two addiu: + 0x10, + i * 0x48) */
-typedef struct { u8 d[0x48]; } Rec48;
+typedef struct {
+    u8 pad00[0x30];
+    u32 f30;            /* 0x30 flags (func_00159A80) */
+    u8 pad34[0x44 - 0x34];
+    u8 f44;             /* 0x44 length along the part's axis */
+    u8 pad45[3];
+} Rec48;
 #define FXT ((Rec48 *)((u8 *)D_0039C4F0 + 0x10))
 inline Rec48 *fx(Rec48 *t, int i) {
     return &t[i];
@@ -2381,7 +2388,7 @@ static f32 func_00158270(Chara *o, f32 *out) {
 }
 
 //@ func_00158460 0x158460
-static void func_00158460(Chara *o, s16 id, Atk *q) {
+static void func_00158460(Chara *o, u16 id, Atk *q) {
     Mov *mv = &o->m;
     int n;
     int i;
@@ -2799,7 +2806,195 @@ static void func_001599E0(Chara *o, Rng14 *p, f32 f) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00159A80);
+void func_001B4A30(Eff *e);                    /* Bullet.c */
+void func_001B4B70(Eff *e, Rec48 *r);          /* asm; parked: nonmatching/Bullet/func_001B4B70.c */
+void *func_0014FBE0(void *m, u8 k);            /* tu_00147B30.c: bone matrix k */
+extern u8 D_00362EB0[12][4];    /* .data: part (func_00169350) per bit of Atk f12 (only user: func_00159A80) */
+
+/* the motion time t passes the frame x in this step (tu_001D5740.c t57_cross) */
+static inline int t151_cross(f32 t, f32 dt, f32 x) {
+    if (x >= t && t + dt > x) {
+        return 1;
+    }
+    return 0;
+}
+/* the model's time runs */
+static inline int mdl_timed(Mdl *m) {
+    if (m && m->s210.f4 > 0.0f) {
+        return 1;
+    }
+    return 0;
+}
+/* the effect of the record r on the part with the matrix m (a macro: as an inline it stays a
+   call, or its VU0 inlines do) */
+#define ATK_EFFECT(o, q, r, mat) { \
+    void *m = (mat); \
+    Vec dir; \
+    Vec pos; \
+    Vec v; \
+    Eff *e; \
+    vu0CopyVector(&v, (void *)0x70000030); \
+    if (r->f30 & 0x200000) { \
+        v.x = (int)r->f44; \
+    } else if (r->f30 & 0x800000) { \
+        v.y = (int)r->f44; \
+    } else if (r->f30 & 0x1000000) { \
+        v.z = (int)r->f44; \
+    } else { \
+        v.x = (int)r->f44; \
+    } \
+    v.w = 1.0f; \
+    vu0ApplyMatrix(&pos, m, &v); \
+    vu0DivVector(&pos, &pos, pos.w); \
+    if (r->f30 & 0x200000) { \
+        v.x = 1.0f; \
+        v.w = 0.0f; \
+        vu0ApplyMatrix(&dir, m, &v); \
+    } else if (r->f30 & 0x800000) { \
+        v.y = 1.0f; \
+        v.w = 0.0f; \
+        vu0ApplyMatrix(&dir, m, &v); \
+    } else if (r->f30 & 0x1000000) { \
+        v.z = 1.0f; \
+        v.w = 0.0f; \
+        vu0ApplyMatrix(&dir, m, &v); \
+    } else { \
+        vu0CopyVector(&dir, &o->f70); \
+    } \
+    e = func_001776A0(); \
+    func_001B3320(e, r, &pos, &dir, o); \
+    if (!o->b19C_7) { \
+        func_001B4B70(e, r); \
+    } \
+    if (r->f30 & 0x20000) { \
+        func_001587B0(o, r, &pos, &dir); \
+    } else if (r->f30 & 0x800) { \
+        func_001588D0(o, r, &pos, &dir); \
+    } \
+    if (r->f30 & 8) { \
+        func_00158460(o, e->f94, q); \
+    } else if (q->f28 & 0x40000) { \
+        if (o->m.f78 != -1) { \
+            func_001B4A30(&D_004BD2F0[o->m.f78]); \
+            o->m.f78 = -1; \
+        } \
+        o->m.f78 = e->f94; \
+        e->f84 = 0.0f; \
+        e->b8C_1 = 1; \
+    } \
+    if (o->f14E < 2 && (r->f30 & 0x2000)) { \
+        func_00159940(o); \
+    } \
+}
+/* the attack q at its motion time t: its parts, and in the frames f16..f17 its effects */
+#define ATK_STEP(o, q, t, dt) { \
+    int hit = 0; \
+    func_001599E0(o, (Rng14 *)q, t); \
+    if (q->f16 == 0xFF && q->f17 == 0xFF) { \
+        hit = 0; \
+    } else if (q->f16 == q->f17) { \
+        hit = t151_cross(t, dt, (int)q->f16); \
+    } else { \
+        int a = (int)(t - dt); \
+        int b = (int)t; \
+        if (a != b) { \
+            hit = t >= (int)q->f16 && t <= (int)q->f17; \
+        } \
+    } \
+    if (hit) { \
+        Rec48 *r = fx(FXT, q->f18); \
+        if (q->f2C & 0x100) { \
+            func_00158600(o, r, q); \
+        } else { \
+            int i; \
+            for (i = 0; i < 16; i++) { \
+                if (q->f12 & (1 << i)) { \
+                    if (i < 12) { \
+                        ATK_EFFECT(o, q, r, func_00169350(o, D_00362EB0[i][0])); \
+                    } else { \
+                        int k = i - 12; \
+                        int j; \
+                        WSlot *w = WSL(o); \
+                        for (j = 0; j < 4; j++, w++) { \
+                            if (w->b4C_0 && w->b4C_2) { \
+                                ATK_EFFECT(o, q, r, func_0014FBE0(w->f44, k)); \
+                            } \
+                        } \
+                    } \
+                } \
+            } \
+        } \
+    } \
+}
+/* releases the effects of Mov f80 that are too far away and closes the gaps */
+static inline void eff_trim(Chara *o) {
+    Mov *mv = &o->m;
+    int any = 0;
+    int i;
+    int j;
+    for (i = 0; i < 6; i++) {
+        if (mv->f80[i] != -1) {
+            Eff *e = &D_004BD2F0[mv->f80[i]];
+            f32 d;
+            void *b = &e->f30;      /* b before a: the register order */
+            void *a = &o->f40;
+            VU0_DISTANCE2XZ(d, a, b);
+            if (1e8f < d) {
+                func_001B4A30(e);
+                any = 1;
+                mv->f80[i] = -1;
+            }
+        }
+    }
+    j = 0;
+    if (any) {
+        for (i = 0; i < 6; i++) {
+            if (mv->f80[i] != -1) {
+                if (j != i) {
+                    mv->f80[j++] = mv->f80[i];
+                    mv->f80[i] = -1;
+                } else {
+                    j++;
+                }
+            }
+        }
+    }
+}
+/* the per-frame effects of a character's attacks: the parts and effects of the current action's
+   attack and of the second action's (Mov f70), the effect at frame 1 of the actions 0x4E / 0x4F,
+   the release of the held effect (Mov f78) and of the far ones */
+//@ func_00159A80 0x159a80
+static void func_00159A80(Chara *o, f32 dt) {
+    Mov *mv = &o->m;
+    Atk *q = mv->f30->f14;
+    o->f148 = 0;
+    o->f14A = 0;
+    if (MDL(o) && MDL(o)->f204 >= 2 && !mdl_timed(MDL(o))) {
+        if (q) {
+            f32 t = mv->f3C;
+            ATK_STEP(o, q, t, dt);
+        }
+        if (mv->f70) {
+            Atk *p = mv->f70->f14;
+            f32 t = mv->f74;
+            ATK_STEP(o, p, t, dt);
+        }
+    }
+    if (mv->f30->f00 == 0x4E) {
+        if (t151_cross(mv->f3C, dt, 1.0f)) {
+            func_001589F0(o, 0);
+        }
+    } else if (mv->f30->f00 == 0x4F) {
+        if (t151_cross(mv->f3C, dt, 1.0f)) {
+            func_001589F0(o, 7);
+        }
+    }
+    if (mv->f78 != -1 && (!q || !(q->f28 & 0x40000))) {
+        func_001B4A30(&D_004BD2F0[mv->f78]);
+        mv->f78 = -1;
+    }
+    eff_trim(o);
+}
 
 int func_00190910(QVec *pos, int k);           /* tu_00190780.c */
 void func_001D5B60(Chara *o, int f, f32 dt);   /* tu_001D5740.c */
@@ -2827,13 +3022,6 @@ typedef struct { u8 pad00[8]; u32 f08; u8 pad0C[0x70 - 0xC]; } T151Elem;
 extern T151Elem D_0059AB28[];
 extern s8 D_00362E70[][2];      /* .data: two step frames per character id, < 0 = none */
 
-/* the motion time t passes the frame x in this step (tu_001D5740.c t57_cross) */
-static inline int t151_cross(f32 t, f32 dt, f32 x) {
-    if (x >= t && t + dt > x) {
-        return 1;
-    }
-    return 0;
-}
 /* is ambience slot i on (tu_00204B00.c t204_on) */
 static inline u8 amb_on(int i) {
     u8 r = 0;
@@ -3283,8 +3471,6 @@ static void func_0015C240(Chara *o, f32 dt) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015C640);
 
-#define MV_SUB(mv) (*(Act **)&(mv)->pad70[0])
-#define MV_SUBT(mv) (*(f32 *)&(mv)->pad70[4])
 /* a weapon slot's own animation (WSlot +0x60 / +0x64) */
 typedef struct { u8 pad00[0x60]; Anm20 *f60; f32 f64; } WSlotAnm;
 extern int D_0039BF68[2];   /* .sdata: the two slot indices */
@@ -3472,18 +3658,18 @@ static void func_0015DF70(Chara *o, f32 dt) {
         }
     }
     if (!on && !mv->b9C_5) {
-        if (MV_SUB(mv)) {
-            lim = mot_last(o, MV_SUB(mv));
-            MV_SUBT(mv) += dt;
+        if (mv->f70) {
+            lim = mot_last(o, mv->f70);
+            mv->f74 += dt;
             {
                 f32 fl;
-                if (ACT_NEXT(MV_SUB(mv)) != 0xFFFF && MV_SUB(mv)->f00 != ACT_NEXT(MV_SUB(mv))) {
+                if (ACT_NEXT(mv->f70) != 0xFFFF && mv->f70->f00 != ACT_NEXT(mv->f70)) {
                     fl = lim;
-                    if (fl <= MV_SUBT(mv)) {
-                        MV_SUB(mv) = (Act *)&o->f110->f08[ACT_NEXT(MV_SUB(mv))];
-                        MV_SUBT(mv) = 0.0f;
-                        if (MV_SUB(mv)->f1C & 0x10000000) {
-                            MV_SUB(mv) = NULL;
+                    if (fl <= mv->f74) {
+                        mv->f70 = (Act *)&o->f110->f08[ACT_NEXT(mv->f70)];
+                        mv->f74 = 0.0f;
+                        if (mv->f70->f1C & 0x10000000) {
+                            mv->f70 = NULL;
                         }
                         if (o->f11C) {
                             func_00156450(o);
@@ -3492,14 +3678,14 @@ static void func_0015DF70(Chara *o, f32 dt) {
                     }
                 } else {
                     fl = lim;
-                    if (fl <= MV_SUBT(mv)) {
-                        MV_SUBT(mv) = fl;
+                    if (fl <= mv->f74) {
+                        mv->f74 = fl;
                     }
                 }
             }
             if (!(mv->f30->f1C & 0x10000000)) {
-                MV_SUB(mv) = NULL;
-                MV_SUBT(mv) = 0.0f;
+                mv->f70 = NULL;
+                mv->f74 = 0.0f;
                 if (o->f11C) {
                     func_00156450(o);
                     set_b9C_5(mv, 1);
@@ -3597,7 +3783,6 @@ int func_0024E5C0(Chara *c);                  /* tu_0024DFE0.c */
 f32 func_002780C0(int k);                     /* tu_00277F50.c */
 int func_0029DA60(Chara *c);                  /* tu_0029D080.c */
 f32 func_002DD350(Chara *c);                  /* tu_002DC670.c */
-void func_00159A80(Chara *o, f32 dt);         /* asm */
 void func_0015C640(Chara *o, f32 dt);         /* asm */
 extern int D_0039C4A4;                        /* .sbss MotionManager.c */
 

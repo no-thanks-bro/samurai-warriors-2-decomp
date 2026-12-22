@@ -7773,3 +7773,18 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] vu0ApplyMatrix with the matrix from a global pointer (original: the matrix in v1, the
   target in a0; ours a0 / v1)*: read the global into a block-local pointer first (func_00178CC0;
   ItemModel.c's func_002558C0 the same).
+- *[flow] A test that only skips an else-if chain (`bne; ..; bne; nop; b END; nop`), ours one
+  inverted branch to the end*: the arm is not empty: it stores the preset value again
+  (`int hit = 0; f(..); if (x == 0xFF && y == 0xFF) { hit = 0; } else if ..`) - the store is
+  dropped, its block stays (func_00159A80).
+- *[order] `(int)(t - dt) != (int)t`: the original converts the difference first, ours converts t
+  first, with either order of the operands*: two int locals, `int a = (int)(t - dt); int b =
+  (int)t; if (a != b)` (func_00159A80).
+- *[code] An s16 field passed as an argument is read with `lhu`, ours `lh`*: the static callee's
+  parameter is u16, not s16 (its own code stays the same when it only stores it), and the field
+  u16 (func_00159A80 -> func_00158460, MotionManager.h Eff.f94).
+- *[regs] The two addresses of a VU0 distance block (original `addiu v1, o, 0x40` for the first,
+  `addiu a1, e, 0x30` for the second, e in a0; ours a1 / v1, e's address chain in other registers
+  too)*: both arguments in block-local pointers, the second one declared first (`void *b =
+  &e->f30; void *a = &o->f40; VU0_DISTANCE2XZ(d, a, b);`); the first one declared first, or the
+  vu0.h inline, gives no change (func_00159A80, 99.3% -> MATCH).

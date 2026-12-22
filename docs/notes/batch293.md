@@ -170,3 +170,63 @@ func_00177CB0 (parked). tu_001B5390: func_001BBBA0, func_001BF3A0 (parked).
   could use the fields now (not tested).
 - Study 304's lead for func_0034CC10 / func_00299650 (the pad test without the pragma) is in the
   idiom entry; nobody has run it.
+
+## Part C
+
+### Summary
+
+func_00159A80 (tu_00151020, 0x1470, 1305 insns; never tried, no twin at 0.40) written from the asm:
+**MATCH** in 6 compile runs. Static. tu_00151020: 69 of 72 functions C now. Functions tried 1,
+matched 1.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x159A80 | 0x1470 | 6 | two macros (ATK_STEP, two uses; ATK_EFFECT, two uses in it) in place of inlines; block locals dir, pos, v in that order; the four idioms below |
+
+What the function is: one frame (o, step dt) of the effects of a character's attacks. It clears
+f148 / f14A. When the model (f11C) has f204 >= 2 and its timer s210.f4 is not running, ATK_STEP
+runs for the attack of the current action (Mov f30, time f3C) and for that of the second action
+(Mov f70, time f74): func_001599E0, then, when the step passes the attack's frames f16..f17
+(equal: that one frame; both 0xFF: never), its effect record f18 (table D_0039C4F0 + 0x10) either
+goes to func_00158600 (f2C bit 0x100) or starts one effect per bit of f12: bits 0-11 the body
+part D_00362EB0[bit], bits 12-15 the weapon slots' bone bit - 12. ATK_EFFECT puts the effect at
+the record's length f44 along the axis of its flags (0x200000 x, 0x800000 y, 0x1000000 z), and
+the flags 0x20000 / 0x800 add func_001587B0 / func_001588D0's extra ones; its pool index goes to
+func_00158460 (flag 8) or to Mov f78 (attack flag f28 0x40000). Then frame 1 of the actions 0x4E /
+0x4F (func_001589F0, 0 / 7), the release of the effect f78 when the attack does not hold it, and
+eff_trim: the effects of Mov f80 more than 10000 units away (xz) are released, the gaps closed.
+
+Runs: 1 - nested static inlines: atk_effect stays a call (18%); 2 - the outer one a macro: the VU0
+inlines stay calls (44%), and u8 -> f32 needs an (int) cast; 3 - both macros: 91.0%; 4 - local
+order, the loop counter j before the slot pointer w: 98.0%; 5 - three of the idioms, j = 0 before
+`if (any)`: 99.3%; 6 - nine variants of the distance block: MATCH. `--data`: 69/69, data OK.
+
+### Edits outside the function
+
+- include/types.h: Mov f70 / f74 / f78, Atk f17 / f18 named; include/MotionManager.h: Eff f84 named,
+  f94 u16 (was s16). docs/guide/headers.md records both.
+- src/tu_00151020.c: Rec48 has f30 (flags) and f44, Mdl has f204; func_00158460 takes `u16 id`; the
+  MV_SUB / MV_SUBT macros of func_0015DF70 are Mov f70 / f74 now; t151_cross moved up.
+- `tools/harness_all.py`: units 238, bad 0; `tools/check_parked.sh`: 207 OK, 0 BROKEN (the two MATCH
+  as before).
+
+### Linkage
+
+func_00159A80 is static (its one caller is func_0015EE50). `tools/static_scan.py tu_00151020` lists
+only func_00156350, which stays global.
+
+### New idioms
+
+Four, at the end of docs/guide/idioms.md with index lines: an arm that only stores the preset
+value keeps its block; two conversions compared through int locals; `lhu` for a halfword argument =
+a u16 parameter; the two addresses of a VU0 distance block, the second declared first. The macro
+in place of nested inlines is the known one (index, [calls]).
+
+### What remains in the unit, next
+
+Untried: func_0015C640 (Part D); parked: func_00156AF0, func_0015EB70. For Part D: Mov f70 / f74
+have names now, and func_0015C640 is called as `(Chara *o, f32 dt)`.
+
+### For the next review
+
+- Nothing blocked. Tool calls used: about 20.

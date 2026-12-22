@@ -82,6 +82,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A u8 state test `beq st, 2; addiu -4; sltiu 4; beqz` → `st == 2 || (u32)(st - 4) < 4`; `st >= 4 && st <= 7` adds a branch 7550-7551 "A u8 state test"
 - A padding nop before the epilogue after a function-ending loop, the body in `if (f == 0) { ... }` → the early return `if (f != 0) { return; }` 7568-7571 "A padding nop before the epilogue"
 - `c.le.s lim, z; bc1t`, ours `c.lt.s z, lim; bc1f` → `if (!(lim <= z))`, not `z < lim` 7768-7769 "c.le.s lim, z; bc1t"
+- A test that only skips an else-if chain (`b END` of its own), ours one inverted branch → the arm stores the preset value again (`hit = 0;`) 7776-7779 "A test that only skips an else-if chain"
 
 ## [regs] same instructions, other registers
 
@@ -131,6 +132,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two loops in one function, a counter in the wrong register → try both one counter per loop and one shared counter 7762-7764 "Two loops in one function, a loop's counter"
 - Two argument addresses of one call in the other order (`addiu a1` before the `jal`, `addiu a0` in the slot) → the second one in a block-local pointer set before the call 7770-7772 "The two argument addresses of one call"
 - vu0ApplyMatrix with the matrix from a global pointer, a0 / v1 swapped → read the global into a block-local pointer first 7773-7775 "vu0ApplyMatrix with the matrix from a global"
+- The two addresses of a VU0 distance block in swapped registers → both in block-local pointers, the second argument's declared first 7786-7790 "The two addresses of a VU0 distance block"
 
 ## [order] the same instructions in another order
 
@@ -179,6 +181,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A spilled local's constant preset (`li; sw` to its slot) one slot early in the entry block → the preset in the for-init after the counter (`for (i = 0, sel = 0x10; ...)`) 7572-7576 "A spilled local's preset"
 - `andi 0xFFFF` of a u16 inline's result right after its code, ours late → keep the result in a u32 / int local, not u16 7755-7757 "of a u16 inline's result right after"
 - A loop preheader with the hoisted constant 1 before the table address, ours after it → declare the table pointer inside the loop body 7758-7761 "A loop preheader with the hoisted constant 1"
+- Two conversions compared, `(int)(t - dt) != (int)t`, done in the other order whichever way it is written → two int locals set in order 7780-7782 "the original converts the difference first"
 
 ## [code] instructions added or missing
 
@@ -283,3 +286,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `daddiu rX, zero, 0x80` as a pad stick's default, without the pragma → a u8 inline that returns early over a two-level pad test, the result in an int local 7748-7752 "for the default of a pad stick read"
 - An extra `andi 0xFF` at each use of a u8 inline's result → keep the result in an int local, not u8 7753-7754 "at each use of a u8 inline's result"
 - A range test with its negative constant in a register of its own (`addiu v0, zero, -C; addu; sltiu`) → `(u32)(x + -CU) > n`; `x - C` folds it 7765-7767 "addiu v0, zero, -0x3D; addu"
+- An argument from a halfword field read with `lhu`, ours `lh` → the callee's parameter (and the field) is u16, not s16 7783-7785 "An s16 field passed as an argument is read"

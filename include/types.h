@@ -55,7 +55,8 @@ typedef struct Atk {
     u16 f12;            /* 0x12 the parts it hits, a bit each (Chara.f148; tu_00167600) */
     u8 pad14[2];
     u8 f16;             /* 0x16 (func_0015AEF0: the flags of frames below both f05 and f16) */
-    u8 pad17[0x19 - 0x17];
+    u8 f17;             /* 0x17 with f16: the frames its effects start in (func_00159A80; both 0xFF = none) */
+    u8 f18;             /* 0x18 effect record (func_00159A80) */
     u8 f19;             /* 0x19 the reaction kind it causes (1..5, 6 = held; tu_002DC670 func_002DCFC0) */
     u8 f1A;             /* 0x1A voice id at frame f1B (func_0015EE50; 0xE: the shout 0x16) */
     u8 f1B;             /* 0x1B frame, 0xFF = none */
@@ -109,7 +110,10 @@ typedef struct {
     f32 f64;            /* 0x244 (func_00153B50: 5.0f) */
     f32 f68;            /* 0x248 (tu_0016B6D0 func_0016B830: func_00278360's second argument) */
     f32 f6C;            /* 0x24C turn rate (tu_0020A1F0 0x20AC50: the step per frame is 4 degrees * f6C) */
-    u8 pad70[0xC];
+    Act *f70;           /* 0x250 second action (func_00159A80, func_0015DF70) */
+    f32 f74;            /* 0x254 its motion time */
+    s16 f78;            /* 0x258 effect id, -1 = none (func_00159A80) */
+    u8 pad7A[2];
     s8 b7C_0 : 1;       /* 0x25C */
     s8 b7C_1 : 1;
     u8 pad7D[3];
