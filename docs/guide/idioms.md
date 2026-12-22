@@ -8064,3 +8064,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[code] A global byte loaded again after stores to a named vector, whose address the original keeps in a register
   (`addiu a2, %lo`), ours stores through `%lo` and keeps the byte*: a pointer local, `QVec *p = &D_X; pos(p, sq);` - the
   address given straight to the inline is folded into each store (func_00287030: 93.1% -> MATCH).
+- *[regs] `slt v1, v1, a0; beqz v1` for one `if (a < b)`, ours `slt at; beqz at`, with either operand order*: the test in
+  an inline that returns u8 (`static inline u8 low(Life *l) { return l->cur < MIN(l->max / 4, 50); }`). The same inline
+  with an int return has other code (2 instructions more). `sltu v0, zero, v1; beqz v0` for a pointer test is the same thing:
+  `static inline u8 ride(E *e) { return e->fC != NULL; }` (func_00264A70: 94.2% -> 95.9% with the constants' order).
+- *[code] The difference of two entries of one table, `exp[l + 1] - exp[l]`: the original makes the second entry's address
+  first but loads the first entry first, ours loads in the order of the addresses (`LABELS:` / a load pair swapped)*: an
+  inline that returns the entry's address, `static inline u32 *exp(u8 l) { return &T->exp[l]; }`, and
+  `*exp(l + 1) - *exp(l)`. With the value returned, or plain indexings, 98.1% to 99.5% in about 30 spellings (func_00264A70: MATCH).
+- *[regs] `bne v0, v1` with both operands loaded just before from one struct, ours `bne v1, v0`, and the loads change places
+  when the operands do*: the operand that is loaded first into an int local, `int m = l->max; ... if (l->cur == m)`
+  (func_00264A70).

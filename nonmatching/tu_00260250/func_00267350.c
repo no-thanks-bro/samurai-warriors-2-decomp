@@ -3,7 +3,7 @@
    with func_00261DB0 now C and static (82.2% at once, then 87.6%).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00260250.c --variants nonmatching/tu_00260250/func_00267350.c --short
    A fighter's gauge panel (life bar, musou bar and the musou stock icons) for battle entry e
-   (Obj4F5940, 0xC0; the types below are views for this function only): player pl from the
+   (Obj4F5940, 0xC0; types in the unit): player pl from the
    entry's flags fB8 (4 / 8), rows 0xC0 apart; an optional mount bar (e->fC) above it; the bar
    widths are 250 * v / 430 px; the life colour by cur < min(max / 4, 50) / < min(max / 2, 100);
    then func_00261270 (the frame), func_00262240 / func_00261DB0 (the stock icons' pop-ins) and
@@ -21,6 +21,10 @@
      87.6%. The call results in fresh locals (r1 / r2) instead of hm / hc: no change.
    No effect: the declaration order of pl / dy / l (all 6), l assigned at the top or twice,
    the life-colour test as `>` / `!(>=)`, a = 0 / b = 0 order.
+   Lead (batch 299, not tried here): func_00264A70, this function's twin at the other place, is C
+   now - take its form: the two life tests through the u8 inlines t260_low / t260_half (closes
+   (2) there), `int m = l->max;` before `l->cur == m`, the segment as T260_GS->pl[pl].f3C at each
+   use instead of the pointer g, the declarations in its order.
    Left: (1) pl in s1 / l in s0 (original pl s0, l = e + 0x80 s1) - nothing tried moved it;
    (2) the life-colour compares: the original `slt v1, cur, lim; beqz v1` (a GPR, the lim's
    own register), ours `slt at`; (3) xx = 12 in s2 (original s3, hm's register); (4)
@@ -29,39 +33,6 @@
    earlier).
 */
 //@ func_00267350 0x267350
-/* a fighter's gauges in a battle entry (D_004E5BE0.e[], tu_001FEBA0's T1FEE) */
-typedef struct {
-    s16 max;            /* 0x80 life maximum */
-    s16 cur;            /* 0x82 life */
-    s16 f84;            /* 0x84 */
-    s16 mmax;           /* 0x86 musou maximum */
-    s16 mcur;           /* 0x88 musou */
-} T260Life;
-
-/* a battle entry (Obj4F5940, 0xC0) as func_00267350 reads it */
-typedef struct T260E {
-    u8 pad00[0xC];
-    struct T260E *fC;   /* 0x0C the entry's mount (its life bar), NULL = none */
-    u8 pad10[0x80 - 0x10];
-    T260Life l;         /* 0x80 */
-    u8 pad8A[0xB8 - 0x8A];
-    u32 fB8;            /* 0xB8 flags (4: player 1, 8: player 2) */
-    u8 padBC[4];
-} T260E;                /* 0xC0 */
-
-/* the game state's player records (types.h GsPlayer) as a cast view: the musou segment
-   size at +0x3C */
-typedef struct {
-    u8 pad00[0x3C];
-    s16 f3C;            /* 0x3C */
-    u8 pad3E[0x48 - 0x3E];
-} T260GsPl;             /* 0x48 */
-typedef struct {
-    u8 pad0000[0x4340];
-    T260GsPl pl[2];     /* 0x4340 */
-} T260Gs;
-#define T260_Y8(v) (T260_SY(v) * 8 + 0x7900)
-#define T260_Y8D(v, d) ((T260_SY(v) + (d)) * 8 + 0x7900)
 //== best
 void func_00267350(T260Part *p, T260E *e) {
     int pl;
@@ -106,7 +77,7 @@ void func_00267350(T260Part *p, T260E *e) {
         hc = 0;
     }
     l = &e->l;
-    g = &((T260Gs *)&D_004DEAB0)->pl[pl].f3C;
+    g = &T260_GS->pl[pl].f3C;
     n = l->mmax / *g;
     r = (f32)l->max / 430.0f;
     f = 250.0f * r;

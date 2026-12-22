@@ -154,7 +154,7 @@ line 3.
 Notes → `docs/notes/batch297.md`.
 Commit: `tools/commit_batch.sh build 297 "<what>"` — a commit per part.
 
-### [ ] 299 | real build | three tool fixes, then fresh functions, one a part
+### [x] 299 | real build | three tool fixes, then fresh functions, one a part
 
 Needs: 297 ticked (one real-build agent at a time). Parts B–D as in item 297 (one
 function, the card first, the model named, at most ten runs). Units of this item:
@@ -167,7 +167,7 @@ tu_0027C110, tu_00260250.
   unit's pad inlines `t27_on` / `t27_ok` / `t27_oktrig` / `t27_human` (the two-level pad
   test) probably fit - its asm reads the same pad byte; an inline nested four levels
   deep is called, not expanded (`docs/notes/batch297.md`, Part C).
-- [ ] Part D: func_00264A70 (tu_00260250, 0x1160): the unit's own matched functions (the
+- [x] Part D: func_00264A70 (tu_00260250, 0x1160): the unit's own matched functions (the
   card's "same unit" line), then the models of item 297 Part D.
 
 1. `tools/check_fixes.py --apply` drops a comment that stands directly below a fix

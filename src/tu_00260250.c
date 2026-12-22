@@ -94,10 +94,56 @@ typedef struct {
     T260Pl pl[2];       /* 0x350 */
 } T260Hud;
 
+/* a fighter's gauges in a battle entry (D_004E5BE0.e[], tu_001FEBA0's T1FEE) */
+typedef struct {
+    s16 max;            /* 0x80 life maximum */
+    s16 cur;            /* 0x82 life */
+    s16 f84;            /* 0x84 */
+    s16 mmax;           /* 0x86 musou maximum */
+    s16 mcur;           /* 0x88 musou */
+} T260Life;
+
+/* a battle entry (Obj4F5940) as this unit reads it */
+typedef struct T260E {
+    u8 pad00[0xC];
+    struct T260E *fC;   /* 0x0C the entry's mount (its life bar), NULL = none */
+    u8 pad10[0x80 - 0x10];
+    T260Life l;         /* 0x80 */
+    u8 pad8A[0xB8 - 0x8A];
+    u32 fB8;            /* 0xB8 flags (4: player 1, 8: player 2) */
+    u8 padBC[4];
+} T260E;                /* 0xC0 */
+
+/* the game state's officers and player records (types.h GameState) as a cast view */
+typedef struct {
+    int chara;          /* 0x00 */
+    u8 pad04[0x10 - 0x04];
+    u32 f10;            /* 0x10 experience pool */
+    u8 pad14[0x3C - 0x14];
+    s16 f3C;            /* 0x3C the musou of one stock */
+    u8 pad3E[0x48 - 0x3E];
+} T260GsPl;             /* 0x48 */
+typedef struct {
+    GameChara chara[0x24];      /* 0x0000 */
+    u8 pad2130[0x4340 - 0x24 * 0xEC];
+    T260GsPl pl[2];     /* 0x4340 */
+} T260Gs;
+#define T260_GS ((T260Gs *)&D_004DEAB0)
+
+/* the constant table D_00378680 (tu_0019E2E0.c's T19ETbl) */
+typedef struct {
+    u8 pad0000[0x1D28];
+    u32 exp[0x32];      /* 0x1D28 experience per level */
+} T260Tbl;
+#define T260_TBL ((T260Tbl *)D_00378680)
+
 /* screen positions as tu_001FEBA0 writes them (T1FE_X / T1FE_Y / T1FE_SY) */
 #define T260_X(v) ((v) * 16 + 0x7000)
 #define T260_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 #define T260_SY(y) ((y) * 640 / 480 * 448 / 512)
+/* the GS y of T260_SY(v), and of d lines below it */
+#define T260_Y8(v) (T260_SY(v) * 8 + 0x7900)
+#define T260_Y8D(v, d) ((T260_SY(v) + (d)) * 8 + 0x7900)
 
 /* not drawn yet */
 #define T260_HIDE(q) \
@@ -757,7 +803,249 @@ void func_002645E0(T260Part *p, int k) {
     func_00260650(k, &p->f000);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00264A70);
+/* v kept inside lo .. hi with the EE's max.s / min.s (PartsSugo6.c's psp_clamp) */
+static inline f32 t260_clamp(f32 v, f32 lo, f32 hi) {
+    f32 r;
+    __asm__(VU0_NR
+        "max.s %0, %1, %2\n"
+        "min.s %0, %0, %3\n"
+        VU0_RE : "=f"(r) : "f"(v), "f"(lo), "f"(hi));
+    return r;
+}
+
+/* the entry has a mount; its life is under a quarter (at most 50) / a half (at most 100) */
+static inline u8 t260_ride(T260E *e) {
+    return e->fC != NULL;
+}
+static inline u8 t260_low(T260Life *l) {
+    return l->cur < MIN(l->max / 4, 50);
+}
+static inline u8 t260_half(T260Life *l) {
+    return l->cur < MIN(l->max / 2, 100);
+}
+
+/* the experience from level lv to the next one */
+static inline u32 *t260_exp(u8 lv) {
+    return &T260_TBL->exp[lv];
+}
+static inline u32 t260_need(int lv) {
+    if (lv >= 0x31) {
+        return 100000;
+    }
+    return *t260_exp(lv + 1) - *t260_exp(lv);
+}
+
+/* a point on the edge of the quarter disc: T260_ARC's without the texture, the angle no
+   further than lim */
+#define T260_ARC2(vt) \
+    vu0Micro20(t260_clamp(1.5707964f * (f32)MIN(n, lim) / 12.0f, -3.1415927f, 3.1415927f), &c, &d); \
+    pos.x = 48.0f - 32.0f * c; \
+    pos.y = 337.0f + 30.0f * d; \
+    (vt).xyz = t260_xyz(&pos)
+
+/* draws player k's part of the HUD each frame, at func_00262770's place low on the screen: the
+   mount's life bar when there is one, the musou and life bars with their frames and colours, the
+   quarter disc that fills with the experience, the item row (moved to the side while an item is on)
+   and the musou stock icons */
+//@ func_00264A70 0x264a70
+void func_00264A70(T260Part *p, T260E *e) {
+    int k;
+    int ch;
+    int hm;                 /* widths on the screen: the mount's life, longest and now */
+    int hc;
+    int seg;                /* one musou stock */
+    int w80;                /* the T260Life word at that offset */
+    int w82;
+    int w84;
+    int w86;
+    int w88;
+    int m6;                 /* full stocks (num: all of them) */
+    int r1;
+    int r2;
+    int lo;
+    int mid;
+    int full;
+    int n;
+    int lim;
+    s16 ty;                 /* s16: as in func_00262770 */
+    f32 r;
+    f32 f;
+    f32 c;
+    f32 d;
+    f32 need;
+    int lv;
+    int all;
+    QVec pos;
+    T260Life *l;
+    T260Pl *h;
+    T260Quad *q;
+    int i;
+    int num;
+    T260Quad *q2;
+    T260Strip *s;
+    int x;
+    if (e->fB8 & 4) {
+        k = 0;
+    } else if (e->fB8 & 8) {
+        k = 1;
+    }
+    ch = T260_GS->pl[k].chara;
+    h = &((T260Hud *)&D_00583100)->pl[k];
+    if (t260_ride(e)) {
+        r = (f32)e->fC->l.max / 430.0f;
+        hm = (int)(250.0f * r);
+        hc = (int)(250.0f * (r * ((f32)e->fC->l.cur / (f32)e->fC->l.max)));
+    } else {
+        hm = 0;
+        hc = 0;
+    }
+    l = &e->l;
+    num = l->mmax / T260_GS->pl[k].f3C;
+    r = (f32)l->max / 430.0f;
+    f = 250.0f * r;
+    w80 = (int)f;
+    w84 = (int)(f * (f32)l->f84 / (f32)l->max);
+    w82 = (int)(250.0f * (r * ((f32)l->cur / (f32)l->max)));
+    seg = (int)(250.0f * ((f32)T260_GS->pl[k].f3C / 430.0f));
+    r = (f32)l->mmax / 430.0f;
+    w86 = (int)(250.0f * r);
+    w88 = (int)(250.0f * (r * ((f32)l->mcur / (f32)l->mmax)));
+    if (hm > 0) {
+        q = &p->f5A0[0];
+        q->xyz0 = SCE_GS_SET_XYZ(T260_X(63), T260_Y8(326), 0xFFFD);
+        q->xyz1 = SCE_GS_SET_XYZ(T260_X(87), T260_Y8D(326, 14), 0xFFFD);
+        p->f5A0[1].xyz0 = SCE_GS_SET_XYZ(T260_X(87), T260_Y8(326), 0xFFFD);
+        x = hm + 87;
+        p->f5A0[1].xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8D(326, 14), 0xFFFD);
+        p->f5A0[2].xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(326), 0xFFFD);
+        p->f5A0[2].xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x20), T260_Y8D(326, 14), 0xFFFD);
+        q = &p->f2D0[0];
+        q->xyz0 = SCE_GS_SET_XYZ(T260_X(87), T260_Y8(328), 0xFFFD);
+        q->xyz1 = SCE_GS_SET_XYZ(T260_X(hm + 91), T260_Y8D(328, 5), 0xFFFD);
+        p->f410[0].xyz0 = SCE_GS_SET_XYZ(T260_X(87), T260_Y8(328), 0xFFFD);
+        p->f410[0].xyz1 = SCE_GS_SET_XYZ(T260_X(hc + 87), T260_Y8D(328, 5), 0xFFFD);
+        p->f410[0].rgbaq = SCE_GS_SET_RGBAQ(0x6B, 0x38, 0x08, 0x80, 0x3F800000);
+    } else {
+        p->f5A0[0].xyz0 = 0;
+        p->f5A0[0].xyz1 = 0;
+        p->f5A0[1].xyz0 = 0;
+        p->f5A0[1].xyz1 = 0;
+        p->f5A0[2].xyz0 = 0;
+        p->f5A0[2].xyz1 = 0;
+        p->f2D0[0].xyz0 = 0;
+        p->f2D0[0].xyz1 = 0;
+        p->f410[0].xyz0 = 0;
+        p->f410[0].xyz1 = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        q = &p->f500[i];
+        if (num <= i) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        } else {
+            x = seg * (i + 1) + 83;
+            q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(351), 0xFFFD);
+            q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 8), T260_Y8D(351, 11), 0xFFFD);
+        }
+    }
+    x = w86 + 87;
+    q = &p->f5A0[4];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8D(348, 18), 0xFFFD);
+    q = &p->f5A0[5];
+    q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(348), 0xFFFD);
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x20), T260_Y8D(348, 18), 0xFFFD);
+    q = &p->f2D0[2];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 4), T260_Y8D(351, 11), 0xFFFD);
+    q = &p->f410[2];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(w88 + 87), T260_Y8D(351, 11), 0xFFFD);
+    func_00261B50(q, l->mcur / T260_GS->pl[k].f3C);
+    x = w80 + 87;
+    p->f5A0[7].xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8D(336, 14), 0xFFFD);
+    q = &p->f5A0[8];
+    q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(336), 0xFFFD);
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x20), T260_Y8D(336, 14), 0xFFFD);
+    q = &p->f2D0[1];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 4), T260_Y8D(339, 9), 0xFFFD);
+    q = &p->f410[1];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(w82 + 87), T260_Y8D(339, 8), 0xFFFD);
+    p->f2D0[3].xyz1 = SCE_GS_SET_XYZ(T260_X(w84 + 87), T260_Y8D(339, 8), 0xFFFD);
+    lo = 0;
+    mid = 0;
+    q2 = &p->f2D0[3];
+    if (t260_low(l)) {
+        q2->rgbaq = SCE_GS_SET_RGBAQ(0x60, 0x25, 0x27, 0x78, 0x3F800000);
+        lo = 1;
+    } else if (t260_half(l)) {
+        q2->rgbaq = SCE_GS_SET_RGBAQ(0x69, 0x50, 0x1E, 0x78, 0x3F800000);
+        mid = 1;
+    } else {
+        q2->rgbaq = SCE_GS_SET_RGBAQ(0x26, 0x4F, 0x40, 0x78, 0x3F800000);
+    }
+    {
+        int m = l->max;
+        full = 0;
+        if (l->cur == m) {
+            full = 1;
+        }
+    }
+    func_00261870(q, lo, mid, full);
+    f = (f32)T260_GS->pl[k].f10;
+    lv = T260_GS->chara[ch].f28;
+    need = lv < 0x31 ? (f32)t260_need(lv) : (f32)((T260_TBL->exp[0x31] - T260_TBL->exp[0x30]) >> 1);
+    f = f / need;
+    pos.z = 1.0f;
+    pos.w = 0.0f;
+    n = 0;
+    lim = (int)(12.0f * f);
+    for (i = 0; i < 3; i++) {
+        s = &p->f9B0[i];
+        T260_ARC2(s->v[1]);
+        n++;
+        T260_ARC2(s->v[2]);
+        n++;
+        T260_ARC2(s->v[3]);
+        n++;
+        T260_ARC2(s->v[4]);
+        n++;
+        T260_ARC2(s->v[5]);
+    }
+    all = 1;
+    for (i = 0; i < 4; i++) {
+        if (h->f14[i] != 0) {
+            all = 0;
+        }
+    }
+    if (all) {
+        h->f00 = MAX(h->f00, 1) - 1;
+    } else {
+        h->f00 = MIN(20, h->f00 + 1);
+    }
+    f = 16.0f * vu0Micro10(1.5707964f * (f32)h->f00 / 20.0f);
+    func_00260760(k, &p->f000, (int)-f, (int)f);
+    m6 = l->mcur / T260_GS->pl[k].f3C;
+    x = 68;
+    ty = 363;
+    r1 = func_00262240(p, num, k, x, 363);
+    r2 = func_00261DB0(p, m6, k, x, 363);
+    for (i = 0; num > i; i++) {
+        q = &p->f8C0[i];
+        if (r1 != 0 || num - 1 != i) {
+            if (r2 == 0 && m6 == i + 1) {
+                q->hdr[3] = func_00107040(D_004E3070[0], 0x3F40);
+                func_00262140(q);
+            } else if (i + 1 < m6) {
+                q->hdr[3] = func_00107040(D_004E3070[0], 0x3F40);
+                func_00262140(q);
+            } else {
+                q->hdr[3] = func_00107040(D_004E3070[0], 0x3F41);
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            }
+            q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(ty), 0xFFFD);
+            q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x10), T260_Y8D(ty, 0x12), 0xFFFD);
+            x += 14;
+        }
+    }
+}
 
 /* sets up every sprite of player k's part of the battle HUD at its place on the screen (the
    texture header, colour, UV corners and position; half of them hidden until the draw) */

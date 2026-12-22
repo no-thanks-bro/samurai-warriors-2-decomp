@@ -155,3 +155,49 @@ func_00288190.
   probably include this function's: take func_00281420 as its model (T27_PAY, t27_b5, the sell steps).
 - `tools/check_parked.sh --unit U` without file names runs every parked file against U (163 false BROKEN lines); give
   it the unit's directory instead.
+
+## Part D
+
+### Summary
+
+func_00264A70 (tu_00260250, 0x1160, 1109 insns) **MATCH**, +1 function, 4448 bytes. It draws player k's part of the HUD each
+frame, at func_00262770's place: the mount's life bar, the musou and life bars, the quarter disc that fills with the
+experience, the item row and the musou stock icons. No data range or shared header changed; it stays global (func_00204790
+of tu_001FEBA0 calls it).
+
+The lead of batch 297 (func_00262770's T260_ARC) fits the disc; the rest is the form of the parked func_00267350, the same
+draw at the other place - the card does not show it (0.47, below its 0.50 line).
+
+| step | score |
+| --- | --- |
+| first draft: the parked sibling's bars, T260_ARC without the texture, T260_SY constants from the asm | 88.9% |
+| max.s / min.s in one asm block, vu0Micro10, the player's record read before the HUD record's address | 94.2% |
+| the two life tests through u8 inlines; `lim` computed after `pos.z`, `pos.w` and `n = 0` | 95.9% |
+| declaration order of l, h, q, i, num (one sweep) | 99.1% |
+| the full-life test through an int local | 99.2% |
+| the experience difference through an inline that returns the entry's address | MATCH |
+
+Runs: 11 variants files (8, 16, 64, 35, 120, 2, 120, 42, 6, 8 and 34 versions), one over the item's ten. The first sweep of the
+declaration order was printed without its scores and had to be run again.
+
+### New idioms (in the guide)
+
+Three entries at the end of docs/guide/idioms.md, one index line each: a test in a u8 inline, two table entries through a pointer inline,
+the first loaded operand in an int local.
+
+### What changed outside the function
+
+- The types T260Life, T260E, T260GsPl, T260Gs, T260Tbl and the macros T260_GS, T260_Y8, T260_Y8D stand in the unit now; the parked
+  func_00267350.c lost its own copies and keeps its 87.6%.
+- The stale `asm` mark at func_00264A70's prototype in tu_001FEBA0.c is gone.
+
+### What remains in the unit
+
+func_00267350, parked at 87.6%, not tried here (parked functions are not retried). Its header names the lead.
+
+### For the next review
+
+- func_00267350 (0xCE0) is worth a part: func_00264A70 is its twin and is C now. Item (2) of what its header lists as left
+  (`slt v1` against `slt at` in the life tests) is the difference the u8 inlines closed here.
+- `tools/card.py`: "nearest parked in the unit" named func_00267350 only as "best 0.47"; a parked sibling that shares most
+  callees (6 of 7 here) is a model whatever its branches are.
