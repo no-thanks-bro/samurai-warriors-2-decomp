@@ -157,3 +157,48 @@ with a second early-return test kept, is worth one run with the idioms above.
 
 **Check:** `tools/verify.sh staging/tu_00217F50.c`, run by the commit script; `mwcc_try.py --data`
 against the live `include/`: 2/2 MATCH, no data item.
+
+## Part C - tu_0024A750: func_0024AAE0
+
+**Summary.** func_0024AAE0 (0x1490, 1316 instructions, the next action id of a character from its buttons and its
+current action) **MATCH**, first session, never tried before. `staging/tu_0024A750.c` is complete: 2/2.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0024AAE0 | 0x24AAE0 | 0x1490 | 5 (one a variants file of 7) | written from the asm with the twin's types (func_0024C240) and one inline per 0 / 1 test; then the points below |
+
+Scores: 94.8% (first draft) -> 98.2% -> 99.2% -> 99.8% (volatile abs.s) -> MATCH (the angle difference inside the inline).
+
+**What closed the misses** (new idioms, symptom first)
+
+- *A call with no `a0` set although the callee takes the character (`jal X` with the last result's `andi` in the delay
+  slot)*: the source calls it without an argument, `int func_0029D340();` and `func_0029D340()`.
+- *`sub.s f1, f1, f2` where ours has the two loads' registers swapped, the result clamped by an angle-wrap inline*: the
+  subtraction belongs inside the inline (`t24a_angle(a, b) { a -= b; ... }`); a local for the second operand also matches.
+  `wrap(a - b)`, a local for the result or for both operands do not.
+- *`slti at, v0, 6; bnez at` where ours has `slti v0, v0, 6; bnez v0`*: `x > 5`, not `x >= 6`.
+- *`daddiu v0, zero, 0x3E` for the default of a u8 inline, ours `addiu`*: `if (p) { return p->x; } return 0x3E;`, not `?:`.
+- *`lw rX, 0x30(mv)` in the delay slot of a later test, ours loads it at the top of the inline*: the local is declared
+  inside the first `if`, not at the top of the function.
+- *`andi v1, id; ... sll v1, v1, 5; addu v0, v0, v1; lw 0x14(v0)` where ours takes other registers*: the record's address
+  in a local first (`Act *n = &t[id]; Atk *t = n->f14;`).
+- *`abs.s` before the constant's `lui`* (known): the volatile form; func_0024A750 matches with it too.
+
+**Corrected:** the file's header said "kinds >= 0x3C". By tu_00151020.c's act_pick both units are for kinds < 0x3C:
+func_0024C240 when the current action has flag 0x8000000, func_0024AAE0 when it has not.
+
+**Promotion list** (replaces Part L's in `docs/notes/batch334.md`)
+
+- The whole unit goes in: `tu_0024A750,c,0x24A750-0x24BF70,,,` between the rows tu_0024A2C0 and tu_0024BF70.
+- Data columns empty: D_00389C98 (`.rodata`, 8 bytes, only func_0024AAE0) stays in asm, `extern const u16 []` (without a
+  size: with one it would be reached gp-relative).
+- func_0024A750 is `static` in the file now (only caller: func_0024AAE0; it matches both ways). func_0024AAE0 stays global
+  (caller: tu_00151020 func_0015C240).
+- Prototypes: tu_00151020.c declares `int func_0024AAE0(Chara *, int *, int)`, the definition returns `u16`. Not
+  tried there (`src/`): keep the local view if the callers change.
+- No header move needed. New includes in the file: vu0.h, macros.h, effect.h, tu_0024A2C0.h.
+
+**Check:** `tools/verify.sh staging/tu_0024A750.c` -> 2/2 match, VERIFY PASS; `mwcc_try.py --data`: no data item.
+
+**For the next review:** tu_0024A750 is ready for the real-build agent (a staging file, not a fix file, like
+tu_0028AFD0).
