@@ -169,15 +169,18 @@ Stale once they are in: "asm" beside func_0018D230 in `src/tu_003524F0.c`.
   just before, and read it back (first idiom). Files that hold `dsra32` in their header or body: SeManager func_00245190, tu_00210B60 func_00210E40, tu_0021DBE0
   func_0021DBE0, tu_002AF810 func_002AF950, tu_0030BFF0 func_0031D9C0, tu_00217F50 func_00217F50 (unchecked).
 
-## Part F - tu_0025CDA0: func_0025D030, func_0025FFA0, func_0025ED70
+## Part F - tu_0025CDA0: func_0025D030, func_0025ED70, func_0025FFA0 (all MATCH; the unit is all C with them)
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_0025D030 | 0x270 | MATCH (was 96.2%) | the old `opt_common_subs off` dropped; the wraps as call arguments, the cosine as the left factor (`co * dx + s * dz`) (150 versions, one run) |
 | func_0025ED70 | 0x240 | MATCH (was 58.0%) | the second camera save is no loop: two inline calls with an int index, camera 0 through `save(&K[i], &C[i])`, camera 1 through an inline with two pointer locals |
+| func_0025FFA0 | 0x2B0 | MATCH (was 71.8%) | the image local `volatile`, its address in a pointer local used by one arm of each half; `c` loaded first, `a = c`; the hidden test as `switch (hidden(s)) { case 0: break; default: return; }` |
 
 Fix file: `staging/fixes/tu_0025CDA0__func_0025D030.c`: no edit outside, no data range, stays global (callers only in its unit: a static candidate, not tried).
 `staging/fixes/tu_0025CDA0__func_0025ED70.c`: its two inlines go in with it, no edit outside, no data range, stays global (called by func_001FA210).
+`staging/fixes/tu_0025CDA0__func_0025FFA0.c`: two inlines and an enum go in with it, no edit outside, no data range, stays global (called by func_001FA470).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0025CDA0__func_0025FFA0.c` -> MATCH, unit 23/23, data OK (the other two are in the build).
 
 ### Idioms (Part F)
 
@@ -187,3 +190,17 @@ Fix file: `staging/fixes/tu_0025CDA0__func_0025D030.c`: no edit outside, no data
   the calls into s-registers when written straight) -> not a loop: an inline that takes the **index** as an int parameter, called with 0 and with 1. Arguments
   spelled `&T[i]` in the inline fold into `%lo`; `T *p = &T[i];` locals (or accessor inlines) keep a base register. Try every mix per call. The same block with
   literal indices (`&T[0]`) is CSE'd with an earlier use before the calls, the index parameter is not.
+- `[flow]` `beqz flag, go; nop; b epilogue+4; ld ra` for `if (flag) return;`, ours `bnez flag, end` (an open class of the guide, section 8) -> a switch on the
+  flag: `switch (flag) { case 0: break; default: return; }`. `case 1: return;` does not do it; nor do goto, an empty else, `do while (0)`, `if (0)`, any pragma.
+- `[order]` constant stores to a stack struct in strict source order in the original, ours pairs the two stores of one constant, and an independent global store
+  comes out just before the last of them -> the local is `volatile` (`volatile T img;`); a volatile cast at the store is dropped by the compiler. The source order
+  of the stores does nothing here (800 random orders).
+- `[regs]` a value one argument register higher than ours, `addiu a2, sp, N` in the delay slot of the branch and again in one arm -> the stack address is a
+  pointer local set before the branch (`im = &img;`): the arm without another branch passes `im`, the other `&img`. It keeps a2 taken over the block before.
+  In the second half it had to be set before the stores (stores through it).
+
+### Leads for others (Part F)
+
+- Parked functions with a pragma in the file: run the plain spellings once more without it (func_0025D030 matched in the first run).
+- Parked functions whose residue is an unconditional `b` with the epilogue's `ld ra` in its slot: the switch form above, one run.
+- Parked functions called "kept rolled" / "MWCC does not unroll": try the block as calls of an index inline, not as a loop (func_0025ED70).
