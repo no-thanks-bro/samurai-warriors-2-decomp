@@ -256,7 +256,7 @@ static int func_002B9890(Obj70 *o, int a1)
     return 0;
 }
 
-/* PARKED: nonmatching/ObjAction/func_002B9B40.c (register colouring + spill slot sp+0xBC vs sp+0xB0) */
+/* PARKED: nonmatching/ObjAction/func_002B9B40.c (98.8%: only the spill slot of a0, sp+0xBC for sp+0xB0) */
 INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002B9B40);
 
 //@ func_002B9DE0 0x2B9DE0

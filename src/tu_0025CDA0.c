@@ -182,7 +182,7 @@ void func_0034B2C0(void);                               /* tu_0034A6A0 */
 
 /* ---- this unit (asm here) ---- */
 void func_0025D030(Chara *c, f32 a);                    /* parked; called by func_0025D480 */
-int func_0025D480(Chara *a, Chara *b);                  /* parked; called by func_0025F040 */
+static int func_0025D480(Chara *a, Chara *b);                  /* called by func_0025F040 */
 
 #define T25C_SPR_PKT SPR(u32 *, 0x158)
 #define T25C_PKT32(v) (*T25C_SPR_PKT++ = (v))
@@ -340,9 +340,59 @@ static u32 func_0025D2A0(QVec *a, QVec *b) {
     return -1 - r;
 }
 
-/* push b out of a (their radii f114->f80.z); 0 = blocked */
-/* func_0025D480: NON-MATCHING (88.3% ($v0 / $v1 swapped)), best attempt in nonmatching/tu_0025CDA0/func_0025D480.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D480);
+/* the hit record of func_0025D480: 0x40 bytes (types.h's SecHit is 0x30) */
+typedef struct {
+    void *f0;
+    void *f4;
+    Chara *f8;
+    f32 fC;
+    f32 f10;
+    f32 f14;
+    union { u32 w; u8 b; } f18;
+    u8 pad1C[4];
+    QVec f20;
+    QVec f30;
+} T25CHit;
+static inline f32 t25c_rad(Chara *c) {
+    return c->f114->f80.z;
+}
+
+/* pushes b out of a by their radii (f114->f80.z) and turns both; 0 = blocked */
+//@ func_0025D480 0x25d480
+static int func_0025D480(Chara *a, Chara *b) {
+    f32 ang, d2;
+    f32 r;
+    QVec d;
+    QVec n;
+    T25CHit h;
+    r = t25c_rad(a) + t25c_rad(b);
+    vu0SubVector(&d, &a->f90, &b->f90);
+    vu0Normalize(&n, &d);
+    vu0ScaleVector(&n, &n, -r);
+    vu0AddVector(&d, &d, &n);
+    vu0AddVector(&n, &d, &b->f90);
+    h.f4 = &n;
+    h.f0 = &a->f90;
+    h.f8 = b;
+    h.fC = b->f114->f80.z;
+    h.f10 = b->f114->f80.y - 50.0f;
+    func_001FAA80((SecHit *)&h);
+    if (h.f18.b) {
+        return 0;
+    }
+    vu0AddVector(&b->f90, &b->f90, &d);
+    vu0AddVector(&b->f40, &b->f40, &d);
+    ang = vu0Micro30(d.x, d.z);
+    d2 = ang - a->f50.y;
+    if (d2 > 3.1415927f) {
+        d2 -= 6.2831855f;
+    } else if (d2 < -3.1415927f) {
+        d2 += 6.2831855f;
+    }
+    func_0025D030(a, a->f50.y + d2);
+    func_0025D030(b, 3.1415927f + a->f50.y);
+    return 1;
+}
 
 /* the motion set's type byte (StateBattle.c's BtlMot f1C); 0x3E without a set. The if/else
    form with a local (the ternary keeps an extra register copy, 94.6%) */

@@ -135,7 +135,7 @@ for `slt at` first: such a test is written `n > i`, without the rotateloops prag
 units of the parked files the sweep matches (the harness lane's units of items 320 / 322
 are left out of the sweep).
 
-- [ ] Part A (tools, no new decomp by hand): `tools/sweep_parked.py --class order --min
+- [x] Part A (tools, no new decomp by hand): `tools/sweep_parked.py --class order --min
   85` and `--class code,flow --min 95`, one seed each (batch 307 Part E ran order / regs
   above 95%: 2 of 17 order files matched, 0 of 11 regs); what matches goes in, a table
   of the rest in the notes. Then the two parked Stage files that `docs/parked_triage.md`

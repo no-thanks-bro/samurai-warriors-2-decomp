@@ -1,3 +1,15 @@
+/* func_002B9B40 - best 98.8% (2 bad, 165 / 165), batch 309: only the spill slot of the parameter a0 is left
+   (`sw a0` / `lw a0` at sp+0xBC, the original sp+0xB0).
+   The colouring part (20 bad until batch 309) was the order in the two arms: `mask` not first in
+   either, and y before x0 in the else arm (tools/sweep_parked.py; 56 orders of the arms after it:
+   28 of them give this score).
+   What the slot says: sp+0xA0 is x0's 16-byte allocator slot (a local defined twice); 0xB0 looks like
+   a second such slot, 0xBC is the 4-byte home of a value defined once. So the original's a0 is
+   probably a value with two definitions that survive.
+   Tried in batch 309, no change: `a0 = a0`, `a0 += 0`, a dead store to a0 before a return, a0 as the
+   return value, a copy g with a second definition (0 first / 1 last), g in the y loop, `if (0) a0 = y`.
+   Worse: g = a0 in both arms at 9 places (81.8-84.8%), (u8)a0 at the call (94.6%), (long)a0 (90.5%).
+   Next: a form where two different values reach func_00194990's first argument. */
 /* 2026-12-06 batch 103: batch 98's merge lead for the spilled parameter a0 (2 runs, 8 forms):
    a copy `g = a0` in both arms of the first if (end of both arms, or start of one / end of the
    other) gives g a 4-byte home at 0xAC and pushes x0 to 0xB0 (49 bad); `int g = a0` at
@@ -5,10 +17,10 @@
    unchanged (20 bad, a0 at 0xBC) or worse. The merge rule that matched StgTexture 0x1FDAA0
    (a block-local taking two values on two arms, copied into the result after them) needs a
    value with two different definitions; a parameter has only one. Still open. */
-/* 2026-11-28 batch 39: pragma sweep (opt_propagation / opt_strength_reduction / opt_loop_invariants off and combinations; 1 run) - no gain (best 20 bad = unchanged, with strength reduction off; propagation off 45). */
+/* 2026-11-28 batch 39: pragma sweep (opt_propagation / opt_strength_reduction / opt_loop_invariants off and combinations; 1 run) - no gain (20 bad = unchanged, with strength reduction off; propagation off 45). */
 /* func_002B9B40 - NON-MATCHING (ObjAction.c, batch 5, promoted in batch 7).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/ObjAction/func_002B9B40.c --diff
- * Current score (batch 7, with the real-build headers): 20 bad, orig 165 / comp 165, 89.7%.
+ * Score in batch 7: 20 bad, orig 165 / comp 165, 89.7%.
  * Residual pattern: register colouring + spill-slot difference.
  */
 /* PARKED func_002B9B40 (0x2A0): 20 bad of 165 (89.7%), 4 runs. Residual: register/stack
@@ -214,16 +226,16 @@ int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx)
     u32 id;
 
     if (p1[0] == p2[0]) {
-        mask = 5;
         x0 = p1[0] * 10 + 1;
-        x1 = x0 + 8;
         y = (p1[1] + p2[1]) * 5 + 3;
+        mask = 5;
+        x1 = x0 + 8;
         y1 = y + 4;
     } else {
-        mask = 10;
+        y = p1[1] * 10 + 1;
         x0 = (p1[0] + p2[0]) * 5 + 3;
         x1 = x0 + 4;
-        y = p1[1] * 10 + 1;
+        mask = 10;
         y1 = y + 8;
     }
     func_00118920(OBJ_SEEN, 0x50);

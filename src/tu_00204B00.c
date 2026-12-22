@@ -11,8 +11,7 @@
    the camera in the order of its view direction and draw the objects of each cell once
    (bit array at SPR 0x1E0).
 
-   Status (batch 167): 32 of 34 match; parked in nonmatching/tu_00204B00/:
-   func_00204C50 98.0%; func_00205150 96.2% (batch 171: three float registers).
+   Status: all 34 match (func_00204C50 since batch 309).
    func_002075F0 matches only with `#pragma opt_strength_reduction off` (the pragma sweep).
 
    Data: .bss D_00583570 (0xEA0, two T204List, cleared by func_00208180) is this unit's
@@ -107,7 +106,7 @@ f32 func_00136E30(f32 x);                                       /* gcclib */
 
 /* ---- this unit's functions ---- */
 
-u8 *func_00204C50(u8 *d, void *m, int a, int b, int c);
+static u8 *func_00204C50(u8 *d, void *m, int a, int b, int c);
 static void func_00205970(T204Mdl *p, void *m, f32 f);
 static void func_00205C10(void);
 static void func_00205C40(void);
@@ -236,8 +235,55 @@ static void func_00204B00(QVec *a, QVec *b, QVec **q, QVec **p)
 
 /* the light matrix of ambience slots a / b (direction table index c) times m, into the
    packet at d; returns the end */
-/* func_00204C50: NON-MATCHING (argument register reuse after the static call), best attempt in nonmatching/tu_00204B00/func_00204C50.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00204B00", func_00204C50);
+//@ func_00204C50 0x204c50
+static u8 *func_00204C50(u8 *d, void *m, int a, int b, int c)
+{
+    T204Mat lm;
+    T204Mat cm;
+    QVec v;
+    QVec w;
+    QVec u;
+    QVec x;
+    QVec y;
+    QVec *p[2];
+    QVec *q[2];
+    if (t204_on(a)) {
+        p[0] = func_002210F0(2, a);
+        q[0] = &D_00399570[c];
+        p[1] = func_002210F0(2, b);
+        q[1] = T204_CAMV;
+        func_00204B00(&v, &w, q, p);
+        if (t204_on(b)) {
+            p[0] = func_002210F0(2, b);
+            q[0] = &D_00399570[(c + 4) & 7];
+            p[1] = func_002210F0(2, a);
+            q[1] = T204_CAMV;
+            func_00204B00(&x, &y, q, p);
+            p[0] = &w;
+            p[1] = &y;
+            q[0] = &v;
+            q[1] = &x;
+            func_00204B00(&v, &w, q, p);
+        }
+    } else if (t204_on(b)) {
+        p[0] = func_002210F0(2, b);
+        q[0] = &D_00399570[(c + 4) & 7];
+        p[1] = func_002210F0(2, a);
+        q[1] = T204_CAMV;
+        func_00204B00(&v, &w, q, p);
+    } else {
+        vu0CopyVector(&v, T204_CAMV);
+        vu0CopyVector(&w, func_002210F0(2, a));
+    }
+    p[0] = func_002210F0(1, a);
+    p[1] = func_002210F0(1, b);
+    vu0MinVector(&u, p[0], p[1]);
+    func_001434E8(&lm, &v, T204_SPRV, T204_SPRV);
+    func_001435A8(&cm, &w, T204_SPRV, T204_SPRV, &u);
+    vu0MulMatrix(&lm, &cm, &lm);
+    vu0MulMatrix3(d, &lm, m);
+    return d + 0x40;
+}
 
 /* put o into this side's draw list (200 places) */
 //@ func_00204F90 0x204f90

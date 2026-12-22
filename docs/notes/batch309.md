@@ -1,0 +1,107 @@
+# Batch 309: real build - parked sweeps, then tu_00147B30
+
+## Part A
+
+### Summary
+
+The order sweep, one seed, on the parked files of class order from 85% and class code / flow from 95%: 49 files
+(31 + 18; the units of items 320 / 322 left out). **+3 functions, 2,192 bytes, all MATCH**: two straight from the sweep, one
+from the sweep's better version plus one edit. StateBattle and tu_00204B00 have no asm function left. Two more parked files got
+better (89.7 -> 98.8%, 97.9 -> 98.9%). The two Stage files still wait.
+
+| address | unit | size | linkage | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x204C50 | tu_00204B00 | 0x340 | static | `p[0] = &w;` in front of `p[1] = &y;` (the sweep; parked at 98.0% since batch 168) |
+| 0x25D480 | tu_0025CDA0 | 0x200 | static | `h.f4 = &n;` in front of `h.f0 = &a->f90;` (the sweep; parked at 88.3% since batch 176) |
+| 0x1D9530 | StateBattle | 0x350 | static | the else arm: `id = ...` before `W.fA = 0` (the sweep), and chara 1 through the block's own pointer, `c = &D_00484350[1];` (11 forms in one run, 5 match) |
+
+- StateBattle's `.rodata` range is now 0x37AEE8-0x37AF20 (`config/units.csv`): it takes in the string "StateBattle.c" of func_001D9530.
+- `tools/static_scan.py` still lists StateBattle func_001D8950 and func_001DAA90: known, they stay global (batch 177).
+- Three idioms at the end of `docs/guide/idioms.md`, one index line each.
+
+### The sweep
+
+"runs" = runs of statements the tool may reorder; in brackets: versions, versions with the start's score. The files above 95% of
+class order had seeds 1 and 2 in batch 307; seed 3 is new for them and changed nothing.
+
+| unit | function | class | start | runs | seed: best (versions, ties) | result |
+|---|---|---|---:|---:|---|---|
+| Field | func_0018D8E0 | order | 99.3% | 5 | 3: 99.3% (300, 1) | same |
+| tu_0023C8C0 | func_0023FD00 | order | 99.0% | 5 | 3: 99.0% (300, 191) | same |
+| tu_00197AB0 | func_00199120 | order | 98.5% |  | order_sweep: no run of two assignments | same |
+| tu_001A1EB0 | func_001A72A0 | order | 98.3% | 3 | 3: no legal move | same |
+| tu_00250FD0 | func_00254940 | order | 98.0% | 3 | 3: 98.0% (3, 1) | same |
+| tu_0034D1E0 | func_0034FF80 | order | 98.0% | 5 | 3: 98.0% (87, 1) | same |
+| tu_00250FD0 | func_00254AB0 | order | 97.7% | 2 | 3: 95.4% (300, 0) | same |
+| tu_002C2160 | func_002C44C0 | order | 97.3% | 1 | 3: no legal move | same |
+| tu_002C2160 | func_002C4840 | order | 97.3% | 1 | 3: no legal move | same |
+| tu_0020A1F0 | func_0020F690 | order | 97.1% | 2 | 3: 96.4% (1, 0) | same |
+| tu_00236970 | func_00236970 | order | 96.9% | 3 | 3: 93.8% (18, 0) | same |
+| tu_00236970 | func_002374F0 | order | 96.9% | 5 | 3: 96.9% (300, 100) | same |
+| tu_0025CDA0 | func_0025D030 | order | 96.2% | 3 | 3: 95.5% (300, 0) | same |
+| tu_001D5740 | func_001D5740 | order | 95.7% | 4 | 3: 95.7% (18, 1) | same |
+| tu_001E2F60 | func_001E8BE0 | order | 93.9% | 4 | 3: 93.9% (97, 17) | same |
+| tu_00289F90 | func_0028ADB0 | order | 93.8% | 1 | 3: 93.8% (5, 2) | same |
+| tu_00245B90 | func_00247FA0 | order | 93.0% | 1 | 3: no legal move | same |
+| StateShop | func_002E18F0 | order | 92.0% | 3 | 3: 90.4% (9, 0) | same |
+| SceneLoading | func_003542E0 | order | 91.8% | 8 | 3: 91.8% (300, 6) | same |
+| tu_0014FF00 | func_00150080 | order | 91.5% |  | order_sweep: no run of two assignments | same |
+| Stage | func_001941E0 | order | 91.0% | 1 | 3: no legal move | same |
+| sc_ctrl | func_00183A20 | order | 91.0% | 4 | 3: 91.0% (46, 11) | same |
+| tu_00114ED0 | func_001166C0 | order | 90.4% | 4 | 3: 90.4% (58, 12) | same |
+| ObjAction | func_002B9B40 | order | 89.7% | 4 | 3: 98.8% (273, 44) | **98.8%**, parked file rewritten |
+| tu_001E2F60 | func_001E5D60 | order | 89.5% | 1 | 3: 88.9% (5, 0) | same |
+| tu_0023BAE0 | func_0023C070 | order | 89.4% | 7 | 3: 89.4% (91, 6) | same |
+| StateShop | func_002E3720 | order | 88.4% | 2 | 3: no legal move | same |
+| tu_001A1EB0 | func_001A50E0 | order | 88.3% | 6 | 3: 88.3% (300, 60) | same |
+| tu_0025CDA0 | func_0025D480 | order | 88.3% | 2 | 3: 100.0% MATCH (118, 4) | **MATCH, in the build** |
+| tu_00103060 | func_001038F0 | order | 87.8% | 3 | 3: 87.2% (30, 0) | same |
+| Field | func_0018D840 | order | 86.8% | 2 | 3: 86.8% (58, 5) | same |
+| tu_001BF8E0 | func_001C2770 | flow | 99.1% | 17 | 3: 99.1% (300, 8) | same |
+| tu_00332E20 | func_003379F0 | flow | 97.9% | 4 | 3: 97.9% (300, 4) | same |
+| tu_00197AB0 | func_00197C10 | flow | 97.5% | 1 | 3: 92.4% (23, 0) | same |
+| tu_001DB650 | func_001DBC10 | flow | 97.4% | 7 | 3: 97.4% (71, 2) | same |
+| tu_002C2160 | func_002C7B50 | flow | 97.3% | 2 | 3: no legal move | same |
+| tu_00236970 | func_002384D0 | flow | 97.1% | 1 | 3: 85.5% (23, 0) | same |
+| tu_00346AD0 | func_00346ED0 | code | 98.8% | 4 | 3: 97.7% (300, 0) | same |
+| ScenePreBattle | func_002D0970 | code | 98.2% | 1 | 3: no legal move | same |
+| tu_00300360 | func_003037D0 | code | 98.2% | 5 | 3: 98.2% (300, 2) | same |
+| tu_00204B00 | func_00204C50 | code | 98.0% | 5 | 3: 100.0% MATCH (300, 4) | **MATCH, in the build** |
+| tu_00332E20 | func_003376F0 | code | 97.9% | 4 | 3: 98.9% (300, 44) | **98.9%**, parked file rewritten |
+| tu_00151020 | func_0015EB70 | code | 97.8% |  | order_sweep: no run of two assignments | same |
+| tu_0021DBE0 | func_0021DBE0 | code | 97.6% | 11 | 3: 97.6% (300, 7) | same |
+| tu_00327170 | func_00329370 | code | 96.9% | 3 | 3: 96.9% (300, 28) | same |
+| PartsSugo6 | func_00298590 | code | 96.6% | 7 | 3: 96.6% (300, 62) | same |
+| StateBattle | func_001D9530 | code | 96.2% | 6 | 3: 97.6% (10, 0) | 97.6% by the sweep, then **MATCH** (below), in the build |
+| tu_001E2F60 | func_001E4730 | code | 95.9% | 1 | 3: 70.4% (1, 0) | same |
+| sc_ctrl | func_001894D0 | code | 95.7% | 1 | 1: 95.7% (46, 1); 2: 95.7% (46, 1) | same (run again after the tool fix) |
+| Stage | func_00194F50 | regs | 87.3% | 1 | 1: 87.3% (300, 1); 2: 87.3% (300, 1) | same (not in the item: what the two Stage files wait for) |
+
+- Does it pay: order 85-95% 1 match and 1 large gain of 17 files; order above 95% nothing new of 14; code 1 match and 2 gains of
+  12; flow nothing of 6. Both lanes of the sweep together took under two minutes.
+- Three more seeds from the better versions of func_002B9B40, func_003376F0 and func_001D9530 gave no further gain.
+- `tools/sweep_parked.py`: `--not Unit,...` leaves units out; and a parked file without `#include "common.h"` keeps its own
+  prototypes in front of the tag (func_001894D0 was swept from 72.3% instead of 95.7% before).
+
+### Parked, better
+
+- func_002B9B40 (ObjAction, 98.8%, 2 bad): only the spill slot of the parameter a0 is left (sp+0xBC, the original sp+0xB0). The
+  colouring part was the order in the two arms (56 orders: `mask` not first in either arm, y before x0 in the else arm). 31 forms
+  for the slot, none better; they and the next step are in its header.
+- func_003376F0 (tu_00332E20, 98.9%, 2 bad): only `lhu v0; jal; daddu a0, v0` for our `lhu a0` in the delay slot is left, the same as
+  in func_003379F0. 11 forms, none better (its header).
+
+### The two Stage files
+
+func_00195130 and func_001954B0 wait for func_00194F50 as C (they match only with it as a static function above them). It is still
+parked at 87.3% (two registers swapped); its own sweep, seeds 1 and 2, gave nothing. So they stay parked. The three are 0x860 bytes:
+one match gives all three.
+
+### For the next review
+
+- **Cheap next step**: the same sweep below this item's limits (order under 85%, code / flow under 95%, regs under 95%), one seed:
+  not run, the item names the limits. func_0025D480 matched from 88.3%, so a low score does not rule a file out.
+- A lead from func_001D9530: other parked files whose header says a member offset of a global array's second element folds into
+  `%lo` (a search for "fold" in `nonmatching/`) - the block's own pointer given its second value.
+- func_00194F50 (Stage) is worth a study part: it carries two finished functions.
+- Timing: not measured from the first edit; the sweep itself 84 s and 101 s, side by side.

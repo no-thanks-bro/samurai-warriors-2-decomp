@@ -66,7 +66,7 @@ typedef struct T1D3E {
 /* ---- functions of other units ---- */
 
 int func_0020E140(T1D3E *t, T1D3E *e, T1D3Mot *m, int a, int b, int c, int d, int *out);
-                                                    /* tu_0020A1F0 (asm) */
+                                                    /* tu_0020A1F0.c */
 int func_0020DE60(T1D3E *e);                        /* tu_0020A1F0.c (T20AE *) */
 int func_001F92D0(void);                            /* tu_001F6F20.c */
 

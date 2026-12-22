@@ -8395,3 +8395,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[flow] `bc1t; lbu; slti v0, v0, 1; b; xori v0, v0, 1` + `daddu v0, zero`, then `beqz` (the second term of an AND as a value),
   ours `blez; nop; li 1`*: `return x > K ? n >= 1 : 0;` in the inline (or `if (x > K) { return n >= 1; } return 0;`), not
   `&&` (func_0020E140).
+- *[code] The second element of a global array used once more after calls: `lui; addiu %lo(D+0x630); lbu 0x14E(v0)`, ours folds
+  it into `lbu %lo(D+0x77E)`*: the pointer the block already has for element 0, given its second value, `Chara *c = D; if
+  (f(c)) { id = T[c->k]; } else { c = &D[1]; id = T[c->k]; }`. `c++`, `(c = &D[1])->k`, a fresh block-local pointer and a
+  cast base all fold (func_001D9530, 97.6% -> MATCH).
+- *[regs] Two addresses in each other's v0 / v1 just before a call, stored into a local record*: the order of the two stores in
+  the C, `h.f4 = &n; h.f0 = &a->f90;` (the higher member first); 21 bad -> MATCH (func_0025D480). *[code] `addiu v0, sp, 0x60`
+  built again after a static callee, ours `daddu v0, a1, zero`*: the same, `p[0] = &w;` moved in front of `p[1] = &y;`
+  (func_00204C50). Both looked like a callee / colouring question: sweep the order first, also in class code.
+- *[regs] A byte the `if` compared (`p1[0] == p2[0]`) in a3 for v1 in its arms*: a constant assignment is not the first statement
+  of an arm, and the else arm computes first what the condition did not load (`y` from `p1[1]` before `x0` from `p1[0]`):
+  20 -> 2 bad (func_002B9B40).

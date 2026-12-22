@@ -2,10 +2,10 @@
 """tools/order_sweep.py on many parked files at once (batch 307 Part E): the best version of each
 file is the start, N seeds each, one table row per file.
 
-    tools/dk.sh python3 tools/sweep_parked.py --class regs,order --min 95 [--seeds 1,2] [-n 300]
+    tools/dk.sh python3 tools/sweep_parked.py --class regs,order --min 95 [--seeds 1,2] [-n 300] [--not Unit,Unit]
     tools/dk.sh python3 tools/sweep_parked.py nonmatching/<Unit>/func_X.c ... [--seeds 3,4]
 
---class / --min choose the rows of docs/parked_triage.md; files named directly are taken as they
+--class / --min choose the rows of docs/parked_triage.md, --not leaves units out; files named directly are taken as they
 are. A standalone parked file (no `//==` line) is swept against itself, the others against
 src/<Unit>.c. The sweeps stay in --keep DIR (default build/sweep_parked), the winning version of
 a file that got better in DIR/<func>.best.c. "same" = no version above the start; "ties" = other
@@ -49,12 +49,14 @@ def main():
     ap.add_argument("files", nargs="*")
     ap.add_argument("--class", dest="cls", default="regs,order")
     ap.add_argument("--min", type=float, default=95.0)
+    ap.add_argument("--not", dest="skip", default="", help="units to leave out (the other lane's)")
     ap.add_argument("--seeds", default="1,2")
     ap.add_argument("-n", type=int, default=300)
     ap.add_argument("--keep", default="build/sweep_parked")
     a = ap.parse_args()
     os.makedirs(a.keep, exist_ok=True)
-    todo = [(f, "-") for f in a.files] or list(rows(a.cls.split(","), a.min))
+    todo = [(f, "-") for f in a.files] or [
+        r for r in rows(a.cls.split(","), a.min) if r[0].split("/")[1] not in a.skip.split(",")]
     print("| unit | function | class | start | runs | seeds: best (versions, ties) | result |")
     print("|---|---|---|---:|---:|---|---|")
     for path, cls in todo:
@@ -68,13 +70,14 @@ def main():
             if not tag:
                 print("| %s | %s | %s | | | | no //@ tag |" % (unit, func, cls))
                 continue
+            head = text[:tag.start()]   # its own prototypes / types (batch 309: func_001894D0)
             if re.search(r'(?m)^\s*#\s*include\s+"common\.h"', text):
-                src = path
+                src, head = path, ""
             start = "%s/%s.start.c" % (a.keep, func)
             with open(start, "w", encoding="utf-8", newline="\n") as f:
                 # up to the closing brace: a `#pragma pop` after it belongs to the file
                 body = re.match(r"(?s).*?^\}\n", text[tag.end():], re.M)
-                f.write(tag[0] + "//== best\n" + (body[0] if body else text[tag.end():]))
+                f.write(head + tag[0] + "//== best\n" + (body[0] if body else text[tag.end():]))
         out, best, _ = scores(src, func, start)
         if not best:
             print("| %s | %s | %s | | | | start does not compile: %s |"

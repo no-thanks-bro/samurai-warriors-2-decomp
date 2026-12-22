@@ -3,17 +3,15 @@
    end set-ups). Written from scratch in staging (batch 59, docs/notes/batch59.md), promoted into
    the build in batch 60 (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR".
 
-   Status: 32 of 33 functions MATCH, 11,920 bytes (func_001D9880 0x560 added in batch 65,
-   func_001D8B50 0x3D0 VU0 in batch 81 from batch 80's fix file); 1 parked (func_001D9530:
-   nonmatching/StateBattle/, a --variants file against this file). `static`: func_001D8970 only (its caller
+   Status: all 33 functions MATCH (func_001D9880 0x560 added in batch 65, func_001D8B50 0x3D0 VU0
+   in batch 81 from batch 80's fix file, func_001D9530 in batch 309). `static`: func_001D8970 (its caller
    func_001D9300 passes dt on to func_001D8B50 in f12 without reloading it). No pragmas.
    Globals called from outside: the state table in .rodata 0x374400..0x3744DC (asm data) and
    func_001D8860 / 0x1D8900 / 0x1D9150 / 0x1DA950 / 0x1DABD0 (StateDemo.c, include/StateBattle.h)
    / 0x1DB2E0 / 0x1DB380.
 
-   Data the C emits (config/units.csv rodata 0x37AF00-0x37AF20): jtbl_0037AF00 (func_001DA050,
-   8 words). "StateBattle.c" (0x37AEE8) belongs to the parked func_001D9530 and stays asm data
-   until that function is C (then the range can start at 0x37AEE8).
+   Data the C emits (config/units.csv rodata 0x37AEE8-0x37AF20): the string "StateBattle.c"
+   (func_001D9530) and jtbl_0037AF00 (func_001DA050, 8 words).
    Data used through externs:
      .bss  0x581C70-0x581C80  D_00581C70, the unit's work block (BtlWork, 0x10)
      .sbss 0x39C590-0x39C5A0  D_0039C590 (f32[2] timers), D_0039C598 (u32[2] counters)
@@ -135,7 +133,7 @@ void func_001DE8B0(void);       /* tu_001DE8B0 */
 
 /* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
 static void func_001D8B50(f32 t);
-int func_001D9530(f32 dt);
+static int func_001D9530(f32 dt);
 static void func_001D92C0(void);
 static void func_001DA460(void);
 static void func_001DA510(void);
@@ -550,8 +548,63 @@ static void func_001D9300(f32 dt) {
     }
 }
 
-/* func_001D9530: NON-MATCHING (96.2% (address CSE / fold of chara 1)), best attempt in nonmatching/StateBattle/func_001D9530.c */
-INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D9530);
+/* the per-frame step of a battle's end (state 7): loads chara 0's or chara 1's file and starts
+   its effect; 1 = the countdown is over */
+//@ func_001D9530 0x1d9530
+static int func_001D9530(f32 dt) {
+    Chara *p;
+    func_00193C00(dt);
+    p = D_00484350;
+    p->f13C = 0;
+    vu0Normalize(&p->f1D0, (void *)0x700000C0);
+    p = &D_00484350[1];
+    p->f13C = 0;
+    vu0Normalize(&p->f1D0, (void *)0x700000C0);
+    func_00177CB0(dt);
+    func_001D8B50(dt);
+    func_00343530(D_0039C4A8 ? 0.25f * (dt * D_0039BF7C) : dt * D_0039BF7C);
+    func_001CF1F0();
+    func_0021FE00();
+    if (!W.f8 && func_00102930(0)) {
+        Chara *c = D_00484350;
+        int id;
+        if (func_0016B260(c)) {
+            W.fA = 1;
+            id = ((GameState *)&D_004DEAB0)->pl[c->f14E].chara;
+        } else {
+            c = &D_00484350[1];
+            id = ((GameState *)&D_004DEAB0)->pl[c->f14E].chara;
+            W.fA = 0;
+        }
+        W.f4 = func_001026A0(1, id + 0xBC, 0, 0, 0, 0, "StateBattle.c", 0x1F7);
+        func_00102930(0);
+        W.f8 = 1;
+    } else if (!W.f9 && func_00102930(0)) {
+        if (D_0057E58C[0] == 0) {
+            u8 *b = W.f4;
+            D_0057E58C[0] = b + ((int *)b)[1];
+            func_001CF4E0(0xF3);
+        }
+        SPR(int, 0xD60) = 5;
+        if (W.fA) {
+            u8 *b = W.f4;
+            D_0057E1B0[0] = b + ((int *)b)[2];
+            D_0057E1B0[2] = b + ((int *)b)[3];
+            func_001CEB30(0xF3, (u8 *)D_004C4130 + 0x1C0, 0, 0x80264);
+        } else {
+            u8 *b = W.f4;
+            D_0057E1B0[1] = b + ((int *)b)[2];
+            D_0057E1B0[3] = b + ((int *)b)[3];
+            func_001CEB30(0xF3, (u8 *)&D_004C4130[1] + 0x1C0, 0, 0x802A4);
+        }
+        SPR(int, 0xD60) = 0;
+        W.f9 = 1;
+    }
+    if (W.f9 && W.f2) {
+        W.f2--;
+    }
+    return W.f2 == 0;
+}
 
 //@ func_001D9880 0x1D9880
 static int func_001D9880(void) {

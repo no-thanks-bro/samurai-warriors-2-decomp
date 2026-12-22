@@ -475,3 +475,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A shift's constant kept in an s register from the prologue on → an int local set in the first statement 8390-8391 "A constant in an s register from the prologue on"
 - `lw 0x4348(v0)` for a member of a global struct's array row, ours `lw 0(v0)` with the offset in the symbol ([referent]) → an inline that returns the row's address 8392-8394 "for `D.pl[k].f08` of a global struct"
 - `slti v0, v0, 1; xori v0, v0, 1` as the second term of an AND, ours `blez; li 1` ([flow]) → `x > K ? n >= 1 : 0` in the inline, not `&&` 8395-8397 "the second term of an AND as a value"
+- The second element of a global array used once more after calls (`addiu %lo(D+0x630); lbu 0x14E(v0)`), ours folded → the block's pointer for element 0 given its second value 8398-8401 "The second element of a global array used once more"
+- Two stack addresses in each other's v0 / v1 stored into a record before a call, or an address built again after a static callee → the order of the two stores 8402-8405 "Two addresses in each other's v0 / v1"
+- A byte the `if` compared kept in another register in its arms → no constant assignment first in an arm, the not yet loaded value first in the else arm 8406-8408 "A byte the `if` compared"

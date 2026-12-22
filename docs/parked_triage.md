@@ -9,11 +9,11 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
 | 3 flow | 39 | 49648 |
-| 4 regs | 18 | 14464 |
-| 4 order | 62 | 49216 |
-| 4 code | 54 | 49392 |
+| 4 regs | 19 | 15136 |
+| 4 order | 60 | 48032 |
+| 4 code | 52 | 47712 |
 | match | 2 | 1664 |
-| total | 176 | 166720 |
+| total | 173 | 164528 |
 
 Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
@@ -62,6 +62,7 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_00151020 | func_00156AF0 | 0x3c0 | 99.6% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x2e8: addiu       $v1, $v1, 0x4350 / ours addiu       $a1,... |
 | tu_00257480 | func_00257A50 | 0xb20 | 99.4% | regs | same instructions and registers, other stack slots at 4 place(s), first +0x44: sw   $a2, 0xE0($sp) / ours sw   $a2, 0xEC($sp) |
 | tu_0019BA20 | func_0019C3F0 | 0x1a0 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x148: addiu       $s1, $s1, 0x6C / ours addiu       $s2, $... |
+| ObjAction | func_002B9B40 | 0x2a0 | 98.8% | regs | same instructions and registers, other stack slots at 2 place(s), first +0x40: sw   $a0, 0xB0($sp) / ours sw   $a0, 0xBC($sp) |
 | tu_00300360 | func_0030A990 | 0x120 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xac: and  $v0, $v0, $a0 / ours and  $v0, $a0, $v0 |
 | tu_001A1EB0 | func_001A7580 | 0x400 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x8c: addu $a0, $t0, $t5 / ours addu $v1, $t0, $t5 |
 | tu_001A1EB0 | func_001A6FD0 | 0x2d0 | 97.8% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x84: addu $a1, $t1, $v1 / ours addu $a0, $t1, $v1 |
@@ -104,12 +105,10 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | sc_ctrl | func_00183A20 | 0x350 | 91.0% | order | same instructions, other order: first at +0x2a4 (addiu / ours ori) |
 | tu_001B5390 | func_001BF3A0 | 0x1c0 | 91.0% | order | same instructions, other order: first at +0xc0 (lui / ours lw) |
 | tu_00114ED0 | func_001166C0 | 0x220 | 90.4% | order | same instructions, other order: first at +0x1c (sq / ours daddu) |
-| ObjAction | func_002B9B40 | 0x2a0 | 89.7% | order | same instructions, other order: first at +0x44 (sll / ours lbu) |
 | tu_001E2F60 | func_001E5D60 | 0x2b0 | 89.5% | order | same instructions, other order: first at +0x1d4 (addu / ours sll) |
 | tu_0023BAE0 | func_0023C070 | 0x7f0 | 89.4% | order | same instructions, other order: first at +0x14 (sq / ours lui) |
 | StateShop | func_002E3720 | 0x320 | 88.4% | order | same instructions, other order: first at +0x248 (lui / ours addiu) |
 | tu_001A1EB0 | func_001A50E0 | 0x180 | 88.3% | order | same instructions, other order: first at +0x11c (lui / ours daddu) |
-| tu_0025CDA0 | func_0025D480 | 0x200 | 88.3% | order | same instructions, other order: first at +0xbc (sw / ours lui) |
 | tu_00103060 | func_001038F0 | 0x4e0 | 87.8% | order | same instructions, other order: first at +0x1c (lui / ours sq) |
 | Field | func_0018D840 | 0xa0 | 86.8% | order | same instructions, other order: first at +0x60 (sw / ours andi) |
 | tu_001E2F60 | func_001E7040 | 0x360 | 84.7% | order | same instructions, other order: first at +0x78 (sll / ours lw) |
@@ -139,17 +138,15 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | SceneTitle | func_002A91E0 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
 | tu_00197AB0 | func_00199510 | 0x90 | 55.6% | order | same instructions, other order: first at +0x3c (sll / ours addu) |
 | PartsSugo6 | func_0029A6F0 | 0x140 | 39.7% | order | same instructions, other order: first at +0x0 (lui / ours sll) |
+| tu_00332E20 | func_003376F0 | 0x300 | 98.9% | code | 190 / ours 189 insns; ours lacks: daddu |
 | tu_00346AD0 | func_00346ED0 | 0x570 | 98.8% | code | 345 / ours 344 insns; ours lacks: nop |
 | ScenePreBattle | func_002D0970 | 0xa70 | 98.2% | code | 668 / ours 669 insns; ours has more: lbu |
 | tu_00300360 | func_003037D0 | 0x520 | 98.2% | code | 325 / ours 326 insns; ours has more: addiu |
-| tu_00204B00 | func_00204C50 | 0x340 | 98.0% | code | 205 / ours 205 insns; ours has more: daddu; ours lacks: addiu |
-| tu_00332E20 | func_003376F0 | 0x300 | 97.9% | code | 190 / ours 189 insns; ours lacks: daddu |
 | tu_00151020 | func_0015EB70 | 0x2e0 | 97.8% | code | 184 / ours 185 insns; ours has more: nop |
 | SceneCharaSel | func_002AABA0 | 0xb00 | 97.7% | code | 701 / ours 703 insns; ours has more: lhu x2 |
 | tu_0021DBE0 | func_0021DBE0 | 0x3f0 | 97.6% | code | 251 / ours 249 insns; ours lacks: dsll32, dsra32 |
 | tu_00327170 | func_00329370 | 0x310 | 96.9% | code | 194 / ours 192 insns; ours lacks: nop x2 |
 | PartsSugo6 | func_00298590 | 0x690 | 96.6% | code | 417 / ours 416 insns; ours has more: andi; ours lacks: sltu, addiu |
-| StateBattle | func_001D9530 | 0x350 | 96.2% | code | 210 / ours 209 insns; ours lacks: addiu |
 | tu_001E2F60 | func_001E4730 | 0x1f0 | 95.9% | code | 123 / ours 123 insns; ours has more: andi; ours lacks: daddu |
 | sc_ctrl | func_001894D0 | 0xc0 | 95.7% | code | 47 / ours 47 insns; ours has more: andi; ours lacks: daddu |
 | tu_00300360 | func_00306150 | 0x120 | 94.3% | code | 70 / ours 70 insns; ours has more: daddu; ours lacks: nop |
