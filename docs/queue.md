@@ -213,7 +213,7 @@ PartsSugo6 (the real-build lane stays out).
   func_00178CC0 of the same unit, matched in study 304 (`docs/notes/batch304.md`, Parts
   B / C: the unit's pad macros and views). The card's m2c draft fails in this unit until
   item 299 Part A - work from the asm.
-- [ ] Part B: func_00174150 (MotionManager, 0xD80), the same models.
+- [x] Part B: func_00174150 (MotionManager, 0xD80), the same models.
 - [ ] Part C: func_001718D0 (MotionManager, 0xEC0), the same models.
 - [ ] Part D: func_00299650 (PartsSugo6, 0x5A0; twin func_001769A0 in MotionManager.c):
   it has the `daddiu 0x80` pad-stick select that func_001769A0 gives without the rebuild
