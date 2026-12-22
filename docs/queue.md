@@ -203,7 +203,7 @@ linkage, a prototype, an `#include`). Not matched → `staging/improved/<Unit>__
 with what is left and the next step in its header. Units of this item: MotionManager,
 PartsSugo6 (the real-build lane stays out).
 
-- [ ] Part A: func_00173380 (MotionManager, 0x890): models func_001769A0 and
+- [x] Part A: func_00173380 (MotionManager, 0x890): models func_001769A0 and
   func_00178CC0 of the same unit, matched in study 304 (`docs/notes/batch304.md`, Parts
   B / C: the unit's pad macros and views). The card's m2c draft fails in this unit until
   item 299 Part A - work from the asm.
