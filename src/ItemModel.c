@@ -151,7 +151,6 @@ void func_001A32C0(int p);                  /* tu_001A1EB0 */
 extern Obj4F5940 D_004F5940[];  /* = D_004E5BE0.e (a second symbol; tu_00151020.c: RecC0) */
 extern u8 D_0037A30F[];         /* .rodata of another unit, one byte each (lui-addressed: arrays) */
 extern u8 D_0037A32F[];
-extern u8 D_0037A34F[];
 extern u8 D_004CA8CD[];         /* .bss byte counter (lui-addressed) */
 
 #define PKT_SP SPR(u32 *, 0x158)

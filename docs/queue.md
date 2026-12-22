@@ -240,7 +240,7 @@ tu_001FEBA0, tu_002EC250, tu_00147B30, MotionManager, tu_0019E2E0 (Part A, all l
 study 318) and tu_002691D0. A file in `staging/` of tu_0027C110, tu_00300360 or
 StateConfig belongs to the running study (318 Parts F / G) - item 307 applies those.
 
-- [ ] Part A (apply): standing line 3 on the fix files of study 318 Parts A-E, a commit
+- [x] Part A (apply): standing line 3 on the fix files of study 318 Parts A-E, a commit
   per group, each promoted so that a sha1 miss names it (`docs/notes/batch318.md` has the
   exact rows and lines):
   1. SceneTitle func_002A1970 alone - first the unit's `config/units.csv` row gets the

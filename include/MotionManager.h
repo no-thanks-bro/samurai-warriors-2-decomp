@@ -58,7 +58,7 @@ void func_00178CC0(int side);       /* (C since batch 293) */
 void func_00179AD0(void);           /* (RelayCamera.c) */
 /* (batch 67, moved from StateBattle.c's local list) */
 void func_001769A0(int k);          /* (C since batch 293) */
-void func_00177CB0(f32 t);          /* asm */
+void func_00177CB0(f32 t);
 void func_00178440(void);           /* (C since batch 243) */
 void func_00178CA0(void);
 void func_001798F0(void);

@@ -867,6 +867,7 @@ void func_0030B500(void *buf, int x, int y, int a, int *b);  /* text draw, tu_00
 extern int D_005EC5D8[];                    /* .bss word before SaveLoad D_005EC5E0 (StateConfig.c, StateShop.c) */
 extern u32 D_004E0BF8[];                    /* money (sc_ctrl.c, StateShop.c) */
 extern u8 D_004E18C5[];                     /* (sc_ctrl.c, StateShop.c) */
+extern u8 D_0037A34F[];                     /* .rodata, one byte (lui-addressed): the rate of item kind 0x26 */
 extern u8 D_00378680[];                     /* .rodata big constant table: chara rows of 0x20 at +0x1550,
                                                stage records at +0x1E60 (MotionManager.c, StateConfig.c,
                                                StateShop.c; StateDemo.c casts it to its StageTbl) */

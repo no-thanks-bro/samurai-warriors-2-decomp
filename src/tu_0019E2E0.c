@@ -7,7 +7,7 @@
    func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus block (D_004E5BE0.e[k] + 0x98)
    from the player's character / officer, func_0019E7D0 the officer's sc_ubase record and battle
    stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 / func_001A0B20 are the
-   level-ups of a character / officer, func_001A0380 (parked) / func_001A0580 the
+   level-ups of a character / officer, func_001A0380 / func_001A0580 the
    player's rewards and experience, func_001A1B40 adds experience to the
    player's officer. */
 
@@ -172,7 +172,7 @@ typedef struct {
 
 void func_0019E7D0(int p, int b);
 void func_0019EFC0(int p);
-void func_001A0380(int pl);
+static void func_001A0380(int pl);
 static void func_001A0B20(int p, u8 lv);
 
 /* item byte b is set and not switched off (tu_001A1EB0.c's t1a_on) */
@@ -586,8 +586,39 @@ static inline u8 t19e_cnt(T19ESide c, int k) {
     return T19E_GS->chr[c].bon[k] & ~0x80;
 }
 
-/* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);
+void func_001D7F30(Chara *o);    /* tu_001D5740.c */
+
+/* timer k of player pl runs for at least t frames (ItemModel.c's IM_TIMER) */
+#define T19E_TIMER(k, t)                                \
+    {                                                   \
+        u32 *tm;                                        \
+        u32 v;                                          \
+        T19E_GS->pl[pl].f1C |= 1 << (k);                \
+        tm = &q->f20[k];                                \
+        v = t;                                          \
+        if (*tm < v) {                                  \
+            *tm = v;                                    \
+        }                                               \
+    }
+
+/* Player pl's four item timers (ItemModel.c's items 8 .. 12) run for at least 300 frames, longer
+   by his item kind 0x26 */
+//@ func_001A0380 0x1a0380
+static void func_001A0380(int pl)
+{
+    T19EPl *q = &T19E_GS->pl[pl];
+    u8 x = T19E_GS->chr[q->chara].bon[0x26];
+    f32 m = 1.0f;
+
+    if (t19e_on(x)) {
+        m += (f32)(u8)(x & ~0x80) / (f32)D_0037A34F[0];
+    }
+    T19E_TIMER(1, 300.0f * m)
+    T19E_TIMER(2, 300.0f * m)
+    T19E_TIMER(4, 300.0f * m)
+    T19E_TIMER(3, 300.0f * m)
+    func_001D7F30(&D_00484350[pl]);
+}
 
 /* the rate of the experience item (item kind 0x13), read through an inline */
 static inline u8 t19e_exprate(void) {
