@@ -215,7 +215,7 @@ header line in the notes.
   stack slot (frame 0xD0 against 0xC0). Next: a pointer to the flag
   (`docs/notes/batch302.md`, Part E), the pragma sweep on the off_stmt version. If it
   matches, the fix file's header names the unit's `.rodata` range 0x38BBE0-0x38BC40.
-- [ ] Part B: func_0027EBA0 (tu_0027C110, 0xBE0, 93.5%, the original's 759
+- [x] Part B: func_0027EBA0 (tu_0027C110, 0xBE0, 93.5%, the original's 759
   instructions): the path store of the pop block is scheduled differently in both "take
   back" arms, the "no" arm loads the board size before the record stores, one s0 / s1
   pair - the stages of the pop block first (`docs/notes/batch300.md`, Part D).

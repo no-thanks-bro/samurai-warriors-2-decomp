@@ -57,3 +57,80 @@ Parked: func_0025D030, func_0025D480, func_0025ED70, func_0025FFA0.
   declared without `const`; not tested here. Worth one run where a parked function's diff shows a
   store in front of a table load - not as a sweep.
 - `docs/guide/idioms.md` still calls the comma condition open; the apply part should change it.
+
+## Part B
+
+### Summary
+
+func_0027EBA0 (tu_0027C110, 0xBE0, 759 insns; parked at 93.5% by study 300 Part D): **MATCH**.
+Fix file: `staging/fixes/tu_0027C110__func_0027EBA0.c`. Nothing outside the function changes.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0027C110__func_0027EBA0.c
+MATCH        staging/fixes/tu_0027C110__func_0027EBA0.c  759/759  marker -1 line, head +45, desc +2 lines
+unit tu_0027C110: 86/86 MATCH, data OK
+```
+
+| address | size | result | what did it |
+| --- | --- | --- | --- |
+| 0x27EBA0 | 0xBE0 | MATCH | the path read / written through two inlines that take `D_005BE12A[0]` itself; the board size through the block; no local for the player's block |
+
+More than the item's three forms were compiled (about 20 variants files, most of them grids):
+the score passed 94% only after the stages had shown the rule below.
+
+The three residuals and what each one was:
+
+1. *The pop's path store* (both arms). The stages (`before_scheduling` / `after_scheduling`)
+   gave the source order from the original's: load of the counter, record address, 0x50, `+ 1`,
+   store of the counter, path store. A probe with a volatile load, `x = D; path[n] = 0x50;
+   D = x + 1;`, put the block in the original's order (97.2%). The plain form is
+   `t27_ps(j, D_005BE12A[0], 0x50); D_005BE12A[0]++;` with `t27_ps` an inline that writes
+   through the record pointer.
+2. *The board size above the two stores in step 2*: the known alias rule ("Rule 2"):
+   `int z = *(u8 *)(D_005BE140 + 0x313F);` as one local, set before the square `m` (after it,
+   a0 / a1 are swapped). Study 300 had tried the block form inside the `t27_cells` calls, twice:
+   the address is then shared and kept in a register (78%).
+3. *s0 / s1 and the a1 / a2 of the second arm*: neither value was a local in the source. A
+   value the optimiser shares itself (a common subexpression) got another number than the same
+   value in a local: `t27_gb(j)` (an inline returning the pointer) at each use instead of
+   `u8 *gb`, and `D_005BE12A[0]` as the argument of both inlines instead of `int n`.
+
+Tried without effect: volatile counter / square / size, sized externs for the three objects, the
+declaration order of i / k, a second variable for step 2's square, gb assigned twice or in two
+arms, aggregates for gb and n (one sign extension each), the pragma sweep (57) at 97.2%.
+
+### New idioms (one line each, for the guide)
+
+- `[regs]` two callee-saved registers (or a1 / a2) swapped, regwhatif says "swap the numbers of rA
+  and rB" with one of them a single-definition local: declaration order cannot move it - drop the
+  local and write the expression (or an inline that returns it) at every use, so the optimiser
+  makes the shared value.
+- `[order]` `x++` of a global index beside a store of an array element it indexed, the index
+  reloaded for the `++`: a getter and a setter inline that both take the global as the argument,
+  `k = get(j, D[0]); ... set(j, D[0], v); D[0]++;` - with `int n = D[0];` the counter's store
+  lands before the element's address.
+- `[order]` a size byte read through the block's byte offset (Rule 2) that then adds a `la`: read
+  it ONCE into a local, before the other value the block needs, and pass the local to both calls.
+- Method: when an order miss resists the spellings, write down the original's order, find which
+  source order gives it in `before_scheduling` with a volatile probe, then look for the plain form.
+  Score the block alone (`difflib` on the mnemonics of the block, registers dropped): the
+  function's score did not show which form was nearest.
+
+### Applying it (real-build lane)
+
+`tools/check_fixes.py --apply staging/fixes/tu_0027C110__func_0027EBA0.c`; no data range, no linkage
+change (global: func_00285E50 calls it). The parked `nonmatching/tu_0027C110/func_0027C110.c`
+defines `T27E` too: after the apply run `tools/check_parked.sh nonmatching/tu_0027C110` and drop the
+line there if it clashes. The fix file declares `int func_0027DF30(int j);` (asm).
+
+### Remaining in the unit, next
+
+func_0027DF30 (0xC70, never tried) is the caller's other half: its asm pushes and pops the same path
+(`D--; path[D] = k` and `path[D] = 0x50; D++`), so t27_pg / t27_ps are its forms. func_00280520
+(95.5%, "the board-size byte loaded twice") is worth one run with the size read once through the
+block.
+
+### For the next review
+
+- Part C (func_0027C110, "the camera block pointer is numbered last") is a numbering miss too: try
+  the first idiom above first - drop the locals that hold a shared address.
