@@ -287,7 +287,7 @@ Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stage, effect,
   tu_0024DAA0, tu_001145F0, tu_00147B30, tu_00217F50, tu_00245B90.
 
-- [ ] Part A: StateShop: func_002E18F0 (0x2F0, 92.0%, order), func_002E3720 (0x320, 88.4%,
+- [x] Part A: StateShop: func_002E18F0 (0x2F0, 92.0%, order), func_002E3720 (0x320, 88.4%,
   order).
 - [ ] Part B: StateShop: func_002DF5C0 (0x760, 76.4%, order), func_002DF380 (0x240, 69.9%,
   code).
