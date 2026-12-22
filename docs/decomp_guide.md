@@ -260,9 +260,9 @@ the value the colour rule wants first feeds the block's own branch; a preset 0 /
 constant assignment in a switch block; a loop counter that the original keeps in the higher
 register against our pointer IV with no block-local arm pointers to declare first; a pinned load
 the original keeps after a `beq; nop` while ours fills the delay slot; a duplicated division the
-original does not CSE; an unconditional `b` whose delay slot the original fills from the target
-(first try a label two paths share); a scissor word whose terms the original computes in the
-other order.
+original does not CSE (first try the variable reassigned for the second use, `t = t * t;`); an
+unconditional `b` whose delay slot the original fills from the target (first try a label two paths
+share); a scissor word whose terms the original computes in the other order.
 
 ## 9. When unit boundaries change
 

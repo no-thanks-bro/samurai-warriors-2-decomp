@@ -165,3 +165,31 @@ first try where a function has a loop per arm.
 
 Nothing to decide. `tools/static_scan.py` still lists func_00147FB0, func_00148000, func_00148080 and func_00148830 (also named by
 batch 305); not tried here.
+
+## Part F
+
+### Summary
+
+The two fix files of study 320 (Parts C / D) are in the build, put in together with one `tools/check_fixes.py --apply`.
+**+2 functions, 14,720 bytes, both MATCH.** No function was written in this part; no data range, include or shared header changed.
+
+| address | unit | size | linkage | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x17DAE0 | tu_0017DAE0 | 0x1BE0 | static | study 320 Part C (`docs/notes/batch320.md`) |
+| 0x31B3D0 | tu_0030BFF0 | 0x1DA0 | global (func_00315430, asm, calls it) | study 320 Part D |
+
+- By hand: the head comments of both units. tu_0017DAE0's also called func_0017DAE0 the unit's "think"; it draws the unit's
+  markers on the mini-maps.
+- The six idioms of study 320 Parts C / D (four and two) are at the end of `docs/guide/idioms.md`, with their lines in
+  `docs/guide/index.md`. The one on a product computed again is also named where the guide lists the open class of a duplicated
+  expression: that entry of the index, `docs/guide/procedure.md` section 8 and `docs/decomp_guide.md` section 8.
+- `tools/static_scan.py tu_0017DAE0 tu_0030BFF0`: one candidate, func_00312030 (tu_0030BFF0), which this part did not touch or try.
+
+### What remains in the units
+
+tu_0017DAE0: nothing, 12 of 12 functions are C. tu_0030BFF0: func_00315430 and func_0031D9C0, both parked (109 of 111).
+
+### For the next review
+
+- The duplicated-expression class has one solved case now (the variable reassigned for the second use). Not tried on the
+  parked files of that class (StatePostBattle 0x22BD20, func_0033DA40); there it is a division, here a product.

@@ -8434,3 +8434,19 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] Two loops in the two arms of an `if` that share their locals, the second one's registers permuted*: each arm declares
   its own locals, those that get the higher register first (`i, kp, type, n` for t3, t2, t1, t0). A block-local n alone gave
   94.4%, n last at the function head 89.8%, all four in the arm the match (func_0014DDB0).
+- *[code] A product computed again after a float -> u8 cast (`mul.s f1, f3, f3` twice), ours reuses the first*: reassign the
+  variable for the second use, `al = (u8)(128.0f * (1.0f - t * t * t)); ... t = t * t; d = 12.0f * t;`. A no-op cast, an inline
+  and `d = t * t; d = 12.0f * d` do not stop the reuse (func_0017DAE0; one solved case of the open class "a duplicated
+  expression the original does not CSE").
+- *[order] A 4-byte colour struct's `lbu` / `sb` pairs mixed into the block before its first float constant; the original loads
+  the constants first*: the struct copy stands after the statement with the floats, `TDA_QUAD(...); c = D_0037BD40[side + 1];`
+  (func_0017DAE0).
+- *[regs] A spilled flag as `sw`, the original `sq`*: the flag is an `int`, not the unit's enum (func_0017DAE0).
+- *[regs] Two float weights in each other's registers*: the one that must get the lower number is declared and computed first,
+  `f32 r; f32 p; r = 0.5f - t; p = 0.5f + t;` (func_0017DAE0).
+- *[order] `addiu s2, a0, -1` with an `andi v1, s2, 0xFF` at every use, ours masks once at the definition (`andi s2`)*: an `int`
+  local and a `(u8)` cast at each use, `int n = lv - 1; ... T[(u8)n]`, not a `u8` local (func_0031B3D0).
+- *[order] One `lwc1` of an int table entry straight after a packet store and before the next statement's `andi`, ours the `andi`
+  first, everything else exact*: the table loaded there is declared `const` (the neighbouring tables' `const` makes no
+  difference). The rule of "A `.rodata` table declared const", with a float conversion of the entry (D_003988A0,
+  func_0031B3D0).

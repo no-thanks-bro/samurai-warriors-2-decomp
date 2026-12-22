@@ -206,6 +206,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `slt at; bnez` on a `cond ? 3 : 1` argument, ours `slt v0` → the bound first, `n / 2 <= i ? 3 : 1` 8413-8414 "argument, ours `slt v0`"
 - Two FPRs swapped all through a loop (regwhatif: "swap the numbers") → the loop's float a function-level local declared first; the calls after the loop use a float of their own 8415-8417 "Two FPRs swapped all through a loop", 8418-8419 "That loop float used again"
 - Two loops in the two arms of an `if`, the second one's registers permuted → each arm declares its own locals, the higher register first 8434-8436 "Two loops in the two arms of an"
+- A spilled flag as `sw`, the original `sq` → an `int`, not the unit's enum 8444-8444 "A spilled flag as"
+- Two float weights in each other's registers → declare and compute the one with the lower number first, `r = 0.5f - t; p = 0.5f + t;` 8445-8446 "Two float weights in each other's registers"
 
 ## [order] the same instructions in another order
 
@@ -294,6 +296,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `mula.s s, b; madd.s (1 - s), a` of a blend, ours the products the other way round → `(1.0f - s) * a + s * b` (the second product is the `mula`) 8420-8421 "in a sum of two products the second one is"
 - A call's `mov.s f12` before `t0` / `t1`, ours the ints first → the floats before the last ints in the callee's parameter list 8422-8424 "before `t0` / `t1` with an int in the `jal` slot"
 - A stream pointer read and stepped in one register, ours a second register for the stepped one → one variable, `kp++`, no `q = kp + 1` 8431-8433 "A stream pointer read and stepped in one register"
+- A colour struct's `lbu` / `sb` pairs before the block's float constants, the original loads the constants first → the struct copy after the statement with the floats 8441-8443 "A 4-byte colour struct's"
+- `andi 0xFF` of `x - 1` at every use, ours once at the definition → an `int` local with a `(u8)` cast at each use, not a `u8` local 8447-8448 "at every use, ours masks once at the definition"
+- One `lwc1` of an int table entry straight after a packet store, ours after the next statement's `andi` → that table declared `const` 8449-8452 "of an int table entry straight after a packet store"
 
 ## [code] instructions added or missing
 
@@ -312,7 +317,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Float clamps, min / max, `abs.s` / `neg.s` placement 4134-4138 "Float clamps", 3799-3802 "Float clamps / ternaries", 3890-3900 "max.s and min.s back to back", 3312-3314 "A constant through a local keeps its", 4439-4440 "folds to"
 - The game's MIN / MAX and integer clamps (double evaluation, constant first) 344-346 "The game's MIN as one assignment", 1152-1156 "The game's MIN / MAX spellings", 1910-1915 "The game's MIN / MAX nested", 4090-4092 "Integer clamp spelling", 2377-2378 "x = MAX(x, max)", 6950-6951 "A clamp", 7066-7066 "A clamp by ternary"
 - An address computed again (ours CSE'd) or CSE'd (ours twice) → two spellings, a no-op cast, a second definition 1846-1852 "Two spellings of one range test stop a CSE", 5857-5865 "A no-op cast stops the reuse", 4003-4005 "An address CSE'd across a call", 3711-3714 "An address the original computes twice", 6853-6854 "where ours folds", 6909-6914 "A constant added to a reused sum is folded"
-- A duplicated division / expression the original does not CSE (open) 4889-4893 "A division the original computes again", 6855-6857 "Retail recomputes an expression before each call"
+- A duplicated division / expression the original does not CSE (open) 4889-4893 "A division the original computes again", 6855-6857 "Retail recomputes an expression before each call", 8437-8440 "A product computed again after a float" (solved: the variable reassigned)
 - `daddiu` against `addiu` for constants; `lui; ori` 643-645 "addiu vs daddiu for a local's constants", 201-203 "not daddiu", 1633-1635 "for a float constant"
 - Bitfields: 1-bit fields, chained bit-field stores, flags in both arms 1877-1879 "1-bit bitfields", 4149-4150 "Bitfields:", 2973-2974 "A chained bit-field store", 498-500 "1-bit field set from a bool", 6954-6955 "A 31-bit pointer field", 6956-6958 "libgraph PMODE / FRAME / ZBUF fields as u32 bitfields again"
 - Bit tests / bit arrays (`flags[n >> 3] & (1 << (n % 8))`), `srl` index, `% 8` sign fix-up 4151-4152 "Signed bit-array test", 2904-2905 "Bit test with an srl index", 4010-4011 "of a u32 field without the sign fix-up"
@@ -487,3 +492,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two stack addresses in each other's v0 / v1 stored into a record before a call, or an address built again after a static callee → the order of the two stores 8402-8405 "Two addresses in each other's v0 / v1"
 - A byte the `if` compared kept in another register in its arms → no constant assignment first in an arm, the not yet loaded value first in the else arm 8406-8408 "A byte the `if` compared"
 - `lh` from an int local's stack slot, ours `lw` → the values stored into the s16 rect first, then corrected there (`r.v[0] = x; ... r.v[0] -= 0x59;`) 8409-8412 "from an int local's stack slot"
+- A product computed again after a float → u8 cast, ours reuses the first → reassign the variable for the second use, `t = t * t; d = 12.0f * t;` 8437-8440 "A product computed again after a float"

@@ -421,7 +421,8 @@ study first). The details are in the §6 blocks named:
   form is known.)
 - a pinned load the original keeps after a `beq; nop` while ours fills the delay slot ("Scheduling
   order of independent chains", SceneCharaSel 0x2AD970);
-- a duplicated division the original does not CSE (StatePostBattle 0x22BD20); a 0 / 1 value with
+- a duplicated division the original does not CSE (StatePostBattle 0x22BD20; a duplicated product
+  matched with the variable reassigned for the second use, `t = t * t;`, tu_0017DAE0 0x17DAE0); a 0 / 1 value with
   branches next to a keep-max that needs rebuild-conditionals (0x22BEA0, "Batch 83");
 - (batch 88) **an unconditional `b` whose delay slot the original fills from the target**: `b
   join+4; sll v1, a0, 4` (the join's first instruction copied into the slot), ours `b join; nop`.
