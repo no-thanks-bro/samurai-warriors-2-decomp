@@ -299,8 +299,8 @@ range. With it func_0014EAC0 (Part C) is static too: its only caller is C now.
 | --- | --- | --- | ---: | --- | --- |
 | 0x149B00 | tu_00147B30 | 0x3C60 | 6 | static | one inline (t147_mtx: a bone's matrix through its parents) 30 times, the matrix product's asm as a macro in it |
 
-What it does: the bone matrices of a model for frame k. The root is the model's matrix, or a bone of the model it hangs on
-(new members f1FC / f201 of T147Inst2, in the two pads), times the scratchpad matrix at 0x70000080. By `flag`: 0 = a fixed list of
+What it does: the bone matrices of a model for frame k. The root is a copy of the matrix of a bone of the model it hangs on
+(new members f1FC / f201 of T147Inst2, in the two pads), else the model's own matrix times the scratchpad matrix at 0x70000080. By `flag`: 0 = a fixed list of
 bones, group 2, then group 1 (func_0014EAC0 or plain); 1 = a shorter list; 2 = none; else group 0. T147Inst2.f204 is `u32` now
 (compared by `sltiu`), a counter of the calls since the set-up.
 

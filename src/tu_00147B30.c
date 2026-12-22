@@ -1144,11 +1144,12 @@ static inline void t147_mtx(T147Bone *b, Mat *root, int k) {
     }
 }
 
-/* The bone matrices of a ModelInst2 for frame k, below the root matrix: m1A0, or bone f201 of
-   the model it hangs on (f1FC), times the scratchpad matrix at 0x70000080. flag 0: the bones a
+/* The bone matrices of a ModelInst2 for frame k, below the root matrix: a copy of the matrix of
+   bone f201 of the model it hangs on (f1FC), else m1A0 times the scratchpad matrix at
+   0x70000080. flag 0: the bones a
    fixed list names, group 2 and group 1 (hanging: func_0014EAC0 after two frames, when b2 is
    set and the first model shows); 1: a shorter list; 2: none; else group 0.
-   func_0014EAC0 takes the rotation without the scratchpad matrix when there is no parent. */
+   func_0014EAC0's rotation is the parent bone's matrix times the scratchpad one, or m1A0. */
 //@ func_00149B00 0x149b00
 static void func_00149B00(T147Inst2 *p, int flag, int k) {
     Mat root;
