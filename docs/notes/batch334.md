@@ -186,3 +186,18 @@ New idioms:
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00250FD0__func_00254090.c staging/fixes/tu_00250FD0__func_00254440.c`
 -> `MATCH 233/233`, `MATCH 209/209`, `unit tu_00250FD0: 30/30 MATCH, data OK`.
 For the next review: nothing.
+
+## Part F (StatePreBattle)
+
+| function | address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- | --- |
+| func_00233120 | 0x233120 | 0x580 | 94.6% | 3 | the two owner-bit inlines take the player first and as an enum (`spb_clr(SpbWho pl, int i)`) |
+
+Static: its only caller func_00234160 is in the unit.
+
+New idioms:
+
+- *[regs] Two values that an inline takes (a player number and an index) in swapped registers, regwhatif "no single move or
+  swap", every int / u32 / u8 parameter and order tried*: make the compared parameter an enum. An enum parameter is a copy the
+  compiler numbers as a value of its own. Then the parameter order gives the order of the two loads: here the enum first
+  (with the enum second the loads are swapped and a `nop` is missing, 98.0%) - func_00233120.
