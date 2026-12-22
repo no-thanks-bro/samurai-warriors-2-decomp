@@ -288,7 +288,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   60%, so written again from the asm in the forms of func_00276CA0 / func_00277330 (the
   digit loops with `n > j`) and func_00270C00 (the division in the loop head,
   `i++, a /= 10`) - `docs/notes/batch305.md`, Parts B / C.
-- [ ] Part C (launched after Part D: item 309 Part G edits cmnparts first): func_001B0150 (cmnparts, 0x100, 96.8%): its own parameter order, or a
+- [x] Part C (launched after Part D: item 309 Part G edits cmnparts first): func_001B0150 (cmnparts, 0x100, 96.8%): its own parameter order, or a
   third place of the scales in func_001AF990's prototype (its header says it in full;
   func_001AFF60 must still match). Then func_001B4B70 (Bullet, 85.7% - the unit's last
   asm function): its parked file has its own types; move it to the unit's types

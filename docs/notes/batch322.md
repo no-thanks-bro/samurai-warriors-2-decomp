@@ -338,3 +338,81 @@ its header (v0 busy across the tail) stands; the member form is used up.
   local: the flags as `? 1 : 0` through the record each time, without its pragma.
 - Lead: parked files whose header has `opt_rebuildconditionals off` for a 0 / 1 value: the enum local instead.
 - The full build was not run (harness-only).
+
+## Part C
+
+### Summary
+
+Both functions **MATCH**, as fix files; each **needs one edit of its unit first** (a `sed` line in the fix file's header).
+
+- func_001B0150 (cmnparts, 0x100, draws one glyph in a packet of its own; parked at 96.8%): `staging/fixes/cmnparts__func_001B0150.c`.
+- func_001B4B70 (Bullet, 0x60, plays the sound of an effect record; parked at 85.7%): `staging/fixes/Bullet__func_001B4B70.c`. It is the
+  unit's last asm function.
+
+Checks, against copies of the live units on which the `sed` line of the header was run (live headers):
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b322/C/cmnparts.c staging/fixes/cmnparts__func_001B0150.c
+MATCH        staging/fixes/cmnparts__func_001B0150.c  63/63  desc +1 line
+unit cmnparts: 39/39 MATCH, data OK
+
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b322/C/Bullet.c staging/fixes/Bullet__func_001B4B70.c
+MATCH        staging/fixes/Bullet__func_001B4B70.c  21/21  marker -1 line, head +1, desc +1 line
+unit Bullet: 14/14 MATCH, data OK
+```
+
+Against the units without the edit neither holds: cmnparts 90.8% (the arguments are in the wrong places), Bullet a compile error (no member f1A).
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x1B0150 | 0x100 | 96.8% | 1 sweep (49 combinations, one compile each) | func_001AF990's two scales between `alpha` and `f` |
+| 0x1B4B70 | 0x60 | 85.7% | 1 (after one compile error) | func_0015E9D0 takes a second argument, `q->f1A` |
+
+### func_001B0150
+
+The sweep put the pair of scales at each of the 7 places in func_001AF990's prototype and at each of the 7 places in func_001B0150's own.
+func_001AF990 itself matches everywhere. The rest:
+
+| scales in func_001AF990 | func_001AFF60 | func_001B0150 |
+| --- | --- | --- |
+| at any place up to directly after `pos` | 98.4% | 96.8% |
+| after `col` (the live prototype) | MATCH | 96.8% |
+| **after `alpha`** | **MATCH** | **MATCH** |
+| last | 97.5% | MATCH |
+
+func_001B0150's own order does not change its score. Its caller func_001B0250 matches only with the scales after `alpha` or last (97.8%
+at the other places), so the header's prototype (last) stays. The original could have either.
+
+### func_001B4B70
+
+The original loads the byte into a1 because a1 is the second argument of the call that follows. The parked file declared
+func_0015E9D0 with one argument, so nothing asked for a1. The definition (src/tu_00151020.c) and the calls in src/tu_0024D360.c have two.
+The step to the unit's types needs the member f1A in BulletOwner (padding until now).
+
+I scanned the parked files under `nonmatching/` for prototypes with another number of parameters than the C definition: 14 other rows in 9 files.
+I looked at the ones in Stage, tu_00151020 and tu_00300360: in Stage and tu_00151020 the declared function is not called in the parked file, and
+tu_00300360's is a known, commented difference. ObjAction func_002B9B40 has `()` prototypes; the four rows of saveload func_003205E0
+were not looked at.
+
+### Idioms
+
+- `[regs]` a value that is only tested is loaded into a1 (a2, ...) where ours takes a0, and a call follows -> it is an argument of that call:
+  compare the callee's prototype with its definition, the parked draft may have too few parameters.
+- `[order]` the `mov.s` of float arguments stand between the integer ones (or after them) and two callers of one static callee want different
+  prototypes -> sweep every place of the floats in the callee's prototype and check all callers at once; the places give different schedules
+  even though the registers are the same.
+
+### For the apply part
+
+- cmnparts: the `sed` of the fix file's header on `src/cmnparts.c`, then `check_fixes.py --apply` with the file. No header change, no
+  `config/units.csv` change. The idiom at `docs/guide/idioms.md` line 8258 ("static with the scales after col gives ...") can name the place that
+  serves both callers.
+- Bullet: the `sed` on `src/Bullet.c`, then `--apply`. The fix file's head brings `int func_0015E9D0(int *out, int id);`. src/tu_0024D360.c has the
+  same local prototype, so by the guide's rule it goes to a header (`include/types.h` holds func_002EACD0 already) and both local ones go. The
+  unit has no asm function left then.
+- Each `sed` line was run as it stands in the header (only the path changed to the copy).
+
+### For the next review
+
+- Queue an apply part for the two fix files, each with its unit edit.
+- The full build was not run (harness-only).
