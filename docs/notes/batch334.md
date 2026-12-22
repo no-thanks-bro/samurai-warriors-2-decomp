@@ -395,3 +395,9 @@ no parked function left (SeManager 50 of 50, tu_0016E9E0 7 of 7, MovieTelop 16 o
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0016E9E0__func_0016ED30.c` -> `MATCH 232/232`, `unit tu_0016E9E0: 7/7 MATCH, data OK`.
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/MovieTelop__func_001F1960.c` -> `MATCH 243/243`, `unit MovieTelop: 16/16 MATCH, data OK`.
 For the next review: nothing.
+
+## Part K (tu_001B5390, StgTexture)
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001BF3A0 | 0x1BF3A0 | 0x1C0 | 91.0% | the not-selected arm: the colour in an int local first, the text pointer read after the four stores |
