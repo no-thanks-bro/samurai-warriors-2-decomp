@@ -108,6 +108,10 @@ if [[ "$want_tty" == 1 ]]; then
     fi
 fi
 
+# Low CPU priority by default: many agents sweep at once, and the full check
+# (tools/verify.sh sets 1024) and other containers on the PC go first. A later flag wins.
+RUN_ARGS+=(--cpu-shares=256)
+
 if [[ -n "${DK_DOCKER_ARGS:-}" ]]; then
     # shellcheck disable=SC2206
     RUN_ARGS+=($DK_DOCKER_ARGS)

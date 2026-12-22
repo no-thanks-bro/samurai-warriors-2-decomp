@@ -230,3 +230,43 @@ NEEDS FABLE: no        (or: yes — <one line why>)
 Above them: functions added (count, bytes), parked (count), and one line on anything
 surprising. Say `NEEDS FABLE: yes` when the commit did not go through, the push failed, the
 item was wrong or blocked, a tool is broken, or you had to leave something half-done.
+
+## 8. Fast mode (set 2026-12-22; replaces what it contradicts above, until the main session removes it)
+
+About seven agents run at once: one real-build agent (item 313, puts fix files in) and six
+harness-only study lanes, each with its own item, batch number, units and notes file.
+
+**Study lanes**
+- Your part names a group of parked functions. Work them one after the other until each is
+  matched. There is no cap on runs while a score rises; leave a function after about 40 tool
+  calls without a gain and take the next. The session ends when the part is done or at about
+  120 tool calls: save, tick only what is finished, `| CONTINUE` as in section 5.
+- Read a function again against the matched functions of its own unit as it is in `src/` now
+  (types, inlines, macros, parameter orders); below about 75% write it from the asm, do not
+  patch the old file. Look first for: a wrong value, parameter order or argument count; a
+  missing `const`; a `vu0.h` helper that became a `jal`; a struct assignment that is
+  `vu0CopyMatrix` / `vu0CopyVector`; enum locals; `? 1 : 0` flags; clamps as selects; a loop
+  end written `n > i`; a pragma in the parked file that hides the right form. Then the PCode
+  stages (`tools/regwhatif.py --keep`), then `tools/order_sweep.py`.
+- **Commit after every matched function** (`tools/commit_batch.sh study N ...` with its fix
+  file and the notes): a committed fix file is free for the real-build agent. A better but not
+  matching version goes to `staging/improved/` and is committed at the end of the part.
+- `src/` changes while you work, also your own unit when a fix file of yours goes in. Work on
+  a copy in `scratch_bN/`; the last `tools/check_fixes.py` runs against the live unit.
+- A fix file's header names every edit outside the function (data range, include, prototype,
+  linkage, `sed` line). A lead for another unit goes into the notes under "Leads for others".
+
+**Real-build agent (item 313)**
+- Take every *committed* fix file in `staging/fixes/` (`git ls-files staging/fixes`), up to
+  about eight at a time, `tools/check_fixes.py --apply`, one commit per group; a file that
+  misses is set aside with one line in the notes and does not hold up the group. Then look
+  again for new ones. Also `staging/improved/` files (over the parked file). The session ends
+  when nothing is waiting, or at about 100 tool calls.
+- New idioms of the studies' notes go into the guide once per session, one line each;
+  `docs/parked_triage.md` is rebuilt once, at the end.
+
+**Everyone**
+- `could not get .git/batch_commit.lock`: run the commit script again. `PUSH: FAILED` in a
+  study: ignore it, the next push carries the commit.
+- Another lane's tick or an uncommitted file that is not yours is normal: do not report it.
+- The report is at most 80 words, then the two closing lines.

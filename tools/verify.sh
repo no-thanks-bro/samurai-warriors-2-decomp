@@ -20,6 +20,7 @@
 # Last line of output: "VERIFY PASS ..." (exit 0) or "VERIFY FAIL" + the reasons (exit 1).
 # tools/commit_batch.sh runs this and refuses to commit when it fails.
 set -u
+export DK_DOCKER_ARGS="${DK_DOCKER_ARGS:-} --cpu-shares=1024"   # before the sweeps (tools/dk.sh)
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 SHA='sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches disc/SLUS_214.62 (2739504 bytes)'
