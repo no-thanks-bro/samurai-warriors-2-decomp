@@ -263,6 +263,8 @@ harness-only study lanes, each with its own item, batch number, units and notes 
   misses is set aside with one line in the notes and does not hold up the group. Then look
   again for new ones. Also `staging/improved/` files (over the parked file). The session ends
   when nothing is waiting, or at about 100 tool calls.
+- **Commit early**: at most eight functions a group, and no file joins a group once its check
+  has begun. Nothing counts as progress before its commit.
 - New idioms of the studies' notes go into the guide once per session, one line each;
   `docs/parked_triage.md` is rebuilt once, at the end.
 
