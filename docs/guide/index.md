@@ -366,3 +366,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `slt v1; beqz v1` for an `if (a < b)`, ours `slt at; beqz at` in both operand orders (or `sltu v0, zero, p; beqz v0` for a pointer test) → the test in an inline that returns u8 8067-8070 "for one `if (a < b)`, ours"
 - The difference of two entries of one table, its two loads in the other order than the addresses → an inline that returns the entry's address, `*exp(l + 1) - *exp(l)` 8071-8074 "The difference of two entries of one table"
 - `bne` / `beq` with two fresh loads of one struct in each other's place, swapping the operands swaps the loads too → the first loaded one in an int local 8075-8077 "with both operands loaded just before from one struct"
+- One flag byte stored three times (bit A, bit B, bit A), ours lacks the first store → the first one through a byte offset past a smaller struct's end 8078-8082 "Three stores to one flag byte"
+- A member's address in an s register for the whole function, the record's other members through another → a pointer local defined after the first values 8083-8085 "A member's address held in an s register"
+- `step++` in another place among an arm's stores → one permutation sweep per switch arm, the best keys together 8086-8088 "A step byte's stores in the wrong place"

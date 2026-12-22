@@ -8075,3 +8075,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] `bne v0, v1` with both operands loaded just before from one struct, ours `bne v1, v0`, and the loads change places
   when the operands do*: the operand that is loaded first into an int local, `int m = l->max; ... if (l->cur == m)`
   (func_00264A70).
+- *[code] Three stores to one flag byte, bit A, bit B, bit A again, each with its own load, where ours drops the first store (two
+  loads, two stores; `lbu` and `sb` missing)*: the first store through a byte offset past the end of a smaller struct, `((SgBits *)((u8
+  *)&D_BLOCK + 0x505))->b4 = 1;`. The offset must lie outside the declared size: with the struct made long enough (a real member),
+  or through a neighbouring label, the loads are kept but change their order. A volatile view does the same (func_00281FD0: 24 of
+  47 differences; the other 23 are the entry's label).
+- *[regs] A member's address held in an s register for a whole function (`addiu s5, s0, 0x2E48`, then `0(s5)`), other members of
+  the record through s0*: a pointer local to that member, defined **after** the values the original computes before it; defined
+  first, it pulls the record's address to the function's start (func_00281FD0: 91.5% -> 93.5%).
+- *[code] A step byte's stores in the wrong place among other stores of a switch arm (`step++` against timer / flag stores), no
+  `LABELS:` line*: one `//%%perm` sweep per arm, each arm on its own - the arms are independent and the best keys add up
+  (func_00281FD0: 93.7% -> 99.9% in one combination).
