@@ -177,3 +177,53 @@ fix files: 1   MATCH 1
 Nothing to decide. `t1b5_scr` / `T1B5_PT` now has the same code in tu_001B5390.c and here (MiniMap.c and
 PartsSugo6.c hold the 1936-only form): a candidate for a shared header. func_002A1970 calls this
 function with two s16 values and a float.
+
+## Part E
+
+### Summary
+
+func_001B04F0 (cmnparts, 0x620, never tried before): **MATCH**, fix file
+`staging/fixes/cmnparts__func_001B04F0.c`. It writes one glyph (code a + 0x297: texture, RGBAQ, two
+ST and two XYZ2 words) into the sprite packet p, gives its advance to `*out` and returns 1.
+
+**One edit outside the function comes first**: its prototype near the top of `src/cmnparts.c` becomes
+`int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, u32 *out, f32 sx, f32 sy);`
+(it was `void` with `int f`; `src/tu_00268030.c` already has this form). Its caller func_001B0B10 still
+matches with it. Checked against a copy of the live unit with only that edit (live `include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b316e/cmnparts.c staging/fixes/cmnparts__func_001B04F0.c
+MATCH        staging/fixes/cmnparts__func_001B04F0.c  392/392  head +26, desc: the unit's comment above the tag kept
+unit cmnparts: 36/36 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x1B04F0 | 0x620 | 4 | the parked sibling func_001AF990's draft (its inline `cp_font_tex`), then the three forms below |
+
+Global: asm callers in tu_001B5390 (func_001BBBA0) and tu_00268030 (func_00268A00).
+
+### Idioms
+
+- `[regs]` from the first instruction on, a record pointer live through the whole function in t2 / t3
+  instead of v1, and a derived value (`c = id | 0x80000000`) used in two parts -> assign the **value**
+  again before the second part (`c = id | 0x80000000; p[3] = tex(c); ...; c = id | 0x80000000;
+  if (c & ...)`): 66.4% -> 97.2%. The repeat folds away and costs no instruction (a block-local copy
+  with the same expression does the same). Assigning the pointer again also moves the colours, but
+  leaves an extra `lui; addiu` (83.3%).
+- `[order]` / `[regs]` `u = cell[i][0]; v = cell[i][1]` with the sum in a1 against v0, the `addu`
+  operands swapped -> a local `u16 *g = (u16 *)((u8 *)fn->cell + i * 4);` and `u = g[0]; v = g[1];` (as
+  font.c's FN_GLYPH_UV); `g = fn->cell[i]` and v read first do not.
+- `[order]` in a `vftoi4` screen word (`lw z; sra; sw` against `lw y; lw z; lw x`) -> the conversion, `z >>= 4`
+  and the XYZ word in an inline that returns the u64 (`p[6] = cp_xyz(&va);`), its result vector a local of
+  the inline; five spellings written in the function did not move it.
+
+### For the next review
+
+**func_001AF990 (cmnparts, parked at 83.2%) is worth one real try**: it is this function's sibling
+(opcodes 0.94, the same residual) and its header's last lead, "make the code's web later instead, so fn
+stays one web", is the first idiom above. Not run here (it is marked PARKED and not in the item). Take
+this fix file, with `id` as the parameter, `w = 0.0f` first, the test `id < 0x298` and `return w`. Its
+match would open func_001AFF60 (97.5%) and func_001B0150 (90.8%), whose headers blame it. Both functions
+then share CpIVec, CP_ST, cp_font_tex and cp_xyz: one copy, above func_001AF990.
