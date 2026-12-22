@@ -41,3 +41,24 @@ order the statements emit them, and that copies into named locals are propagated
 - func_002391A0 is the only open function of Part A; a fresh idea is needed, not more spellings of the step.
 - `const` on a parameter or local is not in the pragma sweep: a sweep that puts `const` on each pointer parameter / local
   in turn (as `tools/const_tables.py` does for tables) could be worth running over the parked files of class order and regs.
+
+## Part B
+
+**Summary.** tu_00236970: func_002374F0 (0x5A0) **MATCHES** (was 96.9%, fix file).
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_002374F0 | 0x2374F0 | 0x5A0 | 18 (about 1600 versions) | `while (ok)` with the mask table read in the body; the parameter dir copied through its address, `start = *(u32 *)&dir;` |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATCH.
+
+### Idioms (Part B)
+
+- `[regs]` / `[order]` a parameter kept across a call and a value loaded after it in swapped s-registers (regwhatif: "number the
+  parameter after the load") -> copy the parameter through its address, `v = *(u32 *)&param;`, after the load. MWCC folds the
+  address away (no stack home) but does not substitute the parameter back in; `v = param` (also const, u32, enum) is
+  propagated away. u32, enum, pointer, a one-int struct and `((int *)&param)[0]` all work; plain `*&param` is folded to the copy
+  (func_002374F0).
+- A loop's hoisted values numbered in the wrong order (a table address, a mask, a widened u16) -> the loop as `while (ok)` with the
+  constant table read in the body instead of a local before `if (ok) { while (1) ..`; `#pragma opt_optimizecontrolflow off`
+  helping is the sign (func_002374F0).
