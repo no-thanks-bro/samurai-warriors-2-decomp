@@ -297,14 +297,54 @@ staging/fixes/tu_002AF810__func_002AF950.c` -> 98.9% (8 bad) while the two calle
 
 ## Part F
 
-**Summary.** ScenePreBattle: func_002D0970 (0xA70, a team's name row; was 98.2%) and func_002D9EA0 (0x3E0, a player's item records; was
-92.3%), func_002CF4C0 (0x3A0, the two unit lists of a side; was 78.0%) **MATCH**, fix files `staging/fixes/ScenePreBattle__func_<address>.c`. Nothing in the build changed.
+**Summary.** ScenePreBattle: func_002D0970 (0xA70, a team's name row; was 98.2%), func_002D9EA0 (0x3E0, a player's item records; was 92.3%),
+func_002CF4C0 (0x3A0, the two unit lists of a side; was 78.0%) and func_002D1A40 (0x4B0, the background tiles; was 33.9%) **MATCH**. Four fix
+files, `staging/fixes/ScenePreBattle__func_<address>.c`; the unit is complete with them (51 of 51). Nothing in the build changed by this study.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
-| func_002D0970 | 0x2D0970 | 0xA70 | 1 | the kind of the one-name branch in an `int` (or `u32`) local, on top of batch 139's two pragmas (`u8`: 98.5%) |
-| func_002D9EA0 | 0x2D9EA0 | 0x3E0 | 4 | the cursor in an `int` local set after the character number's local, both read by the record copy and the compare |
+| func_002D0970 | 0x2D0970 | 0xA70 | 1 | the kind of the one-name branch in an `int` (or `u32`) local, on top of batch 139's two pragmas (each alone does not match; a `u8` local 98.5%) |
+| func_002D9EA0 | 0x2D9EA0 | 0x3E0 | 4 | the cursor in an `int` local set after the character number's local, both read by the record copy, the cursor also by the compare |
 | func_002CF4C0 | 0x2CF4C0 | 0x3A0 | 4 | one search counter of the function in all four loops, one counter for the clear and the group loops, the kind in its own variable; no pragma |
+| func_002D1A40 | 0x2D1A40 | 0x4B0 | 2 | the tile inline's parameters: the texel rectangle (u, v, uw, vh) before the screen rectangle (x, y, w, h) |
 
-Check: `tools/check_fixes.py staging/fixes/ScenePreBattle__func_002CF4C0.c` -> MATCH 232/232. `tools/check_fixes.py staging/fixes/ScenePreBattle__func_002D0970.c staging/fixes/ScenePreBattle__func_002D9EA0.c` -> both MATCH (668/668,
-246/246), `unit ScenePreBattle: 49/49 MATCH, data OK`.
+Checks: `tools/check_fixes.py` on each fix file -> MATCH 668/668, 246/246, 232/232, 298/298. The last run (func_002D1A40, against the live unit
+with the other three already in it) -> `unit ScenePreBattle: 51/51 MATCH, data OK`.
+
+### How it went
+
+- func_002D9EA0: `int c = cur;` gives all 246 instructions (a `u8` copy is dropped and the spilled parameter is loaded again: 248). As the
+  index only: 86.6%, order; with a pointer to the character set first: 96.3%, one register (regwhatif: number the copy between the load of the
+  character number and its multiplication); `ch = pl->chara; c = cur;` -> MATCH. `u8 c` stays at 91.9%.
+- func_002CF4C0: the parked version's `opt_lifetimes off` hid the right form. In the original the first search loop has its counter / pointer in
+  a3 / a2 and the other three in a2 / a3: one variable whose first web keeps the declared number while its later webs are numbered after the
+  pointers. With block-local counters all four loops look alike, and the pragma removes the split. The same rule gave the s-registers: `--passes` showed
+  that the kind has to be a declared variable of its own and the group loops' counter one variable (first web in the first loop).
+- func_002D1A40: 48 parameter orders x forms in one file. The same order with `uw - 1`, `vh - 1` passed in: 68.5%; the screen rectangle first: 34-51%.
+
+### Idioms
+
+- `[regs]` look-alike loops where the first has two registers one way round and all later ones the other way (a3 / a2, then a2 / a3) -> one counter
+  variable of the function for all of them, no pragma: only its first web keeps the declared number (func_002CF4C0, 78.0% -> MATCH). The opposite of
+  func_00167AD0's "a counter variable for each loop" (Part B).
+- `[code]` a spilled `u8` parameter loaded again after a loop, the original keeps a copy of it in a register -> the parameter in an `int` local
+  (a `u8` local is propagated away) (func_002D9EA0).
+- `[order]` / `[flow]` a sprite block with the right instructions but another order of the record's loads, up to 60% off -> sweep the parameter order of its
+  inline before anything else; texels before the screen position here (func_002D1A40, 33.9% -> MATCH).
+- `[code]` with `opt_dead_assignments off` one member read twice in a branch where the original reads it once -> the member in an `int` local of that branch (func_002D0970).
+
+### For the apply part
+
+- `check_fixes.py --apply` with func_002D1A40's file; the other three were taken in by the real-build agent while this part ran. The head adds one inline; no
+  include, extern, prototype or `config/units.csv` change.
+- By hand: the unit's head comment (51 of 51 in C, "No pragmas" is no longer true: func_002D0970 has two) and the "(parked)" remarks at the four prototypes
+  in `include/ScenePreBattle.h`.
+- Linkage: func_002D0970, func_002CF4C0 and func_002D1A40 stay global (callers in other units). func_002D9EA0's callers were not looked up.
+- The full build was not run (harness-only).
+
+### Leads for others
+
+Guesses from these four functions, not checked elsewhere:
+
+- A parked file that carries `#pragma opt_lifetimes off` should be tried without it, with its loop counters shared between the loops.
+- A parked function with an inline sprite or packet block at a low score: the parameter order sweep first.
