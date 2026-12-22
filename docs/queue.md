@@ -145,7 +145,7 @@ are left out of the sweep).
   copy of its twin func_0014DBB0 (in the build since batch 305 Part A: the enum second
   name, `!(hi < idx)`, the key order idx, n, cnt, q); its two tables follow the unit's
   `.rodata` range directly - widen it to 0x376DF0 (`docs/notes/batch305.md`, Part A).
-- [ ] Part C: func_0014EAC0 (tu_00147B30, 0x9D0, fresh).
+- [x] Part C: func_0014EAC0 (tu_00147B30, 0x9D0, fresh).
 - [ ] Part D: func_00149B00 (tu_00147B30, 0x3C60, fresh - the largest function left):
   ten runs, then `| CONTINUE` once if it stands above 85%; a second continuation only
   above 95%.
@@ -281,7 +281,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   func_001AFF60 must still match). Then func_001B4B70 (Bullet, 85.7% - the unit's last
   asm function): its parked file has its own types; move it to the unit's types
   (`BulletOwner *`, the forms of func_001B3A90 - `docs/notes/batch307.md`, Part A) first.
-- [ ] Part D: func_0021F9B0 (StgAmbient, 99.6%), then func_002210F0 (96.2%) - the unit's
+- [x] Part D: func_0021F9B0 (StgAmbient, 99.6%), then func_002210F0 (96.2%) - the unit's
   last two: the forms of func_0021EB30 (batch 307 Part C; the 16-byte vector template is
   one vector, not a matrix).
 - [ ] Part E: the `vu0CopyVector` lead of study 318 Part D on the parked loops whose

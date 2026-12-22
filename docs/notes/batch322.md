@@ -115,3 +115,80 @@ The item's two leads do not apply: `j < n` and `n > j` both match (the loop ends
 ### For the next review
 
 Nothing to decide. The full build was not run (harness-only).
+
+## Part D
+
+### Summary
+
+func_002210F0 (StgAmbient, 0xE0, returns a published ambience vector; parked at 96.2% since batch 88): **MATCH**, fix file
+`staging/fixes/StgAmbient__func_002210F0.c`. func_0021F9B0 (0x450, 99.6%): not matched, no gain; only that one stays asm
+in the unit. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/StgAmbient__func_002210F0.c
+MATCH        staging/fixes/StgAmbient__func_002210F0.c  53/53  marker -1 line, head +16, desc +2 lines
+unit StgAmbient: 22/22 MATCH, data OK
+```
+
+| address | size | runs | result |
+| --- | --- | --- | --- |
+| 0x2210F0 | 0xE0 | 2 (24 versions) | MATCH: the flag test inside the inline that maps the slot |
+| 0x21F9B0 | 0x450 | 17 (about 3,900 versions, 3,600 of them order sweeps) | 99.6%, unchanged |
+
+The item allows three forms a function and the brief 12 runs; func_0021F9B0 went well over both (cheap runs, 2-4 s each).
+
+### func_002210F0
+
+The original's camera-2 path is `b J+4` with J's first instruction in the delay slot, ours `b J; nop`. The stages
+(`regwhatif.py --keep`) show why: our `b` went to an **empty block**, the exit of the inline amb_map (the inlined
+`return b;`), which falls through to J. In the four versions that match, the `b` gets its slot filled. That the empty
+block is what stops the filler is read from the stages and from what matched, not from the compiler itself.
+Matching: the flag test and the map in one inline (with `return b;` for camera 2, or a `return` in every arm), or no inline
+at all with the result in a second local (`int n = b; ... if (c == 2) { n = b; } else if ...`). Not matching: the call as
+the only statement under the flag test (`n = amb_map(b)`, `? :`, `goto out` after it), 85-96%.
+func_002211D0 has the `nop` with either form (its J starts with the `lui` of an address).
+
+### func_0021F9B0
+
+The original has `lui v1; sw v1, D_0039C0DC; mtc1 v1, f20`, ours `lui; mtc1; sw`. The item's lead (the forms of
+func_0021EB30) does not apply: there is no vector template in the function. New facts for whoever takes it again:
+
+- In the parked form the front end puts its 1.0f temporary before the statement of the first 1.0f, so `mtc1` comes before the `sw`
+  already in `codegen_entry`.
+- That is not the cause: with D_0039C0DC stored as an int through a union and `one = 1.0f;` after it, `codegen_entry` and
+  `before_scheduling` have the original's order (`lui; sw; mtc1`), and the **scheduler** swaps them. No statement order
+  is known to help: none of the 3,600 order-sweep versions matched.
+- The only form with the original's place for the instruction: the int store, then `one = D_0039C0DC;` - it gives
+  `sw v1; lwc1 f20, D_0039C0DC` where the original has `sw v1; mtc1 v1, f20` (2 bad as well). There the load depends on the store. A
+  source where the later value depends on the store in the same way, but ends as `mtc1`, is what is missing; a float store
+  read back is forwarded by the front end and gives the parked code.
+- Tried, all 2 bad or worse: the value through inlines, locals, `const` / `static const`, int and double constants, unions,
+  one-member structs, arrays, enum locals; volatile on each of D_0039C0DC / E0 / 634 / 640 in 24 combinations; `one = 1.0f;` at
+  every place of the store run; a block boundary (label, `do while (0)`, dead `if`) between the store and the rest; 12 order
+  sweeps of 300 from five starting forms; the 57 pragmas on the int-store form.
+
+Parked unless a new idea about the scheduler turns up. For the header of `nonmatching/StgAmbient/func_0021F9B0.c`
+(real-build lane): "batch 322 Part D: the scheduler moves the mtc1 up (before_scheduling can have the original's order), no
+statement order found; `sw; lwc1 f20` is the nearest other form; list in docs/notes/batch322.md".
+
+### Idioms
+
+- `[flow]` `b J+4` with J's first instruction in the delay slot, ours `b J; nop`, and the branch comes from a `return` of an
+  inline called under an `if` -> move the `if` into the inline (its exit block then is J), or write the block out with a second
+  local for the result. Check in `codegen_entry`: the `b` goes to an empty block.
+- `[order]` before an order sweep for one swapped pair, look at `before_scheduling` in a form that has the pair in the
+  original's order: when the scheduler swaps it back, a sweep is unlikely to help.
+
+### For the apply part
+
+- `check_fixes.py --apply` with this one file; no change of `config/units.csv`, no prototype.
+- By hand, so that the unit has one slot map: func_002211D0's body becomes `return D_0058E370[amb_slot(b)];` under its range
+  test and amb_map goes with its comment. Tried on a copy of the unit: 22/22 MATCH, data OK, the layout line OK.
+- The unit's head comment: 23 of 24 in C, only func_0021F9B0 parked.
+
+### For the next review
+
+- The empty exit block may explain other parked "delay slot filled from the target" functions (guide section 8 lists the class as
+  open). Two headers name it: func_00346ED0 (tu_00346AD0) and func_00166C40 (tu_001652F0). Neither was looked at here; one
+  look at their `codegen_entry` for a `b` to an empty block decides it.
+- The full build was not run (harness-only).
