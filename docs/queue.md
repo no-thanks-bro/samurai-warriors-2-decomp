@@ -215,7 +215,7 @@ linkage, a prototype, an `#include`). Not matched → `staging/improved/<Unit>__
 with what is left and the next step in its header. Units of this item: PartsSugo6,
 MotionManager (the real-build lane stays out).
 
-- [ ] Part A: func_002933F0 (PartsSugo6, 0x6C0). The unit's newest match is
+- [x] Part A: func_002933F0 (PartsSugo6, 0x6C0). The unit's newest match is
   func_00299650 (study 308 Part D: the two-level pad test, the `psp_clamp` noreorder
   clamp, a second pointer to the camera block - `docs/notes/batch308.md`, Part D).
 - [ ] Part B: func_0029B250 (PartsSugo6, 0x7C0).
