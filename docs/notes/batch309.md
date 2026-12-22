@@ -237,3 +237,21 @@ rotation matrix, frame index); the second one is on the caller's stack at sp + 0
   (tu_002C2160, both 97.3% with the pragma), func_001F6A10 (tu_001F5F00: eight unaligned labels and no padding). func_001A4250
   and func_002C7B50 name the pragma in their headers too. func_001C7E30 and func_00161920 match with the pragma; an `if (0)` may be
   the original's form there as well.
+
+## Part G
+
+### Summary
+
+Apply part, no function written in it. First commit: the fix file of study 320 Part E is in the build, `tools/check_fixes.py --apply`:
+
+| address | unit | size | linkage | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x1BBBA0 | tu_001B5390 | 0x1EF0 | static | study 320 Part E (`docs/notes/batch320.md`) |
+
+- `config/units.csv`: tu_001B5390 has the `.rodata` range 0x377D50-0x377DD0 (its four jump tables, all four `ok` in
+  `tools/rodata_range.py`). 43 of its 44 functions are C; func_001BF3A0 stays parked.
+- func_001B04F0 has its floats before `u32 *out` now, in the definition and prototype and one call (`src/cmnparts.c`), the prototype in
+  `src/tu_00268030.c` and the call in the parked `nonmatching/tu_00268030/func_00268A00.c`. Kept because nothing changed:
+  `tools/harness_all.py` 238 units, 0 bad; func_00268A00 63.5% before and after (the order does not help it), the two
+  parked cmnparts files the same.
+- The five idioms of study 320 Part E are at the end of `docs/guide/idioms.md`, with their lines in `docs/guide/index.md`.

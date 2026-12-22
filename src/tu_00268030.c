@@ -114,7 +114,7 @@ extern u64 D_00361E78[];
 extern u16 D_00361E98[];
 extern u16 D_00361E9A[];
 
-int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, u32 *out, f32 sx, f32 sy);
+int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, f32 sx, f32 sy, u32 *out);
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g);
 static void func_00268030(void);
 

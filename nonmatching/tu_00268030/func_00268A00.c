@@ -84,7 +84,7 @@ void func_00268A00(void) {
     v.w = 0.0f;
     v.z = 0.0f;
     x = 0;
-    n = func_001B04F0(p->q[2].hdr, D_004E2FBE[r->fE], &v, 5, 0x80, 1, &out, 16.0f, 16.0f);
+    n = func_001B04F0(p->q[2].hdr, D_004E2FBE[r->fE], &v, 5, 0x80, 1, 16.0f, 16.0f, &out);
     for (i = n; i < 1; i++) {
         p->q[i + 2].xyz0 = 0;
         p->q[i + 2].xyz1 = 0;

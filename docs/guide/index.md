@@ -48,6 +48,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `daddiu v1, zero, 0xC80; addiu v1, v1, 0x7000` (a constant x * 16 made with `daddiu`), ours `addiu` → `(int)((u32)x * 16) + 0x7000` with an int x 8113-8115 "A constant x * 16 made with"
 - Only the stack offsets of a repeated macro's vectors and matrices differ → function-level locals, one set per use, the matrix copies declared last 8299-8302 "Only stack offsets differ, a macro with matrix copies"
 - `lui %hi(D + 0)`, `(D + 4)`, `(D + 8)` with one index register, a symbol each in ours → one array, `T[k]`, `T[k + 1]`, `T[k + 2]` 8425-8427 "One table read as"
+- Two records of one array, the first one's flag byte by `%lo` of its own symbol, the second's by `addiu; lbu 0` → the first through its symbol, the second as `MAP[1].fl` 8471-8473 "Two records of one array, the first one's flag byte"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -105,6 +106,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `xori; sltiu; bnez J; nop; xori; sltiu; J: bnez`, ours with a pad nop before J → `int k = (u8)KIND; int r = k == X; return r || k == Y;` 8327-8329 "with no pad nop before J"
 - `c.le.s 1.0, t; bc1t` to the 1.0 arm of a MIN, ours `bc1f` or a materialised bool → `1.0f > t ? t : 1.0f` 8365-8367 "a MIN with 1.0 whose"
 - An angle wrap's lower test `c.lt.s -PI, a; bc1t`, ours `c.le.s a, -PI; bc1f` → `-PI >= a ? 2PI + a : a` 8428-8430 "A wrap's lower test"
+- A loop from a call's result up to a small constant unrolled 8x with `0x7FFFFFFF` / `0x80000000` checks, ours rolled → the result into a local of its own, the loop's init from it 8463-8465 "A loop from a call's result"
 
 ## [regs] same instructions, other registers
 
@@ -299,6 +301,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A colour struct's `lbu` / `sb` pairs before the block's float constants, the original loads the constants first → the struct copy after the statement with the floats 8441-8443 "A 4-byte colour struct's"
 - `andi 0xFF` of `x - 1` at every use, ours once at the definition → an `int` local with a `(u8)` cast at each use, not a `u8` local 8447-8448 "at every use, ours masks once at the definition"
 - One `lwc1` of an int table entry straight after a packet store, ours after the next statement's `andi` → that table declared `const` 8449-8452 "of an int table entry straight after a packet store"
+- A call's `mov.s f13` before the `jal` with the last int in its slot, ours the other way round → the floats before the last int in the callee's parameter list 8474-8476 "before the `jal` with the last int in its slot"
 
 ## [code] instructions added or missing
 
@@ -496,3 +499,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One loop without label padding (or with a `b` filled from its target) in a function whose other loop is padded; a 16-byte hole in the frame → code removed late in that loop, `if (0) { f(&dbg); }`, no pragma 8453-8457 "before the labels of one loop"
 - `addiu + 0x20` of a matrix operand before the other two operands' loads → the three operands as locals in the original's order 8458-8459 "three matrix operands"
 - An angle wrapped twice changes its register at the second step → the wrap as a one-expression inline (nested ternary) 8460-8462 "An angle wrapped twice"
+- `addiu v0, v1, 0x34; addiu a1, v0, 0x3EE3` (two constants added one after the other), ours one folded constant → the first sum in an int local 8466-8468 "two constants added one after the other"
+- A digit's texel corners `(v + 0x30) << 4`, `(u + 0x28) << 4` computed from u, v, ours `(digit / 5 + 1) * 0x30` and a folded `0xF0` → u and v as int locals 8469-8470 "A digit's texel corners"

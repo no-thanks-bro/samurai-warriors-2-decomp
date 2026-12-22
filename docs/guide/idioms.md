@@ -8460,3 +8460,17 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] An angle wrapped twice (`a - 2PI * (int)(a / 2PI)`, then into -PI..PI) that stays in one register, ours moves to
   another one at the second step*: the wrap as the one-expression inline (`return PI < a ? a - 2PI : (-PI >= a ? 2PI + a : a);`,
   tu_00147B30's t147_wrap), not vu0.h's `wrap_h` with its early return (func_0014EAC0).
+- *[flow] A loop from a call's result to a small constant unrolled 8x with the `0x7FFFFFFF` / `0x80000000` checks, ours
+  rolled*: the call into a local of its own, then the loop with an init from it, indexing the array:
+  `j = func(..); for (k = j; k < 2; k++) pk->c[k].xyz0 = 0;`. With the call in the for-init it stays rolled (func_001BBBA0).
+- *[code] `addiu v0, v1, 0x34; addiu a1, v0, 0x3EE3` (two constants added one after the other), ours one folded constant*: the
+  first sum in an int local, `t = s->f2EE + 0x34; f(.., t + 0x3EE3)`. An inline with the second sum folds it too
+  (func_001BBBA0).
+- *[code] A digit's texel corners `(v + 0x30) << 4` and `(u + 0x28) << 4` computed from u, v, ours `(digit / 5 + 1) * 0x30` and
+  a folded `0xF0`*: u and v as int locals (func_001BBBA0).
+- *[referent] Two records of one array, the first one's flag byte by `%lo(D_0058DE23)`, the second's by `addiu; lbu 0`*: the
+  first through its own symbol, the second as `MAP[1].fl`; both tests of the byte through the same expression (`m->fl` for the
+  second one loads it again; func_001BBBA0, the two mini-maps).
+- *[order] A call's `mov.s f13` before the `jal` with the last int in its slot, ours the other way round*: the floats stand
+  before the last int in the callee's parameter list, `(.., int e, f32 sx, f32 sy, u32 *out)`; the callee's own code and its
+  other callers are the same in both orders (func_001B04F0, called by func_001BBBA0).
