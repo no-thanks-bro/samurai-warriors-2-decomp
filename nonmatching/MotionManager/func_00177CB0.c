@@ -17,7 +17,9 @@
    f114 load first), the "any" flag as the global itself (D_0039C4A4 kept in v0, the dsll32 /
    dsra32 at the test), the kind tests as `int r = k == X; if (!r) r = k == Y; return r;`
    inlines (xori / sltiu value form), the action test as `||` (beq form).
-   Next: the update arms through one inline (c, dt, scale) and a scale variable. */
+   Next: the update arms through one inline (c, dt, scale) and a scale variable.
+   Lead from its callee func_00172DD0 (batch 314, not tried here), for (2): the loop counters and
+   pointers at function level, shared by the loops, other values local to each loop. */
 extern int D_0039C4A0;
 void func_0025CD50(void);
 //@ func_00177CB0 0x177cb0

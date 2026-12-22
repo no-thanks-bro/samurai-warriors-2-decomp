@@ -202,7 +202,7 @@ Units of this item: tu_002691D0.
   idioms of `docs/notes/batch314.md` Parts A-E into the guide. **Leave every
   MotionManager file in `staging/fixes/` / `staging/improved/` alone** (the running
   study's unit; Part F applies them).
-- [ ] Part F (apply; the main session launches it once study 314 Part F has reported):
+- [x] Part F (apply; the main session launches it once study 314 Part F has reported):
   MotionManager func_00174ED0 (study 312 Part F - first the edit its header names: the
   draw-list type `Mm10` gets a float as its first word and moves above func_00174150
   with eight externs) and what study 314 Part F left for func_00172DD0; the idioms of
@@ -309,7 +309,7 @@ lines name the model -, at most ten runs, matched → `staging/fixes/`, not matc
 tu_001652F0 (the real-build lane stays out).
 
 - [x] Part A: func_0029E680 (SceneTitle, 0x630).
-- [ ] Part B: func_0029F470 (SceneTitle, 0x690; it and Part A share the twin
+- [x] Part B: func_0029F470 (SceneTitle, 0x690; it and Part A share the twin
   func_00311390 of tu_0030BFF0.c - look at each other's result first).
 - [ ] Part C: func_0029ECB0 (SceneTitle, 0x7C0).
 - [ ] Part D: func_002A11B0 (SceneTitle, 0x7C0).

@@ -36,3 +36,32 @@ No compile runs were needed: `tools/check_fixes.py --apply` on the seven files g
   func_0033BFB0 (tu_0033BE60), left global by earlier batches; not tried here.
 - `tools/refs.py` in a loop is slow: one scan and a loop over six symbols ran past two minutes. `tools/static_scan.py` gives the
   same answer for a whole unit.
+
+## Part F
+
+### Summary
+
+The two MotionManager fix files of studies 312 / 314 go in as one group, both MATCH: +2 functions, 8320 bytes. The unit's
+only asm function left is the parked func_00177CB0 (69.6%).
+
+| address | unit | size | linkage | outside the function |
+| --- | --- | --- | --- | --- |
+| 0x172DD0 | MotionManager | 0x5B0 | global (asm caller func_00177CB0) | - |
+| 0x174ED0 | MotionManager | 0x1AD0 | static | the draw-list type and eight externs moved up (below) |
+
+No compile runs were needed. The edit made first: the draw-list entry `Mm10` has the sort key as a float in its first word
+and stands above func_00174150 (`MmDraw` is a second name of it), with the externs D_004BCA00, D_004BC110, D_004BB820,
+D_0039C4AC, D_0039C4B0, D_0039C4B4, D_0039C4C4 and D_0039BF84. Then
+`tools/check_fixes.py --apply` on both files: 2 MATCH, unit 49/49.
+
+- func_00174150 is static too: func_00174ED0, now C, is its only caller.
+- Ten idioms at the end of `docs/guide/idioms.md` (three of study 314 Part F, seven of study 312 Part F), one index line
+  each; the old line on the parked func_00172DD0 now points to the form that matched it.
+- func_00177CB0's parked file: score unchanged after the edits; the lead of study 314 added to its header, not tried.
+
+### For the next review
+
+- `struct Chara` (`include/types.h`) has 0x150, 0x1BB, 0x1BD, 0x1BE, 0x1C0 and 0x1C8 as padding; MotionManager.c reads them
+  through the views `MmDist` and `MmOrd`. func_00174ED0's match depends on some of these views (0x118, 0x150), so
+  naming the members needs a check there. Not tried.
+- `D_0051F8A0` has three local types (MdlRes, T164Res, MmRes), as study 312 noted.

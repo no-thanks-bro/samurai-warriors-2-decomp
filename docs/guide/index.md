@@ -173,6 +173,10 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A halfword used all through a function swapped with a loop counter → an `int` local for it, then the declaration orders again 8174-8175 "A halfword compared all through"
 - regwhatif: "one value in ours but X at one place and Y at another", the local also serves an earlier loop → a local of its own for the later loop 8179-8180 "the local also"
 - One block's registers swapped, "graph differs", one value in two registers of the original → follow its later uses back: they may read an older value, a wrong expression in the C 8181-8184 "One block that computes a value for a later use"
+- Two passes over the same data, the later one's counters in s0 / s1, an early value in s5 → counters and loop pointers at function level, shared by both passes; the early value a local of each pass 8196-8198 "Two passes over the same data"
+- A preheader's flag word loaded late, ours first, the loop's registers shifted → the member `D_004DEAB0.f44C0`, not the array form 8199-8201 "loop's preheader loads a flag word late"
+- The pointers of one of several loops swapped with its counter → the pointers in that loop's block, the counter at function level 8210-8211 "The pointers of one of several loops"
+- A search loop's pointer set before the guard, original after it → index the array, no pointer in the for-init 8214-8215 "A search loop that sets its pointer"
 
 ## [order] the same instructions in another order
 
@@ -236,6 +240,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A four-s16 template copied as `lh 4; lh 0; lh 2; sh 4; lh 6` → a struct of four s16, not an `s16[4]` 8128-8129 "A template of four s16 copied"
 - A sprite at x + (cx - 3) whose x sum is formed once (`addu a3; sll 4; addiu a3, 0xE`) → `cx - 3` in a block local 8139-8140 "the offset of a small sprite"
 - `v.x -= a; v.y -= b;` between two uses of a vector, y stored first in the original → x first in the source 8144-8146 "A drifting corner"
+- An int loaded before a u8-to-float conversion's branch, converted after its join → the int in a local with more than one assignment 8205-8207 "An int loaded before a u8-to-float"
+- A global counter's `= 0` before a loop one place too early → in the for-init, after the pointers and before `i = 0` 8212-8213 "A global counter zeroed before a loop"
 
 ## [code] instructions added or missing
 
@@ -402,3 +408,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A selection sort's swap loads a[i] again after the inner loop → `t = *(volatile int *)&a[i];` 8176-8178 "A selection sort's swap loads"
 - `lw a1; daddu a0, a1` at the top, both registers used → two pointer locals, `T *c = e->p; T *o = c;` 8185-8187 "A pointer copied at the top"
 - `addiu a3, v0, 0x38` in a branch's delay slot, ours a `nop` and the offset in the later load → the address in a local before the `if` 8188-8189 "ours a `nop` and the offset in the later load"
+- An inner loop's pointer start (`addiu s0, s5, 0x450`) hoisted and spilled in ours, in the outer loop in the original → two steps, `f = (T *)c; f = MM_FX(f);` 8190-8192 "The start of an inner loop's pointer"
+- An extra `nop` before the join of `if (x) o = o->link;` → an if / else into a new variable 8193-8195 "A `nop` before the join of"
+- A member loaded a second time (`lwc1`), ours `mtc1` of the value a test loaded → the second read through another struct type 8202-8204 "A member loaded a second time"
+- A clamp written back to its member keeps `&c->x` in a register in ours → the member as an element of an array member, `*(f32 *)c->pad150` 8208-8209 "A clamp written back to its member"

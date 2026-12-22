@@ -6270,9 +6270,9 @@ harness; promoted in batch 243, docs/notes/batch242.md)**
 - *A reverse loop from the array's last element* (`for (i = 142, c = &D_00484350[142]; i >= 0;
   i--, c--)`) gives the original's `lui %hi(D_004BB1F0)` in the first loop and the
   CSE'd `D_00484350 + 0x36EA0` in the second; the index form `c = &D_00484350[i]` was worse.
-- *Parked func_00172DD0 (74.4%)*: LICM hoists the start of an inner pointer loop (c + 0x450)
-  out of the outer list loop and spills it; `opt_loop_invariants off` removes the hoist but
-  not the register differences. See the parked file's header for what was tried.
+- *func_00172DD0 (parked here at 74.4%, matched in batch 314)*: the front end hoists the start of
+  an inner pointer loop (c + 0x450) out of the outer list loop and spills it; the fix is the
+  two-step pointer assignment ("The start of an inner loop's pointer" near the end of this file).
 
 **The battle event glue and special objects before saveload.c, 0x31D9C0-0x31FC30 (batch 246,
 harness; promoted in batch 245, docs/notes/batch246.md)**
@@ -8187,3 +8187,29 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   (func_0031F300: 65.1 / 77.7% -> 97.1%).
 - *[code] `addiu a3, v0, 0x38` in a branch's delay slot, ours a `nop` and the offset in the later load*: the member's address in
   a local set before the `if` (func_0031F300: 97.1% -> MATCH).
+- *[code] The start of an inner loop's pointer, `addiu s0, s5, 0x450`, stays in the outer loop in the original, ours computes
+  it once before that loop and spills it*: assign the pointer in two steps, `f = (T *)c; f = MM_FX(f);`. A copy of c, an
+  inline, an integer cast, `&x[0]` or a block-local pointer do not help (func_00172DD0).
+- *[code] A `nop` before the join of `if (o->f118 == 0x3C) o = o->link;` that the original lacks*: an if / else into a new
+  variable, `if (...) q = o->link; else q = o;` - q gets o's register and the else arm vanishes. In this function the join of
+  an if / else is not aligned, that of a plain `if` is (func_00172DD0).
+- *[regs] Two passes over the same data, the later one's counters in s0 / s1 and a value set early in it in s5*: the counters and
+  the loop pointers at function level, shared by both passes (a later web is numbered late), the early value a local of each
+  pass; which counter each inner loop uses matters too (func_00172DD0: k then j 99.7%, k for both 87.5%).
+- *[regs] / [order] A loop's preheader loads a flag word late (`lui; lw; andi` after the constants), ours first, most registers of
+  the loop shifted*: the flag as a member of its block, `D_004DEAB0.f44C0 & 2`, not `D_004E2F70[0] & 2`. The word is hoisted
+  in both, only its place differs (func_00174ED0: 87.0% with the array form).
+- *[code] A member loaded a second time, `lwc1 f3, 0x118(c)` where ours has `mtc1` of the value a test loaded*: read it through
+  another struct type, `((MmOrd *)c)->f118`, so that the two loads are not merged; the same for a second `lw` before a
+  compare (func_00174ED0: 96.6% without it).
+- *[order] An int loaded before a u8-to-float conversion's branch and converted after its join (`bltz` with the `lw` in the delay
+  slot, `mtc1; cvt.s.w` later)*: the int in a local that has more than one assignment, `kind = o->f118; r = d + far * o->f1BA;
+  return r + kind;`; a local set only once is put back into the expression (func_00174ED0: 92.3% without it).
+- *[code] A clamp written back to its member, `c->x = d > c->x ? c->x : d`, keeps `&c->x` in a register in ours*: the member as an
+  element of an array member, `*(f32 *)c->pad150`; a cast of the whole object does not do it (func_00174ED0).
+- *[regs] The pointers of one of several loops swapped with its counter*: the pointers declared in that loop's block, the counter
+  left at function level (func_00174ED0: 99.0% without it, 97 - 98% with the counter local too).
+- *[order] A global counter zeroed before a loop that keeps it in a register, the `= 0` one place too early*: the assignment
+  inside the for-init, after the pointers and before `i = 0` (func_00174ED0).
+- *[regs] A search loop that sets its pointer after the loop's guard, ours before it*: index the array, `for (j = 0; ...)
+  if (list[j].f4 == ...)`, no pointer in the for-init (func_00174ED0).
