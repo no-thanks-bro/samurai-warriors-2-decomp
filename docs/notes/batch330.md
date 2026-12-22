@@ -272,3 +272,22 @@ one volatile helper for the whole unit: `fabsf_ee` made `__volatile__` in a copy
 - Units whose `abs.s` inline is plain `__asm__`: `src/MotionManager.c` (one of three), `src/tu_00151020.c` (one of two), `src/tu_0015FB70.c`.
   A parked function there is worth one run with it volatile (unchecked).
 - A variants file whose head defines an inline with asm can score 100% through the definition alone: repeat the best version with `tools/check_fixes.py`.
+
+### Part H, continued - effect: func_001CB770 (MATCH)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_001CB770 | 0x1C0 | MATCH (was 61.8% with a pragma) | one counter for both loops, pointers per loop, the place of three assignments, declaration order apart from assignment order (about 640 versions in 5 runs; no pragma) |
+
+Fix file: `staging/fixes/effect__func_001CB770.c`: the prototypes of its three static callees and one macro go in with it, no data range, stays global
+(callers func_001C99C0 / func_001C9FE0 in the unit: a static candidate, not tried).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/effect__func_001CB770.c` -> MATCH, unit 162/162, data OK.
+
+Idioms:
+
+- `[regs]` / `[order]` two short loops with pointers stepped by hand -> the same counter variable for both (a second one costs about 11 points here), but
+  pointers of their own per loop, not the first loop's reused.
+- `[order]` `i = 1` of a loop is scheduled into the prologue and the pointers late (the original the other way round) -> the loop's constant source set
+  after the first group of stores, its target and `i` only in the `for`; sweep the *place* of each assignment (180 versions: 70.9% to 91.8%).
+- `[regs]` the last misses are three pointers of a loop in rotated registers while their `addiu`s are in the right order -> declare them without an
+  initialiser and permute the declarations, keep the assignments (declaration = register, assignment = place).
