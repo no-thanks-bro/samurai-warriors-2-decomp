@@ -236,7 +236,7 @@ MotionManager (the real-build lane stays out).
 - [x] Part B: func_0029B250 (PartsSugo6, 0x7C0).
 - [x] Part C: func_0029C7A0 (PartsSugo6, 0x8E0).
 - [x] Part D: func_002952B0 (PartsSugo6, 0x9F0).
-- [ ] Part E: func_00293B70 (PartsSugo6, 0xA20).
+- [x] Part E: func_00293B70 (PartsSugo6, 0xA20).
 - [ ] Part F: func_00174ED0 (MotionManager, 0x1AD0 - the unit's last untried function):
   models func_00174150, func_001718D0 and func_00173380 of the same unit, matched in
   study 308 (`docs/notes/batch308.md`, Parts A–C: a separate `int r` for each block, the

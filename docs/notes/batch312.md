@@ -267,3 +267,51 @@ func_0029A6F0, func_0029C020.
 ### For the next review
 
 - Nothing to decide. This file can be applied on its own or in a group with Part A's.
+
+## Part E
+
+### Summary
+
+func_00293B70 (PartsSugo6, 0xA20, 647 insns; never tried) written from the asm: **MATCH in the first
+run**. Fix file: `staging/fixes/PartsSugo6__func_00293B70.c`. It needs no edit outside the function.
+
+Checks, against the live `src/` and `include/`, then together with Parts A to D
+(`scratch_b312b/u/PartsSugo6.c` = the live unit with Part B's edits 1 and 2, `diff` checked):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_00293B70.c
+MATCH        staging/fixes/PartsSugo6__func_00293B70.c  647/647  head +12, desc +2 lines
+unit PartsSugo6: 80/80 MATCH, data OK
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b312b/u/PartsSugo6.c staging/fixes/PartsSugo6__func_002933F0.c staging/fixes/PartsSugo6__func_00293B70.c staging/fixes/PartsSugo6__func_002952B0.c staging/fixes/PartsSugo6__func_0029B250.c staging/fixes/PartsSugo6__func_0029C7A0.c
+fix files: 5   MATCH 5        (unit 84/84 MATCH; the dpmul warning is Part B's edit 3)
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x293B70 | 0xA20 | 1 round (4 versions, 2 of them MATCH) | MiniMap.c's `mn_scr` as an inline for the six drifting corners, the unit's packet macros written out |
+
+What it is: the board game's animated background: the current frame of the animated picture
+(PsWork.f6C, as func_00293030), image 1 of the pack at x, y (800 x 480), images 2 to 4 drifting with
+the vsync counter, and image 0 as a strip along the top.
+
+Edits outside the function: linkage only - static (its one caller is func_0029C7A0, same unit;
+`tools/refs.py`). Part C's prototype of it without `static` compiles after the static definition.
+
+### Forms (one line each, for `docs/guide/index.md`)
+
+- `[order]` `v.x -= a; v.y -= b;` between two uses of the vector: the original stores y first (the
+  scheduler's doing), the source has x first; written y first 99.4%, 5 instructions.
+- No difference between a local for the scaled y (`int sy = PS_SY(y)`) and PS_SY(y) in both vertices
+  here: both match.
+- Recognising it: `lq; sq` of a stack vector, + 1792.0 / + 1936.0, 65534.0 - z, `vftoi4.xyzw`, z >> 4
+  is `mn_scr` (MiniMap.c), also t260_scr (tu_00260250) and t1b5_scr (tu_001B5390).
+
+### Remaining in the unit
+
+`INCLUDE_ASM` once Parts A to E are applied: only the parked func_00298590, func_0029A6F0 and
+func_0029C020.
+
+### For the next review
+
+- Nothing to decide for this file; it can be applied in a group with Parts A and D.
+- The same inline now stands in four units under four names: it could move to a shared header once.
