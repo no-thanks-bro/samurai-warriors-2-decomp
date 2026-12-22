@@ -191,3 +191,19 @@ The first commit of func_001A6730's file lacked the `//== fix` line (NOT APPLIED
 ### For the next review (Part D)
 
 - func_001A1F20's data range is untested in the real build (see above).
+
+
+## Part E
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0031D9C0 | 0x31D9C0 | 0x290 | 1 (720 versions) | the icon's fields in locals, in two pairs: v / u before the RGBAQ word, h / w before the second UV word |
+
+Check: `tools/check_fixes.py staging/fixes/tu_0030BFF0__func_0031D9C0.c` -> MATCH 163/163, `unit tu_0030BFF0: 110/110 MATCH, data OK`.
+Edits outside the function: none (the icon table D_00398940 stays asm data).
+
+### Idioms (Part E)
+
+- `[order]` a sprite's packet words where the original loads two texel fields around the RGBAQ store and the other two behind the UV store -> the
+  fields in locals set in pairs right before the word that first needs each (`v = t[i].v; u = t[i].u; p[4] = ..; p[5] = ..; h = ..; w = ..; p[7] = ..`).
+  All four locals together, or only one pair, stay at 69-97%.
