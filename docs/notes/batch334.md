@@ -401,3 +401,45 @@ For the next review: nothing.
 | function | address | size | was | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001BF3A0 | 0x1BF3A0 | 0x1C0 | 91.0% | the not-selected arm: the colour in an int local first, the text pointer read after the four stores |
+| func_001FCB90 | 0x1FCB90 | 0x100 | 92.2% | the 0 / 1 flag as a compare value negated in place, the index read by its own statement before it |
+
+**Summary.** Both functions MATCH (0x2C0 bytes), two fix files; nothing in the build changed. With them the two units have no
+parked function left (tu_001B5390 44 of 44, StgTexture 51 of 51).
+
+### How they were found
+
+- func_001BF3A0: 72 versions in one run (the 24 orders of the four stores x where the pointer and the colour are read). Only the
+  colour in an int local with the late pointer reaches 100%, and of the 24 orders only the natural one (A4, A8, AC, B0) is a clean MATCH;
+  five other orders are MATCH* / LABELS. Batch 192 had tried the late pointer and the local colour, each alone.
+- func_001FCB90: the PCode stages of `regwhatif.py --keep` show the preset flag as r34 and the index as r42; the original colours the
+  flag first, so the flag needs the higher number. About 60 inline / declaration / const forms of the preset `r = 1; if (..) r = 0;`
+  and the pragma sweep all stayed at 92.2%: a declared variable with two definitions is always numbered at the head.
+
+### For the apply part
+
+- StgTexture: the `sed` line in the fix file's header removes the old "func_001FCB90: 92.2%" comment, which `check_fixes.py`
+  keeps (it does not affect the code). The head comment's "Parked attempts" sentence (lines 9-11) is stale once the file is in.
+- tu_001B5390: nothing outside the function; the head comment's "43 of 44 ... parked: func_001BF3A0" is stale.
+
+### New idioms
+
+- *[order] / [regs] One arm of an if: four stores of one value to separate globals, the original loads the pointer for the next call after
+  them and reuses one register for the `lui`s, ours loads it first or (read late) hoists all `lui`s*: the value into an int local first
+  **and** the pointer read after the stores; each alone does not match - func_001BF3A0 (91.0% to MATCH).
+- *[regs] A flag `li 1; bc1f; li 0`, then `sltu; xori; beqz`, with the flag and the array index of the compare swapped (a0 / a1)*: not a
+  preset flag but `b = x >= C; b = !b;` (written back into the same variable: that keeps the `sltu`; into a second variable the
+  `sltu` or the whole flag goes), and the index loaded by a statement the compiler cannot move into the compare
+  (`int k = SPR(volatile int, ofs);`, or a variable that already has another definition) - func_001FCB90 (92.2% to MATCH).
+- *A single-definition local is moved to its use, `const` or not*: `const int k = load; int r = 1; use(k)` gives `r` before the load in
+  `codegen_entry`; a volatile read or a second definition keeps the statement where it is written.
+
+### Leads for others (Part K)
+
+- Any parked function with a materialised 0 / 1 flag whose register is swapped with an operand of its own compare: the
+  compare as a value with `b = !b;`, and the operand read in its own statement. It is the open class "a preset 0 / 1 flag" of guide section 8.
+
+### Check (Part K)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001B5390__func_001BF3A0.c` -> `MATCH 111/111`, `unit tu_001B5390: 44/44 MATCH, data OK`.
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/StgTexture__func_001FCB90.c` -> `MATCH 64/64`, `unit StgTexture: 51/51 MATCH, data OK`.
+For the next review: guide section 8 lists "a preset 0 / 1 flag" as an open class with no fix; it has one now.
