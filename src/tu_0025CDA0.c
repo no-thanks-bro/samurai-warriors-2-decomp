@@ -181,7 +181,7 @@ void func_00217D00(T25CEl *e, T25CImg *img, u64 col, f32 x, f32 y);  /* tu_00217
 void func_0034B2C0(void);                               /* tu_0034A6A0 */
 
 /* ---- this unit (asm here) ---- */
-void func_0025D030(Chara *c, f32 a);                    /* parked; called by func_0025D480 */
+static void func_0025D030(Chara *c, f32 a);                    /* parked; called by func_0025D480 */
 static int func_0025D480(Chara *a, Chara *b);                  /* called by func_0025F040 */
 
 #define T25C_SPR_PKT SPR(u32 *, 0x158)
@@ -294,8 +294,33 @@ static f32 func_0025CFE0(Chara *c) {
 }
 
 /* turn c to the direction a, about its partner point f90 */
-/* func_0025D030: NON-MATCHING (95.5% (FPU colouring of the rotation; needs opt_common_subs off)), best attempt in nonmatching/tu_0025CDA0/func_0025D030.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D030);
+//@ func_0025D030 0x25d030
+static void func_0025D030(Chara *c, f32 a) {
+    f32 d, px, x, z, pz, s, co, dx, dz;
+    d = a - c->f50.y;
+    c->m.f58 = wrap_h(a);
+    t25c_b9C_0(c, 0);
+    a = wrap_h(a);
+    c->f50.y = a;
+    pz = c->f90.z;
+    px = c->f90.x;
+    x = c->f40.x;
+    z = c->f40.z;
+    s = vu0Micro00(wrap_h(d));
+    co = vu0Micro10(wrap_h(d));
+    dx = x - px;
+    dz = z - pz;
+    c->f40.x = co * dx + s * dz;
+    c->f40.z = co * dz - s * dx;
+    c->f40.x += px;
+    c->f40.z += pz;
+    T25C_GND(c)->pos = &c->f90;
+    func_001FA780(T25C_GND(c));
+    c->f40.y = T25C_GND(c)->y;
+    c->f90.y = c->f40.y + c->f80.y;
+    vu0CopyVector(&c->fB0, &c->f90);
+    vu0CopyVector(&c->fA0, &c->f40);
+}
 
 /* how free the view from a to b is: 1..32 at random, +100000 when the ray hits, +100000
    when the ground on the way rises more than 50 above a's; returned as -1 - that */
@@ -892,8 +917,40 @@ int func_0025E8B0(T25CScene *s) {
 void func_0025ED60(T25CScene *s) {
 }
 
-/* func_0025ED70: NON-MATCHING (58.0% (MWCC keeps the 2-trip 8-float save loop rolled)), best attempt in nonmatching/tu_0025CDA0/func_0025ED70.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025ED70);
+/* save camera i (its elements as arguments / through pointer locals: the two give other code) */
+static inline void t25c_save_n(int i) {
+    t25c_save(&D_005BDC20[i], &T25C_CAM[i]);
+}
+static inline void t25c_save_p(int i) {
+    T25CCam *c = &T25C_CAM[i];
+    T25CKey *k = &D_005BDC20[i];
+    t25c_save(k, c);
+}
+
+/* mode 2 start: cameras 0 and 1 saved, the two characters' headings kept, both moving elements
+   begun */
+//@ func_0025ED70 0x25ed70
+void func_0025ED70(T25CScene *s) {
+    func_0025DE90(s);
+    func_0034B2C0();
+    t25c_save(&D_005BDC20[0], &T25C_CAM[0]);
+    s->tend = 500.0f;
+    s->f20 = 8;
+    func_00179EC0((MmCam *)func_0025CDA0(0));
+    func_00179EC0((MmCam *)func_0025CDA0(1));
+    t25c_save_n(0);
+    t25c_save_p(1);
+    s->f34 = s->p28->f50.y;
+    s->f38 = s->p2C->f50.y;
+    s->f3C = 0;
+    s->f40 = 0;
+    s->f04 = 0;
+    /* the index read back from s->f04 right after its store */
+    func_00217AE0(&s->e[0], &D_0036C750[s->f04], D_0036C790[s->f04]);
+    s->f04 = 1;
+    func_00217AE0(&s->e[1], &D_0036C750[s->f04], D_0036C790[s->f04]);
+    D_0039C564 = 1;
+}
 
 //@ func_0025EFB0 0x25efb0
 void func_0025EFB0(T25CScene *s) {

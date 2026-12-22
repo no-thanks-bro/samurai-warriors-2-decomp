@@ -9,8 +9,8 @@
    tail: func_0031DC50 draws icon 0x3F6D of the same pack the windows use, with the same sprite
    form (T315_PX / PY / SY).
    .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398B80 (0x398940-0x398B80: the icon table
-   D_00398940 of func_0031D9C0, asm data while it is asm), .sdata 0x39C290-0x39C2A0, .bss
-   0x5EC590-0x5EC5DC (map). 109 of 111 functions are C (func_00315430 and func_0031D9C0 parked).
+   D_00398940 of func_0031D9C0, still asm data), .sdata 0x39C290-0x39C2A0, .bss
+   0x5EC590-0x5EC5DC (map). 110 of 111 functions are C (func_00315430 parked).
 
    Data from C (batch 213): the .rodata 0x398410-0x3986B0 - the ten jump tables of func_00310510
    .. 0x311CD0, the glyph table D_003985F0 and the four short strings (defined above
@@ -3370,9 +3370,36 @@ static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k
 
 /* the sprite words of icon i of the table D_00398940 (36 records of 16 bytes: u, v, w, h in
    texels) at x, y, z with alpha a (asm; its only caller is func_0031DC50) */
-void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a);
-/* func_0031D9C0: NON-MATCHING (84.7%, the order of the p[4] / p[5] stores against the icon loads), best attempt in nonmatching/tu_0030BFF0/func_0031D9C0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0031D9C0);
+static void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a);
+/* an icon of the image: texel rectangle (u, v) - (u + w, v + h) */
+typedef struct {
+    int u;              /* 0x0 */
+    int v;              /* 0x4 */
+    int w;              /* 0x8 */
+    int h;              /* 0xC */
+} T31DIcon; /* 0x10 */
+extern const T31DIcon D_00398940[];  /* .rodata 0x398940-0x398B80, 36 icons */
+
+/* the sprite words of icon i of the icon table (texel rectangle, screen corners at x, y, depth
+   z, alpha a) */
+//@ func_0031D9C0 0x31d9c0
+static void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a)
+{
+    int u;
+    int v;
+    int w;
+    int h;
+    p[3] = func_00107040(D_004E3078[0], 0x3F6D);
+    v = D_00398940[i].v;
+    u = D_00398940[i].u;
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a & 0xFF, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+    h = D_00398940[i].h;
+    w = D_00398940[i].w;
+    p[7] = SCE_GS_SET_UV((w + u) << 4 | 8, (h + v) << 4 | 8);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(w + x), T315_PY(T315_SY(h) + T315_SY(y)), 0xFFFE - z);
+}
 
 /* icon i of the pack image 0x3F6D (pack handle D_004E3078, as the windows above) as a sprite at
    x, y, z, alpha a, packet list k (called by nine units) */

@@ -4,9 +4,8 @@
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
    docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 47 of 51 functions MATCH (the last one func_002D5580, batch 307); the four left are
-   parked in nonmatching/ScenePreBattle/ (func_002CF4C0, func_002D0970, func_002D1A40,
-   func_002D9EA0). In batch 81 every C function was global except func_002D2CF0
+   Status: 50 of 51 functions MATCH; func_002D1A40 is parked in nonmatching/ScenePreBattle/.
+   In batch 81 every C function was global except func_002D2CF0
    (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
    register across the call); outside callers: StatePreBattle (asm) for most
    (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
@@ -746,8 +745,74 @@ void func_002CEF70(PbTeam *t)
     }
 }
 
-/* func_002CF4C0: NON-MATCHING (66.8% (s-register colouring)), best attempt in nonmatching/ScenePreBattle/func_002CF4C0.c */
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CF4C0);
+/* unit i of group g */
+#define PB_UNIT(g, i) (func_0018BC80(g, i, &idx, &v), (PbUnit *)&D_004E5BE0.unit[idx])
+/* u at the end of the list (cnt entries) unless it is in it; j = the function's search counter */
+#define PB_ADD(list, cnt, u)                                                            \
+    {                                                                                   \
+        u8 n = cnt;                                                                     \
+        for (j = 0; j < n; j++) {                                                       \
+            if (list[j] == u) {                                                         \
+                break;                                                                  \
+            }                                                                           \
+        }                                                                               \
+        if (j == n) {                                                                   \
+            list[n] = u;                                                                \
+            cnt++;                                                                      \
+        }                                                                               \
+    }
+
+/* fills the two unit lists of a PbSide from the two unit groups: kind 0 into f180, kinds 1 and 2
+   into f198, no unit twice */
+//@ func_002CF4C0 0x2cf4c0
+void func_002CF4C0(PbSide *s)
+{
+    u32 i;
+    u32 j;
+    u32 k;
+    u8 n0;
+    u8 n1;
+    int idx;
+    QVec v;
+    PbGrp *const g0 = D_004C91F0;
+    PbGrp *const g1 = g0 + 1;
+    s->f1B0 = g0->msg;
+    s->f1B4 = g1->msg;
+    n0 = g0->n;
+    n1 = g1->n;
+    for (i = 0; i < 6; i++) {
+        s->f180[i] = 0;
+        s->f198[i] = 0;
+    }
+    s->n1B8 = 0;
+    for (i = 0; i < n0; i++) {
+        PbUnit *u = PB_UNIT(g0, i);
+        if (u != NULL && u->f79 == 0) {
+            PB_ADD(s->f180, s->n1B8, u)
+        }
+    }
+    for (i = 0; i < n1; i++) {
+        PbUnit *u = PB_UNIT(g1, i);
+        if (u != NULL && u->f79 == 0) {
+            PB_ADD(s->f180, s->n1B8, u)
+        }
+    }
+    s->n1B9 = 0;
+    for (k = 1; k < 3; k++) {
+        for (i = 0; i < n0; i++) {
+            PbUnit *u = PB_UNIT(g0, i);
+            if (u != NULL && k == u->f79) {
+                PB_ADD(s->f198, s->n1B9, u)
+            }
+        }
+        for (i = 0; i < n1; i++) {
+            PbUnit *u = PB_UNIT(g1, i);
+            if (u != NULL && k == u->f79) {
+                PB_ADD(s->f198, s->n1B9, u)
+            }
+        }
+    }
+}
 
 /* the stage's list of up to 8 ids (< 0x38; id 4 only while D_004E2FC3 is clear) */
 //@ func_002CF860 0x2cf860
@@ -952,7 +1017,69 @@ void func_002D0070(int x, int y, int k)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D0970);
+typedef struct { int v[3]; } PbI3;
+extern int D_0036D220[];        /* .data template: the name colours of the three kinds */
+typedef struct { u8 pad0[0x18]; u8 *width; } PbFont;
+extern PbFont D_00361E70;       /* cmnparts.c CpFont (its 0x18 = D_00361E88, the glyph widths) */
+extern u8 D_004E2FBE[];         /* .bss: the name id of each kind */
+static inline int pb_namew(PbFont *f, int id)
+{
+    int w;
+    if (id + 0x297 >= 0x2C8) {
+        w = 0;
+    } else {
+        w = 16.0f * f->width[id + 0x297] / 20.0f;
+    }
+    return w;
+}
+#define PB_NW(i) pb_namew(f, D_004E2FBE[t->f461[i]])
+#define PB_NAME(i, nx) func_001B0C70(D_004E2FBE[t->f461[i]], nx, y, z, k, col.v[t->f461[i]], 5, 0x80, 16.0f, 16.0f)
+#define PB_SPR(x0)                                                                      \
+    p = func_00105980(4, 0);                                                            \
+    p[3] = func_00107040(D_004E3078[0], 0x3F57);                                        \
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, 0x3F800000);                      \
+    p[5] = SCE_GS_SET_UV(0x908, 0x788);                                                 \
+    p[7] = SCE_GS_SET_UV(0xA78, 0x8F8);                                                 \
+    p[6] = SCE_GS_SET_XYZ(PB_X(x0), PB_Y(PB_SY(y - 5)), 0xFFFE - z);                    \
+    p[8] = SCE_GS_SET_XYZ(PB_X((x0) + 0x18), PB_Y(PB_SY(y + 0x13)), 0xFFFE - z);        \
+    func_00105A20(p, k);
+
+#pragma push
+#pragma opt_dead_assignments off
+#pragma opt_pulloutconstants off
+/* a team's name row: one name centred at x, two names with a sprite between them, or three names
+   with two sprites */
+//@ func_002D0970 0x2d0970
+void func_002D0970(int x, int y, int z, int k, u8 a, PbTeam *t)
+{
+    PbI3 col = *(PbI3 *)D_0036D220;
+    u64 *p;
+    int x1;
+    int x0;
+    PbFont *f = &D_00361E70;
+    int xa;
+    int xb;
+
+    if (t->f460 == 1) {
+        int n = t->f461[0];
+        func_001B0C70(D_004E2FBE[n], x - pb_namew(f, D_004E2FBE[n]) / 2, y, z, k, col.v[n], 5, 0x80, 16.0f, 16.0f);
+    } else if (t->f460 == 2) {
+        PB_SPR(x - 0xC);
+        func_001B0D90(D_004E2FBE[t->f461[0]], x - 0x14, y, z, k, col.v[t->f461[0]], 5, 0x80, 16.0f, 16.0f);
+        PB_NAME(1, x + 0x14);
+    } else if (t->f460 == 3) {
+        x0 = x - (PB_NW(0) + 0x50 + PB_NW(1) + PB_NW(2)) / 2;
+        xa = x0 + PB_NW(0) + 8;
+        x1 = xa + 0x20;
+        xb = x1 + PB_NW(1) + 8;
+        PB_SPR(xa);
+        PB_SPR(xb);
+        PB_NAME(0, x0);
+        PB_NAME(1, x1);
+        PB_NAME(2, xb + 0x20);
+    }
+}
+#pragma pop
 
 /* the header panel: the window (or, in game mode 2, func_0031B040), with n > 0 the round title
    (pack image 0x50 / n + 0x4B / n + 0x4A), and with flag 2 the icon j of the shared table
@@ -2382,8 +2509,60 @@ static void func_002D9DA0(int x, int y, int z, int w, int h, int k, u8 a, u8 sel
 
 /* player p's character list: the records slide in one per two frames (W.list), the selected
    one (fC4) and the cursor cur marked, then the cursor's record, then (b != 0xFF) the menu */
-/* func_002D9EA0: NON-MATCHING (92.3% (tail register colouring)), best attempt in nonmatching/ScenePreBattle/func_002D9EA0.c */
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D9EA0);
+//@ func_002D9EA0 0x2d9ea0
+void func_002D9EA0(CpBuf *pk, void **tb, u8 cur, u8 b, int p)
+{
+    GsPlayer *pl = &PGS->pl[p];
+    u8 a;
+    s16 r[4];
+    PbItem it;
+    int ch;
+    u8 sel;
+    u8 n;
+    u32 cnt;
+    u8 m;
+    int i;
+    int d;
+    int c;
+    W.done = 0;
+    ch = pl->chara;
+    sel = PGS->chara[ch].fC4;
+    for (n = 0; n < 8; n++) {
+        it = *(PbItem *)(n * 0x13 + (u32)&PGS->chara[ch] + 0x2C);
+        if (it.id > 0x7E) {
+            break;
+        }
+    }
+    cnt = W.cnt;
+    m = cnt >> 1;
+    if (m < n) {
+        W.cnt = cnt + 1;
+    }
+    for (i = 0; i < m; i++) {
+        it = PGS->chara[pl->chara].f2C[i];
+        if (it.id > 0x7E) {
+            break;
+        }
+        {
+            int b1 = i == cur;
+            int b0 = i == sel;
+            d = !func_001B4EF0(&W.list[i], r, &a, 0, 1.0f);
+            W.done = d || W.done;
+            func_003165C0(pk, tb, r[0], r[1], 0xF0, 0x18, 0, &it, b0, b1);
+        }
+    }
+    d = !func_001B4EF0(PL(24), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    ch = pl->chara;
+    c = cur;
+    it = PGS->chara[ch].f2C[c];
+    func_00316A80(pk, tb, r[0], r[1], 0, &it, c == sel);
+    if (b != 0xFF) {
+        d = !func_001B4EF0(PL(13), r, &a, 0, 1.0f);
+        W.done = d || W.done;
+        func_002D9DA0(r[0], r[1], 0, r[2], r[3], 0, a, b, d);
+    }
+}
 
 //@ func_002DA280 0x2da280
 void func_002DA280(int ch, u8 side)

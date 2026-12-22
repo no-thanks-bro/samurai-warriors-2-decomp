@@ -23,7 +23,7 @@ Old section numbers (`guide §N`, `section N` in notes, tools and this text) poi
 | `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h`, `saveload.h`, `Field.h`, `StateConfig.h`, `tu_00161620.h`, `RelayCamera.h` | each of these units' functions / variables that other C units use |
 | `include/Stage.h` | Stage.c's functions other units call |
 | `include/types.h` | shared types whose owner is unknown or asm: `Chara` (+ `Mov`, `Act`, `Atk`), `GameState` (+ `f44C0` = D_004E2F70) / `GameChara` / `GcItem` (`D_004DEAB0`), `Unit88` / `Rec6C` / `Big4E5BE0`, `QVec`, `Obj70`, `StageHdr`, `TexInfo`, the pads (`pad_ok` ...), many prototypes; includes tu_00100DE0.h, tu_0019D020.h, tu_00103060.h |
-| `include/Field.h` | stage cell types `FldQ` / `FldBits` / `FldInfo` / `FldCell`, `fld_cell` / `fld_rec` |
+| `include/Field.h` | stage cell types `FldQ` / `FldBits` / `FldInfo` / `FldCell`, `fld_cell` / `fld_cell_u8` / `fld_rec` |
 | `include/tu_0018C480.h` | cell helpers (direction, distance) |
 | `include/tu_001DB650.h` | battle unit group functions (`Rec6C *`) |
 | `include/tu_001D5740.h` | battle helpers on `Chara *`, `func_001D83F0` |
@@ -141,7 +141,7 @@ declarations several units share whose owner is unknown or still asm: `PackHeade
 
 ### `include/Field.h`
 
-(batch 95; also the older rows above) Field.c's stage cell types `FldQ` / `FldBits` / `FldInfo` (0x40; `f18[5]` from tu_0021DBE0) / `FldCell` (0x80), the inlines `fld_cell(h, c)` / `fld_rec(h, k)` and `u16 func_0018F9E0(StageHdr *, FldQ *)`, moved from Field.c (tu_0021DBE0.c had copies); Field.h now includes `types.h` (StageHdr). Batch 103 (tu_00236970.c includes it): `FldInfo.f1D` (u8, number of 16-byte entries at the cell's f4; was `pad1D`) and `FldCell.f20[11][8]` (per neighbour test k of D_0037C460 the minimum byte per entry; was part of `pad20`). Batch 111 (tu_00300360.c includes it): `void func_0018EE10(void)`, `void func_0018F2C0(u8 *c, int on)`. Batch 113: `int func_0018FB60(u8 *c, int a1, int a2)` (tu_00236970 0x239920)
+(batch 95; also the older rows above) Field.c's stage cell types `FldQ` / `FldBits` / `FldInfo` (0x40; `f18[5]` from tu_0021DBE0) / `FldCell` (0x80), the inlines `fld_cell(h, c)` / `fld_cell_u8(h, c)` (batch 313, from tu_00236970.c: the bytes cast through int) / `fld_rec(h, k)` and `u16 func_0018F9E0(StageHdr *, FldQ *)`, moved from Field.c (tu_0021DBE0.c had copies); Field.h now includes `types.h` (StageHdr). Batch 103 (tu_00236970.c includes it): `FldInfo.f1D` (u8, number of 16-byte entries at the cell's f4; was `pad1D`) and `FldCell.f20[11][8]` (per neighbour test k of D_0037C460 the minimum byte per entry; was part of `pad20`). Batch 111 (tu_00300360.c includes it): `void func_0018EE10(void)`, `void func_0018F2C0(u8 *c, int on)`. Batch 113: `int func_0018FB60(u8 *c, int a1, int a2)` (tu_00236970 0x239920)
 
 ### `include/tu_0018C480.h`
 

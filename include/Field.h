@@ -86,6 +86,17 @@ static inline FldCell *fld_cell(StageHdr *h, u8 *c)
     return ((FldCell **)h->f4)[c[1] * 32 + c[0]];
 }
 
+/* fld_cell with each byte cast from int, which keeps the `andi 0xFF` of a byte that an earlier block
+   loaded (tu_00190780.c, tu_00236970.c); func_0018F0F0 and func_00190220 of Field.c need the form above */
+static inline FldCell *fld_cell_u8(StageHdr *h, u8 *c)
+{
+    if (c == NULL || (int)(u8)(int)c[0] < 0 || (int)(u8)(int)c[0] >= 0x20 ||
+        (int)(u8)(int)c[1] < 0 || (int)(u8)(int)c[1] >= 0x20) {
+        return NULL;
+    }
+    return ((FldCell **)h->f4)[(u8)(int)c[1] * 32 + (u8)(int)c[0]];
+}
+
 /* record k of h->f50 */
 static inline FldCell *fld_rec(StageHdr *h, u8 k)
 {

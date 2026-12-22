@@ -40,6 +40,10 @@ One section per part. What made each function match is in the notes of the study
 | 9 | func_0018D230, func_0018D840 (Field; the unit is all C) | study 330 Part E | head comment |
 | 9 | func_002A8F10, func_002A9000, func_002A90F0, func_002A91E0 (static), func_002A9360 (SceneTitle; the unit is all C) | study 328 Part D | the LZ header's size word is u32; head comment |
 | 9 | func_00199510 (tu_00197AB0, static; the unit is all C) | study 332 Part F | head comment |
+| 10 | func_002CF4C0, func_002D0970, func_002D9EA0 (ScenePreBattle) | study 324 Part F | head comment |
+| 10 | func_001909B0, func_00190B60 (tu_00190780; the unit is all C) | study 334 Part I | the inline fld_cell_u8 moved from tu_00236970.c to Field.h (both units use it) |
+| 10 | func_0025D030, func_0025ED70 (tu_0025CDA0) | study 330 Part F | func_0025D030 static |
+| 10 | func_0031D9C0 (tu_0030BFF0) | study 326 Part E | static; head comment |
 
 `staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
 

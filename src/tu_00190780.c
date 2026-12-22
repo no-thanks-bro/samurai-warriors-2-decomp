@@ -101,8 +101,26 @@ int func_00190910(QVec *pos, int k) {
     return func_00190890(c, k);
 }
 
-/* func_001909B0: NON-MATCHING (90.5%, one missing andi: the inner x zero-extended again before fld_cell), best attempt in nonmatching/tu_00190780/func_001909B0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00190780", func_001909B0);
+/* sets (on) or clears the flag bits `mask` in f10 of every cell of the rectangle a..b; clearing
+   ors the record's default flags back */
+//@ func_001909B0 0x1909b0
+void func_001909B0(u8 *a, u8 *b, u32 mask, int on) {
+    u8 c[2];
+    FldCell *e;
+    for (c[1] = a[1]; c[1] <= b[1]; c[1]++) {
+        for (c[0] = a[0]; c[0] <= b[0]; c[0]++) {
+            e = fld_cell_u8(D_0039C4E8, c);
+            if (e != NULL) {
+                if (on) {
+                    e->f10 |= mask;
+                } else {
+                    e->f10 &= ~mask;
+                    e->f10 |= e->f0->f0;
+                }
+            }
+        }
+    }
+}
 
 //@ func_00190AE0 0x190ae0
 int func_00190AE0(u8 *c, u8 k) {
@@ -113,8 +131,25 @@ int func_00190AE0(u8 *c, u8 k) {
     return ((u8 *)e + k)[0x14];
 }
 
-/* func_00190B60: NON-MATCHING (82.9%, the same missing andi as func_001909B0), best attempt in nonmatching/tu_00190780/func_00190B60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00190780", func_00190B60);
+/* sets (on) or clears the bits `bits` in byte f14[k] of every cell of the rectangle a..b */
+//@ func_00190B60 0x190b60
+void func_00190B60(u8 *a, u8 *b, u8 k, int bits, int on) {
+    StageHdr *h = D_0039C4E8;
+    u8 c[2];
+    FldCell *e;
+    for (c[1] = a[1]; c[1] <= b[1]; c[1]++) {
+        for (c[0] = a[0]; c[0] <= b[0]; c[0]++) {
+            e = fld_cell_u8(h, c);
+            if (e != NULL) {
+                if (on) {
+                    e->f14[k] |= (u8)bits;
+                } else {
+                    e->f14[k] &= (u8)~(u8)bits;
+                }
+            }
+        }
+    }
+}
 
 /* the unit's enum (a loop counter of this type keeps its constant-init guard) */
 typedef enum { T190_K0 } T190K;

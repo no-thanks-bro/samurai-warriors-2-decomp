@@ -930,16 +930,6 @@ void func_00238470(StageHdr *h)
     }
 }
 
-/* fld_cell (Field.h) with the bytes cast from int */
-static inline FldCell *fld_cell_u8(StageHdr *h, u8 *c)
-{
-    if (c == NULL || (int)(u8)(int)c[0] < 0 || (int)(u8)(int)c[0] >= 0x20 ||
-        (int)(u8)(int)c[1] < 0 || (int)(u8)(int)c[1] >= 0x20) {
-        return NULL;
-    }
-    return ((FldCell **)h->f4)[(u8)(int)c[1] * 32 + (u8)(int)c[0]];
-}
-
 /* sets the bit of every stage record whose cell lies in the box around the cells a */
 //@ func_002384D0 0x2384d0
 void func_002384D0(StageHdr *h, u8 *a, u8 *b)
