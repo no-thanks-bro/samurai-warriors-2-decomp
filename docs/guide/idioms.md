@@ -8018,3 +8018,9 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   gives one `lui` per member (97.8%; func_00299650, study 308).
 - *[regs] a 0 / 1 flag in s1 below two ints in s2 / s3*: declare the ints before `int moved = 0;`
   (98.1% the other way round; func_00299650, study 308).
+- *[calls] `jal` to one of our own small inlines (`t27_on`) in a large function*: the inlines are four
+  deep; take the outermost one out and write its test in the function (`int j = CUR; if (!human(j))
+  { trig = 0; } else { trig = oktrig(pl[j].f04); }`; as a ternary 99.8%; func_0027CBB0: 96.9% -> MATCH).
+- *[flow] a float compare built as 0 / 1 (`c.lt.s; bc1t; nop; b; li v0, 1; daddu v0, zero`, then
+  `beqz`)*: an int local set in if / else, `if (!(K < d)) { near = 1; } else { near = 0; }`; every
+  ternary or inline form folds to `bc1; li; xori` (func_0027CBB0).

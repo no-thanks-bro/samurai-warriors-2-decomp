@@ -7,7 +7,7 @@
    func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
    D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
    Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
-   func_0027DF30 C.
+   func_0027DF30 C; Part C: func_0027CBB0 C.
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -111,9 +111,10 @@ typedef struct {
     u8 pad00[0x170];
     QVec f170;          /* 0x170 */
     QVec f180;          /* 0x180 */
-    u8 pad190[0x1B0 - 0x190];
+    QVec f190;          /* 0x190 */
+    u8 pad1A0[0x10];
     QVec pos;           /* 0x1B0 */
-    u8 pad1C0[0x10];
+    QVec f1C0;          /* 0x1C0 */
     int f1D0;           /* 0x1D0 */
     int f1D4;           /* 0x1D4: nonzero = drawn */
 } T27ObjA;
@@ -380,7 +381,11 @@ static inline int t27_square(int j) {
 /* the camera work block of PartsSugo6.c (PsSub at D_005C1310 = PsWork + 0x80): its f260 is
    D_005C1570, the square the camera follows */
 typedef struct {
-    u8 pad[0x260];
+    u8 pad[0x1D0];
+    QVec eye;           /* 0x1D0 */
+    u8 pad1E0[0x240 - 0x1E0];
+    QVec at;            /* 0x240 = D_005C1550 */
+    u8 pad250[0x10];
     int f260;           /* 0x260 = D_005C1570 */
 } T27Ps;
 extern T27Ps D_005C1310;
@@ -535,7 +540,222 @@ void func_0027C110(int a0) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027CBB0);
+extern u8 D_005C181A[];             /* .bss, the work block + 0x58A: the first die's steps */
+extern u8 D_005C181B[0x10];         /* .bss, the work block + 0x58B: the second die's steps */
+void func_002E7280(int i, int id, QVec *ofs);   /* ModelSugo6.c */
+/* the pads, read through a pointer: each test loads the address again (PartsSugo6.c's psp_ok).
+   Four inlines deep the compiler stops expanding, so func_0027CBB0 tests the player itself */
+#define T27_PAD ((Pad68 *)(u8 *)D_0043FA00)
+static inline int t27_on(int k) {
+    if (!(T27_PAD[k].f64 & 1)) {
+        return 0;
+    }
+    return 1;
+}
+static inline int t27_ok(int k) {
+    if (!t27_on(k)) {
+        return 0;
+    }
+    if ((T27_PAD[k].f65 & 1) == 1) {
+        return 1;
+    }
+    return 0;
+}
+static inline u16 t27_oktrig(int k) {
+    if (!t27_ok(k)) {
+        return 0;
+    }
+    return D_0043FA00[k].trig;
+}
+/* player j is a human player, as an int 0 / 1 (PartsSugo6.c's ps_human) */
+static inline int t27_human(int j) {
+    return SG_GAME->pl[j].f24.b1 == 0 ? 0 : 1;
+}
+/* a die is put at pos (its velocity cleared) / turned to ang (its spin cleared), and stands still */
+#define T27_DIE_STOP(o) \
+    (o)->f180.x = 0.0f; \
+    (o)->f180.y = 0.0f; \
+    (o)->f180.z = 0.0f; \
+    (o)->f180.w = 0.0f; \
+    (o)->f1D0 = 0
+#define T27_DIE_NOSPIN(o) \
+    (o)->f190.x = 0.0f; \
+    (o)->f190.y = 0.0f; \
+    (o)->f190.z = 0.0f; \
+    (o)->f190.w = 0.0f; \
+    (o)->f1D0 = 0
+/* the throw of the two dice on square sq: they circle over it until the player's button (k = 1, a
+   computer player: a timer), fly off, and the numbers are read when both lie still; 1 = done */
+//@ func_0027CBB0 0x27cbb0
+int func_0027CBB0(int sq, int k) {
+    QVec p;
+    QVec d0;
+    QVec d1;
+    QVec ang;
+    QVec v;
+    QVec diff;
+    QVec p0;
+    QVec p1;
+    T27ObjA *o;
+    f32 a;
+    f32 b;
+    int near;
+    int trig;
+    int j = T27_CUR;
+    if (!t27_human(j)) {
+        trig = 0;
+    } else {
+        trig = t27_oktrig(T27_GAME->pl[j].f04);
+    }
+    switch (D_005BE12C[0]) {
+    case 0:
+        if (sq < 0x50) {
+            D_005C1570[0] = sq;
+        }
+        t27_cellpos(&v, sq);
+        vu0CopyVector(&D_005C1550, &v);
+        t27_cellpos(&p, sq);
+        o = D_005C5C30.a[0];
+        vu0CopyVector(&o->f170, &p);
+        T27_DIE_STOP(o);
+        o = D_005C5C30.a[1];
+        vu0CopyVector(&o->f170, &p);
+        T27_DIE_STOP(o);
+        o = D_005C5C30.a[0];
+        vu0CopyVector(&o->pos, &p);
+        T27_DIE_STOP(o);
+        o = D_005C5C30.a[1];
+        vu0CopyVector(&o->pos, &p);
+        T27_DIE_STOP(o);
+        D_005C181A[0] = 0;
+        D_005C181B[0] = 0;
+        D_005BE12C[0]++;
+        if (k) {
+            D_005BE128[0] = t27_roll(30) + 40;
+        }
+        break;
+    case 1:
+        a = 3.1415927f - 6.2831855f * (f32)((u32)func_00102090() % 60) / 60.0f;
+        b = 3.1415927f - 6.2831855f * (f32)((u32)(func_00102090() + 30) % 60) / 60.0f;
+        t27_cellpos(&p, sq);
+        d0.x = vu0Micro10(a);
+        d0.y = 0.0f;
+        d0.z = vu0Micro00(a);
+        d0.w = 0.0f;
+        p.x += 100.0f * d0.z;
+        p.y = -50.0f;
+        p.z += 100.0f * d0.x;
+        p.w = 1.0f;
+        o = D_005C5C30.a[0];
+        vu0CopyVector(&o->pos, &p);
+        T27_DIE_STOP(o);
+        t27_cellpos(&p, sq);
+        d1.x = vu0Micro00(a);
+        d1.y = 0.0f;
+        d1.z = vu0Micro10(a);
+        d1.w = 0.0f;
+        p.x += 100.0f * d1.z;
+        p.y = -50.0f;
+        p.z += 100.0f * d1.x;
+        p.w = 1.0f;
+        o = D_005C5C30.a[1];
+        vu0CopyVector(&o->pos, &p);
+        T27_DIE_STOP(o);
+        ang.x = a;
+        ang.y = 0.0f;
+        ang.z = b;
+        ang.w = 0.0f;
+        o = D_005C5C30.a[0];
+        vu0CopyVector(&o->f1C0, &ang);
+        T27_DIE_NOSPIN(o);
+        o = D_005C5C30.a[1];
+        vu0CopyVector(&o->f1C0, &ang);
+        T27_DIE_NOSPIN(o);
+        if ((func_00102090() & 3) == 0) {
+            func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        {
+            T27Ps *ps = &D_005C1310;
+            QVec *eye = &ps->eye;
+            QVec *at = &ps->at;
+            QVec *pd = &diff;
+            vu0SubVector(pd, at, eye);
+        }
+        if (!(3600.0f < vu0Distance2(&diff, (void *)0x700000C0))) {
+            near = 1;
+        } else {
+            near = 0;
+        }
+        if (near) {
+            if (k) {
+                trig = 0;
+                if (D_005BE128[0] > 0) {
+                    D_005BE128[0]--;
+                    if (D_005BE128[0] == 0) {
+                        trig |= 0x40;
+                    }
+                }
+            }
+            if (trig & 0x40) {
+                func_002E7280(0, 0x54, NULL);
+                if (D_005C5C30.a[1]->f1D4) {
+                    func_002E7280(1, 0x54, NULL);
+                }
+                func_00244890(0x203, 0, 0x2CDC, 0x2CDC, 0x1000);
+                d0.x *= -80.0f;
+                d0.y = -50.0f - (f32)t27_roll(30);
+                d0.z *= 80.0f;
+                o = D_005C5C30.a[0];
+                vu0AddVector(&o->f180, &o->f180, &d0);
+                o->f1D0 = 1;
+                d1.x *= -80.0f;
+                d1.y = -50.0f - (f32)t27_roll(30);
+                d1.z *= 80.0f;
+                o = D_005C5C30.a[1];
+                vu0AddVector(&o->f180, &o->f180, &d1);
+                o->f1D0 = 1;
+                d0.x = 0.1f * (f32)t27_roll(10);
+                d0.y = 0.1f * (f32)t27_roll(10);
+                d0.z = 0.1f * (f32)t27_roll(10);
+                o = D_005C5C30.a[0];
+                vu0AddVector(&o->f190, &o->f190, &d0);
+                d1.x = 0.1f * (f32)t27_roll(10);
+                d1.y = 0.1f * (f32)t27_roll(10);
+                d1.z = 0.1f * (f32)t27_roll(10);
+                o = D_005C5C30.a[1];
+                vu0AddVector(&o->f190, &o->f190, &d1);
+                D_005BE12C[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (D_005C5C30.a[0]->f1D0 == 0 && D_005C5C30.a[1]->f1D0 == 0) {
+            t27_look(sq);
+            t27_cellpos(&p0, sq);
+            p0.x += 100.0f;
+            p0.y -= 100.0f;
+            o = D_005C5C30.a[0];
+            vu0CopyVector(&o->pos, &p0);
+            T27_DIE_STOP(o);
+            t27_look(sq);
+            t27_cellpos(&p1, sq);
+            p1.x -= 100.0f;
+            p1.y -= 100.0f;
+            o = D_005C5C30.a[1];
+            vu0CopyVector(&o->pos, &p1);
+            T27_DIE_STOP(o);
+            D_005C181A[0] = func_002E6F10(0);
+            D_005C181B[0] = func_002E6F10(1);
+            D_005BE12C[0]++;
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 3) {
+        D_005BE12C[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* a player record seen from 0x2E48 with the squares it walked (SgPl.pad16, 0x2E66 + 0x30 * j):
    twelve squares, 0x50 = empty */
@@ -549,7 +769,6 @@ typedef struct {
     T27Walk pl[4];      /* 0x2E48 */
 } T27WGame;
 #define T27_WG ((T27WGame *)D_005BE140)
-extern u8 D_005C181B[0x10];         /* .bss, the work block + 0x58B: the second die's steps */
 extern char *D_00396488[];          /* .rodata message pointer (= D_00396420[26]) */
 void func_002E7080(int i, int n);           /* ModelSugo6.c */
 

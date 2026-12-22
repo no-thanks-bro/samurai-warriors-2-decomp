@@ -352,3 +352,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `mtc1; mtc1; max.s; min.s` with no `nop` between and the next block's load not mixed in → one asm statement with both between `VU0_NR` and `VU0_RE` 8006-8009 "with no `nop` between, and the next"
 - The pad index computed again before each pad read → the expression written at each use (a macro), not a local 8013-8014 "the pad index computed again"
 - A block's address built again near the end (`lui a1; addiu a1`) while an earlier pointer to it is still in a saved register → a new pointer local in an inline or a block 8015-8018 "address built again at the end"
+- A `jal` to one of our own small inlines in a large function → four inlines deep: write the outermost one's test in the function as if / else 8021-8023 "to one of our own small inlines"
+- A float compare built as 0 / 1 (`c.lt.s; bc1t; nop; b; li v0, 1`, then `beqz`) → an int local set in if / else 8024-8026 "a float compare built as 0 / 1"

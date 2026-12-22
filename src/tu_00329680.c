@@ -163,7 +163,7 @@ extern T329Blk D_005C5C30;
 
 /* ---- functions of other units ---- */
 
-int func_0027CBB0(int sq, int k);               /* tu_0027C110, asm: the dice throw (k = 1: computer) */
+int func_0027CBB0(int sq, int k);               /* tu_0027C110: the dice throw (k = 1: computer) */
 void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */
 void func_00288060(int k, int on);              /* tu_0027C110.c */
 u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of square sq for player j */

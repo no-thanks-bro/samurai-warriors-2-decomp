@@ -147,7 +147,7 @@ extern T33Blk D_005C5C30;
 
 /* ---- functions of other units ---- */
 
-int func_0027CBB0(int sq, int k);               /* tu_0027C110, asm: the dice throw (k = 1: computer) */
+int func_0027CBB0(int sq, int k);               /* tu_0027C110: the dice throw (k = 1: computer) */
 u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the square's event kind */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 

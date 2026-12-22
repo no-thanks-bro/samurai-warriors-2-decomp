@@ -131,7 +131,7 @@ line 3.
   of the same unit, matched in study 306 - no local holds a shared address: the counter
   goes straight into getter / setter inlines, the player's block pointer is an inline at
   each use (`docs/notes/batch306.md`, Parts B / C).
-- [ ] Part C: func_0027CBB0 (tu_0027C110, 0x1380), the same models.
+- [x] Part C: func_0027CBB0 (tu_0027C110, 0x1380), the same models.
 - [ ] Part D: func_00262770 (tu_00260250, 0x1E70): models func_00265BD0 (matched in
   study 304 Part D, similarity 0.53), func_002645E0 and func_00260E80 of the same unit
   (`docs/notes/batch304.md`, Part D).

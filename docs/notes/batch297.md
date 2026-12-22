@@ -89,6 +89,47 @@ func_00280960, func_00284FB0, func_00285670, func_00288190.
 - The item's model rule held: "no local holds a shared address" was right here for the player's block (at 94.8% a local for it
   gives the same code), while the square is a local.
 
+## Part C
+
+### Summary
+
+func_0027CBB0 (tu_0027C110, 0x1380, 1247 insns) MATCH, +1 function, 4992 bytes. It is the throw of the two dice: they
+circle over the square until the player's button (a computer player: a timer of 40 to 69 frames), fly off, and the
+numbers are read when both lie still. No data range changed (the function has none); it stays global (tu_00329680 and
+tu_0033BE60 call it).
+
+| step | score |
+| --- | --- |
+| first draft: func_0027DF30's forms (t27_cellpos, t27_look, the die's position / velocity stores) and vu0.h's Micro00 / Micro10 | 94.8% |
+| the pad bits as one-line `? 1 : 0` inlines, all index types | 95.9% |
+| the distance test as an int local set in if / else | 96.0% |
+| PartsSugo6's two-level pad test (psp_ok's form), the camera block through a pointer and three address locals | 96.9% |
+| the human-player test in the function instead of a fourth inline level | MATCH |
+
+Runs: 5 (the draft and four variants files of 130 versions at most).
+
+### New idioms (in the guide)
+
+Two entries at the end of docs/guide/idioms.md, one index line each: a `jal` to our own inline = four levels deep; a
+float compare built as 0 / 1.
+
+### What changed outside the function
+
+`T27ObjA` has f190 and f1C0 as members, `T27Ps` has eye and at (0x1D0 / 0x240); the declarations of D_005C181A / 181B stand
+above the function; the stale `asm` marks at its prototypes in tu_00329680.c and tu_0033BE60.c are gone. The unit's other
+88 functions match, its five parked files keep their scores.
+
+### What remains in the unit
+
+func_00281420 (item 299 Part C), func_00281FD0 and func_00287030 (item 299 Part B), no parked file; parked: func_00280520,
+func_00280960, func_00284FB0, func_00285670, func_00288190.
+
+### For the next review
+
+- The new inlines t27_on / t27_ok / t27_oktrig / t27_human fit the rest of the unit: the asm of func_00281420,
+  func_00281FD0, func_00284FB0 and func_00285670 reads the same pad byte (0x65) from a pointer. Not tried there; for
+  the two parked ones one run each is cheap.
+
 ## Part F
 
 ### Summary
