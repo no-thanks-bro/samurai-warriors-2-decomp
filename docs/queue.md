@@ -298,7 +298,7 @@ Units of this item: tu_001FEBA0, DistantView, tu_00114ED0, tu_00197AB0, tu_0017B
   tu_00332E20, tu_0019BA20, tu_001DB650, tu_00102A50, tu_00353EC0, tu_001D5740, SceneStageSel,
   cmnparts.
 
-- [ ] Part A: tu_001FEBA0: func_00203690 (0x2E0, 96.7%, regs), func_00202100 (0x340, 89.4%,
+- [x] Part A: tu_001FEBA0: func_00203690 (0x2E0, 96.7%, regs), func_00202100 (0x340, 89.4%,
   code).
 - [ ] Part B: tu_001FEBA0: func_00202CA0 (0x9F0, 67.0%, order).
 - [ ] Part C: DistantView: func_0023ADC0 (0x360, 69.5%, order), func_0023B820 (0x230, 52.8%,
