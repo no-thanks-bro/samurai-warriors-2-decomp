@@ -246,7 +246,7 @@ Units of this item: tu_00236970, tu_00300360, SceneTitle, tu_00210B60, tu_0020A1
   tu_001AD1A0, saveload, tu_0033A640, tu_0033B5C0, tu_0024A750, tu_001F2180, tu_00342260,
   tu_0014FF00.
 
-- [ ] Part A: tu_00236970: func_002384D0 (0x2B0, 97.1%, flow), func_002391A0 (0x2C0, 97.1%,
+- [x] Part A: tu_00236970: func_002384D0 (0x2B0, 97.1%, flow), func_002391A0 (0x2C0, 97.1%,
   regs), func_00236970 (0x110, 96.9%, order).
 - [ ] Part B: tu_00236970: func_002374F0 (0x5A0, 96.9%, order), func_00238A50 (0x430, 91.4%,
   flow).

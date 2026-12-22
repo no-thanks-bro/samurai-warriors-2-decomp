@@ -12,6 +12,12 @@ func_002391A0 (0x2C0) still 97.1%, see below.
 
 Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00236970.c staging/fixes/tu_00236970__func_002384D0.c` -> both MATCH.
 
+Parked: func_002391A0, best 97.1% (5 rows, `[regs]`), unchanged after about 600 versions. The old r->cur and its cell are in v0 and
+st.e / st.cell in v1 in the original, the other way round in ours. The form with the original's operand order (`cc != st.cell`) is a pure swap;
+`tools/regwhatif.py`: the old cell's value must be numbered after st.cell's. The PCode (`--keep`) shows that both are load temps numbered in the
+order the statements emit them, and that copies into named locals are propagated away. What was tried and the lead are in the header of
+`staging/improved/tu_00236970__func_002391A0.c` (the same C as the parked file, only the header is new).
+
 ### Idioms
 
 - `[order]` at the entry: the original tests the parameter register (`bnez a0`) with the copy `daddu s0, a0` in the
@@ -27,3 +33,11 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00236970.c staging/
 - tu_00190780 **func_001909B0 MATCHES** (was 90.5%) when its `fld_cell` is the inline `fld_cell_u8` of
   `staging/fixes/tu_00236970__func_002384D0.c`; func_00190B60 goes from 82.9% to 92.1% (`[regs]`, 6 rows left).
   The cast cannot go into Field.h itself: Field.c's func_0018F0F0 and func_00190220 stop matching, all other users stay.
+- Field.c has two functions that need the plain fld_cell and tu_00236970 one that needs the cast; a parked function with a
+  loop over cells and one missing `andi` should get the `fld_cell_u8` form first.
+
+### For the next review
+
+- func_002391A0 is the only open function of Part A; a fresh idea is needed, not more spellings of the step.
+- `const` on a parameter or local is not in the pragma sweep: a sweep that puts `const` on each pointer parameter / local
+  in turn (as `tools/const_tables.py` does for tables) could be worth running over the parked files of class order and regs.
