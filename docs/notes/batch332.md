@@ -58,3 +58,25 @@ New idiom:
 Leads for others: any parked function that builds vertex words with a `/ SPR(int, 0x154)` in the Y
 word and has an `[order]` or `[code]` miss there (loads or `dsll32` on the other side of the `div`):
 try the `long` X local before anything else.
+
+## Part C - DistantView: func_0023ADC0, func_0023B820
+
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/DistantView__func_*.c`.
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0023ADC0 | 0x360 | MATCH (was 69.5%) | a counter of its own (`n`) for the last nest (82.6%); the three small packets through `T *const` pointers, each opened in a nested block where its first store stands (92.0%); the texture word in the loop read through a one-member struct (100%) |
+
+New idioms:
+- A later loop nest has its counter in the highest of its registers, ours in the lowest, everything
+  else one off -> the nest has its own counter variable, not the `i` of the first loop.
+- A global (or other load) hoisted out of a loop whose register lies between those of the constants
+  hoisted with it, ours beside the straight-line code's -> in the original only the back end hoists
+  it. A plain `u64` read is hoisted by the front end (codegen-entry stage: `ld` already before the
+  loop). Read through another type (`((struct { u64 v; } *)D)->v`, a one-member struct assignment, a
+  cast through `u8 *`) it stays in the loop until `after_loop_invariants`, where it is numbered in
+  loop order.
+- Several small global packets, each address in a register -> `u64 *const p = D;` in a nested block
+  opened directly before its first store; at the top of the block they are in the wrong place
+  (92.0% against 90.1%). A constant in a local (also `const u64`) is always propagated and never
+  changes anything.
