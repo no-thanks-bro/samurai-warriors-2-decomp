@@ -174,10 +174,16 @@ Stale once they are in: "asm" beside func_0018D230 in `src/tu_003524F0.c`.
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_0025D030 | 0x270 | MATCH (was 96.2%) | the old `opt_common_subs off` dropped; the wraps as call arguments, the cosine as the left factor (`co * dx + s * dz`) (150 versions, one run) |
+| func_0025ED70 | 0x240 | MATCH (was 58.0%) | the second camera save is no loop: two inline calls with an int index, camera 0 through `save(&K[i], &C[i])`, camera 1 through an inline with two pointer locals |
 
 Fix file: `staging/fixes/tu_0025CDA0__func_0025D030.c`: no edit outside, no data range, stays global (callers only in its unit: a static candidate, not tried).
+`staging/fixes/tu_0025CDA0__func_0025ED70.c`: its two inlines go in with it, no edit outside, no data range, stays global (called by func_001FA210).
 
 ### Idioms (Part F)
 
 - `[regs]` a rotation (`mula.s` / `madd.s` / `msub.s`) in other FPRs in a function that "needs" `opt_common_subs off` -> sweep the forms again **without** the
   pragma: with it the FPR colouring cannot come right, without it the plain form matches.
+- `[flow]` / `[code]` a block written out twice, copy 0 folded into `%lo(sym)`, copy 1 through base registers, ours rolled as a loop (or its addresses CSE'd over
+  the calls into s-registers when written straight) -> not a loop: an inline that takes the **index** as an int parameter, called with 0 and with 1. Arguments
+  spelled `&T[i]` in the inline fold into `%lo`; `T *p = &T[i];` locals (or accessor inlines) keep a base register. Try every mix per call. The same block with
+  literal indices (`&T[0]`) is CSE'd with an earlier use before the calls, the index parameter is not.
