@@ -251,7 +251,7 @@ Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103
   code).
 - [x] Part E: tu_0030BFF0: func_0031D9C0 (0x290, 84.7%, order), func_00315430 (0x6C0, 80.9%,
   flow).
-- [ ] Part F: tu_00151020: func_00156AF0 (0x3C0, 99.6%, regs), func_0015EB70 (0x2E0, 97.8%,
+- [x] Part F: tu_00151020: func_00156AF0 (0x3C0, 99.6%, regs), func_0015EB70 (0x2E0, 97.8%,
   code).
 - [ ] Part G: tu_0023BAE0: func_0023C070 (0x7F0, 89.4%, order).
 - [ ] Part H: tu_00103060: func_001038F0 (0x4E0, 87.8%, order); StgAmbient: func_0021F9B0

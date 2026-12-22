@@ -232,3 +232,34 @@ line of the header) -> MATCH 429/429, 163/163, `unit tu_0030BFF0: 111/111 MATCH,
 ### For the next review (Part E)
 
 - func_00315430's data range is untested in the real build (see above).
+
+
+## Part F
+
+**Summary.** tu_00151020: func_00156AF0 and func_0015EB70, both **MATCH** (1696 bytes; were 99.6 / 97.8%). One fix file each, no edit outside
+the functions. With them the unit has no asm function left (72/72).
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00156AF0 | 0x156AF0 | 0x3C0 | 2 (3 versions) | the clone's address through the unit's own inline `side_ch(o->f14E, i)` instead of a `base` local; `bq = b->f14;` as a plain statement before its test (no double definition needed) |
+| func_0015EB70 | 0x15EB70 | 0x2E0 | 2 (22 versions) | `int k = p->f17E;` before the test of f17F; the first call's side in a `u8` local (the header's func_002EB0E0 takes a u32 now) |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00151020__func_00156AF0.c staging/fixes/tu_00151020__func_0015EB70.c` -> MATCH 240/240, 184/184,
+`unit tu_00151020: 72/72 MATCH`.
+
+### Idioms (Part F)
+
+- `[order]` a loop's hoisted base (`addiu a1, v0, 0x89`) one slot early, before the symbol's `%lo` -> not a local of the function: the sum written
+  into the parameter of an inline that returns the element (`s = s * 3 + 0x89; return &TAB[i + s];`), called in the loop body (batch 293's form).
+- `[code]` a `nop` after `blez x` where the original loads the next tested byte -> that byte in an **int** local before the test; a u8 local adds an
+  `andi` at a later u32 argument.
+
+### Leads for others (Part F)
+
+- A standalone parked file is scored against its own old head, not against the unit: inlines and prototypes the unit got later are missing in it.
+  func_00156AF0 closed on that alone. Run the parked body in a copy of the live unit first (`--variants`) and look for an inline there that already does the job.
+- func_0021F9B0, func_002B9B40 and other 98-99.9% files with a hoisted loop base one slot off: the inline with the base in its own parameter (unchecked).
+
+### For the next review (Part F)
+
+- Nothing to decide.
