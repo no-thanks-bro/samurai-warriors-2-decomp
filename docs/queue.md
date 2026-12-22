@@ -83,7 +83,7 @@ How the lanes run (playbook §2):
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it. If the user names a
   number of rounds or batches, write it here at the start.
-Next free batch numbers: **313** (real-build lane, odd numbers), **324** (harness lane).
+Next free batch numbers: **313** (real-build lane, odd numbers), **326** (harness lane).
 
 ---
 
@@ -206,7 +206,7 @@ study is in), and in Parts A / B the units of the parked files they match.
 - [ ] Part C (tools, no decomp by hand): the sweep of batch 309 Part A below its limits
   (func_0025D480 matched from 88.3% there): `tools/sweep_parked.py --class order --min 70`
   and `--class code,flow --min 85`, one seed each, only the files Part A of item 309 did
-  not run (table in `docs/notes/batch309.md`) and none in a unit of item 322. What
+  not run (table in `docs/notes/batch309.md`) and none in a unit of items 322 / 324. What
   matches goes in; a better version goes over its parked file; the table in the notes.
 - [ ] Part D: func_00194F50 (parked, 87.3%): the 100% parked files func_00195130 and
   func_001954B0 wait only for it, so a match gives three functions. Its unit's matched
@@ -343,6 +343,35 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
 
 Notes → `docs/notes/batch322.md`.
 Commit: `tools/commit_batch.sh study 322 "<what>" staging/fixes/<each fix file>
+staging/improved/<each file>` — a commit per part.
+
+### [ ] 324 | harness-only (study) | the largest parked functions, one a part
+
+Needs: 322 ticked (one harness session at a time). In studies 320 / 322 ten of eleven parked
+functions matched, several from below 60%, when the function was read again against the
+matched functions of its own unit instead of trying one form. So each part: read the parked
+file's header and its own diff, `tools/card.py` for the matched siblings, and write the
+function in the unit's present forms (types, inlines and macros of `src/<unit>.c` as it is
+now; below about 75% from the asm, not patched). Look first for: a value or parameter order
+that is wrong, a missing `const`, a `vu0.h` helper that became a `jal`, a struct assignment
+that is `vu0CopyMatrix` / `vu0CopyVector`, enum locals, `? 1 : 0` flags, clamps as selects.
+At most ten runs, more only while the score rises (say so in the notes). At about 60 tool
+calls: save and `| CONTINUE`. Matched → `staging/fixes/`; better → `staging/improved/`.
+Units of this item (the real-build lane's sweeps stay out): StatePostBattle, tu_00167600,
+tu_00257480, SceneCharaSel, tu_001BF8E0, tu_002AF810, ScenePreBattle.
+
+- [ ] Part A: func_0022DAF0 (StatePostBattle, 0x1AD0, 74.6%).
+- [ ] Part B: func_00167AD0 (tu_00167600, 0x1000, 71.3%).
+- [ ] Part C: func_002AABA0 (SceneCharaSel, 0xB00, 97.7%; ours has two `lhu` more), with
+  the forms of func_002AC6E0 (study 322 Part A).
+- [ ] Part D: func_001C2770 (tu_001BF8E0, 0xAF0, 99.1%; two jumps and two blocks short).
+- [ ] Part E: func_00257A50 (tu_00257480, 0xB20, 99.4%; only four stack slots differ: a
+  local too many or too few, or the order of the locals).
+- [ ] Part F: func_002AF950 (tu_002AF810, 0xA70, 81.1%).
+- [ ] Part G: func_002D0970 (ScenePreBattle, 0xA70, 98.2%; ours has one `lbu` more).
+
+Notes → `docs/notes/batch324.md`.
+Commit: `tools/commit_batch.sh study 324 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
