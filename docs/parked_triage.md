@@ -8,14 +8,14 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | class | functions | bytes |
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
-| 3 flow | 35 | 46336 |
+| 3 flow | 34 | 44608 |
 | 4 regs | 18 | 15040 |
-| 4 order | 52 | 42848 |
+| 4 order | 50 | 41552 |
 | 4 code | 48 | 38784 |
 | match | 2 | 1664 |
-| total | 156 | 147008 |
+| total | 153 | 143984 |
 
-Rows marked WAITS: 5 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -38,7 +38,6 @@ Rows marked WAITS: 5 (a matching fix, a better version, or the file matches as i
 | tu_0030BFF0 | func_00315430 | 0x6c0 | 80.9% | flow | jump 7 / ours 6, blocks 41 / ours 39 |
 | tu_001E2F60 | func_001E4370 | 0x160 | 79.8% | flow | blocks 14 / ours 13 |
 | StatePostBattle | func_0022DAF0 | 0x1ad0 | 74.6% | flow | jump 84 / ours 83 |
-| MiniMap | func_00218550 | 0x6c0 | 74.2% | flow | WAITS: a matching fix staging/fixes/MiniMap__func_00218550.c (tools/check_fixes.py --apply) - cond 14 / ours 15, blocks 21 / ours 23 |
 | PartsSugo6 | func_0029C020 | 0x730 | 72.2% | flow | blocks 61 / ours 62 |
 | tu_0025CDA0 | func_0025FFA0 | 0x2b0 | 71.8% | flow | jump 6 / ours 5, blocks 27 / ours 25 |
 | tu_00167600 | func_00167AD0 | 0x1000 | 71.3% | flow | blocks 191 / ours 198 |
@@ -112,7 +111,6 @@ Rows marked WAITS: 5 (a matching fix, a better version, or the file matches as i
 | tu_001A1EB0 | func_001A52A0 | 0x2d0 | 77.5% | order | same instructions, other order: first at +0x70 (dsll32 / ours lui) |
 | StateShop | func_002DF5C0 | 0x760 | 76.4% | order | same instructions, other order: first at +0x1c0 (lui / ours sll) |
 | tu_0017B170 | func_0017B170 | 0x8e0 | 74.4% | order | same instructions, other order: first at +0x2b4 (lw / ours addiu) |
-| tu_001652F0 | func_00166FC0 | 0x3d0 | 72.4% | order | WAITS: a matching fix staging/fixes/tu_001652F0__func_00166FC0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | Stage | func_00191570 | 0x50 | 70.6% | order | same instructions, other order: first at +0x4 (lui / ours sll) |
 | DistantView | func_0023ADC0 | 0x360 | 69.5% | order | same instructions, other order: first at +0xd0 (ori / ours lui) |
 | tu_001FEBA0 | func_00202CA0 | 0x9f0 | 67.0% | order | same instructions, other order: first at +0x320 (sll / ours addiu) |
@@ -124,7 +122,6 @@ Rows marked WAITS: 5 (a matching fix, a better version, or the file matches as i
 | SceneTitle | func_002A90F0 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
 | SceneTitle | func_002A91E0 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
 | tu_00197AB0 | func_00199510 | 0x90 | 55.6% | order | same instructions, other order: first at +0x3c (sll / ours addu) |
-| PartsSugo6 | func_0029A6F0 | 0x140 | 39.7% | order | WAITS: a matching fix staging/fixes/PartsSugo6__func_0029A6F0.c (tools/check_fixes.py --apply) - same instructions, other order: first at... |
 | tu_00332E20 | func_003376F0 | 0x300 | 98.9% | code | 190 / ours 189 insns; ours lacks: daddu |
 | ScenePreBattle | func_002D0970 | 0xa70 | 98.2% | code | 668 / ours 669 insns; ours has more: lbu |
 | tu_00300360 | func_003037D0 | 0x520 | 98.2% | code | 325 / ours 326 insns; ours has more: addiu |

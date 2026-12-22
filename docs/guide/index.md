@@ -63,6 +63,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - vu0ApplyMatrix and a clip test stay `jal` inside an inline that does a projection → the outer level as a `do { Vec t; ... } while (0)` macro 7975-7977 "inside an inline that does a"
 - `jal dpmul; jal dptoul` on 0x40600000 / 0x3FF00000 / 0x3FE00000 shifted up by 32 → `u8 = 128.0 * (cond ? 1.0 : 0.5)`; symbol_addrs names dpmul 8134-8135 "A double product in a u8 colour"
 - `jal` to a vu0.h helper from inside a static inline that a large function expands many times → its asm as a statement macro in the inline (`VU0_MULMATRIXUNROLLED`) 8498-8500 "from inside a static inline that a large function expands many times"
+- A small static inline called here and inlined elsewhere → its result in a local of the outer function first (not in another inline's argument list) 8568-8569 "Ours calls a small static inline"
 
 ## [flow] branches, blocks, returns differ
 
@@ -223,6 +224,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop that compares a word with a table byte, `beq` operands and pointer steps swapped → both values in enum locals, the one loaded first declared first, `second != first` 8524-8525 "A loop that compares a word with a table byte"
 - A compiler-made copy (`daddu v1, t2` of an s16 local at a compare) must take the lower register, `regwhatif.py` wants it numbered after a named value → each stuck value of `--passes` a local of its own in that branch, all at once 8542-8544 "A compiler-made copy"
 - A key curve with prev in f2 and `s[1]` loaded before `s[3]` → `d = s[0] - prev; u = (t - prev) / d;`, `u * u` written out 8545-8546 "A key curve with prev in f2"
+- A pointer picked just before an inlined loop and the loop's counter swapped, no argument or declaration order helps → the inline picks the pointer itself (a local, not an argument) 8565-8567 "A pointer picked just before an inlined loop"
 
 ## [order] the same instructions in another order
 
@@ -325,6 +327,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A packet's field loads from a `.rodata` table lie between its stores, one field loaded again → the table `extern const` first, then sweep the fields' locals 8547-8551 "A sprite packet whose fields come from a"
 - `addu a1, a1, v0` of a sum of two scaled values, ours the operands swapped → the last scaled value in an `int` local of its own 8552-8554 "of a sum of two scaled values, ours"
 - The element copy of a `.data` template interleaved another way with what follows → an initialiser through a cast, `T t = *(T *)&D;` 8533-8535 "The element copy of a `.data` template"
+- A run of like statements `*(T *)(TABLE[n] + c + base) = src[n]`, all instructions right, the base's `addiu` too early → the value and the offset in two locals every statement sets again 8555-8558 "A run of like statements"
 
 ## [code] instructions added or missing
 
@@ -343,7 +346,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Float clamps, min / max, `abs.s` / `neg.s` placement 4134-4138 "Float clamps", 3799-3802 "Float clamps / ternaries", 3890-3900 "max.s and min.s back to back", 3312-3314 "A constant through a local keeps its", 4439-4440 "folds to"
 - The game's MIN / MAX and integer clamps (double evaluation, constant first) 344-346 "The game's MIN as one assignment", 1152-1156 "The game's MIN / MAX spellings", 1910-1915 "The game's MIN / MAX nested", 4090-4092 "Integer clamp spelling", 2377-2378 "x = MAX(x, max)", 6950-6951 "A clamp", 7066-7066 "A clamp by ternary"
 - An address computed again (ours CSE'd) or CSE'd (ours twice) → two spellings, a no-op cast, a second definition 1846-1852 "Two spellings of one range test stop a CSE", 5857-5865 "A no-op cast stops the reuse", 4003-4005 "An address CSE'd across a call", 3711-3714 "An address the original computes twice", 6853-6854 "where ours folds", 6909-6914 "A constant added to a reused sum is folded"
-- A duplicated division / expression the original does not CSE (two cases solved: the variable reassigned for the second use) 8529-8532 "whose division the original computes again in the else arm", 4889-4893 "A division the original computes again", 6855-6857 "Retail recomputes an expression before each call", 8437-8440 "A product computed again after a float"
+- A duplicated division / expression the original does not CSE (solved cases: the variable reassigned for the second use; an unsigned index in one of two table reads) 8529-8532 "whose division the original computes again in the else arm", 4889-4893 "A division the original computes again", 6855-6857 "Retail recomputes an expression before each call", 8437-8440 "A product computed again after a float", 8559-8561 "address (sll / subu chain) computed again", 8060-8063 "Two table lookups with the same index"
 - `daddiu` against `addiu` for constants; `lui; ori` 643-645 "addiu vs daddiu for a local's constants", 201-203 "not daddiu", 1633-1635 "for a float constant"
 - Bitfields: 1-bit fields, chained bit-field stores, flags in both arms 1877-1879 "1-bit bitfields", 4149-4150 "Bitfields:", 2973-2974 "A chained bit-field store", 498-500 "1-bit field set from a bool", 6954-6955 "A 31-bit pointer field", 6956-6958 "libgraph PMODE / FRAME / ZBUF fields as u32 bitfields again"
 - Bit tests / bit arrays (`flags[n >> 3] & (1 << (n % 8))`), `srl` index, `% 8` sign fix-up 4151-4152 "Signed bit-array test", 2904-2905 "Bit test with an srl index", 4010-4011 "of a u32 field without the sign fix-up"
@@ -528,3 +531,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An array element on the stack loaded again for a store after an asm block, ours keeps it in a register → no local for the element, `chain[n]` at each use (also right in the copies in a loop) 8501-8503 "An array element on the stack loaded twice"
 - A clamp's division computed again in the else arm, ours reuses the quotient → if / else, both arms assign the divided variable itself 8529-8532 "whose division the original computes again in the else arm"
 - One `nop` too many before the label after a clamp in a loop → the clamp as a select, `c = x > 15 ? 15 : x;`, before any pragma or `if (0)` 8536-8538 "before the label after a clamp in a loop"
+- A table element's address computed again for a second read of the same index, ours shares it → an unsigned index in one of the two reads 8559-8561 "address (sll / subu chain) computed again"
+- A copy of a struct pointer before an inlined block and its members loaded again → the object through its own symbol (a byte array, cast) in the caller and in the inline, not `&TABLE[1]` 8562-8564 "A copy of a struct pointer"

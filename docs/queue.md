@@ -233,7 +233,7 @@ study is in), and in Parts A / B the units of the parked files they match.
   `tu_002C2160__func_002C4840.c`, `tu_001F5F00__func_001F6A10.c`,
   `tu_001652F0__func_00166C40.c`; its idioms into the guide; `docs/parked_triage.md`
   rebuilt.
-- [ ] Part H (apply, launched right after Part A: study 322 has ended): every fix file of
+- [x] Part H (apply, launched right after Part A: study 322 has ended): every fix file of
   study 322 Parts I, J and K that is in `staging/fixes/` then (Part I:
   `PartsSugo6__func_0029A6F0.c` - static, once the old prototype above func_0029A830 is
   removed; Part J: `MiniMap__func_00218550.c`; Part K: `tu_001652F0__func_00166FC0.c`, with

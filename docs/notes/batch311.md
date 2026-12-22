@@ -155,3 +155,38 @@ used by no other unit.
   have the table const before its first sweep (now in the guide).
 - One slip in this session: a `git reset -q` (no path, no `--hard`) was run by mistake after an unneeded `git rm --cached`; the brief forbids it. It moved nothing
   (reflog: HEAD to HEAD), it only cleared the index, and no file or commit was lost.
+
+## Part H
+
+### Summary
+
+The three fix files of study 322 Parts I, J and K are in: **+3 functions, 3,024 bytes, all MATCH**. MiniMap and tu_001652F0 have no asm function
+left, PartsSugo6 two (func_00298590, func_0029C020, both parked).
+
+| address | unit | size | was | linkage |
+| --- | --- | --- | --- | --- |
+| 0x166FC0 | tu_001652F0 | 0x3D0 | 72.4% | global (MotionManager.c) |
+| 0x218550 | MiniMap | 0x6C0 | 74.2% | global (tu_00196E60.c) |
+| 0x29A6F0 | PartsSugo6 | 0x140 | 39.7% | static |
+
+What made each match: `docs/notes/batch322.md`, Parts I, J, K. One `tools/check_fixes.py --apply` with all three: 3 of 3 MATCH, the three units clean.
+
+### By hand
+
+- `config/units.csv`: the `.rodata` range of tu_001652F0 is 0x376ED0-0x376F08 (the jump table of func_00166FC0 comes from C); it agrees with the file map.
+- func_0029A6F0 static, its prototype above func_0029A830 removed.
+- MiniMap.c: the second prototype of func_00191070 removed (the fix brought one further up). The head comments of the three units, the comment in
+  `include/MiniMap.h` and its row in `docs/guide/headers.md` corrected.
+- The guide: the five idioms of Parts I, J and K with their index lines (831 references OK), the open class "a duplicated expression the original does not
+  CSE" names the unsigned index. `docs/parked_triage.md` rebuilt: 153 files.
+
+### Checks
+
+`tools/harness_all.py`: 238 units, 0 bad, after the edits. `tools/check_parked.sh`: 149 files, 0 BROKEN.
+
+### For the next review
+
+- D_0058DBA8, D_0058DDE4, D_0058DE00 and D_0058DE04 are declared in tu_00181470.c and in MiniMap.c (D_0058DBA8 with each file's own buffer type), D_0058DE30
+  as `ScMap` in sc_ctrl.c and as bytes in MiniMap.c. Left local, as the study says; the three float arrays could go to `include/types.h`. Not tried.
+- `tools/static_scan.py` lists func_002191D0 (MiniMap) as a static candidate: only three functions of its own unit call it. Outside this part, not tried.
+- Lead of study 322 Part I, not tried: other parked `[order]` files with a run of like statements could take the two reused locals.

@@ -5,10 +5,10 @@
    select_study.md, batch55.md.
 
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
-   in nonmatching/PartsSugo6/): func_0029A6F0, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
+   in nonmatching/PartsSugo6/): func_00298590, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
    since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87), func_002916A0 since Part C (78 of 87).
    Batch 301 Part F (study 312's fix files): func_002933F0, func_00293B70, func_002952B0, func_0029B250,
-   func_0029C7A0 (84 of 87).
+   func_0029C7A0 (84 of 87). Batch 311 Part H (study 322): func_0029A6F0, static (85 of 87).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -2950,8 +2950,45 @@ static int func_0029A5C0(int j) { /* no return: func_0029B250 tests v0 as it is 
     w->key[7] = *(u8 *)(D_003690F0[7] + 5 + (u32)k);
 }
 
-/* func_0029A6F0: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_0029A6F0.c */
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A6F0);
+/* Writes the pad set-up work copy back into player j's record: the two flags and the eight
+   buttons */
+//@ func_0029A6F0 0x29a6f0
+static void func_0029A6F0(int j) {
+    PsPadW *w = &D_005C1290.s.padw;
+    PsBool a = w->f20 == 0;
+    PsBool b = w->f21 == 0;
+    u8 *k;
+    int v;
+    int o;
+
+    SG_GAME->pl[j].f24.b2 = a ? 1 : 0;
+    SG_GAME->pl[j].f24.b3 = b ? 1 : 0;
+    k = (u8 *)&SG_KEY(j);
+    v = w->key[0];
+    o = D_003690F0[0] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[1];
+    o = D_003690F0[1] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[2];
+    o = D_003690F0[2] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[3];
+    o = D_003690F0[3] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[4];
+    o = D_003690F0[4] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[5];
+    o = D_003690F0[5] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[6];
+    o = D_003690F0[6] + 5;
+    *(u8 *)(o + (u32)k) = v;
+    v = w->key[7];
+    o = D_003690F0[7] + 5;
+    *(u8 *)(o + (u32)k) = v;
+}
 /* func_0029A830 (batch 239): the pad set-up panel of player j (tu_00327170's func_00327DB0
    calls it), state D_005C1290.f591: 0 = load the player's pad set-up (func_0029A5C0), 1 = the
    option rows f509 (vibration / the key list / OK / back), 2 = the key rows f512, 3 = the key
@@ -2965,7 +3002,6 @@ INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A6F0);
    default in the state switch. */
 void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.h */
 void func_0028AF20(int j);  /* tu_00289F90.c */
-void func_0029A6F0(int j);  /* asm, below */
 /* PsPl48 / PsGame48 / PS_G48 (the players' records seen from 0x2E48): above func_002916A0 */
 /* the pad buttons of player j (0 for a computer player), as tu_0027C110.c's t27_trig */
 static inline int ps_ptrig(PsPl48 *p) {

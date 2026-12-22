@@ -2442,9 +2442,9 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
   "inconsistent".
 - *A `MnMap` field at a constant index* (`MN[0].f282`) folds into `%lo(D_0058DBA0 + off)` as the
   original's splat label (`D_0058DE22`) - no direct `MnMap D_0058DBA0[2]` declaration needed.
-- 0x218550 (parked 60.9%): the original computes a pointer copy of the map (`daddu a1, s0`) for
+- 0x218550 (60.9% then): the original computes a pointer copy of the map (`daddu a1, s0`) for
   the draw, recomputes the GameState chara address after an inline test of the same byte, and
-  tests `50 / f244` straight into `bc1t`; open leads are in `nonmatching/MiniMap/func_00218550.c`.
+  tests `50 / f244` straight into `bc1t`; it matches since batch 311 (the last idioms of this file).
 - *A materialised bit test `bnez v0, L1; nop; b J; li v0, 0; L1: li v0, 1; J: bnez/beqz v0`* (the
   0 on the fall-through path) = an inline `if (!MN[k].fl.bX) { return 0; } return 1;`; `if (x)
   return 1; return 0;` and `x ? 1 : 0` put the 1 on the fall-through (`beqz`). The same
@@ -8552,3 +8552,18 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] `addu a1, a1, v0` of a sum of two scaled values, ours `addu a1, v0, a1`; swapping the operands changes nothing*: the
   scaled value computed last in an `int` local in a block of its own, `int sh = SY((e).h); ... SY(y) + sh` (func_002FF940, 99.8%
   -> MATCH).
+- *[order] A run of like statements `*(T *)(TABLE[n] + c + base) = src[n]`, all instructions right, the base's `addiu` too early
+  and the loads in another order*: the value and the offset in two locals that every statement sets again, `v = src[n];
+  o = TABLE[n] + c; *(T *)(o + base) = v;`. A local of its own per statement does nothing, and no order sweep finds the form
+  (func_0029A6F0, 51.3% -> MATCH; its twin func_001EA8C0 matches without the locals).
+- *[code] A table element's address (`sll` / `subu` chain) computed again for a second read of the same index, ours shares it*: an
+  unsigned index in one of the two reads, an inline's `u32` parameter is enough; with both unsigned it is shared again
+  (func_00218550, 93.7% -> MATCH; the third solved case of "a duplicated expression the original does not CSE").
+- *[code] A copy of a struct pointer (`daddu a0, s0`) before an inlined block and its members loaded again, ours uses the one
+  pointer*: the object through its own symbol, a byte array with a cast (`(MnMap *)D_0058DE30`), in the caller and in the inline,
+  not `&MN[1]` (func_00218550; the symbol in only one of the two places: 93.0%, declared as `MnMap []`: 95.4%).
+- *[regs] A pointer picked just before an inlined loop and that loop's counter in swapped registers, no argument or declaration
+  order changes it*: the inline picks the pointer itself from the object it is given, so that it is a local and not an argument;
+  the loop written out in the body does it too (func_00166FC0, 97.1% -> MATCH).
+- *[calls] Ours calls a small static inline that it inlines elsewhere*: its call stands in another inline's argument list, or inside
+  another inline: give the result a local in the outer function first, or write that block out (func_00166FC0).

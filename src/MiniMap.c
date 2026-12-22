@@ -8,9 +8,9 @@
    picture (a textured sprite), up to 48 icons of the map's 12-byte object list (f274 / n27E),
    five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
    dynamic quads and the scissor set-up.
-   23 of 25 functions in C (func_002191D0 batch 257 from study 296; func_0021A820 / func_0021ABF0
-   batch 257 Part B: the distance test as the inline mn_far); parked: func_00218550 (60.9%),
-   func_0021CC70 (96.8%).
+   All 25 functions are C (func_002191D0 batch 257 from study 296; func_0021A820 / func_0021ABF0
+   batch 257 Part B: the distance test as the inline mn_far; func_0021CC70 from study 302;
+   func_00218550 batch 311 Part H from study 322).
    `static` (batch 97): func_00219CD0 / 0x219F60 / 0x21A460 / 0x21B000 / 0x21B120 - their only
    caller is func_0021CC70 (func_00219AA0 calls 0x21A460 too); none writes v0, so func_0021CC70
    keeps v0 free after its first func_00191070 call (guide §6 "Static callee keeps registers").
@@ -255,8 +255,134 @@ static inline u64 mn_xyz(QVec *p) {
 
 /* ---- functions ---- */
 
-/* func_00218550: NON-MATCHING (60.9%, CSE / register copies and the shape of the first distance test), best attempt in nonmatching/MiniMap/func_00218550.c */
-INCLUDE_ASM("asm/nonmatchings/MiniMap", func_00218550);
+int func_00191070(u8 *c);                   /* tu_00190780.c: the f9 of the cell's record */
+extern MnBuf *D_0058DBA8[];     /* = D_0058DBA0[0].buf */
+extern f32 D_0058DDE4[];        /* = D_0058DBA0[0].f244 */
+extern f32 D_0058DE00[];        /* = D_0058DBA0[0].f260 */
+extern f32 D_0058DE04[];        /* = D_0058DBA0[0].f264 */
+extern u8 D_0058DE30[];         /* = the second map, MN[1] (bytes, like D_0058DBA0) */
+#define MN_GS ((GameState *)&D_004DEAB0)
+#define MN_FL(d) ((MnFlags *)&(d))
+
+/* the character has item kind 0x27 and its bit 7 is clear (the index is unsigned: func_00218550 then
+   computes the character's address again for its own read) */
+static inline int mn_has(u32 ch) {
+    GameChara *g = &D_004DEAB0.chara[ch];
+    u8 x = g->fC5[0x27];
+
+    if (x == 0) {
+        return 0;
+    }
+    return (x & 0x80) == 0;
+}
+
+/* a 4 x 4 marker quad at the world point (x, z) */
+static inline void mn_quad(MnMap *m, MnQuad *q, f32 x, f32 z) {
+    f32 sx = m->f250 + x * m->f244;
+    f32 sy = m->f254 - z * m->f244;
+
+    q->xyz0 = SCE_GS_SET_XYZ(((int)(sx - 2.0f) << 4) + 0x7000,
+                             ((int)(1.1666666f * ((f32)sy - 2.0f)) << 3) + 0x7900, 0xFFFB);
+    q->xyz1 = SCE_GS_SET_XYZ(((int)(2.0f + sx) << 4) + 0x7000,
+                             ((int)(1.1666666f * (2.0f + (f32)sy)) << 3) + 0x7900, 0xFFFB);
+}
+
+/* puts the marker into map k's ring of 32 quads, unless the point is outside the map's circle */
+static inline void mn_mark(int k, f32 *p) {
+    MnMap *m;
+    MnBuf *b;
+    MnQuad *q;
+    f32 x = p[0];
+    f32 z = p[1];
+    f32 dx, dz, r;
+
+    if (k == 0) {
+        m = MN;
+        b = D_0058DBA8[SPR(int, 0x150)];
+        if (MN_FL(D_0058DE23)->b0) {
+            dx = x - D_0058DE00[0];
+            dz = z - D_0058DE04[0];
+            r = 50.0f / D_0058DDE4[0];
+            if (r * r <= dx * dx + dz * dz) {
+                return;
+            }
+        }
+        q = &b->f18F0[m->f27F];
+        mn_quad(m, q, x, z);
+        m->f27F++;
+        m->f27F &= 0x1F;
+    } else {
+        m = (MnMap *)D_0058DE30;
+        b = m->buf[SPR(int, 0x150)];
+        if (!(D_004E2F70[0] & 2)) {
+            return;
+        }
+        if (MN_FL(D_0058E0B3)->b0) {
+            dx = x - m->f260;
+            dz = z - m->f264;
+            r = 50.0f / m->f244;
+            if (r * r <= dx * dx + dz * dz) {
+                return;
+            }
+        }
+        q = &b->f18F0[m->f27F];
+        mn_quad(m, q, x, z);
+        m->f27F++;
+        m->f27F &= 0x1F;
+    }
+}
+
+/* Adds a small marker for a point to the map of each player whose officer has item kind 0x27,
+   when the point is near enough */
+//@ func_00218550 0x218550
+void func_00218550(void *a)
+{
+    u8 c[2];
+    f32 pos[2];
+    QVec v;
+    int n;
+    f32 r;
+    MnMap *m;
+
+    if (mn_has(D_004E2DF0[0])) {
+        n = (u8)(MN_GS->chara[D_004E2DF0[0]].fC5[0x27] & ~0x80);
+        m = MN;
+        func_00191510(pos, a);
+        c[0] = (int)pos[0] / 5000;
+        c[1] = (int)pos[1] / 5000;
+        if (MN[0].f282 == func_00191070(c)) {
+            r = 1000.0f * (5.0f * (f32)n);
+            r = r * r;
+            v.x = m->f260 - pos[0];
+            v.y = 0.0f;
+            v.z = m->f264 - pos[1];
+            v.w = 0.0f;
+            if (!(r < vu0Distance2XZ(&v, (void *)0x700000C0))) {
+                mn_mark(0, pos);
+            }
+        }
+    }
+    if (D_004E2F70[0] & 2) {
+        if (mn_has(D_004E2E38[0])) {
+            n = (u8)(MN_GS->chara[D_004E2E38[0]].fC5[0x27] & ~0x80);
+            m = (MnMap *)D_0058DE30;
+            func_00191510(pos, a);
+            c[0] = (int)pos[0] / 5000;
+            c[1] = (int)pos[1] / 5000;
+            if (m->f282 == func_00191070(c)) {
+                r = 1000.0f * (5.0f * (f32)n);
+                r = r * r;
+                v.x = m->f260 - pos[0];
+                v.y = 0.0f;
+                v.z = m->f264 - pos[1];
+                v.w = 0.0f;
+                if (!(r < vu0Distance2XZ(&v, (void *)0x700000C0))) {
+                    mn_mark(1, pos);
+                }
+            }
+        }
+    }
+}
 
 //@ func_00218C10 0x218C10
 static void func_00218C10(int k, int b) {
@@ -1223,7 +1349,6 @@ void func_0021CBC0(void) {
     }
 }
 
-int func_00191070(u8 *c);                   /* tu_00190780.c: the f9 of the cell's record */
 void func_0021A820(int k, MnEnt *e, MnQuad *q);
 void func_0021ABF0(int k, MnEnt *e, MnQuad *q);
 /* the stage-item slots of the two players (GameState 0x2E1C, 18 bytes each) */

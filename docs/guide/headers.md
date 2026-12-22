@@ -165,7 +165,7 @@ declarations several units share whose owner is unknown or still asm: `PackHeade
 
 ### `include/MiniMap.h`
 
-(batch 87, new; MiniMap.c includes it) `func_00218550(void *)` (asm; tu_00196E60.c), `func_00219AA0(int k, int on)`, `func_0021CB20(int st)`, `func_0021CBC0`, **`func_0021DA50(f32 dt)`** (StateBattle.c had `void (void)`; its func_001D9300 now passes `dt` - same code), `func_0021DB60` (StateBattle.c dropped its copies). The map objects stay types.h's `u8 D_0058DBA0[]`; MiniMap.c's `MnMap` is a cast view
+(batch 87, new; MiniMap.c includes it) `func_00218550(void *)` (C since batch 311; tu_00196E60.c), `func_00219AA0(int k, int on)`, `func_0021CB20(int st)`, `func_0021CBC0`, **`func_0021DA50(f32 dt)`** (StateBattle.c had `void (void)`; its func_001D9300 now passes `dt` - same code), `func_0021DB60` (StateBattle.c dropped its copies). The map objects stay types.h's `u8 D_0058DBA0[]`; MiniMap.c's `MnMap` is a cast view
 
 ### `include/tu_00257480.h`
 
