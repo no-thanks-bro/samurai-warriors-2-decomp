@@ -254,7 +254,7 @@ E2Wp *func_0016BFA0(int i);                         /* Weapon.c */
 void func_00148340(void *o, void *a);               /* tu_00147B30.c */
 void func_0014F490(E2Mi *m);                        /* (tu_00147B30.c) */
 void func_0014F4B0(E2Mi *m, u8 c);               /* (tu_00147B30.c) */
-void func_0014F880(E2Mi *m, QVec *dir, QVec *n, QVec *pt, u8 *col);  /* tu_00147B30 (asm, parked) */
+void func_0014F880(E2Mi *m, QVec *dir, QVec *n, QVec *pt, u8 *col);  /* tu_00147B30.c */
 void func_0014FE20(E2Mi *m);                        /* tu_00147B30 (a ModelInst) */
 void *func_0014FBE0(E2Mi *m, u8 k);               /* tu_00147B30.c: bone matrix k (Weapon.c has u8 k, not shared) */
 void func_0016F6D0(void *unused, void *m1, void *m2);  /* tu_0016E9E0.c (its own Mat type; no header yet) */

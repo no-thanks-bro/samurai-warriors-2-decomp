@@ -12,9 +12,8 @@
    T245Msg (sc_ctrl.c's Sc4C90A0 / ScMsgW). The helpers at the top are static: their callers
    keep t7 / t8 / t9 across the calls (func_00245D00, func_00245E10).
 
-   Status: 24 of 25 MATCH in C (func_00247240 since batch 164: its three early exits are one
-   `||` chain); parked: func_00247FA0 (93.0%, three registers), nonmatching/tu_00245B90/
-   (prototype here).
+   Status: all 25 MATCH in C (func_00247240 since batch 164: its three early exits are one
+   `||` chain; func_00247FA0 last, batch 313).
 
    Data: .rodata 0x389BE0-0x389C88 from this C: "A %s", "a %s", jtbl_00389BF0 (switch of
    func_00247760), "" (func_002481A0's static const char[16]: 8-aligned at 0x389C20, a bare
@@ -925,9 +924,35 @@ static void func_00247B60(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     }
 }
 
-/* func_00247FA0: NON-MATCHING (93.0% (three registers around the side test)), best attempt in nonmatching/tu_00245B90/func_00247FA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00245B90", func_00247FA0);
-void func_00247FA0(u8 *p, T245Msg *w, u8 *buf, u16 *a);
+/* Command 1: an officer speaks, then a unit's name goes through a line of the shared file into a
+   floating text at its position */
+//@ func_00247FA0 0x247fa0
+static void func_00247FA0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+    T245XZ pt;
+    T245Msg m;
+    u8 name[0x100];
+    u8 fmt[0x100];
+    u8 text[0x100];
+    T245Info *r = (T245Info *)&D_004C7850[0][a[0] + 0x24E];
+    Unit88 *u;
+    T245Bool k;
+    if (r->chara < 0x22u) {
+        if (t245_say(w, buf, r->chara, 0)) {
+            u = &D_004E5BE0.unit[a[0]];
+            func_00182810(T245_POS(u));
+            u = &D_004E5BE0.unit[a[1]];
+            pt = *T245_POS(u);
+            k = u->f79 == 1 ? T245_FALSE : T245_TRUE;
+            func_0023BC70(&m, fmt, t245_msg(D_004C7870[0], k));
+            func_0019D020((char *)name, T245_INFO(u)->f0, T245_INFO(u)->f2);
+            func_00120820(text, (char *)fmt, name);
+            func_0030B0B0(&pt, text);
+            t245_speaker(w, r, 1, 0);
+            func_0023BAE0(p, w->f110, 1);
+        }
+    }
+}
+static void func_00247FA0(u8 *p, T245Msg *w, u8 *buf, u16 *a);
 
 //@ func_002481A0 0x2481a0
 int func_002481A0(u8 *p) {

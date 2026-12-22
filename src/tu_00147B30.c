@@ -253,7 +253,7 @@ void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E
 void func_00143948(void *d, void *s);                          /* gcclib_00143718 (gcc): copy x, y, z */
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 
-/* this unit, defined below or still asm */
+/* this unit, defined below */
 static void func_00147B30(T147Bone *b);
 static void func_00147B50(T147MatP *m);
 void func_00147B70(T147Anm *a);
@@ -294,6 +294,14 @@ static inline void t147_dma(u32 a, u32 b) {
     PKT_SP = p + 2;
 }
 
+/* a DMA ref tag to n quadwords at b */
+static inline void t147_ref(u32 n, u32 b) {
+    u32 *p = PKT_SP;
+    p[0] = n | 0x30000000;
+    p[1] = b;
+    PKT_SP = p + 2;
+}
+
 /* TEX0's CBP field moved to bit 5 (the qword address of the palette) */
 #define T147_CBP(tex) ((int)(((tex) >> 32) & 0x7FFE0))
 
@@ -327,6 +335,7 @@ static inline void t147_head(T147Inst2 *p, u8 alpha) {
     u32 addr;
     u32 *q;             /* declared after cnt: q gets the lower register */
     b->fC0[3] = alpha;
+    addr = 0x14;
     b->tex[0] = m->tex;
     b->fC0[2] = m->f24;
     w = p->f1E0[SPR(int, 0x150)];
@@ -336,7 +345,6 @@ static inline void t147_head(T147Inst2 *p, u8 alpha) {
     q = &w[3];
     n = m->f24 * 4;
     cnt = n + 1;
-    addr = 0x14;
     if (n > 0x100) {
         *q = SCE_VIF1_SET_UNPACK(0x14, 0, 0x0C, 0);
         addr += 0x100;
@@ -347,10 +355,10 @@ static inline void t147_head(T147Inst2 *p, u8 alpha) {
         q += 0x404;
     }
     *q = SCE_VIF1_SET_UNPACK(addr, (u8)n, 0x0C, 0);
-    PKTDMA(0x3000000D, (u32)b);
+    t147_ref(0xD, (u32)b);
     PKT32(0);
     PKT32(0);
-    t147_dma(cnt | 0x30000000, (u32)p->f1E0[SPR(int, 0x150)]);
+    t147_ref(cnt, (u32)p->f1E0[SPR(int, 0x150)]);
     PKT32(0);
     PKT32(0);
 }
@@ -1913,7 +1921,47 @@ static void func_0014F720(Mat *d, Vec *a, Vec *b) {
     d->r[3].w = 1.0f;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014F880);
+/* Draws a model as a flat shadow: its frame block with the colour's alpha, the projection onto
+   the plane (n, pt) along dir, the colour, the palette tag */
+//@ func_0014F880 0x14f880
+void func_0014F880(T147Inst2 *p, Vec *dir, Vec *n, Vec *pt, u8 *col) {
+    T147Mdl *m = T147_MDL(p);
+    Mat d;
+    Vec v;
+    f32 a;
+    f32 b;
+    f32 c;
+    t147_head(p, col[3]);
+    a = n->x * pt->x;
+    b = n->y * pt->y;
+    c = n->z * pt->z;
+    vu0CopyVector(&v, n);
+    v.w = c + (a + b);
+    func_0014F720(&d, dir, &v);
+    PKTDMA(0x10000005, 0);
+    PKT32(0);
+    PKT32(0x6C05000B);
+    vu0CopyMatrix(PKT_SP, &d);
+    PKT_SP += 16;
+    PKT32(col[0]);
+    PKT32(col[1]);
+    PKT32(col[2]);
+    PKT32(col[3]);
+    if (m->f2E) {
+        PKTDMA(0x10000001, 0);
+        PKT32(0);
+        PKT32(0x6C010013);
+        PKT32(0);
+        PKT32(0);
+        PKT32(0);
+        PKT32(col[3]);
+    } else {
+        PKTDMA(0x10000000, 0);
+        PKT32(0);
+        PKT32(0x14000000);
+    }
+    func_001488B0(m);
+}
 
 /* bone k's matrix of this frame */
 //@ func_0014FBE0 0x14fbe0

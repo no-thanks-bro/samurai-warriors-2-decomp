@@ -130,3 +130,11 @@ func_002C3AD0 and func_001B2820 must stay global (static breaks a caller).
 | 5 | func_001C6870, func_001CB770 (effect, static) | study 330 | stale comments |
 | 5 | func_00114840 (tu_001145F0; the unit is all C) | study 330 | none |
 | 5 | func_00150080 (tu_0014FF00; the unit is all C) | study 334 Part M | D_0047C0D0 is `extern const QVec` |
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 6 | func_0014F880 (tu_00147B30; the unit is all C) | study 330 Part J | the new inline t147_ref in t147_head (the header's `sed`) |
+| 6 | func_00247FA0 (tu_00245B90, static), func_0024DB00 (tu_0024DAA0); both units are all C | study 330 Parts I, J | head comment |
+| 6 | func_001ADFD0 (tu_001AD1A0, static; the unit is all C) | its study's notes | head comment |
+| 6 | func_001F4A20 (tu_001F2180), func_00343290 (tu_00342260); both units are all C | study 334 Parts L, M | head comment |
+| 6 | func_0028ADB0 (tu_00289F90), func_002DD150 (tu_002DC670); both units are all C | study 326 Part J | none |

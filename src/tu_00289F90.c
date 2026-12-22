@@ -586,8 +586,35 @@ u32 func_0028AD50(void) {
     return r;
 }
 
-/* func_0028ADB0: NON-MATCHING (93.8% (the base of the second loop not reloaded)), best attempt in nonmatching/tu_00289F90/func_0028ADB0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00289F90", func_0028ADB0);
+/* The end test of the board game: a player has the money goal, three are out, or no human player
+   is still in */
+//@ func_0028ADB0 0x28adb0
+int func_0028ADB0(void) {
+    int g = func_0028AD50();
+    int k;
+    int n;
+    int f;
+    T28AGame *q;
+    for (k = 0; k < 4; k++) {
+        if (g <= T28A_GAME->pl[k].money) {
+            return 1;
+        }
+    }
+    n = 0;
+    f = 0;
+    for (k = 0; k < 4; k++) {
+        q = (T28AGame *)(D_005BE140 + k * 0x30);
+        if (q->pl[0].f1C == 1) {
+            n++;
+        } else if (q->pl[0].f2C.b1) {
+            f = 1;
+        }
+    }
+    if (n >= 3) {
+        return 1;
+    }
+    return !f;
+}
 
 //@ func_0028AE70 0x28ae70
 void func_0028AE70(void) {

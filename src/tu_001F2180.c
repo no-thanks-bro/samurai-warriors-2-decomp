@@ -1,5 +1,5 @@
 /* tu_001F2180: written from scratch in batch 151 (staging), promoted in batch 152. The file
-   map's row 0x1F2180-0x1F5F00 (49 functions: 48 C, func_001F4A20 parked in nonmatching/tu_001F2180/);
+   map's row 0x1F2180-0x1F5F00 (49 functions, all C; func_001F4A20 last, batch 313);
    boundary: docs/notes/batch151.md, "Unit boundary".
 
    The battle-map units (types.h Unit88, D_004E5BE0.unit[0x184]; here the view T1F2U): their
@@ -1266,8 +1266,54 @@ int func_001F4960(T1F2U *u, T1F2U *v) {
     return 0;
 }
 
-/* func_001F4A20: NON-MATCHING (67.1% (first-loop hoists / colouring)), best attempt in nonmatching/tu_001F2180/func_001F4A20.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001F2180", func_001F4A20);
+/* does unit u fight group k - 1 if u fights a live member (or, for an officer, one entry of its
+   chain targets the member's entry), or a live fighting member fights u the same way */
+//@ func_001F4A20 0x1f4a20
+int func_001F4A20(T1F2U *u, int k) {
+    u32 i;
+    T1F2E *me;
+    T1F2Grp *g = T1F2_GRP(k);
+    T1F2E *e;
+    if (u->f7A == 2) {
+        T1F2U *t = u->f18;
+        u32 att = u->flags & 0x20000;
+        for (i = 0; i < 13; i++) {
+            T1F2U *v = g->u[i];
+            if (v && t1f2_unit_ok(v)) {
+                if (t == v) {
+                    return 1;
+                }
+                if (att && (v->flags & 0x30)) {
+                    me = T1F2_E(v->f14);
+                    for (e = T1F2_E(u->f14); e; e = e->f04) {
+                        if (e->f08 == me) {
+                            return 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (u->flags & 0x30) {
+        me = T1F2_E(u->f14);
+    }
+    for (i = 0; i < 13; i++) {
+        T1F2U *v = g->u[i];
+        if (v && t1f2_unit_ok(v) && v->f7A == 2) {
+            if (v->f18 == u) {
+                return 1;
+            }
+            if ((u->flags & 0x30) && (v->flags & 0x20000)) {
+                for (e = T1F2_E(v->f14); e; e = e->f04) {
+                    if (e->f08 == me) {
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
 
 //@ func_001F4C80 0x1f4c80
 static int func_001F4C80(T1F2U *u) {
