@@ -1,9 +1,9 @@
 /* Stage.c -- 0x191570-0x1961E0 (72 functions, 0x4C70 bytes).
    Stage / field grid code: the scratchpad holds the stage work area (SPR 0x7E0..0x8A0,
    0xB54..0xBA0); see docs/notes/batch11.md (structs) and batch12.md (large functions).
-   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the four parked functions
-   (nonmatching/Stage/; func_00194420 matches since batch 97) and func_00195130 / func_001954B0, which match only with
-   func_00194F50 compiled as a static C function in front of them (see nonmatching/Stage/). */
+   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the three parked functions
+   func_00191570, func_001941E0 and func_001957B0 (nonmatching/Stage/). func_00195130 / func_001954B0 match only with
+   func_00194F50 as a static C function in front of them. */
 
 #include "common.h"
 #include "types.h"
@@ -1348,11 +1348,148 @@ static void func_00194DE0(void) {
     func_00193770();
 }
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_00194F50);
+/* sets the 2 x 2 cells at each of the four corners x0 / x1, z0 / z1 in the bit rows; ox, oz = the area's first cell */
+static inline void markA(u32 *bits, int x0, int z0, int x1, int z1, u8 ox, u8 oz) {
+    x0 -= ox;
+    x1 -= ox;
+    z0 -= oz;
+    z1 -= oz;
+    bits[z0] |= 3 << x0;
+    bits[z0 + 1] |= 3 << x0;
+    bits[z1] |= 3 << x0;
+    bits[z1 + 1] |= 3 << x0;
+    bits[z0] |= 3 << x1;
+    bits[z0 + 1] |= 3 << x1;
+    bits[z1] |= 3 << x1;
+    bits[z1 + 1] |= 3 << x1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_00195130);
+/* a camera coordinate as a stage cell; as an inline each result keeps its own local
+   (written out, x0 is folded into the first MAX and takes t0 from oz) */
+static inline int stageCell(f32 p) {
+    return (int)(0.00199999986f * p - 0.5f);
+}
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_001954B0);
+/* marks the camera's cell and the cell it looks at, both kept inside the area r (x0, z0, x1, z1) */
+//@ func_00194F50 0x194f50
+static void func_00194F50(Cam *c, u8 *r, u32 *bits) {
+    int z0, x0, ox, oz;
+    int x1, z1;
+    x0 = stageCell(c->v1C0.x);
+    ox = r[0];
+    z0 = stageCell(c->v1C0.z);
+    x0 = MAX(x0, ox);
+    oz = r[1];
+    z0 = MAX(z0, oz);
+    if (r[2] - 2 < x0) {
+        x0 = r[2] - 2;
+    }
+    if (r[3] - 2 < z0) {
+        z0 = r[3] - 2;
+    }
+    x1 = x0 + (int)(2.9f * c->v1E0.x);
+    z1 = z0 + (int)(2.9f * c->v1E0.z);
+    x1 = MAX(x1, ox);
+    z1 = MAX(z1, oz);
+    x1 = MIN(r[2] - 2, x1);
+    z1 = MIN(r[3] - 2, z1);
+    markA(bits, x0, z0, x1, z1, ox, oz);
+}
+
+static inline void mark2(u32 *bits, int x, int z) {
+    bits[z] |= 3 << x;
+    bits[z + 1] |= 3 << x;
+}
+
+/* marks the cells of the area r that the camera sees, at the height of each cell;
+   the embedded "(z = r[1])" puts the 500.0f constant before the r[] loads (lui a2 early,
+   as the original); "z = r[1]; p.z = 500.0f * z;" loads it late into a1 */
+//@ func_00195130 0x195130
+static void func_00195130(Cam *c, u8 *r, u32 *bits, f32 ymax) {
+    Vec q;
+    Vec p;
+    f32 lim;
+    int x;
+    Cell *cp;
+    int z;
+    f32 d;
+    lim = 0.5f * c->f1F8;
+    p.z = 500.0f * (z = r[1]);
+    p.w = 1.0f;
+    for (; z < r[3] - 1; z++) {
+        cp = func_00194800(r[0] + 1, z + 1);
+        x = r[0];
+        p.x = 500.0f * x;
+        p.z += 500.0f;
+        for (; x < r[2] - 1; x++, cp++) {
+            p.x += 500.0f;
+            d = vu0Distance2XZ(&p, &c->v1C0);
+            if (!(25000000.0f <= d)) {
+                p.y = cp->f04;
+                vu0ApplyMatrix(&q, &c->m100, &p);
+                if (fabsf_ee(c->f200 - q.x / q.w) < lim) {
+                    mark2(bits, x - r[0], z - r[1]);
+                } else {
+                    p.y -= 2000.0f;
+                    vu0ApplyMatrix(&q, &c->m100, &p);
+                    if (fabsf_ee(c->f200 - q.x / q.w) < lim) {
+                        mark2(bits, x - r[0], z - r[1]);
+                    }
+                }
+            } else if (!(ymax <= d)) {
+                p.y = cp->f04;
+                vu0ApplyMatrix(&q, &c->m100, &p);
+                if (fabsf_ee(c->f200 - q.x / q.w) < lim) {
+                    mark2(bits, x - r[0], z - r[1]);
+                }
+            }
+        }
+    }
+    func_00194F50(c, r, bits);
+}
+
+/* the same with one height y for all cells */
+//@ func_001954B0 0x1954b0
+static void func_001954B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
+    Vec q;
+    Vec p;
+    f32 lim;
+    int x, z;
+    f32 d;
+    lim = 0.5f * c->f1F8;
+    z = r[1];
+    p.z = 500.0f * z;
+    p.w = 1.0f;
+    for (; z < r[3] - 1; z++) {
+        x = r[0];
+        p.x = 500.0f * x;
+        p.z += 500.0f;
+        for (; x < r[2] - 1; x++) {
+            p.x += 500.0f;
+            d = vu0Distance2XZ(&p, &c->v1C0);
+            if (!(25000000.0f <= d)) {
+                p.y = y + 1000.0f;
+                vu0ApplyMatrix(&q, &c->m100, &p);
+                if (fabsf_ee(c->f200 - q.x / q.w) < lim) {
+                    mark2(bits, x - r[0], z - r[1]);
+                } else {
+                    p.y = y - 2000.0f;
+                    vu0ApplyMatrix(&q, &c->m100, &p);
+                    if (fabsf_ee(c->f200 - q.x / q.w) < lim) {
+                        mark2(bits, x - r[0], z - r[1]);
+                    }
+                }
+            } else if (!(ymax <= d)) {
+                p.y = y + 1000.0f;
+                vu0ApplyMatrix(&q, &c->m100, &p);
+                if (fabsf_ee(c->f200 - q.x / q.w) < lim) {
+                    mark2(bits, x - r[0], z - r[1]);
+                }
+            }
+        }
+    }
+    func_00194F50(c, r, bits);
+}
 
 INCLUDE_ASM("asm/nonmatchings/Stage", func_001957B0);
 
@@ -1397,8 +1534,6 @@ static void func_00195AC0(Cam *c, u32 *bits) {
 }
 
 u8 *func_00191570(int i, int x0, int z0, int x1, int z1);
-void func_00195130(Cam *c, u8 *r, u32 *bits, f32 ymax);
-void func_001954B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
 void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
 
 //@ func_00195D40 0x195d40

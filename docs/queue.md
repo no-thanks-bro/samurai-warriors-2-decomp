@@ -208,7 +208,7 @@ study is in), and in Parts A / B the units of the parked files they match.
   and `--class code,flow --min 85`, one seed each, only the files Part A of item 309 did
   not run (table in `docs/notes/batch309.md`) and none in a unit of items 322 / 324. What
   matches goes in; a better version goes over its parked file; the table in the notes.
-- [ ] Part D: func_00194F50 (parked, 87.3%): the 100% parked files func_00195130 and
+- [x] Part D: func_00194F50 (parked, 87.3%): the 100% parked files func_00195130 and
   func_001954B0 wait only for it, so a match gives three functions. Its unit's matched
   siblings are the model; three forms, then the order sweep on the best one; matched:
   all three go in together.

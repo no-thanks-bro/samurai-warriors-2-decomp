@@ -224,6 +224,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop that compares a word with a table byte, `beq` operands and pointer steps swapped → both values in enum locals, the one loaded first declared first, `second != first` 8524-8525 "A loop that compares a word with a table byte"
 - A compiler-made copy (`daddu v1, t2` of an s16 local at a compare) must take the lower register, `regwhatif.py` wants it numbered after a named value → each stuck value of `--passes` a local of its own in that branch, all at once 8542-8544 "A compiler-made copy"
 - A key curve with prev in f2 and `s[1]` loaded before `s[3]` → `d = s[0] - prev; u = (t - prev) / d;`, `u * u` written out 8545-8546 "A key curve with prev in f2"
+- Two converted, clamped values: the first one's MAX temp takes the register of a later local (regwhatif: "swap") → the conversion in an inline, the upper bound as an `if`, then the declaration order 8570-8574 "The first of two converted and clamped values"
 - A pointer picked just before an inlined loop and the loop's counter swapped, no argument or declaration order helps → the inline picks the pointer itself (a local, not an argument) 8565-8567 "A pointer picked just before an inlined loop"
 
 ## [order] the same instructions in another order

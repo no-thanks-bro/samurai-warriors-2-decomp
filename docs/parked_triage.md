@@ -9,13 +9,12 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
 | 3 flow | 34 | 44608 |
-| 4 regs | 18 | 15040 |
+| 4 regs | 17 | 14560 |
 | 4 order | 50 | 41552 |
 | 4 code | 48 | 38784 |
-| match | 2 | 1664 |
-| total | 153 | 143984 |
+| total | 150 | 141840 |
 
-Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 1 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -37,7 +36,7 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_0019BA20 | func_0019C050 | 0x3a0 | 82.8% | flow | blocks 36 / ours 37 |
 | tu_0030BFF0 | func_00315430 | 0x6c0 | 80.9% | flow | jump 7 / ours 6, blocks 41 / ours 39 |
 | tu_001E2F60 | func_001E4370 | 0x160 | 79.8% | flow | blocks 14 / ours 13 |
-| StatePostBattle | func_0022DAF0 | 0x1ad0 | 74.6% | flow | jump 84 / ours 83 |
+| StatePostBattle | func_0022DAF0 | 0x1ad0 | 74.6% | flow | WAITS: a matching fix staging/fixes/StatePostBattle__func_0022DAF0.c (tools/check_fixes.py --apply) - jump 84 / ours 83 |
 | PartsSugo6 | func_0029C020 | 0x730 | 72.2% | flow | blocks 61 / ours 62 |
 | tu_0025CDA0 | func_0025FFA0 | 0x2b0 | 71.8% | flow | jump 6 / ours 5, blocks 27 / ours 25 |
 | tu_00167600 | func_00167AD0 | 0x1000 | 71.3% | flow | blocks 191 / ours 198 |
@@ -70,7 +69,6 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_002DC670 | func_002DD150 | 0x200 | 94.5% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0xe0: dsll32      $a0, $a0, 16 / ours dsll32      $t0, $a0, 16 |
 | StgTexture | func_001FCB90 | 0x100 | 92.2% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x34: lw   $a1, 0x88C($v0) / ours lw   $a0, 0x88C($v0) |
 | tu_00300360 | func_00301530 | 0x230 | 92.0% | regs | same instructions, other registers (tools/regwhatif.py) at 11 place(s), first +0x2c: mov.s       $f21, $f12 / ours mov.s       $f20, $f12 |
-| Stage | func_00194F50 | 0x1e0 | 87.3% | regs | same instructions, other registers (tools/regwhatif.py) at 15 place(s), first +0x3c: mfc1 $t2, $f1 / ours mfc1 $t0, $f1 |
 | MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | same instructions, other registers (tools/regwhatif.py) at 82 place(s), first +0x164: addu $a1, $a2, $a1 / ours addu $a2, $a2, $a1 |
 | StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
 | SceneCharaSel | func_002AD970 | 0x570 | 99.4% | order | same instructions, other order: first at +0x198 (nop / ours lbu) |
@@ -170,5 +168,3 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_0034D1E0 | func_0034DEF0 | 0x780 | 16.3% | code | 480 / ours 521 insns; ours has more: sll x9, dsll32 x9, dsra32 x9, ori x9, lw x7 ...; ours lacks: lui x5, subu x2, addiu |
 | tu_00217F50 | func_00217F50 (staging) | 0x270 | 15.0% | code | 153 / ours 149 insns; ours has more: lui x2, nop; ours lacks: addiu x3, dsll32, dsra32, lq, sq |
 | tu_001A1EB0 | func_001A6730 | 0x110 | 7.6% | code | 66 / ours 64 insns; ours has more: nop; ours lacks: addu, addiu, lui |
-| Stage | func_00195130 | 0x380 | 100.0% | match | WAITS: matches as it is - apply it (tools/apply_variant.py), or its header names what it waits for |
-| Stage | func_001954B0 | 0x300 | 100.0% | match | WAITS: matches as it is - apply it (tools/apply_variant.py), or its header names what it waits for |

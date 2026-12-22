@@ -8567,3 +8567,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   the loop written out in the body does it too (func_00166FC0, 97.1% -> MATCH).
 - *[calls] Ours calls a small static inline that it inlines elsewhere*: its call stands in another inline's argument list, or inside
   another inline: give the result a local in the outer function first, or write that block out (func_00166FC0).
+- *[regs] The first of two converted and clamped values takes the lower register from a later local (regwhatif: "swap" between that
+  local and the first MAX's temp), no declaration order helps*: the first value's conversion is folded into its MAX, its result is
+  then a late number; the second value, whose MAX is a block further on, keeps its local's number. The conversion in an inline
+  (`static inline int cell(f32 p) { return (int)(k * p - 0.5f); }`) for both, the upper bound as `if (hi < x) { x = hi; }` and not
+  `x = MIN(hi, x)`, then the locals declared in reverse register order (func_00194F50, 87.3% -> MATCH; with one of the three missing at most 88.1%).

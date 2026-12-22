@@ -190,3 +190,45 @@ What made each match: `docs/notes/batch322.md`, Parts I, J, K. One `tools/check_
   as `ScMap` in sc_ctrl.c and as bytes in MiniMap.c. Left local, as the study says; the three float arrays could go to `include/types.h`. Not tried.
 - `tools/static_scan.py` lists func_002191D0 (MiniMap) as a static candidate: only three functions of its own unit call it. Outside this part, not tried.
 - Lead of study 322 Part I, not tried: other parked `[order]` files with a run of like statements could take the two reused locals.
+
+## Part D
+
+### Summary
+
+**+3 functions, 2,144 bytes, all MATCH**: func_00194F50 (Stage) and the two that waited for it. Stage has three asm functions left
+(func_00191570 70.6%, func_001941E0 91.0%, func_001957B0 87.3%, all parked).
+
+| address | unit | size | was | linkage |
+| --- | --- | --- | --- | --- |
+| 0x194F50 | Stage | 0x1E0 | 87.3% | static (its two callers need it so) |
+| 0x195130 | Stage | 0x380 | 100% standalone, waiting | static |
+| 0x1954B0 | Stage | 0x300 | 100% standalone, waiting | static |
+
+### func_00194F50: what made it match
+
+2 runs, 432 versions (192 + 240); no order sweep was needed. The saved PCode stages (`regwhatif.py --keep`) showed the cause of the swap oz / x0: x0's
+conversion stands in the same block as its MAX, so the compiler folds it and x0's clamped value gets a late number (coloured first, t0). z0's MAX is a
+block further on, so z0 keeps its local's number. The original has x0 in its local's number too. Three things together:
+
+1. the two conversions through an inline (`stageCell`) - a plain expression return, a local or a float local in it all work; an inline that
+   writes through a pointer, `do { } while (0)`, an `if (0)` or a second copy of x0 do not;
+2. the first upper bounds as `if (hi < x0) { x0 = hi; }`; with `x0 = MIN(hi, x0)`: 78.8%;
+3. the declaration order z0, x0, ox, oz (x0, z0, ox, oz: 88.1%).
+
+The three MAX spellings tried with it (the macro, an inline with a pointer, `do { } while (0)` around it) all match; the macro is in the source.
+
+### By hand
+
+- `markA`, `stageCell` and `mark2` stand in `src/Stage.c` above their first users; the prototypes of func_00195130 and func_001954B0 further down
+  are gone, both are static (`tools/make_static.py`). The head comment of the unit corrected.
+- The three parked files deleted; the idiom of func_00194F50 with its index line in the guide; `docs/parked_triage.md` rebuilt.
+
+### Checks
+
+`tools/harness_all.py`: 238 units, 0 bad, after the edits. `tools/check_parked.sh`: 146 files, 0 BROKEN. Triage: 150 files (153 before).
+
+### For the next review
+
+- func_00194F50 had five earlier rounds (declaration orders, an order sweep, spellings) at the same 87.3%. What helped was reading which value the
+  compiler had folded, in the PCode stages. A parked `[regs]` file whose regwhatif line names a MAX / MIN temp or a converted value is worth one run with
+  the conversion in an inline and the bound as an `if`. Not tried on other files here.
