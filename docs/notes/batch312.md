@@ -207,3 +207,63 @@ parked func_00298590, func_0029A6F0, func_0029C020.
   INCLUDE_RODATA line), so that a sha1 miss names it.
 - func_0028A7F0 gets a third local prototype (tu_00337D30, PartsSugo6; defined in tu_00289F90): it
   could move to `include/sugoroku.h`. func_0029C7A0's own could go to `include/PartsSugo6.h`.
+
+## Part D
+
+### Summary
+
+func_002952B0 (PartsSugo6, 0x9F0, 636 insns; never tried) written from the asm: **MATCH**. Fix
+file: `staging/fixes/PartsSugo6__func_002952B0.c`. It needs no edit outside the function.
+
+Checks, against the live `src/` and `include/`, then together with Parts A to C
+(`scratch_b312b/u/PartsSugo6.c` = the live unit with Part B's edits 1 and 2):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_002952B0.c
+MATCH        staging/fixes/PartsSugo6__func_002952B0.c  636/636  head +59, desc +2 lines
+unit PartsSugo6: 80/80 MATCH, data OK
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b312b/u/PartsSugo6.c staging/fixes/PartsSugo6__func_002933F0.c staging/fixes/PartsSugo6__func_002952B0.c staging/fixes/PartsSugo6__func_0029B250.c staging/fixes/PartsSugo6__func_0029C7A0.c
+fix files: 4   MATCH 4        (unit 83/83 MATCH; the dpmul warning is Part B's edit 3)
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2952B0 | 0x9F0 | 4 rounds (1, 18, 3, 18 versions; 12 of the 18 in round 2 did not compile) | the owner byte as a plain array index, enum locals in two inlines, the home mark's offsets in locals, a second loop counter |
+
+What it is: the board game's small map: the frame for the board size, a mark in the owner's colour
+on every owned square (home squares 14 x 14, others 8 x 8), the four players' pieces (player k's
+larger) and the side pieces of player k that are not hidden.
+
+How it got there: 87.4% (first draft), 93.9% (enum locals, offsets in locals), 97.8% (the owner
+byte), MATCH (the counter).
+
+Edits outside the function: linkage only - static (its one caller is func_0029C7A0, same unit). Its
+head and Part C's both hold `PsCell` / `ps_cell` in the same words; `tools/check_fixes.py` leaves the
+second copy out (`dup -2`). Part C's prototype of this function without `static` compiles after the
+static definition.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- `[regs]` a loop's counter and the compiler's pointer IV swapped (counter s3 / pointer s2, ours the
+  other way) in one of several loops, regwhatif "the graph differs, r is one value in ours but two in
+  the original": that loop has a counter of its own (`j`), 97.8% -> MATCH. Where `j` is declared does
+  not matter; whether the third loop uses `i` or `j` does not either, but the first two sharing one
+  counter (96.1%) or three counters (98.3%) do not match.
+- `[code]` `addiu s0, s2, 0x2F0A; lbu 0(s0)` in ours, `lbu 0x2F0A(s2)` in the original, for a byte read
+  several times in a loop: `D_005BE140[0x2F0A + i * 6]`, not a member of a struct laid over
+  `D_005BE140 + i * 6` (draft: 93.9% -> 97.8%).
+- `[order]` a sprite at x + (cx - 3), y + (cy - 3) whose x sum is formed once (`addu a3; sll 4; addiu a3,
+  0xE`): cx - 3 and cy - 3 in block locals; as macro arguments, or with the whole sum in a local, 88.7%
+  (draft; 93.9% with the locals).
+- `[flow]` `bne; nop; b; addiu 0x50; nop; addiu 0x39; nop; slt at; bnez at` as a loop test: an inline with
+  an enum local set in both arms, on the left of the test (`count() > i`, as ModelSugo6's
+  sg_sq_count).
+
+### Remaining in the unit
+
+`INCLUDE_ASM` once Parts A to D are applied: func_00293B70 (Part E), and the parked func_00298590,
+func_0029A6F0, func_0029C020.
+
+### For the next review
+
+- Nothing to decide. This file can be applied on its own or in a group with Part A's.
