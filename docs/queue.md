@@ -263,7 +263,7 @@ next step and stop. Copy the parked file to `scratch_b322/`; keep the compiler's
 out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). Matched →
 `staging/fixes/`; better → `staging/improved/`; no gain → one header line in the notes.
 
-- [ ] Part A: func_002AC6E0 (SceneCharaSel, 0xE40, 68.5%): its two loops
+- [x] Part A: func_002AC6E0 (SceneCharaSel, 0xE40, 68.5%): its two loops
   `for (i = 0; i < w->n; i++)` end with `slt at` in the original - write `w->n > i`, no
   rotateloops pragma (`docs/notes/batch305.md`, Part B).
 - [ ] Part B: func_00277A00 (tu_002691D0, 48.8% - the unit's last asm function): below
