@@ -150,6 +150,16 @@ this item: tu_002691D0, tu_001D34B0, tu_0019E2E0.
 - [ ] Part A: func_0026F750 (tu_002691D0, 0xCD0; twin func_001AEAF0 in cmnparts.c).
 - [ ] Part B: func_001D37B0 (tu_001D34B0, 0x1850; twin func_002561A0 in ItemModel.c).
 - [ ] Part C: func_0019F230 (tu_0019E2E0, 0x1150; twin func_0017C2F0).
+- [ ] Part D (apply; the main session launches it between two other parts, once study
+  306 Part C has reported - tu_0027C110 is the study's unit until then): standing
+  line 3 - `tools/check_fixes.py --apply` on what waits in `staging/fixes/` (tu_00260250
+  func_00265BD0; tu_0025CDA0 func_0025F040 - its header names two edits: `extern const u8
+  D_00378000[];` in the unit and the `.rodata` range 0x38BBE0-0x38BC40 in
+  `config/units.csv`; tu_0027C110 func_0027EBA0 - the parked func_0027C110.c also
+  defines `T27E`, so `tools/check_parked.sh` on the unit afterwards; and what 306 Part C
+  left, `staging/improved/` too), the idioms of `docs/notes/batch304.md` Part D and
+  `docs/notes/batch306.md` into the guide. `tools/check_fixes.py --apply` drops a comment
+  directly below a fix file's header (batch 293 Part E): put it back by hand.
 
 Notes → `docs/notes/batch295.md`.
 Commit: `tools/commit_batch.sh build 295 "<what>"` — a commit per part.
@@ -223,7 +233,10 @@ header line in the notes.
   instructions in place): first the one load pair of the trig arm (ord[turn] before the
   board-size byte), then `tools/regwhatif.py` can name the renumbering of the five
   s-registers (the camera block pointer `&D_005C1310` is numbered last) -
-  `docs/notes/batch300.md`, Part C.
+  `docs/notes/batch300.md`, Part C. Lead of Part B (its miss was register numbering too,
+  `docs/notes/batch306.md`, Part B): first drop the locals that hold a shared address -
+  the counter straight into getter / setter inlines, the player's block pointer as an
+  inline at each use.
 
 Notes → `docs/notes/batch306.md`.
 Commit: `tools/commit_batch.sh study 306 "<what>" staging/fixes/<each fix file>
