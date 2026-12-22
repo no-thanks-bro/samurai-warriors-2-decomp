@@ -352,12 +352,44 @@ Guesses from these four functions, not checked elsewhere:
 ## Part G
 
 **Summary.** tu_001E2F60: func_001E7040 (0x360, a model's bones from its key stream; was 84.7%), func_001E8BE0 (0x5E0, the event's
-side models; was 93.9%) and func_001E4730 (0x1F0, a model gets a resource id; was 95.9%) **MATCH**.
+side models; was 93.9%), func_001E3290 (0x2F0, a link object's vectors kept off a model's segment; was 94.7%) and func_001E4730 (0x1F0,
+a model gets a resource id; was 95.9%) **MATCH**. Four fix files, `staging/fixes/tu_001E2F60__func_<address>.c`; nothing in the build changed.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001E7040 | 0x1E7040 | 0x360 | 4 | the key loop as the inline of its twin func_00166FC0 (t165_pose), the time read before the key stream inside it; the valid test as `n > k` |
 | func_001E4730 | 0x1E4730 | 0x1F0 | 1 | the third parameter `u16`, the model stored through a setter inline with its own `u16 k` |
 | func_001E8BE0 | 0x1E8BE0 | 0x5E0 | 1 | that `u16` in the prototype, `w = lk` before the model count's store, `if ((bit = 1 << k) & fF0)` |
+| func_001E3290 | 0x1E3290 | 0x2F0 | 1 | the work vector t reached only through a pointer local (`tp = &t`) set at the top of the loop body, before v |
 
-Check: `tools/check_fixes.py staging/fixes/tu_001E2F60__func_001E7040.c` -> MATCH 216/216, unit 65/65, data OK.
+Check: `tools/check_fixes.py staging/fixes/tu_001E2F60__*.c` -> MATCH 188/188, 123/123, 216/216, 376/376, `unit tu_001E2F60: 68/68 MATCH, data OK`
+(live unit, all four together). func_001E8BE0's file also matches with func_001E4730 still in asm.
+
+### Idioms
+
+- `[order]` `lw n; ..; sll k, 2; lw table; addu` in a "model k exists" test, ours loads the table before the `sll` and has n / k in each other's registers -> the
+  count on the left, `n > k ? t[k] != NULL : 0`, or the count in a local first (func_001E7040, 96.8% -> MATCH; ten other spellings did nothing).
+- `[order]` values derived from an index (`k * 4`, `k * 8`) computed before a call in ours, after it in the original -> the store of the call's result
+  through a setter inline with its own `u16 k`, `set(k, f(k, id))` (func_001E4730).
+- `[regs]` / `[order]` a mask `bit = 1 << k` used in three tests, the record's address built in other registers -> the assignment inside the first test,
+  `if ((bit = 1 << k) & rec->mask)`; the operands the other way round leave one swapped `and` (func_001E8BE0).
+- `[regs]` a hoisted stack address (`addiu a3, sp, 0x50`) and an index temp of the loop body swapped, regwhatif "number the address before the temp" -> a
+  pointer local to the vector as the first statement of the body, used for every access in it (func_001E3290).
+- `[regs]` the s-registers of values passed to a callee differ in one loop only -> look at the callee's parameter width first: `u16` for `int` (func_001E8BE0).
+
+### For the apply part
+
+- `check_fixes.py --apply` with the four files; no `sed` line. func_001E7040's jump table is C data now: its range 0x37AFA0-0x37AFC0 is already in the unit's
+  `config/units.csv` row. func_001E8BE0's head declares func_001E4150 (still asm), func_001E4730 and func_001DE9D0; the last also has a local prototype in
+  `src/tu_001DEA00.c` (a header move, if wanted).
+- Linkage: func_001E8BE0 stays global (func_001E1210 of tu_001DEA00 calls it). func_001E4730 (called by func_001E8BE0) and func_001E3290 (called by
+  func_001E3580, asm) are named in no other unit (grep over `asm/`, `src/`, `include/`; so is func_001E7040): static candidates, not tried.
+- The full build was not run (harness-only).
+
+### Leads for others
+
+Not checked elsewhere:
+
+- Part H, same unit: `n > k` in the valid tests, setter / getter inlines with their own `u16 k`, `u16` for `int` parameters. func_001E3580 calls func_001E3290
+  `(E2Link *l, E2Obj *o)`; func_001E4150 is `u16 (u16 id)` for its matched caller.
+- Any parked function with a `k < n ? t[k] != NULL : 0` test and its `sll` after the table's load: the count on the left.

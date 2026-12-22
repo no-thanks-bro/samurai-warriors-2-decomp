@@ -230,7 +230,7 @@ Units of this item: StatePostBattle, tu_00167600, tu_00257480, SceneCharaSel, tu
 - [x] Part F: ScenePreBattle: func_002D0970 (0xA70, 98.2%; ours has one `lbu` more),
   func_002D9EA0 (0x3E0, 92.3%, code), func_002CF4C0 (0x3A0, 78.0%, order), func_002D1A40
   (0x4B0, 33.9%, flow).
-- [ ] Part G: tu_001E2F60: func_001E7040 (0x360, 84.7%; the key loop and last loop of
+- [x] Part G: tu_001E2F60: func_001E7040 (0x360, 84.7%; the key loop and last loop of
   func_00166FC0, `src/tu_001652F0.c`), func_001E8BE0 (0x5E0, 93.9%, order), func_001E3290
   (0x2F0, 94.7%, regs), func_001E4730 (0x1F0, 95.9%, code).
 - [ ] Part H: tu_001E2F60: func_001E9A80 (0x600, 85.2%, code), func_001E5D60 (0x2B0, 89.5%,
