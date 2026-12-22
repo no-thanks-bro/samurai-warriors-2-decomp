@@ -213,7 +213,7 @@ Notes → `docs/notes/batch304.md`.
 Commit: `tools/commit_batch.sh study 304 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 306 | harness-only (study) | three parked functions that are close, one a part
+### [x] 306 | harness-only (study) | three parked functions that are close, one a part
 
 Needs: 304 ticked (one harness session at a time). Each part names its function, what
 is left and the next step; three forms at most. Copy the parked file to `scratch_b306/`;
@@ -232,7 +232,7 @@ header line in the notes.
   instructions): the path store of the pop block is scheduled differently in both "take
   back" arms, the "no" arm loads the board size before the record stores, one s0 / s1
   pair - the stages of the pop block first (`docs/notes/batch300.md`, Part D).
-- [ ] Part C: func_0027C110 (tu_0027C110, 0xAA0, 66.8% with the original's 677
+- [x] Part C: func_0027C110 (tu_0027C110, 0xAA0, 66.8% with the original's 677
   instructions in place): first the one load pair of the trig arm (ord[turn] before the
   board-size byte), then `tools/regwhatif.py` can name the renumbering of the five
   s-registers (the camera block pointer `&D_005C1310` is numbered last) -

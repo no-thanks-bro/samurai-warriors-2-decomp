@@ -134,3 +134,111 @@ block.
 
 - Part C (func_0027C110, "the camera block pointer is numbered last") is a numbering miss too: try
   the first idiom above first - drop the locals that hold a shared address.
+
+## Part C
+
+### Summary
+
+func_0027C110 (tu_0027C110, 0xAA0, 677 insns; parked at 66.8% by study 300 Part C): **MATCH**.
+Fix file: `staging/fixes/tu_0027C110__func_0027C110.c`. It needs one `.data` range in the unit's
+row (below); it also matches together with Part B's fix file.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0027C110__func_0027C110.c
+MATCH        staging/fixes/tu_0027C110__func_0027C110.c  677/677  marker -1 line, head +75, desc +2 lines
+unit tu_0027C110: 86/86 MATCH, data OK; new data items: .data +1
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0027C110__func_0027C110.c staging/fixes/tu_0027C110__func_0027EBA0.c
+MATCH / MATCH, unit 87/87 MATCH, data OK
+```
+
+| address | size | result | what did it |
+| --- | --- | --- | --- |
+| 0x27C110 | 0xAA0 | MATCH | no local for the player index, the camera move as an inline with its own vector, the cell inlines with `c += 80`, two int getters in the compares |
+
+More than the item's three forms were compiled (about 20 variants files, most of them grids; the
+last eight or so were each aimed at one number of the colouring trace below).
+
+What each residual was:
+
+1. *The load pair of the trig arm* was registers, not order: the two loads are scheduled again
+   after colouring. The square was numbered as a temporary; it has to be numbered lower.
+2. *The s-registers*: the camera pointer is NOT numbered before the others. The simplify stack
+   runs in passes: ps (r2xx) goes in pass 2 while a0 / rep / btn still have 25 neighbours or more
+   and go in pass 3. That needs the player index numbered after rep and btn. A declared `j` is
+   always numbered before them; `T27_CUR` written at each use is numbered after them.
+3. *The square in the two rep arms* (v0 against a0): 26 neighbours against the limit of 25, one
+   too many. `c = table + sq * 14; c += 80;` in the cell inline makes one value of two.
+4. *The square of the arrows' block*: loaded in the condition, `(sq = ps->f260) == ...`.
+5. *Operand order of two `bne`*: the byte through a small inline that returns int.
+
+The enum parameter for all three pad inlines (study 300 had u8 / int / enum) makes each compute
+the player record again when the argument is `T27_CUR`.
+
+Tried without effect: declaration order of trig / rep / btn / ps / j (they are numbered in code
+order), a copy of a0, const pointer / const data, the board size as a local (any order, any
+cast), a cell pointer local, chains of casts on the square (a cast to long adds instructions).
+Only as probes: volatile size and square loads (gives a0, wrong place of the `li 1`).
+
+### Method: read the colouring passes, not only the verdict
+
+regwhatif said "the interference graph differs" to the end, although order changes and one
+merged value were enough. What named the fix: a scratch script (30 lines, on regwhatif's
+`load_model` / `ClassModel` and a `--keep` capture) that runs the simplify loop and prints, per
+pass, each value that is stuck (degree >= 25) or pushed, with its degree at that moment, and
+takes `N=M` to move value N after M:
+
+```python
+W = R.load_model(); m = R.ClassModel(W, DIR + "/capture/000008-after_colorgraph_assignment.json").m
+deg, done, p = dict(m._deg0), set(), 0          # pos = {i: i}, moved values: pos[index[N]] = index[M] + .5
+scan = sorted(m._act, key=lambda i: pos[i])
+while True:
+    p += 1; prog = False; left = []
+    for i in scan:
+        if i in done: continue
+        if deg[i] < 25:
+            done.add(i); prog = True             # print "push" from pass 2 on
+            for j, w in m._nbw[i]:
+                if j in deg and j not in done: deg[j] -= w
+        else: left.append(i)                     # print "stuck"
+    if not prog or not left: break
+```
+
+A value that is stuck in pass 1 is coloured among the first and takes the lowest register.
+
+### New idioms (one line each, for the guide)
+
+- `[regs]` a rotation of the s-registers whose first use is one shared index (`int j = CUR;`):
+  drop the local, write the global expression at every use, and give every inline it goes to the
+  same enum parameter type (each then computes the record address again).
+- `[regs]` a value of a table lookup in v0 where the original has a0 / a1 (and the base / product
+  temps shifted by one): the value has 25 or 26 neighbours. Write the lookup's second arm as two
+  assignments of the returned pointer, `c = T + i * n; c += K;`, not `return T + i * n + K;`.
+- `[regs]` several stack vectors after the last declared array, each used by one arm: they are
+  the local of one inline that is expanded several times (`t27_look(sq)`), not declared locals.
+- `[regs]` the operands of a `bne` / `beq` between a loaded word and a loaded byte swapped, no
+  source order moves it: read the byte through an inline that returns int.
+- `[regs]` a compare's loaded operand used again in the guarded block: assign it in the condition.
+
+### Applying it (real-build lane)
+
+1. `config/units.csv`, tu_0027C110: add the `.data` range 0x36C9B0-0x36C9F0 (the template of
+   `tbl`) - the `.rodata` range stays.
+2. `tools/check_fixes.py --apply staging/fixes/tu_0027C110__func_0027C110.c` (with Part B's file in
+   the same call or after it; T27E is in both heads, the tool leaves the second out).
+3. The function stays global (func_0027FCE0, func_00285670, tu_00329680 call it).
+
+The parked `nonmatching/tu_0027C110/func_0027C110.c` goes with the apply. The other parked files of
+the unit: `tools/check_parked.sh nonmatching/tu_0027C110` afterwards (T27E, t27_padbtn).
+
+### Remaining in the unit, next
+
+func_0027CBB0 also uses D_005C1310; func_00285940 and func_0027FCE0 (matched) could share t27_look's
+form. The `c += 80` cell inline is worth one run on the parked func_00280520 / func_00280960 /
+func_00288190 where a square sits in v0.
+
+### For the next review
+
+- The pass trace above should become an option of `tools/regwhatif.py` (`--passes`, with `N=M`
+  moves): its verdict stops at "the graph differs" and does not show a value one neighbour over
+  the limit. Real-build lane, `tools/` is its path.
+- Item 295 Part D's list of waiting fix files gets this one, with its `.data` range.
