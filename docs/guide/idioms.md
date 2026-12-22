@@ -8425,3 +8425,12 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[referent] One table read as `lui %hi(D + 0)`, `(D + 4)`, `(D + 8)` with one index register*: one array read as `T[k]`,
   `T[k + 1]`, `T[k + 2]`; its first symbol is the array, the later ones are not objects of their own (D_0038DD1C, whose `T[8]` is
   D_0038DD3C; func_002B2F90).
+- *[flow] A wrap's lower test `c.lt.s -PI, a; bc1t <end>`, ours `c.le.s a, -PI; bc1f`*: the constant on the left also inside a
+  ternary, `PI < a ? a - 2PI : (-PI >= a ? 2PI + a : a)`; `a <= -PI`, `!(-PI < a)` and an if-return give another form
+  (func_0014DDB0).
+- *[order] A stream pointer read and stepped in one register (`lw t7, 0(t2); addiu t2, t2, 4`), ours `addiu t1, t0, 4` in a second
+  one; regwhatif: "the interference graph differs"*: one variable, `w = *kp; ... kp++; ... kp += n * cnt;` with `(f32 *)kp` at
+  the uses, no `q = (f32 *)(kp + 1)`. The loop next to it, which uses its values once, matched with the q form (func_0014DDB0).
+- *[regs] Two loops in the two arms of an `if` that share their locals, the second one's registers permuted*: each arm declares
+  its own locals, those that get the higher register first (`i, kp, type, n` for t3, t2, t1, t0). A block-local n alone gave
+  94.4%, n last at the function head 89.8%, all four in the arm the match (func_0014DDB0).

@@ -8,12 +8,12 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | class | functions | bytes |
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
-| 3 flow | 39 | 49648 |
+| 3 flow | 38 | 48144 |
 | 4 regs | 19 | 15136 |
 | 4 order | 60 | 48032 |
 | 4 code | 52 | 47712 |
 | match | 2 | 1664 |
-| total | 173 | 164528 |
+| total | 172 | 163024 |
 
 Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
@@ -38,7 +38,6 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_0019BA20 | func_0019C050 | 0x3a0 | 82.8% | flow | blocks 36 / ours 37 |
 | tu_0030BFF0 | func_00315430 | 0x6c0 | 80.9% | flow | jump 7 / ours 6, blocks 41 / ours 39 |
 | tu_001E2F60 | func_001E4370 | 0x160 | 79.8% | flow | blocks 14 / ours 13 |
-| tu_00147B30 | func_0014DDB0 | 0x5e0 | 78.3% | flow | branch kinds: original bc1t x3 / ours bc1f x3 |
 | StatePostBattle | func_0022DAF0 | 0x1ad0 | 74.6% | flow | jump 84 / ours 83 |
 | MiniMap | func_00218550 | 0x6c0 | 74.2% | flow | cond 14 / ours 15, blocks 21 / ours 23 |
 | PartsSugo6 | func_0029C020 | 0x730 | 72.2% | flow | blocks 61 / ours 62 |

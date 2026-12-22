@@ -104,6 +104,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `xori; sltiu; beqz` in one table choice, a plain `bne` in another → a u8 inline in the first, a macro on the member in the second 8294-8296 "in one table choice and a plain"
 - `xori; sltiu; bnez J; nop; xori; sltiu; J: bnez`, ours with a pad nop before J → `int k = (u8)KIND; int r = k == X; return r || k == Y;` 8327-8329 "with no pad nop before J"
 - `c.le.s 1.0, t; bc1t` to the 1.0 arm of a MIN, ours `bc1f` or a materialised bool → `1.0f > t ? t : 1.0f` 8365-8367 "a MIN with 1.0 whose"
+- An angle wrap's lower test `c.lt.s -PI, a; bc1t`, ours `c.le.s a, -PI; bc1f` → `-PI >= a ? 2PI + a : a` 8428-8430 "A wrap's lower test"
 
 ## [regs] same instructions, other registers
 
@@ -204,6 +205,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `vu0Micro70` with `K * (x * dt) / 180`, the matrix address and the constants in other registers → the inner product `w = x * dt;` in a local 8373-8375 "only the inner product in a local"
 - `slt at; bnez` on a `cond ? 3 : 1` argument, ours `slt v0` → the bound first, `n / 2 <= i ? 3 : 1` 8413-8414 "argument, ours `slt v0`"
 - Two FPRs swapped all through a loop (regwhatif: "swap the numbers") → the loop's float a function-level local declared first; the calls after the loop use a float of their own 8415-8417 "Two FPRs swapped all through a loop", 8418-8419 "That loop float used again"
+- Two loops in the two arms of an `if`, the second one's registers permuted → each arm declares its own locals, the higher register first 8434-8436 "Two loops in the two arms of an"
 
 ## [order] the same instructions in another order
 
@@ -291,6 +293,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `addiu base, 0x10` before the scaled index is added, ours adds 0x10 last → an inline with the table in a pointer local 8371-8372 "of a record in a loaded file, ours adds 0x10 last"
 - `mula.s s, b; madd.s (1 - s), a` of a blend, ours the products the other way round → `(1.0f - s) * a + s * b` (the second product is the `mula`) 8420-8421 "in a sum of two products the second one is"
 - A call's `mov.s f12` before `t0` / `t1`, ours the ints first → the floats before the last ints in the callee's parameter list 8422-8424 "before `t0` / `t1` with an int in the `jal` slot"
+- A stream pointer read and stepped in one register, ours a second register for the stepped one → one variable, `kp++`, no `q = kp + 1` 8431-8433 "A stream pointer read and stepped in one register"
 
 ## [code] instructions added or missing
 

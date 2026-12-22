@@ -133,3 +133,35 @@ func_002B5960 only (parked at 63.8%).
 ### For the next review
 
 Nothing to decide.
+
+## Part B
+
+### Summary
+
+func_0014DDB0 (tu_00147B30, parked at 78.3% since batch 177) is in the build. **+1 function, 1,504 bytes, MATCH, global.** The
+unit's `.rodata` range is now 0x376D50-0x376DE8 (`config/units.csv`): the function's two jump tables, `--data` OK. Not
+0x376DF0, as the item and batch 305 had it: the 8 bytes at 0x376DE8 are D_00376DE8, an extern of tu_00151020 (func_001587B0),
+and with the wider range the link fails (undefined reference; the first commit run). `tools/rodata_range.py` gives the right end.
+
+| address | unit | size | runs | linkage | what made it match |
+| --- | --- | --- | ---: | --- | --- |
+| 0x14DDB0 | tu_00147B30 | 0x5E0 | 5 | global | the twin's form (enum second name, `!(hi < idx)`), the wrap as `-PI >= a`, one stream pointer, each arm's own locals |
+
+The steps: the twin's form and the wrap's test 78.3 -> 90.9%; the 120 orders of the key fields changed nothing; one pointer `kp`
+stepped with `kp++` instead of a second one `q` made it a register-only miss (90.9%); the flag-0 loop's `i, kp, type, n` declared
+in its own block, in that order: MATCH. The item's three forms for a parked function were all variants files (1, 120, 108, 6 and
+30 versions).
+
+- It stays **global** although only func_0014E390 (same unit) calls it: with it static, func_0014E390 falls from MATCH to 69.0%.
+  `tools/static_scan.py` goes on listing it.
+- Three idioms at the end of `docs/guide/idioms.md`, one index line each. The parked file is deleted.
+
+### What remains in the unit
+
+func_0014EAC0 (Part C) and func_00149B00 (Part D). Both are fresh; the idiom of the block-local declaration order is worth a
+first try where a function has a loop per arm.
+
+### For the next review
+
+Nothing to decide. `tools/static_scan.py` still lists func_00147FB0, func_00148000, func_00148080 and func_00148830 (also named by
+batch 305); not tried here.

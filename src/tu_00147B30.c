@@ -248,7 +248,7 @@ static void func_00149580(T147Inst2 *p);
 void func_00149B00(T147Inst2 *p, int flag, int k);             /* asm; flag: a byte it masks (andi 0xFF) and tests */
 void func_0014DA90(T147Inst2 *p);
 void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t);
-/* asm: the key streams of bone group k at time x, blended (u, v0 / v1, w0 / w1) */
+/* the key streams of bone group k at time x, blended (u, v0 / v1, w0 / w1) */
 void func_0014DDB0(T147Inst2 *p, T147Anm *a, int k, int flag, f32 x, f32 u, f32 v0, f32 v1,
                    f32 w0, f32 w1);
 void func_0014F4B0(T147Inst2 *p, u8 alpha);
@@ -1245,8 +1245,161 @@ void func_0014DD70(T147Inst2 *p, T147Anm *a, f32 t) {
     func_0014DBB0(p, a, 0, T147_MDL(p)->f24, t);
 }
 
-/* func_0014DDB0: NON-MATCHING (batch 177: 78.3%, the wrap compare and registers as in func_0014DBB0), best attempt in nonmatching/tu_00147B30/func_0014DDB0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014DDB0);
+/* an angle wrapped into -PI..PI */
+static inline f32 t147_wrap(f32 a) {
+    return 3.1415927f < a ? a - 6.2831855f : (-3.1415927f >= a ? 6.2831855f + a : a);
+}
+
+/* the value of a key stream q (n floats a key) at time t */
+static inline f32 t147_key(f32 *q, u32 n, f32 t) {
+    f32 v;
+    if (n == 0) {
+        v = 0.0f;
+    } else if (n == 1) {
+        v = q[0];
+    } else {
+        int j;
+        f32 prev = 0.0f;
+        f32 *s;
+        f32 u, u2;
+        for (j = 0; q[j] <= t; j += n) {
+            prev = q[j];
+        }
+        s = &q[j];
+        u = (t - prev) / (s[0] - prev);
+        u2 = u * u;
+        v = s[4] + (s[1] * (u * u2) + s[2] * u2 + u * s[3]);
+    }
+    return v;
+}
+
+/* the bones from the 48th on */
+static inline T147Bone *t147_bn(T147Inst2 *p) {
+    T147Bone *b;
+    if (p->f1F0 != NULL) {
+        b = &p->f1F0[47];
+    } else {
+        b = NULL;
+    }
+    return b;
+}
+
+/* Bone group k (bones lo..hi) from the key streams of a. flag set: the values at time t; clear: the
+   values at t, t1 and t2, t1's and t2's blended in by w1 and w2, the two results by u; the
+   rotation channels (type < 3) are wrapped after each step */
+//@ func_0014DDB0 0x14ddb0
+void func_0014DDB0(T147Inst2 *p, T147Anm *a, int k, int flag, f32 t, f32 u, f32 t1, f32 t2,
+                   f32 w1, f32 w2) {
+    T147KeyHdr *h;
+    T147Bone *b;
+    u32 lo;
+    u32 hi;
+    if (a == NULL) {
+        return;
+    }
+    switch (k) {
+    case 0:
+        lo = 0;
+        hi = 7;
+        break;
+    case 1:
+        lo = 8;
+        hi = 13;
+        break;
+    case 2:
+        lo = 14;
+        hi = 15;
+        break;
+    default:
+        lo = 0;
+        hi = 0;
+        break;
+    }
+    if (flag) {
+        u32 *kp;
+        u32 i;
+        u32 w;
+        f32 *q;
+        u32 idx;
+        u32 n;
+        u32 cnt;
+        u32 type;
+        T147Ty ty;
+        b = t147_bn(p);
+        h = a->f0;
+        kp = h->keys;
+        for (i = 0; i < h->f4; i++) {
+            w = *kp;
+            idx = w & 0xFF;
+            n = (w >> 13) & 7;
+            cnt = (w >> 18) & 0x3FFF;
+            q = (f32 *)(kp + 1);
+            if (lo <= idx && !(hi < idx)) {
+                f32 v;
+                T147Bone *e;
+                type = (w >> 8) & 0x1F;
+                v = t147_key(q, n, t);
+                e = &b[idx];
+                e->f68 = 1;
+                ty = type;
+                switch (ty) {
+                case 0: e->v10.x = v; break;
+                case 1: e->v10.y = v; break;
+                case 2: e->v10.z = v; break;
+                case 3: e->v00.x = v; break;
+                case 4: e->v00.y = v; break;
+                case 5: e->v00.z = v; break;
+                }
+            }
+            kp = (u32 *)q + n * cnt;
+        }
+    } else {
+        u32 i;
+        u32 *kp;
+        u32 type;
+        u32 n;
+        u32 idx, cnt, w;
+        T147Ty ty;
+        b = t147_bn(p);
+        h = a->f0;
+        kp = h->keys;
+        for (i = 0; i < h->f4; i++) {
+            f32 v, v1, v2, r1, r2, r;
+            w = *kp;
+            idx = w & 0xFF;
+            type = (w >> 8) & 0x1F;
+            n = (w >> 13) & 7;
+            kp++;
+            cnt = (w >> 18) & 0x3FFF;
+            v = t147_key((f32 *)kp, n, t);
+            v1 = t147_key((f32 *)kp, n, t1);
+            v2 = t147_key((f32 *)kp, n, t2);
+            if (type < 3) {
+                r1 = t147_wrap(v * (1.0f - w1) + v1 * w1);
+                r = t147_wrap(v * (1.0f - w2) + v2 * w2);
+                r = t147_wrap(r1 * (1.0f - u) + r * u);
+            } else {
+                r1 = v * (1.0f - w1) + v1 * w1;
+                r2 = v * (1.0f - w2) + v2 * w2;
+                r = r1 * (1.0f - u) + r2 * u;
+            }
+            if (lo <= idx && !(hi < idx)) {
+                T147Bone *e = &b[idx];
+                e->f68 = 1;
+                ty = type;
+                switch (ty) {
+                case 0: e->v10.x = r; break;
+                case 1: e->v10.y = r; break;
+                case 2: e->v10.z = r; break;
+                case 3: e->v00.x = r; break;
+                case 4: e->v00.y = r; break;
+                case 5: e->v00.z = r; break;
+                }
+            }
+            kp += n * cnt;
+        }
+    }
+}
 
 /* bone group k at time t from the blend table k of o: 3-byte entries (value, weight * 127,
    length); one entry = a constant blend, else the two entries around t */
