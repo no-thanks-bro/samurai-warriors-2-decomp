@@ -11,8 +11,7 @@
    Only func_0019A470 is called from outside (sc_ctrl.c); everything else is static - several
    callers keep t-registers across calls of func_00197AB0 / func_00197C10 / func_00198010
    (docs/notes/batch134.md "Linkage").
-   42 of 43 in C (all MATCH); parked in nonmatching/tu_00197AB0/: func_00199510, not static while it
-   is asm.
+   All 43 in C.
    Functions tagged "//@ name 0xADDR"; promote.py placeholders for the asm ones. */
 
 #include "common.h"
@@ -121,7 +120,7 @@ int func_002BABF0(int i);                           /* ObjAction.c */
 /* parked (asm in the build for now, so not static): */
 static int func_00197C10(T197Unit *u, u16 *a, int big);
 u8 func_00199120(u16 *a);
-u8 func_00199510(u16 *a);
+static u8 func_00199510(u16 *a);
 static u8 func_00198C20(u16 *a, int big);
 
 /* ---- helpers ---- */
@@ -795,8 +794,19 @@ static u8 func_00199480(u16 *a) {
 }
 
 /* 0x9: player a[0]'s word 4 minus script value a[1] (op a[3]) a[2] */
-/* func_00199510: NON-MATCHING (batch 134 (55.6%, operand order / registers)), best attempt in nonmatching/tu_00197AB0/func_00199510.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00199510);
+#pragma opt_propagation off
+
+/* condition 0x9: player a[0]'s word 4 minus script value a[1], compared (op a[3]) with a[2] */
+//@ func_00199510 0x199510
+static u8 func_00199510(u16 *a) {
+    u8 r = 0;
+    int k = a[0];
+    if (func_00198010(a[3], *(int *)&T197_GS->pl[k].f04 - T197_BLK->f1BA8[a[1]], a[2])) {
+        r = (u8)(a[0] == 0 ? 1 : 2);
+    }
+    return r;
+}
+#pragma opt_propagation on
 
 /* 0x8: f60 of unit a[0] (or the players) (op a[2]) a[1] */
 //@ func_001995A0 0x1995A0

@@ -37,6 +37,9 @@ One section per part. What made each function match is in the notes of the study
 | 8 | func_003542E0 (SceneLoading, static; the unit is all C) | study 334 Part H | static; head comment |
 | 8 | func_00197C10, func_00198C20, func_00199120 (tu_00197AB0) | study 332 Parts E, F | head comment |
 | 8 | func_001A1F20 (tu_001A1EB0; the unit is all C) | study 326 Part D | config/units.csv data column 0x3635B0-0x363600 (five tables from C); two includes to the head, the second copy of T1A_RAND / t1a_rnd gone |
+| 9 | func_0018D230, func_0018D840 (Field; the unit is all C) | study 330 Part E | head comment |
+| 9 | func_002A8F10, func_002A9000, func_002A90F0, func_002A91E0 (static), func_002A9360 (SceneTitle; the unit is all C) | study 328 Part D | the LZ header's size word is u32; head comment |
+| 9 | func_00199510 (tu_00197AB0, static; the unit is all C) | study 332 Part F | head comment |
 
 `staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
 

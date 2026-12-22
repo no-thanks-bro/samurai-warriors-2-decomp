@@ -1,6 +1,5 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 48/50 C (the last two in batch 313, from study 330). Parked (nonmatching/Field/):
-   func_0018D840 (86.8%), func_0018D230 (36.0%).
+   Status: 50/50 C (the last four in batch 313, from study 330).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
    func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
 #include "common.h"
@@ -340,7 +339,25 @@ static void func_0018D1D0(StageHdr *h)
     h->f0 = NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018D230);
+/* returns the end of out (a T3524Fn of tu_003524F0; func_0018CCD0 reads the block back) */
+//@ func_0018D230 0x18d230
+u8 *func_0018D230(u8 *out)
+{
+    StageHdr *h = D_0039C4E8;
+    u32 n = h->f55;
+    u32 i;
+    u32 m;
+    for (i = 0; i < n; i++) {
+        u8 *e = h->f10[i];      /* record index, byte */
+        fld_rec(h, e[0])->f17 = e[1];
+    }
+    m = h->f54;
+    for (i = 0; i < m; i++) {
+        func_00118E30(out, &((FldCell *)h->f50)[i].f10, 0x10);
+        out += 0x10;
+    }
+    return out;
+}
 
 /* two keys: f0 / f4 point at 64-bit words, f8 bit 0 */
 typedef struct {
@@ -463,8 +480,30 @@ static void func_0018D6C0(StageHdr *h, Key18D480 *k, int r)
     *nd->f0 = idx;
 }
 
-/* PARKED: nonmatching/Field/func_0018D840.c (86.8%, id increment scheduled early) */
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018D840);
+/* empties the node list: all 0x40 nodes free, linked one after the other, the hash chains cut */
+//@ func_0018D840 0x18d840
+void func_0018D840(StageHdr *h)
+{
+    u8 id;
+    u8 n;
+    FldNode *p;
+    func_00118BC0(h->f100, 0x800);
+    func_00118950(h->f104, 0x57, 0xFF);
+    h->f108 = 0;
+    h->f109 = 0x3F;
+    p = h->f100;
+    p->f4 = &h->f108;
+    n = 0x40;
+    id = 1;
+    while (--n > 0) {
+        FldNode *q = p + 1;
+        p->fD = id;
+        id++;               /* before the next store: decides the loop's instruction order */
+        q->f4 = &p->fD;
+        p = q;
+    }
+    p->fD = 0xFF;
+}
 
 int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns func_001FBB50's result) */
 int func_001FB880(void *a, void *b);        /* StgTexture.c */

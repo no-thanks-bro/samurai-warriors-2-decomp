@@ -43,7 +43,7 @@ u8 *func_001A5570(u8 *p);           /* tu_001A1EB0.c */
 u8 *func_00184CF0(u8 *p);           /* sc_ctrl.c */
 u8 *func_001C39D0(u8 *p);           /* tu_001BF8E0 */
 u8 *func_00257370(u8 *p);           /* ItemModel.c */
-u8 *func_0018D230(u8 *p);           /* Field.c (asm) */
+u8 *func_0018D230(u8 *p);           /* Field.c */
 u8 *func_002BBE40(u8 *p);           /* ObjAction.c */
 u8 *func_00250F90(u8 *p);           /* tu_0024EDC0.c */
 u8 *func_001A5260(u8 *p);           /* tu_001A1EB0.c */

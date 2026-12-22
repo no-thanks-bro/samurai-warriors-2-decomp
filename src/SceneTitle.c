@@ -1,14 +1,13 @@
 /* SceneTitle.c -- 0x29DAD0-0x2A93A0 (71 functions, 0xB8D0 bytes).
    Batch 54: first C functions, written in the real build; functions tagged "//@ name 0xADDR"
-   for tools/mwcc_try.py. Status: 66/71 MATCH, asm: the parked five (batch 63:
+   for tools/mwcc_try.py. Status: 71/71 MATCH (batch 63:
    func_002A0180, the menu scroll position, docs/notes/batch63.md) (--data
    clean; batch 56 added 20: the flag-list loops, the menu step pair, the phase set-ups
    func_002A44A0..func_002A5D50 built from the st_lerp_* inlines, docs/notes/batch56.md;
    batch 58 added 12: the reset block func_002A3A10, the fades func_002A6090, the phase switch
    func_002A6680 with func_0029DB30 / func_0029FB00 (rodata range widened), the GS sprite /
-   frame drawers, docs/notes/batch58.md); parked: the LZ unpackers func_002A8F10 / 9000 / 90F0 /
-   91E0 (register colouring) and func_002A9360 (blocked by them) - nonmatching/SceneTitle/,
-   docs/notes/batch54.md. Static functions: func_002A6680 needs its callees func_0029DB30 (and
+   frame drawers, docs/notes/batch58.md); the LZ unpackers func_002A8F10 / 9000 /
+   90F0 / 91E0 (one macro, ST_UNLZ; static, as func_002A9360 needs them) in batch 313. Static functions: func_002A6680 needs its callees func_0029DB30 (and
    func_0029DAD0), func_002A3A10, the set-ups and func_002A6090 static (none writes v0).
    Title screen scene: the title object D_005C1830 (state, the 0x24-byte animated texture
    object, two LINKDATA files: 1/4 and the parts pack 1/5, unpacked by func_002A9360), the menu
@@ -73,7 +72,7 @@ extern StFlags D_005C19F0;
 /* LZ-packed file: flag bits (u64 words from 0x10, MSB first), u16 codes, literal bytes */
 typedef struct {
     int type;       /* 0x00 0..3: window of 10..13 bits */
-    int size;       /* 0x04 unpacked size */
+    u32 size;       /* 0x04 unpacked size */
     u32 code;       /* 0x08 offset of the u16 codes */
     u32 lit;        /* 0x0C offset of the literal bytes */
     u64 flags[1];   /* 0x10 */
@@ -118,7 +117,6 @@ static void func_0029FB00(int x, int y, u8 alpha);
 static void func_002A1970(void);
 static void func_002A7270(int y, int alpha, int a);    /* VU0 (C since batch 225); 0x10, 1 from func_0029E3C0 */
 void *func_002A9360(StLz *p);
-/* LZ unpackers (asm; parked: nonmatching/SceneTitle/func_002A8F10.c) */
 void func_002A8F10(StLz *h, u8 *dst);
 void func_002A9000(StLz *h, u8 *dst);
 void func_002A90F0(StLz *h, u8 *dst);
@@ -2371,13 +2369,70 @@ void func_002A8ED0(void)
     func_002A8790();
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A8F10);
+/* Unpacks an LZ stream with a window of 1024 bytes */
+//@ func_002A8F10 0x2a8f10
+#define ST_UNLZ(name, B) \
+static void name(StLz *h, u8 *dst) \
+{ \
+    u64 m; \
+    u64 *f; \
+    int n; \
+    u16 *code; \
+    int w; \
+    int pos; \
+    int len; \
+    u8 *p; \
+    u8 *start; \
+    u8 *lit; \
+\
+    code = (u16 *)((u8 *)h + (h->code & ~3)); \
+    lit = (u8 *)h + (h->lit & ~3); \
+    f = (u64 *)h + 1; \
+    m = 0; \
+    n = 0; \
+    start = dst; \
+    for (;;) { \
+        m >>= 1; \
+        if (m == 0) { \
+            m = 0x8000000000000000; \
+            f++; \
+        } \
+        if (*f & m) { \
+            *dst++ = *lit++; \
+            n++; \
+        } else { \
+            w = *code; \
+            pos = w & ((1 << (B)) - 1); \
+            if (pos == 0) { \
+                return; \
+            } \
+            p = start + ((n & -(1 << (B))) + pos - 1); \
+            if ((n & ((1 << (B)) - 1)) < pos) { \
+                p -= 1 << (B); \
+            } \
+            len = (w >> (B)) + 3; \
+            code++; \
+            n += len; \
+            for (; len != 0; len--) { \
+                *dst++ = *p++; \
+            } \
+        } \
+    } \
+}
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A9000);
+ST_UNLZ(func_002A8F10, 10)
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A90F0);
+/* Unpacks an LZ stream with a window of 2048 bytes */
+//@ func_002A9000 0x2a9000
+ST_UNLZ(func_002A9000, 11)
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A91E0);
+/* Unpacks an LZ stream with a window of 4096 bytes */
+//@ func_002A90F0 0x2a90f0
+ST_UNLZ(func_002A90F0, 12)
+
+/* Unpacks an LZ stream with a window of 8192 bytes */
+//@ func_002A91E0 0x2a91e0
+ST_UNLZ(func_002A91E0, 13)
 
 //@ func_002A92D0 0x2a92d0
 static void func_002A92D0(StLz *h, u8 *dst)
@@ -2398,4 +2453,12 @@ static void func_002A92D0(StLz *h, u8 *dst)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A9360);
+/* Unpacks an LZ file into a new buffer and returns the buffer */
+//@ func_002A9360 0x2a9360
+void *func_002A9360(StLz *h)
+{
+    u8 *d = func_00102D80(0x10, h->size);
+
+    func_002A92D0(h, d);
+    return d;
+}
