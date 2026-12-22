@@ -45,3 +45,49 @@ record pointer as the last statement before its stores; one UV word with its hal
 - func_0026EBA0 is worth a part of its own now that its sibling matches.
 - `tools/card.py` lists only matched functions as twins; a parked sibling with the same branches
   (here the model) does not show up. A line "nearest parked in the unit" would have named it.
+
+## Part B
+
+### Summary
+
+func_001D37B0 (tu_001D34B0, 0x1850, 1556 insns; the damage of a hit) written from the asm:
+**not matched, best 96.6%** (57 bad), all 1556 instructions right and in order, one register cycle left.
+Functions tried 1, matched 0. The attempt with its leads is `nonmatching/tu_001D34B0/func_001D37B0.c`;
+nothing in the build changed (the unit's view types got the fields it needs: T1D3Mot f28, T1D3E f08 / f0C /
+f68 / fB1). Part B stays open: CONTINUE, see "Next step".
+
+| step | what | score |
+| --- | --- | --- |
+| 1 | first draft; the life code (three copies in the asm) as one inline taking the damage by pointer | 74.9% |
+| 2 | `opt_rebuildconditionals off`; int side passed as (u8)side; declarations kill, dmg, out, e, t | 89.7% |
+| 3 | the index's flags read through the Obj4F5940 view (a reload), the record as an array element | 91.8% |
+| 4 | `v -= *dmg`, `*dmg -= 1`; u8 n; the kind compare through a u8 local | 95.8% |
+| 5 | the unused result as a value (`(void)`), kill = 0 first, the product in an inline | 96.6% |
+
+More compile runs than the part's ten: the later ones were sweeps of the one residue.
+
+### What was wrong in the item
+
+The named twin func_002561A0 (0.28) was no model; its im_set82 (the clamp) was of use. The closest models were
+func_0029D860 (tu_0029D080.c, the MIN(f0 / 4, 50) chain with a stored compare) and func_00188340 (sc_ctrl.c, the
+capped counter).
+
+### Next step
+
+Only the second expansion of the inline t1d3_hit (on e->f0C, result unused) differs: the original numbers kill as
+a late temp (v0), ours merges it into the 0 / 1 index temp (a1) and *dmg / flags / entry move along. The parked
+file's header lists what was tried (about 100 forms in 15 groups and the full pragma sweep). Do it in a miniature:
+the inline cut to the kill / index part, called three times, compared at stages 1 and 2 of
+`tools/regwhatif.py --keep`; the question is what keeps `dmove k, kill` through the backend's copy propagation
+when the result is dead.
+
+### New idioms (in the guide)
+
+Five: `v -= *dmg` through an s16 pointer; u8 for a `sw` spill; a reload through another view; `(void)` for the
+unfilled slot after an unused inline; a product's operand order through an inline.
+
+### For the next review
+
+- The callers' prototypes return void (tu_00151020.c) / int (tu_00167600.c); the function returns an s16
+  (`daddu v0, s1`, no extension). When it matches, its prototype needs one form.
+- func_001D34B0 (parked, 95.1%) has the same clamp; its residue may fall to `v -=` forms - not tried.

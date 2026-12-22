@@ -7818,3 +7818,18 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] One `or` of a UV word with its halves swapped, the other words of the block normal*: that
   one word with the high half first, `(u64)v << 16 | (u64)u` (func_0026F750, 99.9% -> MATCH; the
   same on a neighbour word breaks the block's order).
+
+### Batch 295 Part B, a hit's damage (func_001D37B0, parked at 96.6%)
+
+- *[code] / [flow] Two `slt` arms that sign-extend (`dsll32; dsra32`) again after a join while the subtraction
+  uses the raw register, an s16 through an inline's pointer*: write the update as `v -= *dmg;` /
+  `*dmg -= 1;`, not `v = v - *dmg;` (ours subtracts the extended copy; func_001D37B0, 91.3% -> 92.7%).
+- *[code] A spilled `lbu` value as `sq` / `lq` where the original has `sw` / `lw`*: the local is u8, not
+  int (func_001D37B0).
+- *[code] A member loaded again although no store lies between (the flags word before `andi 4` in an
+  index)*: that one read goes through another view of the record (`*(u32 *)(((Obj4F5940 *)e)->data +
+  0xB8)`); the same member is shared (func_001D37B0).
+- *[order] `b J; nop` at the end of an inline whose result is not used, ours fills the slot*: the dead
+  result needs a place, `(void)hit(..)` or an unused local; a bare `hit(..);` fills it (func_001D37B0).
+- *[regs] `mult v1, v1, a0` of a product with a loaded field, ours with the operands swapped in every
+  spelling*: the product in an inline with both factors as int parameters (func_001D37B0).

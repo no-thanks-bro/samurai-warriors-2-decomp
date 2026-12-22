@@ -8,7 +8,7 @@
    gauge drain of a kind-4 attacker); func_001D36F0: the entry is knocked down;
    func_001D5000 / 5150 / 5210: the entry's states 3 / 4 / 5 (stunned, down, ...);
    func_001D51D0 / 51F0: stop / start the character's effect 2 / 7 (tu_00258A10.c).
-   func_001D37B0 (0x1850 bytes, the damage of a hit) is not written yet.
+   func_001D37B0 (0x1850 bytes): the damage of a hit, life, knock-down, effects (parked).
 
    The callers: tu_00151020.c (func_00153420, func_00153B50, func_00156190, func_00156AF0),
    tu_00167600.c (func_00169C30), tu_001F2180.c, tu_00277F50.c. No data of its own. */
@@ -18,6 +18,8 @@
 #include "macros.h"         /* SPR, MIN, MAX */
 #include "effect.h"         /* func_001CE920 */
 #include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 */
+#include "sc_ubase.h"       /* D_004C7850 */
+#include "vu0.h"            /* vu0ScaleVector */
 
 /* ---- types ---- */
 
@@ -30,16 +32,21 @@ typedef struct {
 
 /* the motion record of a hit (tu_00167600.c's T167Mot) */
 typedef struct {
-    u8 pad00[0x2C];
+    u8 pad00[0x28];
+    u32 f28;            /* 0x28 flags (0x100000: never kills) */
     u32 f2C;            /* 0x2C flags (0x20000000: ...) */
 } T1D3Mot;
 
 /* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_001D5740.c's T57E) */
-typedef struct {
-    u8 pad00[0x10];
+typedef struct T1D3E {
+    u8 pad00[8];
+    struct T1D3E *f08;  /* 0x08 the entry it goes for */
+    struct T1D3E *f0C;  /* 0x0C the entry that is hit with it */
     Unit88 *f10;        /* 0x10 its unit */
     Chara *f14;         /* 0x14 its character */
-    u8 pad18[0x78 - 0x18];
+    u8 pad18[0x68 - 0x18];
+    UBaseRec *f68;      /* 0x68 its record of the base table */
+    u8 pad6C[0x78 - 0x6C];
     s16 f78;            /* 0x78 timer */
     u8 pad7A;
     u8 f7B;             /* 0x7B */
@@ -47,7 +54,9 @@ typedef struct {
     u8 f7D;             /* 0x7D state */
     u8 pad7E[2];
     T1D3Life f80;       /* 0x80 */
-    u8 pad86[0xB8 - 0x86];
+    u8 pad86[0xB1 - 0x86];
+    u8 fB1;             /* 0xB1 n: once, a killing hit leaves (n * n + 1) / 10 of the life */
+    u8 padB2[0xB8 - 0xB2];
     u32 fB8;            /* 0xB8 flags (2: down) */
     u32 fBC;            /* 0xBC flags (bits 6..18 a field, cleared with the state) */
 } T1D3E; /* 0xC0 */
@@ -102,6 +111,9 @@ void func_001D36F0(Chara *c) {
     }
 }
 
+/* p's hit on o: the damage, the life of o's entry and its officer's, the knock-down, the musou of both,
+   the effects and counters */
+/* func_001D37B0: NON-MATCHING (96.6%), best attempt in nonmatching/tu_001D34B0/func_001D37B0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001D34B0", func_001D37B0);
 
 /* state 3 for 50 - f7B frames plus a random half of that; a downed entry's character gets

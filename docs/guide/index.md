@@ -296,3 +296,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A range test with its negative constant in a register of its own (`addiu v0, zero, -C; addu; sltiu`) → `(u32)(x + -CU) > n`; `x - C` folds it 7765-7767 "addiu v0, zero, -0x3D; addu"
 - An argument from a halfword field read with `lhu`, ours `lh` → the callee's parameter (and the field) is u16, not s16 7783-7785 "An s16 field passed as an argument is read"
 - `slti v1, x, K; beqz v1` as a branch, ours `slti at` → the test as an inline `return !(x >= K);` 7794-7795 "`slti v1, v1, 0x3C; beqz v1` as a branch"
+- An s16 through an inline's pointer: ours subtracts the extended copy of the compare → `v -= *dmg;` 7824-7826 "Two `slt` arms that sign-extend"
+- A spilled `lbu` value as `sq` / `lq`, the original `sw` / `lw` → a u8 local, not int 7827-7828 "A spilled `lbu` value as"
+- A member loaded again with no store between → that read through another view of the record 7829-7831 "A member loaded again although"
+- `b J; nop` at the end of an inline whose result is unused → `(void)f(..)`, not a bare call 7832-7833 "`b J; nop` at the end of an inline"
+- `mult` operands of a product with a loaded field swapped in every spelling → an inline with both factors as int parameters 7834-7835 "of a product with a loaded field, ours"
