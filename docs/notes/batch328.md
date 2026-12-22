@@ -235,15 +235,33 @@ Check: `tools/check_fixes.py --unit-file <src/tu_00210B60.c with the sed line of
 ## Part G
 
 **Summary.** tu_0020A1F0: func_0020B750 (0x150, was 78.3%) **MATCH** (fix file, one run); with the two fix files of Part F the unit is all C.
+tu_001AD1A0: func_001ADFD0 (0x760, was 90.4%) **MATCH** (fix file); the unit is all C with it. Nothing of the part is left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_0020B750 | 0x20B750 | 0x150 | 1 (270 versions) | the setting byte read as the member `D_004DEAB0.f2E15`, not as the array `D_004E18C5[0]`; the chance as an inline's argument |
+| func_001ADFD0 | 0x1ADFD0 | 0x760 | 5 (183 versions) | bar A's length set before the call, `l += x;` later (parked version s1); its second X word from an inline with a `const` x |
 
 Check: `tools/check_fixes.py staging/fixes/tu_0020A1F0__func_*.c` -> three MATCH, unit 67/67, data OK.
+`tools/check_fixes.py staging/fixes/tu_001AD1A0__func_001ADFD0.c` -> MATCH, unit 10/10, data OK.
 
 ### Idioms (Part G)
 
 - `[order]` a global byte that the original loads before a scratchpad load, and ours after it (sunk to its use) -> read it as a member of
   the big record it lies in (`D_004DEAB0.f2E15` for `D_004E18C5[0]`), not as an array of its own: the array's load is moved, the member's
   is not. A `*(volatile u8 *)` read gives the same bytes and shows the class at once (func_0020B750).
+- `[code]` / `[regs]` an expression the original computes twice and ours keeps in a register (or spills, a larger frame) over a call -> the
+  second one through an inline whose parameter is `const` (`xyz(const int x, int y, int z)`): it is no longer shared. All three parameters
+  `const`, or none, did not match; a `u32` cast also stops the sharing but turns `dsra32` into `dsrl32` (func_001ADFD0).
+- The version with the right kind of misses is the better start, not the one with the higher score: s1 (82.2%) needed one change, "best"
+  (90.4%) none that worked (func_001ADFD0).
+
+### Leads for others (Part G)
+
+- The class "a duplicated expression the original does not CSE" (guide section 8, open): try the inline with one `const` parameter.
+- `D_004E18C5` and the other bytes next to it (`D_004E18xx`) have members in D_004DEAB0's type (types.h): worth one run in a parked function
+  that reads one of them as an array.
+
+### For the next review
+
+- func_001ADFD0 is a static candidate: only func_001AE730 calls it, and the unit is 10/10 with it static too (the prototype above goes then).
