@@ -143,7 +143,7 @@ part: standing line 3.
   size as an argument of the unit's `t27_cells` / `t27_cellsu` inlines, as func_0032AD30
   (tu_00329680) does with `t329_cells(D_005C127A.size, k)` (`docs/notes/batch310.md`,
   Part C, lead 2).
-- [ ] Part D: func_00285670 (tu_0027C110, 0x2D0, 89.0%), then func_00284FB0 (88.6%) -
+- [x] Part D: func_00285670 (tu_0027C110, 0x2D0, 89.0%), then func_00284FB0 (88.6%) -
   the same lead as Part C (size loaded twice; in the second a square read twice), and
   the pad inlines of batch 297 Part C, which read the same pad byte (lead 3).
 - [ ] Part E: func_001A0580 (tu_0019E2E0, parked at 91.1%): four separate small misses,

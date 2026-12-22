@@ -127,3 +127,41 @@ argument: the lead alone was not enough here. Whether a store stands before the 
 ### For the next review
 
 - `static_scan.py` names func_00288D20 (tu_00288D20) as a static candidate; not tried here.
+
+## Part D
+
+### Summary
+
+func_00285670 (tu_0027C110, 0x2D0) and func_00284FB0 (0x6C0) **MATCH**, +2 functions, 2448 bytes: two states of the board
+game's turn (3: the human player's buttons; 1: the event of a message square). Both are static now: only func_00286D40, a C
+function of the unit, calls them. No data range changed.
+
+| step | func_00285670 | func_00284FB0 |
+| --- | --- | --- |
+| the parked files | 89.0% | 88.6% |
+| the position through the unit's inline t27_cellpos (size as an argument, the square as a parameter) | MATCH | 98.8% |
+| the money in an int local before the `% 4` test | - | MATCH |
+
+Runs: 2 variants files each (108 + 4 and 84 + 54 versions).
+
+- The lead (size as an argument) was right. The form Part C needed (the size in a local through the board block) gives 96.7% at
+  most here: no store stands before the load.
+- In func_00284FB0 the same inline also closed the square read twice. The pad inlines of batch 297 (lead 3) were not needed:
+  t27_trig and t27_trigw stay as in the parked files.
+- `t27_trigi` scored the same as `t27_trigw` in func_00284FB0.
+
+### New idioms (in the guide)
+
+Two entries at the end of docs/guide/idioms.md, one index line each: a global byte loaded once, late, and tested twice; `a % 4 ==
+b % 4` with b loaded first.
+
+### What changed outside the functions
+
+- `ModelSugo6.h`: func_002E87B0 / func_002E8A80 (the local copies in tu_0027C110.c and tu_00337D30.c are gone).
+- T27_CURSOR (tu_0027C110.c): the block both functions share, the first die's model put on a square.
+- Both parked files are deleted; `docs/parked_triage.md` written again.
+- `tools/mwcc_try.py --data`: the unit 96 / 96; `tools/harness_all.py`: 238 units, 0 bad; 195 parked files, 0 broken.
+
+### What remains in the unit
+
+Parked: func_00288190 (99.6%), no lead from this part.

@@ -2,13 +2,14 @@
    Group A (the run of 60 accessors 0x2876C0-0x288170 and 12 small functions) was written in
    staging/tu_0027C110.c (batch 140, docs/notes/batch140.md) and merged here in batch 139
    (with func_00287BF0, C since an early batch, on the flag struct T27Turn); eight event steps
-   followed in batch 139 (80 of 97 C; func_00285670 parked in nonmatching/tu_0027C110/).
+   followed in batch 139 (80 of 97 C).
    Batch 241: func_00286110 (the end of the game) C (83 of 97); func_00288190 (99.6%) and
    func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
    D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
    Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
    func_0027DF30 C; Part C: func_0027CBB0 C. Batch 299 Part B: func_00287030 C; Part C:
-   func_00281420 C. Batch 301 Part A: func_00281FD0 C.
+   func_00281420 C. Batch 301 Part A: func_00281FD0 C; Part C: func_00280520 and
+   func_00280960 C; Part D: func_00284FB0 and func_00285670 C (func_00288190 is the last one parked).
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -39,7 +40,7 @@
 #include "saveload.h"       /* func_00323100 */
 #include "SeManager.h"      /* func_00244890, func_00244500 */
 #include "tu_0017BFE0.h"    /* func_0017C170 */
-#include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60, func_002E8CA0 */
+#include "ModelSugo6.h"     /* func_002E72F0, func_002E7A60, func_002E87B0, func_002E8A80, func_002E8CA0 */
 #include "tu_00289490.h"    /* func_002898A0 */
 #include "PartsSugo6.h"     /* func_0029C000, func_0029BC70, func_0029BCF0, func_00296290, func_002962C0 */
 #include "linkdata.h"       /* func_00102930 */
@@ -197,6 +198,7 @@ extern char *D_003964A0[];
 extern char *D_003964A8[];          /* .rodata message pointers of func_00281420 */
 extern char *D_003964AC[];
 extern char *D_003964B4[];          /* .rodata message pointers of func_00281FD0 */
+extern char *D_00396BC4[];          /* .rodata message pointer of func_00284FB0 */
 extern char *D_00396BC8[];
 extern char *D_00396BCC[];
 extern u8 D_005C1305[];             /* .bss PartsSugo6.c's PsWork.f75 .. f77: the rolling strip */
@@ -233,8 +235,8 @@ static int func_00283830(int sq, int j);
 static int func_002845C0(int sq, int j);
 static int func_00284800(void);
 static int func_00284BE0(void);
-int func_00284FB0(void);
-int func_00285670(void);
+static int func_00284FB0(void);
+static int func_00285670(void);
 static int func_00285940(void);
 static int func_00286110(void);
 static int func_00287990(int k);
@@ -255,7 +257,6 @@ int func_00244530(int id);                  /* SeManager.c */
 void func_00244580(int id);                 /* SeManager.c */
 void func_00299BF0(u8 mode);                /* PartsSugo6.c */
 void func_0033BE60(void);                   /* tu_0033BE60.c */
-void func_002E8A80(int a0);                 /* ModelSugo6.c */
 int func_002E6F10(int i);                   /* ModelSugo6.c */
 void func_002E8770(void);                   /* ModelSugo6.c */
 void func_002E9350(void);                   /* ModelSugo6.c */
@@ -314,7 +315,7 @@ static inline void t27_b43(int on) {
 }
 
 /* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small
-   board's from 0x460 (func_00280D60 reads kind, the parked func_00285670 x / z) */
+   board's from 0x460 (func_00280D60 reads kind, func_00285670 x / z) */
 typedef struct {
     s16 x;              /* 0x0 */
     s16 z;              /* 0x2 */
@@ -2553,9 +2554,124 @@ static int func_00284ED0(void) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00284FB0);
+/* the first die's model marks a square: it is put at pos and shown, the second one is hidden */
+#define T27_CURSOR(at) do { \
+    T27ObjA *o = D_005C5C30.a[0]; \
+    f32 z; \
+    vu0CopyVector(&o->f170, at); \
+    T27_DIE_STOP(o); \
+    o = D_005C5C30.a[0]; \
+    vu0CopyVector(&o->pos, at); \
+    z = 0.0f; \
+    o->f180.x = z; \
+    o->f180.y = z; \
+    o->f180.z = z; \
+    o->f180.w = z; \
+    o->f1D0 = 0; \
+    D_005C5C30.a[0]->f1D4 = 1; \
+    D_005C5C30.a[1]->f1D4 = 0; \
+} while (0)
+/* the piece colour of player j; 4 for a slot past the players */
+static inline int t27_col(int j) {
+    if (j >= 4) {
+        return 4;
+    }
+    return SG_GAME->pl[j].f23;
+}
+/* the board event of a message square: it colours the piece, puts the camera on the player's square and
+   shows the message (step 1: until its time is up or the button). When it ends it sets
+   the player's b0 and flag 0 of set a, or, b0 being set, flag 1 when his square and his money are equal
+   modulo 4. The next state: 8 after a message, 2 for a computer player (the cursor on his square), 3 for
+   a human one */
+//@ func_00284FB0 0x284fb0
+static int func_00284FB0(void) {
+    u8 buf[0x100];
+    char name[0x40];
+    QVec w;
+    QVec v;
+    int done = 0;
+    int j = T27_CUR;
+    switch (D_005BE12C[0]) {
+    case 0:
+        func_002E8A80(t27_col(j));
+        func_002E87B0(t27_col(j));
+        t27_cellpos(&v, T27_GAME->pl[j].f17);
+        vu0CopyVector(&D_005C1550, &v);
+        if (T27_GAME->pl[j].f17 < 0x50) {
+            D_005C1570[0] = T27_GAME->pl[j].f17;
+        }
+        D_005BE129[0] = D_005C127A.turn;
+        func_00244890(0xB, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (SG_GAME->pl[(u32)j].f14 == 2) {
+            char *fmt = D_00396BC4[0];
+            func_00120820(buf, fmt, func_0019D0B0(name, SG_GAME->pl[(u32)j].fD));
+            func_00120C98(D_005C1610, buf);
+            D_005C1816[0].b1 = 1;
+            D_005BE128[0] = 0xB4;
+            D_005BE12C[0]++;
+        } else {
+            D_005BE12C[0] = 10;
+        }
+        break;
+    case 1:
+        D_005BE128[0] -= (u8)T27_MIN(1, D_005BE128[0]);
+        if (D_005BE128[0] == 0 || (t27_trigw(j) & 0x40)) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005C1816[0].b1 = 0;
+            SG_GAME->pl[j].f14 = 0;
+            done = 1;
+            D_005BE12C[0] = 10;
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 10) {
+        T27Pl *p;
+        D_005BE12C[0] = 0;
+        p = &T27_GAME->pl[j];
+        if (!SG_GAME->pl[j].f24.b0) {
+            func_002879C0(0, 1, j);
+            SG_GAME->pl[j].f24.b0 = 1;
+        } else {
+            int m = p->f00;     /* read before the square */
+            if (T27_GAME->pl[j].f17 % 4 == m % 4) {
+                func_002879C0(1, 1, j);
+            }
+        }
+        if (done) {
+            return 8;
+        }
+        if (!SG_GAME->pl[j].f24.b1) {
+            D_005BE134[0] = 0;
+            t27_cellpos(&w, T27_GAME->pl[T27_CUR].f17);
+            T27_CURSOR(&w);
+            return 2;
+        }
+        return 3;
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00285670);
+/* state 3, a human player's turn: button 0x40 puts the cursor on his square (state 5), 0x800 sets b7 of
+   D_005C1815 (state 4) */
+//@ func_00285670 0x285670
+static int func_00285670(void) {
+    QVec v;
+    int trig = t27_trig(T27_CUR);
+    if (trig & 0x40) {
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        t27_cellpos(&v, T27_GAME->pl[T27_CUR].f17);
+        T27_CURSOR(&v);
+        func_002E8770();
+        return 5;
+    }
+    if (trig & 0x800) {
+        D_005C1815[0].b7 = 1;
+        func_00244890(5, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 4;
+    }
+    func_0027C110(1);
+    return 3;
+}
 
 //@ func_00285940 0x285940
 static int func_00285940(void) {

@@ -18,6 +18,7 @@
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_0043FA00 (tu_00103060.h), padn_ok */
 #include "sugoroku.h"       /* D_005BE140, SgBits */
+#include "ModelSugo6.h"     /* func_002E87B0, func_002E8A80 */
 
 /* ---- types ---- */
 
@@ -138,8 +139,6 @@ int func_00297890(void);                        /* PartsSugo6.c */
 void func_002978F0(void);                       /* PartsSugo6.c */
 void func_00297A00(void);                       /* PartsSugo6.c */
 void func_00299BF0(u8 k);                       /* PartsSugo6.c: the board UI mode */
-void func_002E87B0(int c);                      /* ModelSugo6.c */
-void func_002E8A80(int c);                      /* ModelSugo6.c */
 int func_0033E6E0(int j, int k);                /* tu_0033BE60.c */
 
 /* a new board UI mode k (tu_00327170.c's PS.f588 = PS.f587; PS.f587 = k; func_00299BF0(k)) */

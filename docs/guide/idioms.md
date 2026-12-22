@@ -8099,3 +8099,11 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   through the stored-to block, `z = *(u8 *)(D_005BE140 + 0x313F);`, and give the local to both selections (`t27_cells(z, k)`,
   `t27_cellsu(z, k)`); the block's address inside each argument loads it twice (91.4%) (func_00280960, func_00280520:
   95.3% / 95.5% -> MATCH).
+- *[regs] / [order] The board size read once, late (after the byte that gives the player's index), and tested twice, no store
+  before it; ours loads it twice, or early*: the square goes into a local or an inline's parameter first, the size is written
+  as the argument of each selection (`t27_cellpos(&v, sq)`: `t27_cellp(D_005C127A.size, sq)`, `t27_cellpu(...)`), not into a
+  local: a local before the square 96.7%, after it 81.7% (func_00285670: 89.0% -> MATCH, func_00284FB0: 88.6% -> 98.8%). After
+  a flag byte's store it is the other way round: the entry above.
+- *[order] / [regs] `a % 4 == b % 4` with b loaded first but a's remainder made first*: `int b = p->f00;` as a statement, then
+  `if (a % 4 == b % 4)`; both written in the test, or an inline that takes both, load a first or swap the registers
+  (func_00284FB0: 98.8% -> MATCH).
