@@ -323,3 +323,28 @@ What it says:
   about 60 tool calls, one fresh session continues) is the answer to them.
 - **Forecast for the next round** (seven fresh functions with models, three close parked
   ones, one tools part): 1.2–1.5 points for about 20M.
+
+## Measured: the sixth round (batches 293–306, 2026-12-22) - the first with Opus 5.6 agents
+
+78.689% → 81.386%: +2.697 points, 14 functions (ten fresh, four parked), 15.4M token
+equivalents in 19 sessions, about 2 h 45 - **5.7M a point** (17.4M in the fifth round).
+
+| what | cost | functions |
+|---|---|---|
+| item 293: one tools part, three fresh functions, one apply part | 2.7M | 3 |
+| item 295: three fresh functions (two continued once), one parked sibling, one apply part | 7.7M | 4 |
+| study 304: four fresh functions as fix files | 1.5M | 4 |
+| study 306: three parked functions with a lead | 3.5M | 3 |
+
+What it says:
+
+- **A fresh function with a model in its own unit cost 0.35–0.9M** in one session of
+  15–32 turns (eight of ten); the two that needed the continuation cost 3.0M and 3.5M.
+- **No session passed 67 turns** (the round before: five of 88–115). The two longest
+  were the first sessions of the two continued parts.
+- **The named twin of another unit was the model in none of seven parts**; the unit's
+  own matched (or parked) functions were.
+- **Forecast for the next round** (seven fresh functions with models in their unit,
+  four more in the harness lane, two parked ones with a lead, one tools part): 2–2.5
+  points for 15–20M. The fresh functions left get larger and their units thinner in
+  models, so the price of a point will rise again.

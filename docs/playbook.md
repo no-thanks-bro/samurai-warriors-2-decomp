@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–302
-(fifty-four checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–306
+(fifty-five checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -445,6 +445,20 @@ same callees); seven of seven such functions matched, none of three without. And
 rule became final: **one form is never tried across look-alike files** - the main
 session does not add such a part either (item 291 Part B was its own idea: 0 of 5).
 
+The round of batches 293–306 (the first with Opus 5.6 agents): 2.70 points for 15.4M
+(5.7M a point), ten of ten fresh functions and four of four parked ones. What it adds:
+**name the unit's own matched functions as the model** (the card's "same unit" line; the
+twin of another unit was the model in none of seven parts); **a parked function whose
+sibling matched later gets a part "written again as a copy of the sibling"** (two runs);
+**an apply part waits until the study has left the units of the fix files** - write it
+into the running real-build item as "launched once study N Part X has reported" and
+launch it between two function parts; **leads from a report go into the next part of
+the same item before it is launched** (306 Part B's lead closed Part C; 295 Part A's
+lead became Part E). A part's tick in `docs/queue.md` can land in the other lane's
+commit - trust the `RESULT:` line and `git log`. The harness lane (four fresh functions
+in 25 minutes, 15–18 turns each) finishes long before the real-build lane: with only
+fresh functions left, give the harness item five or six parts, or let the lane rest.
+
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
 The interval is the user's number (2026-11-28: every 4 batches; 6 was too many, every
@@ -720,6 +734,12 @@ When the user says stop, wrap up, or that the usage limit is near:
 - 2026-12-20/21, the same chat: "continue for 1 more round and then stop" a third time —
   items 287, 289, 300 and 302 with the short apply item 291, the checkpoint, the handoff
   and the report.
+- 2026-12-22, a new chat: "continue", then while the first two agents ran:
+  "Continue for one round / checkpoint only. When your done with the round / checkpoint
+  don't start the next round / checkpoint. I'll continue in a new chat." Items 293, 295,
+  304 and 306 ran (no cut-off), then the checkpoint and the full handoff; 297 / 308 were
+  not started. Before this chat the user had set the agents' model to Opus 5.6
+  (`CLAUDE.md` §1). Option A stays.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
