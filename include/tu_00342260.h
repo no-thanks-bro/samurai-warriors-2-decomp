@@ -17,7 +17,7 @@ void func_00343660(void);                   /* run the effects 128 steps ahead *
 u32 *func_00343150(u32 *p);                 /* FRAME_1 / XYOFFSET_1 for the work frame */
 u32 *func_003431D0(u32 *p);                 /* FRAME_1 / XYOFFSET_1 back to the screen */
 void func_00343290(u64 prim, u8 a, u32 x0, int y0, u32 x1, int y1, u32 u0, int v0, u32 u1,
-                   int v1);                 /* (asm, parked) */
+                   int v1);                 /* a textured rectangle as eight sprite strips */
 f32 func_003433F0(void *p);                 /* returns func_001FA700(p), the ground height */
 
 #endif /* TU_00342260_H */

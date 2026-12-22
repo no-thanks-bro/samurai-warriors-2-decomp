@@ -3,7 +3,7 @@
    tools/mwcc_try.py. No VU0 functions. Batch 245: the file map's row tu_0031FBB0
    (0x31FBB0-0x31FC30, the four SaveLoad.f94 callbacks, staging file of batch 246) joined
    at the top.
-   Status: 41/42 MATCH (--data clean); func_003205E0 parked (nonmatching/saveload/).
+   Status: 42/42 MATCH (--data clean); func_003205E0 last (batch 313).
    Memory-card save/load: state block D_005EC5E0 (SaveLoad, 0x98, .bss), a 0x23000-byte
    save image (SaveLoad.buf, SaveImage) and a 0x100-byte message buffer (SaveLoad.str);
    messages from the shared table D_00388EC0 (msg()).
@@ -12,8 +12,7 @@
      .rodata 0x398D20-0x398E00 from this C object (units.csv): jump table of func_00320B20,
              "" (func_00321440), "%s\n%s\n%s" (func_00321740), "%s\n%s" (func_003218C0),
              jump tables of func_00322580 and func_00322B50
-             0x398C10-0x398D00 format strings, still used by the parked asm func_003205E0
-             or before the range: extern char D_00398xxx[]
+             0x398C10-0x398D00 format strings before the range: extern char D_00398xxx[]
      .data   0x36E280 IconSys (icon.sys image) -- extern
      .sdata  0x39C2A0 int[2] -- extern
      .bss    0x5EC5E0 SaveLoad (0x98) -- extern
@@ -27,6 +26,7 @@
 #include "tu_003524F0.h"    /* func_00352580 / 25E0 / 2620 (batch 229) */
 #include "tu_001A1EB0.h"    /* func_001A60E0 (batch 245: the joined callbacks) */
 #include "tu_0023A040.h"    /* the memory-card layer (batch 253) */
+#include "font.h"           /* the text colour words (func_003205E0) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
@@ -94,6 +94,8 @@ extern u8 D_004E0BF5[];
 extern char D_00398C10[];   /* "saveload.c" */
 extern char D_00398C20[];   /* "%s" */
 extern char D_00398C28[];   /* "%s%s" */
+extern char D_00398C30[];   /* "%2d:%02d:%02d" */
+extern char D_00398C40[];   /* "%d:" */
 extern char D_00398C50[];   /* "BASLUS-21080-------%d" */
 extern char D_00398C70[];   /* "BASLUS-21462-------%d" */
 extern char D_00398C88[];   /* "/%s" */
@@ -139,7 +141,7 @@ static void func_00320DC0(SaveLoad *s);
 static void func_00322580(SaveLoad *s);
 static void func_00322B50(SaveLoad *s);
 static void func_00321210(SaveLoad *s);
-void func_003205E0(SaveLoad *s, int a);
+static void func_003205E0(SaveLoad *s, int a);
 static int func_00323150(SaveImage *img, int write);
 
 /* The four SaveLoad.f94 callbacks (batch 246's staging file tu_0031FBB0, joined in batch
@@ -400,8 +402,99 @@ static void func_00320330(SaveLoad *s)
     }
 }
 
-/* PARKED: nonmatching/saveload/func_003205E0.c (84.7%, instruction scheduling only) */
-INCLUDE_ASM("asm/nonmatchings/saveload", func_003205E0);
+void func_001A9920(int x, int y, int a2, int w, int h, int a5, int a6);   /* tu_001A9210.c */
+
+/* the four text colour words of font.c */
+#define SL_COL(c)                                                                       \
+    D_0047C0A4[0] = c;                                                                  \
+    D_0047C0A8[0] = c;                                                                  \
+    D_0047C0AC[0] = c;                                                                  \
+    D_0047C0B0[0] = c;
+
+#define SL_TIME_MAX 0xCDFE5C4   /* 999:59:59 in 1/60 s */
+
+/* the save / load window with its five slots - the message line in a frame sized to its text,
+   then per slot the number, the play time or a message, and the cursor bar (func_003205E0,
+   0x540) */
+//@ func_003205E0 0x3205e0
+static void func_003205E0(SaveLoad *s, int a)
+{
+    u8 num[0x100];
+    u8 buf[0x100];
+    int w;
+    int h;
+    int ww;
+    int y;
+    int x;
+    int i;
+    int tx;
+    int t;
+    int big = 0;
+
+    if (s->f44 == 2) {
+        func_00120820(buf, D_00398C20, msg(0x25));
+        func_001475B0(buf, s->str, 0x12C, &w, &h);
+    } else if (s->f44 == 0) {
+        func_00120820(buf, msg(0x26), 0x110);
+        func_001475B0(buf, s->str, 0x12C, &w, &h);
+    } else if (s->f44 == 1) {
+        func_00120820(buf, D_00398C20, msg(0x27));
+        func_001475B0(buf, s->str, 0x12C, &w, &h);
+    }
+    ww = w + 0x40;
+    x = (0x200 - ww) >> 1;
+    func_001A9920(x, 0x82, 0, ww, h + 0x7C, 0x80, a);
+    tx = x + 0x20;
+    SL_COL(6)
+    func_00146630(s->str, tx, 0x8E, a, NULL);
+    tx = x + 0x2A;
+    for (i = 0; i < 5; i++) {
+        switch (s->f28[i]) {
+        case 1:
+            func_00120820(s->str, D_00398C20, msg(0x29));
+            break;
+        case 2:
+            {
+                int hh, mm;
+                t = s->f14[i];
+                t = t > SL_TIME_MAX ? SL_TIME_MAX : t;
+                hh = t / 216000;
+                t %= 216000;
+                mm = t / 3600;
+                t %= 3600;
+                func_00120820(s->str, D_00398C30, hh, mm, t / 60);
+            }
+            big = 1;
+            break;
+        case 0:
+            if (s->f44 == 0) {
+                if ((u32)s->f54 >= 0x110) {
+                    func_00120820(s->str, D_00398C20, msg(0x2A));
+                } else {
+                    func_00120820(s->str, D_00398C20, msg(0x2B));
+                }
+            } else {
+                func_00120820(s->str, D_00398C20, msg(0x28));
+            }
+            break;
+        }
+        y = h + 0x92 + i * 0x14;
+        if (i == func_0023A6E0()) {
+            func_0030F810(tx - 4, y, 0, ww - 0x50, 0x10, 0x80, a);
+        } else {
+            SL_COL(6)
+        }
+        func_00120820(num, D_00398C40, i + 1);
+        func_0030B380(num, tx, y, a, 0, 16.0f);
+        if (!big) {
+            func_00146630(s->str, tx + 0x2A, y, a, NULL);
+        } else {
+            func_0030B380(s->str, tx + 0x2A, y, a, 0, 16.0f);
+        }
+        big = 0;
+    }
+    SL_COL(5)
+}
 
 //@ func_00320B20 0x320b20
 static void func_00320B20(SaveLoad *s, int kind, u8 *out)

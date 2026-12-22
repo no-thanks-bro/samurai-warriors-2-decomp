@@ -138,3 +138,11 @@ func_002C3AD0 and func_001B2820 must stay global (static breaks a caller).
 | 6 | func_001ADFD0 (tu_001AD1A0, static; the unit is all C) | its study's notes | head comment |
 | 6 | func_001F4A20 (tu_001F2180), func_00343290 (tu_00342260); both units are all C | study 334 Parts L, M | head comment |
 | 6 | func_0028ADB0 (tu_00289F90), func_002DD150 (tu_002DC670); both units are all C | study 326 Part J | none |
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 7 | func_003205E0 (saveload; the unit is all C) | study 328 Part H | font.h and two string externs at the unit's head; head comment |
+| 7 | func_002391A0 (tu_00236970; the unit is all C) | study 336 Part E | none (`#pragma opt_dead_assignments off` around it) |
+
+`tools/static_scan.py` lists six functions of tu_00147B30 (func_00147FB0, func_00148000, func_00148080, func_00148830, func_001488B0, func_0014DDB0)
+as candidates: static breaks a caller for each of them, they stay global.

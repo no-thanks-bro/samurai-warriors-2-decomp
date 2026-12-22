@@ -160,7 +160,7 @@ int func_0018D8E0(StageHdr *h, TuRay *q);       /* Field.c */
 int func_0018F8A0(StageHdr *h, FldQ *q);        /* Field.c */
 
 static f32 func_00239460(XY8 *a, XY8 *b);
-/* this unit, still asm */
+/* this unit */
 static TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
 static void func_00236C40(TuSet *s, XY8 *to);
 static void func_00236D20(TuPath *p, TuLink *l);
@@ -169,7 +169,7 @@ static int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (globa
 static int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
 void func_00238780(StageHdr *h, int idx);
 static int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
-int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
+static int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
 static int func_002394F0(StageHdr *h, u8 *e, TuSel *sel, TuStep *out);
 
 /* sorts a node list (a recursive quicksort on the links; cmp < 0 goes in front of the pivot) */
@@ -1154,7 +1154,107 @@ static int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to)
     return func_00237EE0(&path, r);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002391A0);
+#pragma push
+#pragma opt_dead_assignments off
+/* one step along a route, from the current entry towards the point to walk to */
+//@ func_002391A0 0x2391a0
+static int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out)
+{
+    u16 res[2];
+    int k;
+    u16 res2[2];
+    FldQ q;
+    FldQ q2;
+    XY8 pt;
+    TuStep st;
+    TuPath path;
+    u16 kind;
+    u16 oc;
+    u32 v;      /* st.cell, then the new r->cur */
+    u8 *ne;
+
+    if (r->cur == NULL) {
+        if (r->next == NULL) {
+            *out = r->pos;
+            return 1;
+        }
+    } else {
+        q.f0 = r->fA;
+        q.a = ((TuEnt *)r->cur)->cell;
+        q.b = r->cell;
+        if (func_0018F590(h, &q, res, &k)) {
+            if (q.a == r->cell || res[0] == r->cell) {
+                pt = *(XY8 *)r->cur;
+                if ((r->f18 & 1) && r->goal == NULL) {
+                    goto direct;
+                } else {
+                    TuRay ray;
+                    ray.a = &pt;
+                    ray.b = &r->pos;
+                    ray.mode = 1;
+                    ray.r = 500.0f;
+                    if (func_0018D8E0(h, &ray)) {
+direct:
+                        r->cur = NULL;
+                        r->next = NULL;
+                        *out = r->pos;
+                        return 1;
+                    }
+                }
+            }
+        } else if (k == 0) {
+            return 0;
+        }
+        q2.f0 = r->fA;
+        q2.b = r->cell;
+        q2.a = res[0];
+        kind = func_0018F8A0(h, &q2);
+        if (r->goal == NULL) {
+            path.h = h;
+            path.f4 = 0;
+            path.to = r->pos;
+            if (func_00237A90(&path, r) && func_00237EE0(&path, r)) {
+                r->cur = r->next;
+            } else {
+                return 0;
+            }
+        } else {
+            q.b = ((TuEnt *)r->goal)->cell;
+            if (q.a != q.b) {
+                if (!func_0018F590(h, &q, res2, &k) && k == 0) {
+                    return 0;
+                }
+                q2.a = res2[0];
+                if (kind != (u16)func_0018F8A0(h, &q2)) {
+                    return 0;
+                }
+            }
+        }
+    }
+    if (r->cur == NULL) {
+        r->cur = r->next;
+    } else {
+        if (r->goal == NULL) {
+            return 1;
+        }
+        if (!func_002394F0(h, r->cur, &r->sel, &st)) {
+            return 0;
+        }
+        ne = st.e;
+        oc = ((TuEnt *)r->cur)->cell;
+        r->cur = ne;
+        v = st.cell;
+        if (oc != v || (v = (u32)r->cur, v == (u32)r->goal)) {
+            r->goal = NULL;
+            if (v) {    /* dead: keeps v one variable (v1) for both tests */
+                v = 0;
+            }
+        }
+    }
+    *out = *(XY8 *)r->cur;
+    return 1;
+}
+#pragma pop
 
 //@ func_00239460 0x239460
 static f32 func_00239460(XY8 *a, XY8 *b) {
