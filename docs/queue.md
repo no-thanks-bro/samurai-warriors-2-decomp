@@ -217,7 +217,7 @@ Units of this item: tu_002691D0.
   `tools/check_parked.sh` on the unit and the idioms of the notes into the guide. A fix
   file of cmnparts or tu_001652F0 belongs to the running study.
 
-- [ ] Part H (apply; the main session launches it between two other parts): standing
+- [x] Part H (apply; the main session launches it between two other parts): standing
   line 3 on study 316's last fix files, two commits. First cmnparts in one group:
   func_001B04F0 (its prototype in `src/cmnparts.c` becomes `int ... u32 *out ...` first),
   func_001AF990 and func_001AFF60 (two prototype edits first; func_001AF990 static) -
@@ -357,7 +357,7 @@ paragraph of item 312 says; parked parts (C-G) as the opening paragraph of item 
 tu_00147B30, MotionManager, tu_0019E2E0, tu_0027C110, tu_00300360, StateConfig (the
 real-build lane stays out).
 
-- [ ] Part A: func_002A1970 (SceneTitle, 0x1E30, fresh - the unit's last untried
+- [x] Part A: func_002A1970 (SceneTitle, 0x1E30, fresh - the unit's last untried
   function): it reads the same table of curve points as func_0029E680, func_0029F470,
   func_0029ECB0 and func_002A11B0, matched in study 316 Parts A-D and in `src/` since
   batch 303 Part G - their types, macro and inlines (`docs/notes/batch316.md`).
