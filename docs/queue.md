@@ -262,6 +262,14 @@ Units of this item: tu_001D34B0, tu_0034B300, and the units Part C names.
   parked files with the rebuild pragma are left with a register cycle (batch 295 Part
   B). Lists only - nothing is tried across files.
 
+- [ ] Part D (decision of the main session after Part B: one more session, two forms at
+  most): func_0034CC10 from `staging/improved/tu_0034B300__func_0034CC10.c` (99.5%; only
+  the two `daddiu 0x80` are left). The matched func_00299650 (PartsSugo6, study 308 Part
+  D - in `staging/fixes/` or already in `src/PartsSugo6.c`) zero-extends the 0x80 inside
+  the select's arm: write the stick result as it does - a nested u8 inline, or a u8
+  local (`docs/notes/batch310.md`, Part B; `docs/notes/batch308.md`, Part D). Not
+  matched after two forms: it stays parked with the 99.5% version.
+
 Notes → `docs/notes/batch310.md`.
 Commit: `tools/commit_batch.sh study 310 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
