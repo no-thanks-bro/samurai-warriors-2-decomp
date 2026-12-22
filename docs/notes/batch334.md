@@ -301,9 +301,50 @@ For the next review: nothing.
 
 ## Part I (tu_00190780, tu_00268030)
 
+**Summary.** All three functions MATCH (0x910 bytes), three fix files; nothing in the build changed. With them both units have no
+parked function left (23 of 23, 5 of 5).
+
 | function | address | size | was | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001909B0 | 0x1909B0 | 0x130 | 90.5% | the inline `fld_cell_u8` of batch 328 (bytes as `(u8)(int)c[0]`) instead of `fld_cell` |
 | func_00190B60 | 0x190B60 | 0x130 | 82.9% | the same inline, `int bits`, the clear mask as `(u8)~(u8)bits` |
+| func_00268A00 | 0x268A00 | 0x6B0 | 63.5% | see the next table |
 
-The two fix files of tu_00190780 go in together (the first defines the inline the second uses).
+| change to func_00268A00 | score |
+| --- | --- |
+| each sprite through one pointer, `q = &p->q[7]; q->xyz0 = ..`, as the matched func_00268130, also in the two clearing loops | 98.1% |
+| `x += out;` before the last call, with `x + 0x26` as its argument | 99.5% |
+| func_001B04F0's floats before `int e` in the prototype | 99.8% |
+| the parts object `o` copied through its address, `CpObj *t = &..cp[f]; o = *(CpObj **)&t;` in a block | MATCH |
+
+### For the apply part
+
+- tu_00190780: the two fix files go in together (the first defines the inline the second uses).
+- tu_00268030: **the three `sed` lines in the fix file's header come first** (func_001B04F0 is `(.., int alpha, f32 sx, f32 sy, int e,
+  u32 *out)`, as func_001AFF60: prototypes in three units, the definition and one call in `src/cmnparts.c`, one call in
+  `src/tu_001B5390.c`). Without them `check_fixes.py` says 97% for the fix. Copies of the units after the `sed` lines: cmnparts
+  39/39, tu_001B5390 43/43 with its data, tu_00268030 5/5 with the fix. The three units go into one commit.
+
+### New idioms
+
+- *[regs] Every s-register of a function that sets up GS sprites is in another colour, `addiu v0, s1, 0x230; sd 0x20(v0)` in the arms
+  of an `if` where ours stores `0x250(s1)`, and an unrolled clearing loop steps through a second register (`addiu a0, a1, 0x280 ..
+  daddu a1, a0`)*: one sprite pointer reassigned per sprite (`q = &p->q[k]; q->xyz0 = ..`), in the loops `q = &p->q[2] + i;` -
+  func_00268A00 (63.5% to 98.1%).
+- *[order] A load through a `const` record pointer to one global is moved above the last store through a pointer into another global;
+  the original keeps it below*: MWCC knows both objects and sees no alias. Make one pointer's origin unknown: `T *t = &D_X.a[f];
+  o = *(T **)&t;`. An inline accessor, a cast, a `volatile` access or another statement order does not do it - func_00268A00.
+- *[order] `addiu t1, 1` after the `mov.s f13, f12` of a call, ours before it*: the int parameter stands behind the floats in the
+  prototype - func_001B04F0 / func_00268A00.
+
+### Leads for others
+
+- A parked function that draws a `T..Part` of sprites and reads `p->q[k].member` directly: try the sprite pointer first.
+- One load on the wrong side of one store at 99%+: try the pointer copied through its address before any sweep.
+
+### Check (Part I)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00190780__*.c` -> `MATCH 74/74`, `76/76`, `unit tu_00190780: 23/23 MATCH, data OK`.
+`tools/dk.sh python3 tools/check_fixes.py --unit-file <copy after the sed line> staging/fixes/tu_00268030__func_00268A00.c` ->
+`MATCH 425/425`, `unit tu_00268030: 5/5 MATCH, data OK`.
+For the next review: nothing.
