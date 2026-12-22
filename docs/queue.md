@@ -422,7 +422,7 @@ Units of this item: tu_0028AFD0, tu_0024A750 (only func_0024AAE0), tu_00217F50 (
 func_002181C0), tu_00236970 (only func_002391A0).
 
 - [x] Part A: tu_0028AFD0: func_0028AFD0 (0x1240, not tried).
-- [ ] Part B: tu_0028AFD0: func_0028C210 (0xA50, not tried).
+- [x] Part B: tu_0028AFD0: func_0028C210 (0xA50, not tried).
 - [ ] Part C: tu_0024A750: func_0024AAE0 (0x1490, not tried): into `staging/tu_0024A750.c` (study 334
   Part L: func_0024A750 matches there); start from its twin func_0024C240 (`docs/notes/batch334.md`, Part L).
 - [ ] Part D: tu_00217F50: func_002181C0 (0x390, not tried; VU0 inline asm: `vu0.h`).

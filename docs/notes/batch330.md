@@ -277,7 +277,7 @@ one volatile helper for the whole unit: `fabsf_ee` made `__volatile__` in a copy
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
-| func_001CB770 | 0x1C0 | MATCH (was 61.8% with a pragma) | one counter for both loops, pointers per loop, the place of three assignments, declaration order apart from assignment order (about 640 versions in 5 runs; no pragma) |
+| func_001CB770 | 0x1C0 | MATCH (was 61.8% with a pragma) | one counter for both loops, pointers per loop, the place of three assignments, declaration order apart from assignment order (about 680 versions in 5 runs; no pragma) |
 
 Fix file: `staging/fixes/effect__func_001CB770.c`: the prototypes of its three static callees and one macro go in with it, no data range, stays global
 (callers func_001C99C0 / func_001C9FE0 in the unit: a static candidate, not tried).
@@ -319,6 +319,6 @@ Idioms:
 
 ### For the next review (Part H)
 
-- The parts of Part H took 13 variant runs for four functions; every one closed on a type (index, counter, asm qualifier) or on the place of an
+- Part H took 11 variant runs (about 1700 versions) for four functions; every one closed on a type (index, counter, asm qualifier) or on the place of an
   assignment, none on a pragma. The two effect functions had been given up at 61.8% and 42.3% with the structure called right / wrong by the score:
   the length and the missing mnemonics (`--brief`) were the better guide than the score.
