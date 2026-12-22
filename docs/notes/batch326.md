@@ -56,12 +56,13 @@ With --apply the tool needs the edit in `src/` first. All three stay global (not
 
 ## Part B
 
-**Summary.** tu_001A1EB0: func_001A50E0 **MATCH** (static func_001A4990). func_001A52A0 was matched by batch 311 before this part started.
+**Summary.** tu_001A1EB0: func_001A50E0 **MATCH** (static func_001A4990), func_001A3FA0 **MATCH** (the search in the loop body). func_001A52A0 was matched by batch 311 before this part started.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001A50E0 | 0x1A50E0 | 0x180 | 1 | func_001A4990 (its last callee) static: it never writes v0 |
 | func_001A4990 | 0x1A4990 | 0x60 | 1 | already C; only `static` (fix file goes in with func_001A50E0's) |
+| func_001A3FA0 | 0x1A3FA0 | 0x2B0 | 6 (about 850 versions) | the search's result a real local declared before row; row kept a real local by `q = (u8 *)row` |
 
 Check: `tools/check_fixes.py staging/fixes/tu_001A1EB0__func_001A50E0.c staging/fixes/tu_001A1EB0__func_001A4990.c` ->
 MATCH 94/94, MATCH 22/22, `unit tu_001A1EB0: 57/57 MATCH, data OK` (with Part A's three functions in the unit).
@@ -71,3 +72,8 @@ MATCH 94/94, MATCH 22/22, `unit tu_001A1EB0: 57/57 MATCH, data OK` (with Part A'
 - `[order]` / `[regs]` a tail of stores **before a call** whose luis avoid v0 (v1 / a0) while the argument is set last -> the
   callees behind the tail are `static` and never write v0, so v0 stays live to the void function's end. Closes the open
   entry "A tail of stores before a call whose luis take v0 / v1".
+- `[regs]` a loop-invariant base (`la` hoisted) and a pointer local built from it in each other's registers; regwhatif wants the
+  pointer numbered before the base -> the pointer must stay a real local: give it a second name through a **same-type cast**,
+  `q = (u8 *)row;`, used later. `q = row;` without the cast is folded (95.3%), an int / other pointer type for row does it too.
+- After that the search result has to be numbered before the pointer: an inline's result is numbered after every local of the
+  caller -> write the inline out in the caller with a result local declared first (`r = i; goto done;`; the arms' `b; nop` stay).
