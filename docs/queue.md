@@ -242,7 +242,7 @@ stages (`tools/regwhatif.py --keep DIR`) and read them before writing a form. Ma
 `staging/fixes/`; better → `staging/improved/`; no gain → one header line in the notes.
 Units of this item: tu_001D34B0, tu_0034B300, and the units Part C names.
 
-- [ ] Part A: func_001D34B0 (tu_001D34B0, parked at 95.1%): it has the life clamp that
+- [x] Part A: func_001D34B0 (tu_001D34B0, parked at 95.1%): it has the life clamp that
   closed its sibling func_001D37B0 - the unit's `t1d3_life` inlines and the `v -=` form,
   enum `?:` selects instead of `#pragma opt_rebuildconditionals off`
   (`docs/notes/batch295.md`, Part B).
