@@ -12,7 +12,7 @@
  * `== 0`), f7D through an s8 local or direct stores (the local: -7 bad), the l2E12 test as a
  * ternary or an if / else, `&= 0x7FFFFFFF` or `<< 1 >> 1` for the bit clear (same code).
  * Own views ScUb / ScU88 (UBaseRec and Unit88 lack the fields; Unit88's pad48 is used by
- * func_00188A20's parked file) and sc_lt16x = sc_lt16, which src/sc_ctrl.c defines further down
+ * func_00188A20 in src/sc_ctrl.c) and sc_lt16x = sc_lt16, which src/sc_ctrl.c defines further down
  * (move it up when this becomes C). Template: scratch_b231/t3f40.c of batch 231 (not kept). */
 //@ func_00183F40 0x183f40
 void func_0019C590(int i);      /* tu_0019BA20 (asm) */

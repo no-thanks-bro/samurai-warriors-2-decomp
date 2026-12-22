@@ -1,11 +1,10 @@
-/* im_manager.c -- 0x223470-0x22AB40 (81 functions, 0x76D0 bytes). 80 of 81 match
-   (batches 11, 12, 14, 16, 18; promoted from staging/ in batch 18). Still asm: 0x223EB0
-   (parked 90.4 %, nonmatching/im_manager/func_00223EB0.c). A manager of 0xC8-byte records
+/* im_manager.c -- 0x223470-0x22AB40 (81 functions, 0x76D0 bytes). All 81 match
+   (batches 11, 12, 14, 16, 18; promoted from staging/ in batch 18; 0x223EB0 in batch 303,
+   study 314 Part A). A manager of 0xC8-byte records
    (Rec, table at Mgr.f88, count Mgr.f8C) driven by small byte-code scripts (Scr: f08 =
    current command, f18/f1C = argument byte streams, command tables D_00369F60 /
    D_0039C100). The manager type Im is in include/im_manager.h (im_main.c uses it).
-   Functions are in address order; the static ones are defined before their C callers
-   (func_002236C0 is also called by the asm function 0x223EB0: that links, batch 18).
+   Functions are in address order; the static ones are defined before their C callers.
    See docs/notes/batch11.md, batch12.md, batch14.md, batch16.md, batch18.md. */
 
 #include "common.h"
@@ -119,7 +118,7 @@ extern void *D_00597BF0[];            /* .bss, 5 + 4 handles */
 u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c (u8 kind / size: batch 259) */
 static void func_00228D40(Scr *s);
 static void func_00226660(Scr *s);
-void func_00223EB0(Im *m, Rec *r);
+static void func_00223EB0(Im *m, Rec *r);
 static void func_00227E80(Mgr *m, Rec *r);
 
 static void func_00228140(Mgr *m);
@@ -185,7 +184,7 @@ static void func_00223540(Rec *r, u8 *src) {
     r->f9C = (f32)(t->h - 1) / func_00223470(t->h);
 }
 
-/* static: func_002254F0 (and the parked func_00223EB0) keep f5 / f12 / f13 / v0 / v1 / t2
+/* static: func_002254F0 and func_00223EB0 keep f5 / f12 / f13 / v0 / v1 / t2
    (func_00223EB0: f5-f8 / f12 / f13 / v1) across its calls */
 //@ func_002236C0 0x2236c0
 static void func_002236C0(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
@@ -352,8 +351,71 @@ static void func_00223DE0(void **t, int k) {
     }
 }
 
-/* parked (90.4 %, max.s/min.s clamp in one register): nonmatching/im_manager/func_00223EB0.c */
-INCLUDE_ASM("asm/nonmatchings/im_manager", func_00223EB0);
+/* x clamped to lo..hi: max.s and min.s in one asm statement (noreorder, as vu0.h's blocks) */
+static inline f32 fclamp_ee(f32 x, f32 lo, f32 hi) {
+    f32 r;
+    __asm__ __volatile__(VU0_NR
+        "max.s %0, %1, %2\n"
+        "min.s %0, %0, %3\n"
+        VU0_RE : "=f"(r) : "f"(x), "f"(lo), "f"(hi));
+    return r;
+}
+
+/* sets a record's screen rectangle - the scaled texture size, the position (relative, centred or
+   as given) clamped to +-1200, the four rotated corners - and its alpha */
+//@ func_00223EB0 0x223eb0
+static void func_00223EB0(Im *m, Rec *r) {
+    TexInfo *t = func_001072C0(r->fB8);
+    f32 sx = (0.0f > r->f20) ? 0.0f : r->f20;
+    f32 w = (int)t->w * sx;
+    f32 sy = (0.0f > r->f30) ? 0.0f : r->f30;
+    f32 h = (int)t->h * sy;
+    f32 x;
+    f32 y;
+    f32 cx;
+    f32 cy;
+    w = (2000.0f > w) ? w : 2000.0f;
+    h = (2000.0f > h) ? h : 2000.0f;
+    x = 0.0f + r->f00 - 0.5f * (w - (int)t->w);
+    y = 0.0f + r->f04 - 0.5f * (h - (int)t->h);
+    if (r->fA0 & 0x100) {
+        Rec *o = func_00223AB0(m, r->fB0);
+        if (o) {
+            x += o->f00;
+            y += o->f04;
+        }
+    }
+    if (r->fA0 & 8) {
+        x = 0.5f * (512.0f - w);
+    }
+    if (r->fA0 & 0x10) {
+        y = 0.5f * (384.0f - h);
+    }
+    x = fclamp_ee(x, -1200.0f, 1200.0f);
+    y = fclamp_ee(y, -1200.0f, 1200.0f);
+    r->f70 = x;
+    r->f74 = y;
+    cx = 0.0f + x + 0.5f * w;
+    cy = 0.0f + y + 0.5f * h;
+    func_002236C0(&r->f70, &r->f74, cx, cy, r->f50);
+    w = x + w - 1.0f;
+    r->f78 = w;
+    r->f7C = y;
+    func_002236C0(&r->f78, &r->f7C, cx, cy, r->f50);
+    h = y + h - 1.0f;
+    r->f80 = x;
+    r->f84 = h;
+    func_002236C0(&r->f80, &r->f84, cx, cy, r->f50);
+    r->f88 = w;
+    r->f8C = h;
+    func_002236C0(&r->f88, &r->f8C, cx, cy, r->f50);
+    r->fB4 = (int)(128.0f * r->f40);
+    if (r->fA0 & 4) {
+        r->fB4 = (int)(128.0f * r->f40 * m->f2C);
+    }
+    r->fB4 = (r->fB4 < 0) ? 0 : r->fB4;
+    r->fB4 = (r->fB4 > 0x80) ? 0x80 : r->fB4;
+}
 
 /* GS ST word from two floats' bits (stack locals read back with lwu) */
 #define GS_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))

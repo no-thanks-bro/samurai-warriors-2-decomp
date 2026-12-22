@@ -168,6 +168,11 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A pad pointer and k * 0x68 in each other's registers → no pointer local, `((Pad68 *)(u8 *)D_0043FA00)[k]` at each test 8052-8055 "A pad test whose pad pointer"
 - One of several look-alike loops has its counter and pointers in other s registers, or counter and pointer IV swapped (regwhatif: "one value in ours but two in the original") → a counter of its own for that loop 8130-8133 "One of several look-alike loops"
 - A loop's record address `base + i * 0x30` with the whole offset 0x2E72 in the load, ours adds 0x2E50 first → a pointer of the block's type at `base + i * size`, members through `pl[0]` 8153-8156 "whole member offset in the load"
+- A clamp's `max.s` / `min.s` in two registers (original one), or its zero bound in f1 for f0 → one asm statement with both between `VU0_NR` and `VU0_RE` 8165-8168 "A clamp's `max.s` and `min.s` in two registers"
+- A branchy 0 / 1 index as an enum local still misses → its other form (`?:` against if / else), without the pragma 8171-8173 "A branchy 0 / 1 index as an enum local"
+- A halfword used all through a function swapped with a loop counter → an `int` local for it, then the declaration orders again 8174-8175 "A halfword compared all through"
+- regwhatif: "one value in ours but X at one place and Y at another", the local also serves an earlier loop → a local of its own for the later loop 8179-8180 "the local also"
+- One block's registers swapped, "graph differs", one value in two registers of the original → follow its later uses back: they may read an older value, a wrong expression in the C 8181-8184 "One block that computes a value for a later use"
 
 ## [order] the same instructions in another order
 
@@ -393,3 +398,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A u8 level copied and spilled (`andi v1, s1, 0xFF; sq`, later `lq`), ours without the copy → the copy in a u32 local, its source u8 8157-8159 "A u8 local copied into another"
 - `MAX((u64)a, (u64)b) - b` with the conversions in the other order or v0 / v1 swapped → the MAX in an inline with u64 parameters 8160-8162 "with the two 64-bit conversions in"
 - `daddu` of two u32 values with the operands swapped, the source order does not matter → `s = *p; s += (u32)n;` in two statements 8163-8164 "A u64 sum of two u32 values"
+- `sltu v, zero, p; bnez v` for a negated pointer test, ours `bnez p` → `Bool held = p != NULL; if (!held)`, an enum local 8169-8170 "A negated pointer test, ours"
+- A selection sort's swap loads a[i] again after the inner loop → `t = *(volatile int *)&a[i];` 8176-8178 "A selection sort's swap loads"
+- `lw a1; daddu a0, a1` at the top, both registers used → two pointer locals, `T *c = e->p; T *o = c;` 8185-8187 "A pointer copied at the top"
+- `addiu a3, v0, 0x38` in a branch's delay slot, ours a `nop` and the offset in the later load → the address in a local before the `if` 8188-8189 "ours a `nop` and the offset in the later load"

@@ -658,8 +658,125 @@ int func_0033D680(int j) {
     return sq[bj];
 }
 
-/* func_0033DA40: NON-MATCHING (88.5% (selection-sort swap reload)), best attempt in nonmatching/tu_0033BE60/func_0033DA40.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033DA40);
+static inline u32 t33_p3i(int x) {
+    return (u32)x / 3;
+}
+#define T33_PR(k) (T33_GAME->sq[k].price)
+#define T33_PC(k) t33_p3i(T33_PR(k))
+#define T33_PA(k) ((u32)T33_PR(k) / 3)
+
+/* The computer player's choice of the square to buy, or the nearest one when none qualifies */
+//@ func_0033DA40 0x33da40
+int func_0033DA40(int j) {
+    int sq[0x50];
+    int n;
+    int k;
+    int bi;
+    int i;
+    int best;
+    int m;
+    int sum;
+    int t;
+    int bj;
+    int r;
+
+    n = func_0028A060(j, sq);
+    best = 0;
+    for (i = 0; i < n; i++) {
+        if (T33_PC(sq[i]) <= T33_GAME->pl[j].money * 30 / 100) {
+            func_00288B80();
+            k = func_00288B30(j, sq[i]);
+            if (k != 0) {
+                sum = 0;
+                {
+                    u32 s;
+                    for (s = 0; (int)s < k; s++) {
+                        if (T33_GAME->f30EA[(int)s] == 0x50) {
+                            break;
+                        }
+                        sum += func_00288C90(T33_GAME->f30EA[(int)s]);
+                    }
+                }
+                if (best < sum) {
+                    best = sum;
+                    bj = i;
+                }
+            }
+        }
+    }
+    if (best > 0) {
+        return sq[bj];
+    }
+    best = 99999;
+    for (m = 0; m < 3; m++) {
+        if (!t33_used(j, m)) {
+            for (i = 0; i < n; i++) {
+                if (T33_PC(sq[i]) < best) {
+                    bi = i;
+                    best = T33_PA(sq[i]);
+                }
+            }
+        }
+    }
+    if (best < 99999 && best <= T33_GAME->pl[j].money * 60 / 100) {
+        return sq[bi];
+    }
+    func_0033BFB0();
+    best = 99999;
+    for (k = 0; k < 3; k++) {
+        if (!t33_used(j, k)) {
+            func_0033C1F0(SG_GAME->pl[j].f11[k]);
+            for (i = 0; i < n; i++) {
+                if (((T33Ai *)&D_005F2B30)->n[sq[i]].dist < 7) {
+                    if (T33_PC(sq[i]) <= T33_GAME->pl[j].money * 30 / 100) {
+                        if ((int)((u32)(int)(u32)T33_PR(sq[i]) / 3) < best) {
+                            bi = i;
+                            best = T33_PA(sq[i]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (best < 99999) {
+        return sq[bi];
+    }
+    best = 99999;
+    func_0033C1F0(t33_home(j));
+    for (i = 0; i < n; i++) {
+        if (((T33Ai *)&D_005F2B30)->n[sq[i]].dist < 7) {
+            if (T33_PC(sq[i]) < best) {
+                bi = i;
+                best = T33_PA(sq[i]);
+            }
+        }
+    }
+    if (best < 99999) {
+        return sq[bi];
+    }
+    for (i = 0; i < n - 1; i++) {
+        bi = i;
+        best = T33_PA(sq[i]);
+        for (r = i; r < n; r++) {
+            if (T33_PC(sq[r]) < best) {
+                bi = r;
+                best = T33_PA(sq[r]);
+            }
+        }
+        t = *(volatile int *)&sq[i];
+        sq[i] = sq[bi];
+        sq[bi] = t;
+    }
+    best = 99999;
+    for (i = 0; i < n; i++) {
+        k = ((T33Ai *)&D_005F2B30)->n[sq[i]].dist;
+        if (k < best) {
+            best = k;
+            bi = i;
+        }
+    }
+    return sq[bi];
+}
 
 //@ func_0033E150 0x33e150
 int func_0033E150(int j) {

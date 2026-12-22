@@ -1,8 +1,8 @@
 /* tu_0031EF00.c -- 0x31EF00-0x31FBB0 (9 functions), the file map's row tu_0031EF00, one
    source file of its own (the evidence is in docs/notes/batch246.md, "Unit boundary:
    tu_0031EF00"). Written from scratch as a staging file in batch 246, promoted in batch 245.
-   Status: 8/9 MATCH (func_0031F0A0 in batch 245, func_0031F7A0 in batch 247); func_0031F300
-   parked (nonmatching/tu_0031EF00/). All functions global for now (the main session's
+   Status: 9/9 MATCH (func_0031F0A0 in batch 245, func_0031F7A0 in batch 247, func_0031F300 in
+   batch 303, study 314 Part E). All functions global for now (the main session's
    decision; func_0031F290 / func_0031F640 have only func_0031FB00 as caller).
 
    The special battle objects: the battle entries (D_004E5BE0.e, tu_0020A1F0.c's T20AE)
@@ -17,8 +17,7 @@
    0x398C10; the row's only data, the jump table before it is tu_0031DDD0's) - extern, still
    in the asm data (the rodata column is empty; with func_0031F0A0 C the C object could
    provide it only by defining the table), SPR 0xC0 (a zero vector), SPR 0x15C (the random
-   seed), sc_ctrl.c's direction floats D_003772D0[0..3] (func_0031F300 / func_0031F7A0).
-   func_0031F300 is still asm (parked): its type is in the prototypes. */
+   seed), sc_ctrl.c's direction floats D_003772D0[0..3] (func_0031F300 / func_0031F7A0). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Unit88, D_004E2DC0 / 2DDC / 2FA8, D_004E5BE0 */
@@ -115,7 +114,7 @@ extern const TefPt D_00398BC0[10];  /* .rodata 0x398BC0-0x398C10, asm data */
 
 /* this file's asm functions */
 void func_0031F0A0(TefE *e);                /* the 0x23B object's step (C since batch 245, below func_0031FB00's callees) */
-int func_0031F300(TefE *e);                 /* asm (parked): moves toward the unit's goal, 1 = arrived */
+int func_0031F300(TefE *e);                 /* moves toward the unit's goal, 1 = arrived */
 
 /* abs.s (volatile: the next constant's lui stays after it) */
 static inline f32 tef_fabs(f32 x)
@@ -237,8 +236,64 @@ void func_0031F290(TefE *e) {
     func_0020DA00(e);
 }
 
-/* func_0031F300: NON-MATCHING (77.7%, registers: the character pointer in a1 with a copy in a0), best attempt in nonmatching/tu_0031EF00/func_0031F300.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0031EF00", func_0031F300);
+static inline int tef_dd2(void)
+{
+    if (D_004DEAB0.f4310 != 2) {
+        return D_004E2DDC[0];
+    }
+    return D_004E2DDC[D_004E2FA8[0] % 5];
+}
+static inline int tef_same(TefXZ *a, TefXZ *b)
+{
+    return a->w == b->w;
+}
+
+/* Sends a battle object toward its unit's goal point; returns 1 once it stands there */
+//@ func_0031F300 0x31f300
+int func_0031F300(TefE *e) {
+    TefU *u = e->f10;
+    Chara *c = e->f14;
+    Chara *o = c;
+    TefXZ *xz;
+    TefXZ *g;
+    QVec d;
+    if (tef_dd() == 5) {
+        if (u->f40.z < 8) {
+            u->f38.p.x = 54090.0f;
+            u->f38.p.z = 22750.0f;
+            u->f84 |= 0x10;
+        } else {
+            u->f38.p.x = 59090.0f;
+            u->f38.p.z = 57750.0f;
+            u->f84 |= 0x10;
+        }
+    } else {
+        u->f38.p.x = 60910.0f;
+        u->f38.p.z = 22250.0f;
+        u->f84 |= 0x10;
+    }
+    g = &u->f38;
+    if (u->flags & 0x20000) {
+        xz = &u->f30;
+    } else {
+        xz = &u->f28;
+    }
+    if (!tef_same(xz, g)) {
+        vu0SubVector(&d, &e->f20, &c->f40);
+        if (vu0DistanceXZ(&d, (void *)0x700000C0) < 3.0f) {
+            func_001659F0(o, &e->f20);
+        } else {
+            vu0Normalize(&d, &d);
+            vu0AddVector(&d, &o->f40, &d);
+            func_001659F0(o, &d);
+        }
+        func_0020D9B0(e, 0x30000000);
+        e->fBC |= 0x100000;
+        return 0;
+    }
+    func_0031EF00(e, c, tef_dd2() == 5 ? D_003772D0[0] : D_003772D0[2]);
+    return 1;
+}
 
 /* the object-action id of entry e */
 //@ func_0031F5B0 0x31F5B0

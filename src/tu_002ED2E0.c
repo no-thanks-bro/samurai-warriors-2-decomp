@@ -18,12 +18,13 @@
    Status (batch 173): 28 of 30 functions match (all 19 small ones and the large 0x2F01B0,
    0x2F07D0, 0x2F0FC0 (batch 171: the bar limit as `lim = (lim > 9) ? 9 : lim`), 0x2F1470,
    0x2F1920 (batch 171), 0x2F1E40, 0x2F2240, 0x2EF6A0 / 0x2F2AC0 (batch 173)); 29 of 30 since
-   batch 287 Part E (0x2ED2E0, study 300 Part A); 0x2EE2A0 is still asm (parked).
+   batch 287 Part E (0x2ED2E0, study 300 Part A); all 30 since
+   batch 303 (0x2EE2A0, study 314 Part D).
 
    Data: .bss D_005D2E10 (T2EDWork) is the whole .bss row, extern. .data 0x36D870-0x36D950
    (templates of MWCC aggregate initialisers and tables) and the .sdata templates
-   0x39C207-0x39C220 are read through their splat labels while asm functions still use the
-   ranges. .rodata: "%d" D_0038F570 is shared with the asm functions (extern); the C emits
+   0x39C207-0x39C220 are read through their splat labels, still in the asm data.
+   .rodata: "%d" D_0038F570 is extern too; the C emits
    func_002ED2E0's jump table jtbl_0038F510 (the row's .rodata range 0x38F510-0x38F570). */
 
 #include "common.h"
@@ -178,7 +179,7 @@ extern u8 D_0039C207;
 extern u8 D_0039C21B;
 extern u8 D_0039C20B;
 extern u8 D_0039C20F;           /* .sdata: byte 3 of the colour template of func_002F0C10 */
-extern char D_0038F570[];       /* "%d" (also the asm functions of the unit) */
+extern char D_0038F570[];       /* "%d" */
 extern char D_0038F578[];       /* the price text of a record with price 0 (func_002F01B0) */
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern T2EDIco D_003983F0[];    /* icon table (another unit's; ScenePreBattle.c) */
@@ -216,7 +217,7 @@ f32 func_00311710(int id, int j);           /* tu_0030BFF0.c */
 void func_00316DE0(void *c, void *b, int x, int y, int z, GcItem *it, int m);  /* tu_0030BFF0.c */
 
 /* ---- this unit (the functions other units call: tu_002ED2E0.h) ---- */
-void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alpha);
+static void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alpha);
 static void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c);
 static void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
                    int k);
@@ -404,8 +405,56 @@ static void func_002EE250(CpBuf *b, int x, int y, int w, int h, u8 a, int c) {
     func_001B1890(b, 0xD, x, y, 0, w, h, a, c, 0);
 }
 
-/* func_002EE2A0: NON-MATCHING (91.7% (register allocation from the second row on)), best attempt in nonmatching/tu_002ED2E0/func_002EE2A0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002EE2A0);
+/* The nine slices of the message box's frame (func_002EEA30), one packet of 10 words each */
+//@ func_002EE2A0 0x2ee2a0
+static void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alpha) {
+    func_001072C0(img);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(0x108, 0x88);
+    p[6] = SCE_GS_SET_XYZ(T2ED_PX(x), T2ED_PY(T2ED_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(T2ED_SY(y + 8)), 0xFFFE - z);
+    p[14] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[15] = SCE_GS_SET_UV(0x108, 8);
+    p[17] = SCE_GS_SET_UV(0x188, 0x88);
+    p[16] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(T2ED_SY(y)), 0xFFFE - z);
+    p[18] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10 + w), T2ED_PY(T2ED_SY(y + 8)), 0xFFFE - z);
+    p[24] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[25] = SCE_GS_SET_UV(0x188, 8);
+    p[27] = SCE_GS_SET_UV(0x208, 0x88);
+    p[26] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10 + w), T2ED_PY(T2ED_SY(y)), 0xFFFE - z);
+    p[28] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x18 + w), T2ED_PY(T2ED_SY(y + 8)), 0xFFFE - z);
+    p[34] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[35] = SCE_GS_SET_UV(8, 0x88);
+    p[37] = SCE_GS_SET_UV(0x108, 0x148);
+    p[36] = SCE_GS_SET_XYZ(T2ED_PX(x), T2ED_PY(T2ED_SY(y - 4 + h)), 0xFFFE - z);
+    p[38] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(T2ED_SY(y + 8 + h)), 0xFFFE - z);
+    p[44] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[45] = SCE_GS_SET_UV(0x108, 0x88);
+    p[47] = SCE_GS_SET_UV(0x188, 0x148);
+    p[46] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(T2ED_SY(y + 8)), 0xFFFE - z);
+    p[48] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10 + w), T2ED_PY(T2ED_SY(y + 8 + h)), 0xFFFE - z);
+    p[54] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[55] = SCE_GS_SET_UV(0x188, 0x88);
+    p[57] = SCE_GS_SET_UV(0x208, 0x148);
+    p[56] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10 + w), T2ED_PY(T2ED_SY(y + 8)), 0xFFFE - z);
+    p[58] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x18 + w), T2ED_PY(T2ED_SY(y + 8 + h)), 0xFFFE - z);
+    p[64] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[65] = SCE_GS_SET_UV(8, 0x148);
+    p[67] = SCE_GS_SET_UV(0x108, 0x1C8);
+    p[66] = SCE_GS_SET_XYZ(T2ED_PX(x), T2ED_PY(T2ED_SY(y + 8 + h)), 0xFFFE - z);
+    p[68] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(T2ED_SY(y + 0x10 + h)), 0xFFFE - z);
+    p[74] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[75] = SCE_GS_SET_UV(0x108, 0x148);
+    p[77] = SCE_GS_SET_UV(0x188, 0x1C8);
+    p[76] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(T2ED_SY(y + 8 + h)), 0xFFFE - z);
+    p[78] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10 + w), T2ED_PY(T2ED_SY(y + 0x10 + h)), 0xFFFE - z);
+    p[84] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[85] = SCE_GS_SET_UV(0x188, 0x148);
+    p[87] = SCE_GS_SET_UV(0x208, 0x1C8);
+    p[86] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10 + w), T2ED_PY(T2ED_SY(y + 8 + h)), 0xFFFE - z);
+    p[88] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x18 + w), T2ED_PY(T2ED_SY(y + 0x10 + h)), 0xFFFE - z);
+}
 
 //@ func_002EEA30 0x2EEA30
 static void func_002EEA30(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int c) {

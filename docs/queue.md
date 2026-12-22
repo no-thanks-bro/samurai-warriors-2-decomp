@@ -192,7 +192,7 @@ Units of this item: tu_002691D0.
 3. `tools/check_parked.sh --unit U` without file names runs every parked file against U
    (163 false BROKEN lines): take the unit's own directory then.
 
-- [ ] Part E (apply; run first, before Part A): standing line 3 on study 314's fix
+- [x] Part E (apply; run first, before Part A): standing line 3 on study 314's fix
   files, one group: tu_001E2F60 func_001E73A0, im_manager func_00223EB0 (the unit's
   comments that go stale are listed in `docs/notes/batch314.md`, Part A), sc_ctrl
   func_00188660 and func_00188A20 (static candidates: `tools/static_scan.py`),

@@ -7,7 +7,13 @@
    mode local "int m = D_004E2DC0[0];" declared first fixed the a1/a2 (base / mode) swap
    (88.1% -> 91.0%). Static-callee / pass-through checks do not apply (void(void), only an
    extern callee). Tried: declaration orders, embedded "(m = ...) == 2", statement orders of
-   m / base, record pointer vs indexed f2 (79% -> 88% in batch 11), struct base. */
+   m / base, record pointer vs indexed f2 (79% -> 88% in batch 11), struct base.
+   Study 314 Part E (44 versions, no gain): all reads through D_004DEAB0's members = the same code
+   as all through the arrays, mixed views load the word again (69 instructions). Better start:
+   `base` assigned before `m` gives every instruction in order with only a1 / a2 swapped (88.1%, 8
+   bad); regwhatif: m has to be numbered before base (declaration order, inline forms of base and no
+   local for m do not do it). Next step: the header word D_0039C4EC[1] in a local, then m, then
+   `base = t + 4` (untried). */
 
 #include "common.h"
 #include "types.h"

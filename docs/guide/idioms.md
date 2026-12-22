@@ -8162,3 +8162,28 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   locals, a first; also `(b) < (a) ? (a) : (b)`. One of the two in a local changes nothing (func_001A0580, both places).
 - *[regs] A u64 sum of two u32 values with the operands of `daddu` swapped, `(u64)*p + (u32)n` in either order*: two
   statements, `s = *p; s += (u32)n;`, or both terms in u64 locals (func_001A0580).
+- *[code] / [regs] A clamp's `max.s` and `min.s` in two registers where the original uses one, or its zero bound in f1 for f0*
+  (ours from two one-instruction asm statements): the one-statement clamp of "with no `nop` between, and the next"
+  above. MWCC accepts an asm that names %0 twice (`max.s %0, %1, %2; min.s %0, %0, %3`); the bound as a literal operand or as an
+  argument gives the same code (func_00223EB0: 90.4% -> MATCH, func_001E73A0: 96.6% -> MATCH).
+- *[code] A negated pointer test, ours `bnez p`, the original `sltu v, zero, p; bnez v`*: an enum local holds the test,
+  `Bool held = p != NULL; if (!held)`. The select `p ? TRUE : FALSE` misses (func_00188660, func_00188A20).
+- *[regs] A branchy 0 / 1 index as an enum local, the if / else form gives other code than the `?:` form*: try both,
+  without the pragma (func_00188660: `?:` MATCH, if / else 22 bad). What a parked file lists as "no change" under
+  `opt_rebuildconditionals off` has to be tried again once the pragma goes.
+- *[regs] A halfword compared all through a function has its register swapped with a loop counter, declaration orders do not
+  help*: read it into an `int` local (not u16), then sweep the declaration orders again (func_00188A20: 85.2% -> MATCH).
+- *[code] A selection sort's swap loads a[i] again after the inner loop, ours keeps the value from the loop top*:
+  `t = *(volatile int *)&a[i];` in the swap, the cast on the element's address; `((volatile int *)a)[i]` keeps a second copy
+  of the array address (func_0033DA40: 88.5% -> 96.0%).
+- *[regs] `regwhatif.py`: "rN is one value in ours but X at one place and Y at another in the original", the local also
+  serves an earlier loop*: a local of its own for the later loop, before any order sweep (func_0033DA40: 96.0% -> MATCH).
+- *[regs] One block that computes a value for a later use has its registers swapped, "the interference graph differs", one
+  value "v1 at one place / t3 at another"*: follow the value's later uses in the original back to their definition; they may
+  read an older value still in the register, so the C has a wrong expression, not a colouring miss (func_002EE2A0: two
+  slices start at y + 8, not y - 4 + h; 91.7% -> MATCH).
+- *[code] A pointer copied at the top, `lw a1; daddu a0, a1`, and both registers used; ours one register with a move per call,
+  or the member loaded each time*: two locals, `T *c = e->p; T *o = c;`, each used where the original uses its register
+  (func_0031F300: 65.1 / 77.7% -> 97.1%).
+- *[code] `addiu a3, v0, 0x38` in a branch's delay slot, ours a `nop` and the offset in the later load*: the member's address in
+  a local set before the `if` (func_0031F300: 97.1% -> MATCH).
