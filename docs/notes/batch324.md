@@ -244,17 +244,53 @@ Check: `tools/check_fixes.py staging/fixes/tu_001BF8E0__func_001C0380.c staging/
 
 ## Part E
 
-**Summary.** func_00257A50 (tu_00257480, 0xB20, the effects of a hit or weapon id; was 99.4%) **MATCH**; the unit is complete with it. One fix
-file, `staging/fixes/tu_00257480__func_00257A50.c`. func_002AF950: see below. Nothing in the build changed.
+**Summary.** tu_00257480: func_00257A50 (0xB20, the effects of a hit or weapon id; was 99.4%) and tu_002AF810: func_002AF950 (0xA70, a character's
+light set-up; was 81.1%) **MATCH**. Two fix files, `staging/fixes/tu_00257480__func_00257A50.c` and `staging/fixes/tu_002AF810__func_002AF950.c`
+(the second needs two callees made static, see "For the apply part"). Both units are complete with them (11 of 11, 7 of 7). Nothing in the build changed.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_00257A50 | 0x257A50 | 0xB20 | 2 variants runs, 1 pragma sweep | a local `q` set to the parameter `pb` in BOTH arms of the first if / else and used in its place |
+| func_002AF950 | 0x2AF950 | 0xA70 | about 25 variants runs, 2 pragma sweeps | the blend's locals in its own block, inlines for the tests, a second name for the bit 7 value |
 
-Check: `tools/check_fixes.py staging/fixes/tu_00257480__func_00257A50.c` -> MATCH 710/710, unit 11/11 MATCH, data OK.
+Checks: `tools/check_fixes.py staging/fixes/tu_00257480__func_00257A50.c` -> MATCH 710/710, unit 11/11, data OK. `tools/check_fixes.py
+staging/fixes/tu_002AF810__func_002AF950.c` -> 98.9% (8 bad) while the two callees are global; in a copy of the unit with the header's `sed` line
+`tools/mwcc_try.py --data` -> 7/7 MATCH (666/666).
+
+### func_002AF950, in the order it was found
+
+- 82.1 (callees static) -> 87.4%: the blend's locals declared in the else block, x before step, j before the flags; `on` as one variable. Then
+  92.0%: the flags fa, fb, fc, fd in this order and a counter of its own (`ii`) for the weight loop.
+- -> 93.5%: `&D_00369B80` through a small inline (`t2af_dir_col()`), or a pointer local in the innermost block. Written in the call: 98.5% in the final version.
+- The `sltu` before the bit 1 test comes from an inline `if (bit) return 1; return 0;`; `!= 0` in an inline drops it. "Any buff colour" is such an inline too.
+- -> MATCH: `--passes` showed the bit 7 value c coloured before the flags word `e->fBC`, because c is folded into the late temporary of its sign
+  extension. `int c2 = t2af_b7(o);` and in the else block `int c3 = c2;`, read by the second test, keep c2 a declared local.
+- Tried for c without effect: const, `s8 c3 = c`, casts at the uses, two definitions in both arms, dead uses under `if (0)`, inline parameters of six
+  types, `opt_dead_assignments off` with a dead copy, 105 pragma pairs, the light blend as whole inlines (then vu0ScaleVector becomes a `jal`).
 
 ### Idioms
 
 - `[order]` a spilled parameter's 4-byte home at +0xC of its 16-byte area, the original at +0 (research1 section 8, open since batch 6) -> a local that
   takes the parameter in both arms of an early if / else (`q = pb;` twice) and is used in its place. One copy, a `const` copy, `if (0) q = pa;`,
   `q = NULL` first, `pb = pb` and a second definition of pb itself do nothing (func_00257A50).
+- `[regs]` an s8 bitfield value and a word loaded later swapped (v0 / v1), the s8 local folded into its sign extension -> an `int` (or u32, enum, long)
+  local set from an s8 getter inline, and a second name of it (`int c3 = c2;`) read in a later block. An s8 first name or an s8 second name does
+  nothing (func_002AF950).
+- `[code]` `sltu v0, zero, v1; beqz v0` on a flag that is tested again later -> the test as an inline that returns 1 / 0 by `if`, not by `!= 0`.
+- `[order]` a global's address computed before a stack address in a vu0 helper call, ours the other way -> the address through an inline
+  `static inline QVec *f(void) { return &D; }` or a pointer local in the innermost block.
+
+### For the apply part
+
+- func_00257A50: `check_fixes.py --apply`; no edit outside the function.
+- func_002AF950: first the `sed` line of its header (func_002AF8E0 and func_002AF920 static: `tools/refs.py` and a grep over `src/` show no other user),
+  then `--apply`. The head brings the types, externs and inlines; no include or `config/units.csv` change. The head comments of both units name
+  parked functions: by hand.
+- Linkage of the two functions: global (Bullet.c; tu_00167600's func_00168AD0).
+- The full build was not run (harness-only).
+
+### Leads for others
+
+- func_002B9B40 (ObjAction, 98.8%): the same spill slot. Batch 309 tried its copy in both arms with worse scores; its list names no try where
+  the copy is made in an if / else that comes before the loops (not checked here).
+- A `[regs]` miss around a value read from an s8 or u8 bitfield: the int local and second name above.
