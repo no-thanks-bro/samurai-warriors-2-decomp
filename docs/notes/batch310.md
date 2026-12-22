@@ -118,3 +118,63 @@ locals only with padn_ok.
 - One more form on func_0034CC10 looks worth it (the next step above); the cap of two stopped it here.
 - `staging/improved/tu_0034B300__func_0034CC10.c` can replace `nonmatching/tu_0034B300/func_0034CC10.c`; the unit's
   comment above the `INCLUDE_ASM` line then says 99.5% and only the `daddiu 0x80`.
+
+## Part D
+
+### Summary
+
+func_0034CC10 (tu_0034B300, 0x5D0, 372 insns; 99.5% after Part B): **MATCH**. Fix file:
+`staging/fixes/tu_0034B300__func_0034CC10.c`; `staging/improved/tu_0034B300__func_0034CC10.c` is deleted.
+Functions matched 1, parked 0. Nothing in the build changed.
+
+Check (against the live `src/tu_0034B300.c` and `include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0034B300__func_0034CC10.c
+MATCH        staging/fixes/tu_0034B300__func_0034CC10.c  372/372  marker -1 line, head +24, desc +1 line
+unit tu_0034B300: 9/9 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+### Forms
+
+The first form matched; the later files only looked for its smallest and most natural spelling.
+
+| file | what | result |
+| --- | --- | --- |
+| 1 | 180 versions: inner inline u8 / int / u64 x if-else / early return / ternary x how an arm gets its value x how the result is used | 23 MATCH: a u8 pass-through inline in both arms, with a u8 inner inline (all 15), an int (5) or u64 (3) ternary |
+| 2 | 10 versions: the pass-through on one arm only; the default as a parameter or a local; a select inline | 1 MATCH (on the load only) |
+| 3 | an inline that does the read itself, given k | 94.2% (10 insns more) |
+| 4 | 4 versions: the inline takes the byte / its address / the record / the record array and k | the byte: MATCH, the others 94.2% |
+
+### What decided it
+
+The byte read goes through a u8 inline by value (`static inline u8 t34b_byte(u8 v) { return v; }`) in the
+load arm. The rest is Part B's saved version.
+
+- The item's lead as written (the stick result in a second u8 inline, or in a u8 local) changes nothing: 99.5%.
+- The pass-through on the constant arm only: 99.5%. On both arms: MATCH, as on the load arm only.
+- The parameter has to be u8 when the constant goes through it as well: with an int parameter no version matched.
+- With it in a u8 inline all three select shapes match, the early return included.
+
+Not checked: the PCode stages of the matching version, so why it works is open. That this keeps the select
+from being rebuilt (the pragma's effect, on one select) is a guess. The original source need not have had
+such an inline.
+
+### New idiom (one line, for `docs/guide/index.md`)
+
+- `[code]` `daddiu rX, zero, C` for the constant arm of a u8 select where ours has `addiu`, other selects of the
+  function staying as they are: pass the other arm's byte through `static inline u8 byte(u8 v) { return v; }`
+  (func_0034CC10, 99.5% -> MATCH); no `opt_rebuildconditionals` pragma needed.
+
+### Remaining in the unit
+
+Once the fix is applied one `INCLUDE_ASM` line is left: func_0034C1E0 (parked, 59.9%).
+
+### For the next review
+
+- The fix file needs an apply part (`tools/check_fixes.py --apply`; no other edit); `nonmatching/tu_0034B300/func_0034CC10.c`
+  goes with it. The unit's t34b_rx, t34b_ry and T34BPad then have no user and can be removed.
+- The idiom corrects two guide lines: the `daddiu rX, zero, C` entry (the pragma is not the only way) and the
+  "Method (the rebuild question)" entry's "stays `addiu` with every other spelling tried".
+- No other parked file names this miss (searched `nonmatching/` headers for `daddiu`), so no follow-up study.
