@@ -4,7 +4,7 @@
    the entry type and helpers (docs/notes/batch236.md "Unit boundary"). Of the old tu_0020ABD0.c:
    func_0020D890 / func_0020D930 since batch 10;
    group A (the 44 functions under 0x260) written in staging by batch 126 and merged in batch
-   125: 40 as C, 4 parked in nonmatching/tu_0020A1F0/; of group B (0x260 and up) batch 125
+   125: 40 as C, the last ones by batch 313; of group B (0x260 and up) batch 125
    wrote 0x20B440 / 0x20B8A0 / 0x20BF40 / 0x20CFF0 / 0x20D2C0 / 0x20FBB0 / 0x20FE90, batch 135
    0x20AC50 / 0x20BBB0 / 0x20F2E0; 0x20E140 (a hit's damage) by batch 307 (docs/notes/batch126.md,
    batch125.md, batch135.md, batch307.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
@@ -272,7 +272,7 @@ static void func_0020A980(T20AE *e);
 void func_0020AA80(T20AE *e);
 static void func_0020AC50(T20AE *e);
 static int func_0020B440(T20AE *e);
-int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
+static int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
 static int func_0020B8A0(T20AE *e);
 static void func_0020BBB0(T20AE *e);
 static void func_0020BF40(T20AE *e);
@@ -293,13 +293,13 @@ void func_0020EC00(T20AE *e);
 int func_0020EE40(T20AE *e);
 void func_0020F030(T20AE *e, int b, int dbl);
 int func_0020F2E0(T20AE *e);
-int func_0020F690(T20AE *e);
+static int func_0020F690(T20AE *e);
 static int func_0020F8C0(T20AE *e);
 int func_0020F9B0(T20AE *e);
 void func_0020FB30(T20AE *e, QVec *p);
 void func_0020FB70(T20AE *e, T20AXZ *p);
 void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir);
-int func_00210120(T20AE *e);
+static int func_00210120(T20AE *e);
 void func_00210220(T20AE *e);
 
 /* ---- helpers ---- */
@@ -942,8 +942,42 @@ static int func_0020B440(T20AE *e) {
     return 1;
 }
 
-/* func_0020B750: NON-MATCHING (78.3% (rand block scheduling: D_004E18C5 load order)), best attempt in nonmatching/tu_0020A1F0/func_0020B750.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020B750);
+/* n of 100 cases, as a plain compare (t20a_chance gives a materialised 0 / 1) */
+static inline int t20a_roll(u32 n) {
+    return t20a_rand() % 100 < n;
+}
+
+/* An enemy starts its character kind's own routine (func_0020ABD0) by chance: with a target on
+   the other side, in (setting + 1) * 20 of 100 cases */
+//@ func_0020B750 0x20b750
+static int func_0020B750(T20AE *e) {
+    Chara *c = e->f14;
+    Act *a = c->m.f30;
+    Act *b = c->m.f34;
+    T20AE *t;
+    if (!(*(f32 *)c->m.pad5C < 2.0f) || (a != NULL && (a->f18 & 0x10)) ||
+        (b != NULL && !(b->f18 & 0x10))) {
+        return 0;
+    }
+    if (!(e->fBC & 0x80000)) {
+        return 0;
+    }
+    t = e->f08;
+    if (t == NULL || !(t->fB8 & 0xC)) {
+        return 0;
+    }
+    if (e->f10->f79 == t->f10->f79) {
+        return 0;
+    }
+    if (!(a->f18 & 4)) {
+        return 0;
+    }
+    if (!t20a_roll((D_004DEAB0.f2E15 + 1) * 20)) {
+        return 0;
+    }
+    func_0020ABD0(e);
+    return 1;
+}
 
 //@ func_0020B8A0 0x20b8a0
 static int func_0020B8A0(T20AE *e) {
@@ -2377,8 +2411,60 @@ int func_0020F2E0(T20AE *e) {
     return 0;
 }
 
-/* func_0020F690: NON-MATCHING (94.2% (scheduling: f14 / pos and the best pointer split)), best attempt in nonmatching/tu_0020A1F0/func_0020F690.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020F690);
+/* a player's record: stepped in a local, so its address stays in a register of its own */
+static inline T20AE *t20a_player(int i) {
+    T20AE *p = (T20AE *)&D_004F5940;
+    p += i;
+    return p;
+}
+
+/* Picks the nearer of the two players as an enemy's target when he is on the other side, nearer
+   than the target it has and within its reach (1 = taken) */
+//@ func_0020F690 0x20f690
+static int func_0020F690(T20AE *e) {
+    u8 side = e->f10->f79;
+    QVec *pp = &e->f14->f40;
+    QVec *pos = *(QVec **)&pp;
+    T20AE *t = e->f08;
+    T20ABool has = t != NULL;
+    f32 bd = 1.5625e10f;
+    f32 d = bd;
+    T20AE *best;
+    T20AE *q;
+    f32 d2;
+    f32 r;
+    f32 lim;
+    if (has && ((t->fB8 & 0x200) || (e->fB8 & 0x2000))) {
+        d = vu0Distance2XZ(pos, &t->f14->f90);
+    }
+    best = t20a_player(0);
+    if (side != best->f10->f79) {
+        bd = vu0Distance2XZ(pos, &best->f14->f90);
+    }
+    if (D_004E2F70[0] & 2) {
+        q = &D_004F5940[1];
+        if (side != q->f10->f79) {
+            d2 = vu0Distance2XZ(pos, &q->f14->f90);
+            if (d2 < bd) {
+                bd = d2;
+                best = q;
+            }
+        }
+    }
+    if (!(bd < d)) {
+        return 0;
+    }
+    if (best->fB8 & 2) {
+        return 0;
+    }
+    r = 10 - e->f7F;
+    lim = 300.0f + 0.75f * (r * (r * r));
+    if (!(bd <= lim * lim)) {
+        return 0;
+    }
+    t20a_target(e, best);
+    return 1;
+}
 
 //@ func_0020F8C0 0x20f8c0
 static int func_0020F8C0(T20AE *e) {
@@ -2600,8 +2686,35 @@ void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir) {
     }
 }
 
-/* func_00210120: NON-MATCHING (85.9% (rot vs c kept across the call)), best attempt in nonmatching/tu_0020A1F0/func_00210120.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_00210120);
+/* a vector of a record by its offset: the parameter is changed, so the address is not folded into the load */
+static inline QVec *t20a_vec(void *c, int o) {
+    c = (u8 *)c + o;
+    return c;
+}
+
+/* A follower takes its leader's place and heading: the leader's position goes to func_0020FE90 /
+   func_0020FB30 */
+//@ func_00210120 0x210120
+static int func_00210120(T20AE *e) {
+    if (!(e->fB8 & 0xC5EC)) {
+        T20AU *u = e->f10;
+        if (!(u->flags & 0x4000000)) {
+            if (u->f7A == 0 || u->f7A == 1 || (u->f7A == 2 && e->f7C == 3)) {
+                QVec pos;
+                T20AE *t = T20A_E(u->f14);
+                Chara *c = t->f14;
+                QVec *rot;
+                vu0CopyVector(&pos, &t->f14->f90);
+                rot = t20a_vec(c, 0x50); /* f50 */
+                func_0020FE90(e, &pos, !(func_0020F9B0(t) != 0), rot->y);
+                func_0020FB30(e, &pos);
+                e->fBC |= 4;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 /* (batch 247: the row tu_00210220's first function, written in staging by batch 248)
    the walk step of a battle entry on its route (the walker at e->nav): the three entry

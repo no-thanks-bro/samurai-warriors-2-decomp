@@ -69,17 +69,17 @@ extern u8 D_00584450[143];          /* trails per character */
 extern QVec D_00584410[4];          /* Catmull-Rom weights at t = 0.2, 0.4, 0.6, 0.8 */
 extern u32 D_0039C5F4;              /* .sbss: the first free slot */
 extern int D_0039C0D8;              /* .sdata: free slots */
-extern u64 D_00368BE8;
-extern u64 D_00368BF0;
-extern u64 D_00368BF8;
-extern u64 D_00368C00;
-extern u64 D_003691C0;
-extern u64 D_00369200;
-extern u64 D_00369240;
-extern u64 D_00369280;
-extern u64 D_003692C0;
-extern u64 D_00369300;
-extern u64 D_00369340;
+extern u64 D_00368BE8[];
+extern u64 D_00368BF0[];
+extern u64 D_00368BF8[];
+extern u64 D_00368C00[];
+extern u64 D_003691C0[];
+extern u64 D_00369200[];
+extern u64 D_00369240[];
+extern u64 D_00369280[];
+extern u64 D_003692C0[];
+extern u64 D_00369300[];
+extern u64 D_00369340[];
 extern u8 D_0035D2F0[];             /* the trail microcode's DMA block */
 extern u32 D_00369190[];            /* .data: the VU1 header block of the draw */
 extern u8 D_003691B0[];              /* .data: the texture blocks of the seven kinds (func_00211270) */
@@ -151,15 +151,54 @@ const u8 D_0037BCF0[10][2] = {
 /* ---- functions ---- */
 
 static u32 *func_00210E20(u32 *p);
-u32 *func_00210B60(u32 *p, T211Trail *t);  /* asm, parked */
+static u32 *func_00210B60(u32 *p, T211Trail *t);
 
-/* func_00210B60: NON-MATCHING (21.5%, scheduling and registers all through - the shape is right), best attempt in nonmatching/tu_00210B60/func_00210B60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00210B60);
+/* Builds the packet of one trail: a DMA tag with the character's alpha (f14D / 128 as a float
+   word), the texture's tag, the GIF tag / UNPACK count of the packet half t->fB and a ref tag to
+   it, then the end tag (func_00210E20) */
+//@ func_00210B60 0x210b60
+static u32 *func_00210B60(u32 *p, T211Trail *t) {
+    if (t->f9 > 2) {
+        T211Half *h;
+        u32 n;
+        u32 tex;
+        u32 *q;
+        u32 *r;
+        union { f32 f; u32 u; } a;
+        Chara *c = &D_00484350[t->f1C];
+        a.f = (f32)(int)c->f14D / 128.0f;
+        p[0] = 0x10000001;
+        p[1] = 0;
+        p[2] = 0x11000000;
+        p[3] = 0x6C010008;
+        p[4] = 0xFF0;
+        p[5] = 0x8FF0;
+        p[6] = 0;
+        p[7] = a.u;
+        q = p + 8;
+        h = &t->h[t->fB];
+        n = t->f9 * 3 + 1;
+        tex = t->f14;
+        q[0] = 0x30000004;
+        q[1] = tex;
+        q[2] = 0x13000000;
+        q[3] = 0x51000004;
+        h->tag = t->f9 | 0x302E400000008000;
+        h->regs = 0x412;
+        h->vif[3] = (n << 16) | 0x6C00000C;
+        r = q + 4;
+        r[0] = (n + 1) | 0x30000000;
+        r[1] = (u32)h;
+        r[2] = 0;
+        r[3] = 0;
+        p = func_00210E20(r + 4);
+    }
+    return p;
+}
 
-/* static in the original (func_00210E40 keeps a0 / a2 across the call); global here while
-   func_00210E40 is asm, or MWCC drops it */
+/* static: func_00210E40 keeps a0 / a2 across the call */
 //@ func_00210CD0 0x210cd0
-void func_00210CD0(QVec *out, f32 t) {
+static void func_00210CD0(QVec *out, f32 t) {
     f32 t2 = t * t;
     f32 t3 = t * t2;
     out->x = -0.5f * t3 + t2 + -0.5f * t + 0.0f;
@@ -196,8 +235,72 @@ static u32 *func_00210E20(u32 *p) {
     return p + 4;
 }
 
-/* func_00210E40: NON-MATCHING (34.7% with func_00210CD0 static, the vertex loop), best attempt in nonmatching/tu_00210B60/func_00210E40.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00210E40);
+/* a half of a slot by its offset: the parameter is changed, so the address stays in the caller's loop */
+static inline T211Half *t211_half(void *t, int o) {
+    t = (u8 *)t + o;
+    return t;
+}
+
+/* The trail set-up (effect.c calls it): clears the six slots, writes the fixed words of their 62
+   vertices and the VIF header of both packet halves, the GS words of the seven texture blocks,
+   zeroes the counts per character and fills the four Catmull-Rom weights */
+//@ func_00210E40 0x210e40
+void func_00210E40(void) {
+    u32 i;
+    u32 j;
+    T211Trail *t;
+    for (i = 0, t = D_005844E0; i < 6; i++, t++) {
+        T211Half *a;
+        T211Half *b;
+        func_00118BC0(t, sizeof(T211Trail));
+        t->f8 = i;
+        for (j = 0; j < 62; j++) {
+            f32 v;
+            if (!(j & 1)) {
+                v = 0.0f;
+            } else {
+                v = 1.0f;
+            }
+            a = t211_half(t, 0x40);
+            *(int *)&a->v[j].t = *(int *)&v;
+            a->v[j].q = 1.0f;
+            a->v[j].padC = 0;
+            a->v[j].w = 1.0f;
+            b = t211_half(t, 0xC00);
+            *(int *)&b->v[j].t = *(int *)&v;
+            b->v[j].q = 1.0f;
+            b->v[j].padC = 0;
+            b->v[j].w = 1.0f;
+        }
+        a->vif[0] = 0;
+        a->vif[1] = 0;
+        a->vif[2] = 0x11000000;
+        a->vif[3] = 0x6C00000C;
+        b->vif[0] = 0;
+        b->vif[1] = 0;
+        b->vif[2] = 0x11000000;
+        b->vif[3] = 0x6C00000C;
+        t->f1C = 0x8F;
+    }
+    D_003691C0[0] = D_00368BE8[0];
+    D_00369200[0] = D_00368BE8[0];
+    D_00369240[0] = D_00368BF0[0];
+    D_003692C0[0] = D_00368BF8[0];
+    D_00369280[0] = D_00368C00[0];
+    D_00369300[0] = D_00368BF8[0];
+    D_00369340[0] = D_00368BF0[0];
+    D_0039C5F4 = 0;
+    D_0039C0D8 = 6;
+    for (i = 0; i < 143; i++) {
+        D_00584450[i] = 0;
+    }
+    if (!(D_004E2F70[0] & 2)) {
+        D_00584450[1] = 0xFF;
+    }
+    for (i = 0; i < 4; i++) {
+        func_00210CD0(&D_00584410[i], 0.2f * (f32)(int)(i + 1));
+    }
+}
 
 //@ func_00211090 0x211090
 T211Trail *func_00211090(void) {
@@ -366,7 +469,7 @@ void func_00211270(T211Trail *t, void *m, u32 k) {
     }
 }
 
-/* the draw (effect.c calls it, asm): while a slot is in use, the VU1 header (D_00369190) and
+/* the draw (effect.c calls it): while a slot is in use, the VU1 header (D_00369190) and
    the matrix packet, then one packet per used slot whose character is not hidden in the
    current pass (D_0039C568 0 / 1: Chara 0x198 bit 6 / 7). The flag is an enum set in an
    if / else chain (the original builds the 0 / 1 with branches); the slot pointer is
@@ -406,7 +509,24 @@ int func_00211A50(void) {
     return D_00584450[0] > 0 && D_00584450[1] > 0;
 }
 
-/* func_00211A80 (the row tu_00211A80, joined in batch 251): NON-MATCHING (84.4%, registers: the
-   original keeps the Chara pointer in a0 for the first call), best attempt in
-   nonmatching/tu_00210B60/func_00211A80.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00211A80);
+/* The two ends of the blade of weapon kind k on character ch: a = the position row of the base
+   part's matrix (func_00169350), b = the tip part's; for the tips 6 / 7 / 0x12 / 0x13 b is the
+   tip's matrix applied to (10, 0, 0, 1) */
+//@ func_00211A80 0x211a80
+void func_00211A80(QVec *a, QVec *b, u8 ch, u8 k) {
+    Chara *p = &D_00484350[ch];
+    Chara *c = p;
+    u8 tip = D_0037BCF0[k][1];
+    if (tip == 0x12 || tip == 0x13 || tip == 6 || tip == 7) {
+        QVec v;
+        v.x = 10.0f;
+        v.y = 0.0f;
+        v.z = 0.0f;
+        v.w = 1.0f;
+        vu0CopyVector(a, (u8 *)func_00169350(p, D_0037BCF0[k][0]) + 0x30);
+        vu0ApplyMatrix(b, func_00169350(c, D_0037BCF0[k][1]), &v);
+    } else {
+        vu0CopyVector(a, (u8 *)func_00169350(p, D_0037BCF0[k][0]) + 0x30);
+        vu0CopyVector(b, (u8 *)func_00169350(c, D_0037BCF0[k][1]) + 0x30);
+    }
+}

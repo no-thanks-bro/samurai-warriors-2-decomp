@@ -101,3 +101,12 @@ Made static with group 2: func_001E3290, func_001E39D0, func_001E4150, func_001E
 
 **Whole unit tu_0028AFD0** (study 336 Parts A, B; alone in its commit): func_0028AFD0 (0x1240) and func_0028C210 (0xA50), both global; row
 `tu_0028AFD0,c,0x28AFD0-0x28CC60,,,`, no data from C. New `include/tu_0028AFD0.h` with the two prototypes (three local copies gone).
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 3 | func_001DBC10 (tu_001DB650; the unit is all C) | study 332 Part I | none |
+| 3 | func_0020B750, func_0020F690, func_00210120 (tu_0020A1F0, static; the unit is all C) | study 328 Parts F, G | head comment |
+| 3 | func_00210B60 (static), func_00210E40, func_00211A80 (tu_00210B60; the unit is all C) | study 328 Parts E, F | eleven GS words declared as arrays, func_00210CD0 static |
+| 3 | func_0023C070 (tu_0023BAE0; the unit is all C) | study 326 Part G | none |
+
+func_001DBBF0 (tu_001DB650) static too.
