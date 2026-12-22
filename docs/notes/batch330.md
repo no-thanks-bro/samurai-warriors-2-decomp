@@ -98,3 +98,34 @@ above D_0038D2D0): stale once the fix is in.
 ### Leads for others (Part C)
 
 - Any function that saves and restores the font bit D_0047C0CF.b1: use tu_0030B0B0's form, `? 1 : 0` at both ends.
+
+## Part D - PartsSugo6: func_0029C020 (MATCH; the unit is all C with it and Part C's file)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0029C020 | 0x730 | MATCH (was 72.2%) | the square's address through an int and a u32 inline; the side pieces' bits, squares and objects through inlines with u32 indices |
+
+Fix file: `staging/fixes/PartsSugo6__func_0029C020.c`, no edit outside the function, no data range (D_0038D300 stays `INCLUDE_RODATA`). It stays
+global (callers in tu_0027C110 and tu_00327170). About 460 versions in 7 runs: 72.2% -> 75.1% (int / u32 pair everywhere) -> 87.4% (int twice for
+the pieces) -> 90.9% (operand pointers) -> MATCH (u32 inlines).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_0029C020.c staging/fixes/PartsSugo6__func_00298590.c` -> 2 MATCH,
+unit 87/87, data OK.
+Stale once the fix is in: in `src/PartsSugo6.c` the header's "Parked" list, "its only caller func_0029C020, still asm", in tu_0027C110.c and
+tu_00327170.c the "PartsSugo6.c, asm" beside the prototype.
+
+### Idioms (Part D)
+
+- `[code]` a table address of a selection (`T + n * 14`, `+ 0x460`) computed again for the second field, ours reuses it -> two inlines, one with an
+  `int`, one with a `u32` index (tu_0027C110's t27_cells / t27_cellsu); where the original reuses it (`daddu v1, a2, zero`), the int one twice. One
+  function can hold both.
+- `[flow]` / `[code]` an inner loop over `T[j].x[k]`: the original keeps `base + j * 0x30` in one register before the loop and computes another
+  table's row (`j * 12`) inside the `if`, ours hoists both rows and keeps `j * 0x30` apart from the base -> every read indexed by the outer counter
+  through inlines with `u32` parameters (90.9% -> MATCH). All of them are needed: with an int row in the byte read 97.0%, in the object read or the
+  flag test 90.9% and below. A plain `[j][k]`, a row pointer and int inlines are all the same value to the compiler.
+- `[order]` operands of a VU0 inline loaded in the other order -> pointer locals for them in the order the original sets them up, the last operand
+  first.
+
+### Leads for others (Part D)
+
+- Parked functions with a loop over the board players (`SG_GAME->pl[j]`) or any `T[j].x[k]` in an inner loop, whose rows ours hoists and the
+  original does not: try u32-index inlines for every read of the row, crossed with int ones (`gen_variants.py`, one run).
