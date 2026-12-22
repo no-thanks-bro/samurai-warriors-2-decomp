@@ -256,7 +256,7 @@ next step and stop (a part that stops two or three instructions short says so in
 leads are written out in `docs/notes/batch310.md`, Part C. Matched → `staging/fixes/`;
 better → `staging/improved/`; no gain → one header line in the notes.
 
-- [ ] Part A: func_001E73A0 (tu_001E2F60, 0x6E0, 96.6%), then func_00223EB0 (im_manager,
+- [x] Part A: func_001E73A0 (tu_001E2F60, 0x6E0, 96.6%), then func_00223EB0 (im_manager,
   0x2F0, 90.4%) - lead 1: the max.s / min.s clamp as one asm statement between `VU0_NR`
   and `VU0_RE`, as `psp_clamp` in `src/PartsSugo6.c` (the parked header's note that MWCC
   refuses an asm naming %0 twice is out of date).
