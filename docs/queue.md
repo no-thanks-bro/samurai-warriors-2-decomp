@@ -212,7 +212,7 @@ study is in), and in Parts A / B the units of the parked files they match.
   func_001954B0 wait only for it, so a match gives three functions. Its unit's matched
   siblings are the model; three forms, then the order sweep on the best one; matched:
   all three go in together.
-- [ ] Part E (apply, launched when study 322 has left the units):
+- [x] Part E (apply, launched when study 322 has left the units):
   `staging/fixes/tu_0017CEA0__func_0017CFA0.c` (study 322 Part E; no units.csv change; the
   unit is all C then); `staging/fixes/StateConfig__func_001EA8C0.c` and
   `__func_001EAAB0.c` (the unit's last two); `staging/fixes/tu_0023C8C0__func_0023FD00.c`
@@ -316,7 +316,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   duplicated expression the original does not share) on the parked function at 0x22BD20
   (StatePostBattle), then func_0033DA40: read each one's own diff first, and take the file
   only when the duplicated expression is its miss (`docs/notes/batch309.md`, Part F).
-- [ ] Part H: the `if (0) { ... }` form of batch 309 Part C (a block removed late: no label
+- [x] Part H: the `if (0) { ... }` form of batch 309 Part C (a block removed late: no label
   padding in its loop, an unused stack slot) on func_002C44C0, func_002C4840 and
   func_001F6A10, then the cause study 322 Part D found in func_002210F0 (its notes, "Part
   D") on func_00166C40: each one's own diff first, the file only when it shows that miss;

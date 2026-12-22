@@ -480,3 +480,89 @@ The old pragma (`opt_rebuildconditionals off`) makes no difference to the match,
 - **Lead** (from a grep of the parked headers, not tried): func_00218550 (MiniMap): its header says ours keeps a product in a1 that the original
   computes again; the reassigned variable is not among the forms it lists.
 - The full build was not run (harness-only).
+
+## Part H
+
+### Summary
+
+All four functions **MATCH**, each with a fix file and no edit outside the function: func_002C44C0 and func_002C4840 (tu_002C2160, 97.3%),
+func_001F6A10 (tu_001F5F00, 77.2%), func_00166C40 (tu_001652F0, 77.8%). The item's `if (0)` form matched none of them (below); the empty exit
+block of Part D was the right lead for func_00166C40. After them tu_001F5F00 has no asm function left, tu_001652F0 one (func_00166FC0),
+tu_002C2160 two (func_002C4DA0, func_002C7B50).
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001652F0__func_00166C40.c staging/fixes/tu_001F5F00__func_001F6A10.c \
+    staging/fixes/tu_002C2160__func_002C44C0.c staging/fixes/tu_002C2160__func_002C4840.c
+MATCH        staging/fixes/tu_001652F0__func_00166C40.c  221/221  marker -1 line, head +54, desc +3 lines
+MATCH        staging/fixes/tu_001F5F00__func_001F6A10.c  324/324  marker -1 line, head +12, desc +2 lines
+MATCH        staging/fixes/tu_002C2160__func_002C44C0.c  221/221  marker -1 line, desc +2 lines
+MATCH        staging/fixes/tu_002C2160__func_002C4840.c  221/221  marker -1 line, desc +2 lines
+unit tu_001652F0: 9/9 MATCH, data OK
+unit tu_001F5F00: 11/11 MATCH, data OK
+unit tu_002C2160: 57/57 MATCH, data OK
+```
+
+| address | size | was | sweeps | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x2C44C0 | 0x380 | 97.3% | 5 (208 versions) | the template as an initialiser read through a cast; the two clamps as selects, no pragma |
+| 0x2C4840 | 0x380 | 97.3% | 0 | the twin's form, only checked |
+| 0x1F6A10 | 0x510 | 77.2% | 5 (724 versions) | an s16 for the clamp result, the else branch's own locals, `u->f50` in an s16 in the last arm |
+| 0x166C40 | 0x380 | 77.8% | 2 (276 versions) | the key loop in an inline that returns from inside it; the unit's t165_anm; the curve as in t165_keys |
+
+Every sweep was a new set of forms, so func_002C44C0, func_001F6A10 and func_00166C40 differ in how far they went past the item's "three forms each":
+the first two went over it (each round raised the score or removed a wrong idea), all three stayed under the brief's 12 runs.
+
+### func_002C44C0 / func_002C4840
+
+- `if (0)`: 124 versions without the pragma (a call, a store, `return` / `break` / `continue`, a statement after `continue;`; at eight places of the two loops) all give
+  exactly the code without it, 93.7%, one padding `nop` too many. So a dead block does not always take the padding; why it does in
+  func_0014EAC0 and func_00346ED0 and not here is not known.
+- The missing `nop` belongs to the second clamp. `c1 = x > 15 ? 15 : x;` (also `MIN(15, x)`, an inline with that order, an if / else that sets it in both arms)
+  gives the unpadded label; `if (c1 > 15) c1 = 15;` gives the pad. With it the pragma is not needed. `x < 15 ? x : 15` and `x <= 15 ? x : 15` are worse.
+- The entry block: `T2C2T9 t = *(T2C2T9 *)&D_0036D070;`. `T2C2T9 t = D_0036D070;` is 94.6%, the cast as an assignment `t = *(T2C2T9 *)&D;`
+  95.0%, the plain assignment 97.3%: only initialiser and cast together match. The type inside the cast does not matter (four others match too).
+
+### func_001F6A10
+
+Its diff has no padding miss (batch 309's note counted unaligned labels, but ours has no pads there either), so the `if (0)` form was not run. The steps:
+77.2% -> 85.8% with the clamp result in an s16 (`v = MAX(MIN(max, n), 1);`, no cast later); -> 86.1% with the division and the product in two statements.
+Then `regwhatif.py`: the copy of max must be numbered after v. Role sweeps (which local plays which part, 388 versions) and declaration orders (156) changed
+nothing. `--passes` showed three stuck values, v, the max copy and `u->f50`: v as a local of the else branch alone gives 71.9%, `u->f50` in an s16 alone 86.1%, both
+together MATCH (an int for either is worse). That both must be real locals so that the compiler's copy of max comes after them is my reading of the passes, not a
+separate test.
+
+### func_00166C40
+
+- Written out (`break`, `goto out`): 83.7% at best, 215 instructions for 221, no label padding and the switch's default `b` filled from its target. The same loop as an inline
+  with `return` (or `break`) in it: 221 instructions, 95.9% at once.
+- The curve as in t165_keys (`d = s[0] - prev; u = (t - prev) / d;`, `u * u` written out) gives the FPRs (90.5% -> 95.9%); the bone number in a local, `found = 0;`
+  after the length test (or first in the for-init), and `y = o->f114->f80.x; o->f80.y = -1.0f * y;` the last 13 instructions.
+
+### Idioms
+
+- `[order]` the element copy of a `.data` template and the first statements after it interleaved another way, as `t = D;` and as `T t = D;` -> an
+  initialiser through a cast, `T t = *(T *)&D;` (func_002C44C0, 97.3% -> MATCH).
+- `[code]` one `nop` too many before the label after a clamp in a loop (`slti at; bnez at; nop; li`) -> the clamp as a select with the limit first, `c = x > 15 ? 15 : x;`,
+  not `if (c > 15) c = 15;`. Look for this before `#pragma opt_returnloopdepthinstatementvalue on` and before an `if (0)` block.
+- `[flow]` a loop with an early exit: the original pads its labels and leaves the switch's default `b` with a `nop`, ours drops the pads and fills the `b` -> the whole loop in
+  an inline, the exit a `return` (func_00166C40, 83.7% -> 95.9%). The opposite direction of the `if (0)` idiom.
+- `[regs]` a compiler-made copy (`daddu v1, t2` of an s16 local at the first compare) must take the lower register, and `regwhatif.py` wants it numbered after a named value: give
+  each stuck value of `--passes` a local of its own in that branch, all at the same time; one alone may score lower (func_001F6A10).
+- `[regs]` a key curve with prev in f2 and `s[1]` loaded before `s[3]`: `d = s[0] - prev; u = (t - prev) / d;` and `u * u` written out, no `u2`.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the four files; no `config/units.csv`, prototype or header change.
+- By hand: the old "NON-MATCHING" / "parked" mentions - tu_001F5F00's head comment (line 16), the "twins ... 97.3%" remark at D_0038E800 in tu_002C2160,
+  `docs/guide/idioms.md` line 5754 ("the parked twins func_002C44C0 / 0x2C4840").
+- Linkage: func_002C44C0 and func_002C4840 are called only from their own unit (`tools/refs.py`): static candidates, not tried. func_001F6A10
+  (sc_ctrl, tu_001DB650) and func_00166C40 (MotionManager, tu_00167600) stay global.
+
+### For the next review
+
+- Queue an apply part for the four fix files.
+- **Lead:** func_00166FC0 (tu_001652F0, 72.4%, the unit's last asm function): its header lists the same misses this part solved (the motion lookup's registers, prev in f2
+  and u2 in f3) and names func_00166C40 as its sibling. Forms to take: t165_anm, the curve and the locals of `staging/fixes/tu_001652F0__func_00166C40.c`, the key
+  loop as an inline. Its header says inlines were worse, but not with this curve.
+- func_002C7B50 and func_001A4250 name the padding pragma: check their clamps for the select form first.
+- The full build was not run (harness-only).
