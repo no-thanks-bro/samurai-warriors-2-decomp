@@ -211,7 +211,8 @@ What it does: places the hanging bones (group 1) of a model: their matrices from
 the body on one of five sides and at its length from the tip. New types T147Hang (0x20, four at the head of T147Par), T147Par.f8C,
 T147MatP.f8 (matrix up to date), T147VU (the template).
 
-Runs: about 25 (over the ten of the item), nearly all on one question. After six the function was exact but for the padding: the
+Runs: about 44 of `tools/mwcc_try.py` on this function, well over the item's ten, and about 45 more compiles by the script that cut
+func_001718D0 down. The session also went past its 60 tool calls. After about 30 the function was exact but for the padding and the frame: the
 original pads the labels of loop 1 and none of loop 2, and has 16 unused bytes in the frame. No pragma gives that mixture
 (`opt_returnloopdepthinstatementvalue on` takes all padding). Scanning the whole ELF for functions with both kinds of loop and
 cutting down the matched func_001718D0 by script pointed to code that MWCC removes late.
