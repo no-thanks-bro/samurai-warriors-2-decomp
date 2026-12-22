@@ -407,7 +407,7 @@ Commit: `tools/commit_batch.sh study 334 "<what>" staging/fixes/<file> staging/i
 
 ---
 
-### [ ] 336 | harness-only (study) | fast lane: the four functions never tried, and the last parked one
+### [x] 336 | harness-only (study) | fast lane: the four functions never tried, and the last parked one
 
 Needs nothing. How to work: `docs/agent_brief.md` section 8. The first four have no parked file: write
 them from the asm (`tools/card.py` first). Their rows are still asm in `config/units.csv`, so
@@ -426,7 +426,7 @@ func_002181C0), tu_00236970 (only func_002391A0).
   Part L: func_0024A750 matches there); start from its twin func_0024C240 (`docs/notes/batch334.md`, Part L).
 - [x] Part D: tu_00217F50: func_002181C0 (0x390, not tried; VU0 inline asm: `vu0.h`) and
   func_00217F50 (0x270, parked in `staging/nonmatching/`): the whole unit.
-- [ ] Part E: tu_00236970: func_002391A0 (0x2C0, 97.1%, a v0 / v1 swap; what was tried is in its
+- [x] Part E: tu_00236970: func_002391A0 (0x2C0, 97.1%, a v0 / v1 swap; what was tried is in its
   header: a fresh form from the asm, not more spellings of the step).
 
 Notes → `docs/notes/batch336.md`.

@@ -202,3 +202,47 @@ func_0024C240 when the current action has flag 0x8000000, func_0024AAE0 when it 
 
 **For the next review:** tu_0024A750 is ready for the real-build agent (a staging file, not a fix file, like
 tu_0028AFD0).
+
+## Part E - tu_00236970: func_002391A0
+
+**Summary.** func_002391A0 (0x2C0, one step along a route, was 97.1%) **MATCH** (fix file), with `#pragma opt_dead_assignments off`.
+With it tu_00236970 has no asm function left.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_002391A0 | 0x2391A0 | 0x2C0 | 16 variants runs (about 61,000 versions, 42,000 of them random) | one variable for st.cell and then for the new r->cur, kept real by a dead test after the join, the pragma, st.e read first |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002391A0.c` -> MATCH 173/173, unit 37/37, data OK.
+
+**How far to trust the source.** The bytes match, the meaning is the original's, but `if (v) { v = 0; }` does nothing and
+is there only for the registers. The original source may have had something else that the compiler dropped late. No form
+without the pragma matched: twelve spellings of the last statements were run plain and with each single pragma of the
+sweep, and only `opt_dead_assignments off` matched (five of the twelve). The fix file's comment says so.
+
+**Why the earlier forms could not work** (PCode stages, `regwhatif.py --keep`). The old cell is loaded before the store of
+r->cur and st.cell after it, so their load temporaries are always numbered in that order, and the later one takes v0.
+Types, casts, `const`, `__restrict__`, inlines, blocks, loops and gotos change nothing: inside one block the copy into a named
+local is always propagated away. The original's registers need st.cell in a variable that stays real.
+
+### Idioms (Part E)
+
+- `[regs]` two load temporaries of one block in v0 / v1, the original the other way round, `regwhatif.py`: "number A after B",
+  every named local propagated away -> make B a variable with **two definitions that reach a common later use**: assign it again
+  in the next test (`a != v || (v = (u32)p->x, v == (u32)p->y)`) and put a dead test of it behind the join
+  (`if (v) { v = 0; }`), with `#pragma opt_dead_assignments off`. The load then goes straight into the variable, which is
+  numbered below all temporaries; the back end drops the empty branch only after the registers are given out. The second
+  value must be one the original has in the same register (func_002391A0).
+- The same with only one definition: the dead test keeps the value alive through the block between, and it takes a0 (98.8%).
+- `opt_dead_assignments off` also keeps a named local's place: `ne = st.e;` before the other load decides which of the two is
+  numbered first (without the pragma it is folded into the store).
+- Method: 6000 random versions a run (dead statements at random places, pragmas) take about 20 s; what the best ones had in
+  common named the mechanism. Look at the diff before trusting a score: some 98.8% versions had lost a load.
+
+### Leads for others (Part E)
+
+- Parked functions at 97% and up with a two-register swap inside one block and a "renumber" verdict: this form (not tried on
+  any other function).
+
+### For the next review
+
+- The leads list of the queue was not gone through line by line: the match came from the `opt_dead_assignments` lead first.
