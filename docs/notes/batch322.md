@@ -192,3 +192,63 @@ statement order found; `sw; lwc1 f20` is the nearest other form; list in docs/no
   open). Two headers name it: func_00346ED0 (tu_00346AD0) and func_00166C40 (tu_001652F0). Neither was looked at here; one
   look at their `codegen_entry` for a `b` to an empty block decides it.
 - The full build was not run (harness-only).
+
+## Part E
+
+### Summary
+
+func_0017CFA0 (tu_0017CEA0, 0x120, adds an item to the battle's search grid; parked at 66.7% since batch 260): **MATCH**, fix
+file `staging/fixes/tu_0017CEA0__func_0017CFA0.c`. It was the unit's last asm function. It is the only parked file the
+lead applies to (scan below), so one file was worked on, not four. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0017CEA0__func_0017CFA0.c
+MATCH        staging/fixes/tu_0017CEA0__func_0017CFA0.c  69/69  marker -1 line, head +1, desc +2 lines
+unit tu_0017CEA0: 5/5 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x17CFA0 | 0x120 | 3 (11 versions; the first run lacked the `#include`) | `vu0CopyVector(&n->pos, p)` for `n->pos = *p` (66.7% -> 92.8%); `g->n++` as its own statement after `n = &g->node[g->n]` (-> MATCH) |
+
+The parked header had read the difference as a register question (the new node, p and the item rotated) and spent 7 runs
+and a pragma sweep on declaration orders; the data register of the copy, `lq a2`, was named in it as a consequence.
+
+### How the files were chosen
+
+The word "hoist" in a header is a poor filter: of the 30 parked files that have it, only func_002AC6E0 (matched in Part A)
+has a copy that should be a helper call. func_0017CFA0 does not have the word, and no loop around the copy.
+The asm decides it: `include/vu0.h` says an adjacent `lq $a2, 0x0(..)` / `sq $a2, 0x0(..)` pair is always the helper. A scan
+of every parked file (`nonmatching/`, `staging/nonmatching/`, `staging/improved/`) counted those pairs in the original (and
+`lq a2, 0; lq a3, 0x10` for a matrix) against the `vu0CopyVector(` / `vu0CopyMatrix(` calls in the file's `best` version,
+comments removed. Three files differ:
+
+| file | original vector / matrix | C | |
+| --- | --- | --- | --- |
+| SceneCharaSel func_002AC6E0 | 0 / 1 | 0 / 0 | matched in Part A |
+| tu_0017CEA0 func_0017CFA0 | 2 / 0 | 0 / 0 | matched here |
+| tu_001E2F60 func_001E5D60 | 2 / 0 | 1 / 0 | no miss: one inline (`e2_cp`) used twice |
+
+So the lead is used up for the parked files as they are now.
+
+### Idioms
+
+- `[regs]` / `[order]` a parameter, a new record and an item in rotated registers, no loop needed, and `lq a2, 0(s1); sq a2, 0(s2)`
+  in the original -> the copy is `vu0CopyVector(&d, &s)`, not a struct assignment. Look at the data register of every
+  one-vector copy before any order sweep: a2 with offset 0 on both sides is the helper.
+- `[order]` `sll v1, a1, 1; addiu v0, a1, 1` (the index computed before the raised count), ours the other way round ->
+  `n = &g->node[g->n]; g->n++;`, not `g->node[g->n++]` (the same as `g->node + g->n++` or a copy `i = g->n++`).
+
+### For the apply part
+
+- `check_fixes.py --apply` with this one file; it adds `#include "vu0.h"` to the unit. No change of `config/units.csv`, no
+  prototype. The function stays global (caller: MotionManager.c).
+- After it, tu_0017CEA0 is all C. The unit has its own comment for the function above the parked marker ("add an item at p
+  ..."): keep one of the two by hand.
+
+### For the next review
+
+- An apply part has to be queued for the fix file (nothing in items 309 / 311 names it yet).
+- The scan is a cheap check for new parked files: `tools/card.py` could print "N vu0CopyVector pairs in the asm" for a
+  function (real-build lane).
+- The full build was not run (harness-only).

@@ -289,7 +289,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
 - [x] Part D: func_0021F9B0 (StgAmbient, 99.6%), then func_002210F0 (96.2%) - the unit's
   last two: the forms of func_0021EB30 (batch 307 Part C; the 16-byte vector template is
   one vector, not a matrix).
-- [ ] Part E: the `vu0CopyVector` lead of study 318 Part D on the parked loops whose
+- [x] Part E: the `vu0CopyVector` lead of study 318 Part D on the parked loops whose
   header says constants are not hoisted and whose body has a 16-byte struct assignment
   (a grep of `nonmatching/` headers for "hoist"): one run each, four files at most.
 - [ ] Part F: the member lead of study 318 Part G on parked `[regs]` functions where two
