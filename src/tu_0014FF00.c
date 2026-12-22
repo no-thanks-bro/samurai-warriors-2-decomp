@@ -21,9 +21,9 @@
 
    Data used:
      .data 0x362D80-0x362DC0 (the file map's tu_0014FF00 .data row): D_00362D80, the four
-           qwords func_00150080 sends by a DMA ref tag - extern (only the parked function)
+           qwords func_00150080 sends by a DMA ref tag - extern (only that function)
      .bss  0x47C0D0-0x47C0E0 (the file map's tu_0014FF00 .bss row): D_0047C0D0, a QVec whose
-           w func_00150080 sets before sending it - extern (only the parked function)
+           w func_00150080 sets before sending it (a function-local static in the original) - extern const (only that function)
      .vudata 0x370100-0x374210 (vu_microcode_2): the labels D_00370F00 .. D_00374210 that
            bound the three microprograms - extern
      .bss D_004C45F8 / D_004C4608 (MotionManager.c's D_004C45D0 records, 0xD0 each:
@@ -121,7 +121,7 @@ typedef struct {
 /* ---- data (extern) ---- */
 
 extern u8 D_00362D80[];     /* .data: DMA chain of 4 qwords */
-extern QVec D_0047C0D0;     /* .bss */
+extern const QVec D_0047C0D0;     /* .bss */
 extern u8 D_00370F00[];     /* .vudata microprogram bounds */
 extern u8 D_00371F58[];
 extern u8 D_00372000[];
@@ -182,8 +182,26 @@ void func_00150070(ModelInst *inst, Model *m) {
 
 /* the camera block: the .data chain, then the depth scale (VU1 0x00), the camera vector and
    matrix (VU1 0x02) */
-/* func_00150080: NON-MATCHING (91.5%), best attempt in nonmatching/tu_0014FF00/func_00150080.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0014FF00", func_00150080);
+//@ func_00150080 0x150080
+void func_00150080(T14FCam *cam) {
+    T14F_PKTDMA(0x30000004, (u32)D_00362D80);
+    T14F_PKT32(0x13000000);
+    T14F_PKT32(0);
+    /* const: the static's store is scheduled free of the packet stores */
+    ((QVec *)&D_0047C0D0)->w = 65525.0f * cam->f210;
+    T14F_PKTDMA(0x10000001, 0);
+    T14F_PKT32(0);
+    T14F_PKT32(0x6C010000);
+    vu0CopyVector(T14F_PKT, (QVec *)&D_0047C0D0);
+    T14F_PKT += 4;
+    T14F_PKTDMA(0x10000005, 0);
+    T14F_PKT32(0);
+    T14F_PKT32(0x6C050002);
+    vu0CopyVector(T14F_PKT, &cam->v1C0);
+    T14F_PKT += 4;
+    vu0CopyMatrix(T14F_PKT, &cam->m100);
+    T14F_PKT += 16;
+}
 
 /* the VU1 microprogram uploads */
 //@ func_001501D0 0x1501d0

@@ -161,7 +161,7 @@ static inline f32 fx_rndc(f32 b, f32 r) {
 /* object stepped by func_001C75D0 until its state word f40 reaches 2 (func_001CF670) */
 typedef struct { u8 pad0[0x40]; u32 f40; } FxObj;
 
-void func_001C6870(void);
+static void func_001C6870(void);
 void func_0034B080(void);
 void func_00223080(void);
 static int func_001C75D0(void *o);  /* 0 = finished (func_001C7760 then frees the node) */
@@ -327,7 +327,7 @@ void func_001FA1A0(void);  /* (SecretsScene.c) */
 float func_001FA700(void *p);  /* (SecretsScene.c) height under p [I] */
 void func_00217F50(void);
 /* func_00102380: types.h (batch 60) */
-/* (the prototypes above: func_001C6870, parked; its draft in nonmatching/effect/ also shows
+/* (the prototypes above: func_001C6870; it also shows
  * FxGrp's real layout: FxN1 + FxN2 + FxLists fake nodes at 0 / 0x110 / 0x230, then the tails) */
 extern u8 D_00364B80[];
 
@@ -376,8 +376,62 @@ static void func_001C6780(void) {
     }
 }
 
-/* parked (batch 44): nonmatching/effect/func_001C6870.c */
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C6870);
+/* FxGrp's real layout: the three list heads are nodes of their own, the tails point at them */
+typedef struct { FxN1 n1; FxN2 n2; FxLists n3; FxN1 *t1; FxN2 *t2; FxLists *t3; u8 pad34C[4]; } FxGrpV;
+typedef enum { FXG_0 } FxGi;
+/* empties draw group k */
+static inline void fx_grp_init(u32 k) {
+    FxGrpV *g = &((FxGrpV *)D_0057EA50)[k];
+    D_0057EA10[k] = 0;
+    g->n1.next = NULL;
+    g->n2.next = NULL;
+    g->n3.next = NULL;
+    g->n1.prev = NULL;
+    g->n2.prev = NULL;
+    g->n3.prev = NULL;
+    g->t1 = &g->n1;
+    g->t2 = &g->n2;
+    g->t3 = &g->n3;
+}
+
+/* resets the effect system: the 15 draw groups (no nodes, tails on their own list heads) and the
+   global words */
+//@ func_001C6870 0x1c6870
+static void func_001C6870(void) {
+    FxGi i;
+    func_001D2C50(&D_00364B20, D_00364B70);
+    i = 0;
+    do {
+        fx_grp_init(i);
+        fx_grp_init(i + 1);
+        fx_grp_init(i + 2);
+        fx_grp_init(i + 3);
+        fx_grp_init(i + 4);
+        i += 5;
+    } while (i < 15u);
+    func_001D1740();
+    func_001FA1A0();
+    if (D_0039C4C0 != NULL) {
+        func_001CF860();
+    }
+    D_0039C564 = 0;
+    SPR(int, 0xD60) = 0;
+    SPR(int, 0xD64) = 0;
+    SPR(int, 0xD68) = 0;
+    SPR(f32, 0xD6C) = 1.0f;
+    D_00524CC0[0] = NULL;
+    D_00524CC0[1] = NULL;
+    D_00524CC0[2] = NULL;
+    D_00524CC0[3] = NULL;
+    D_00524CC0[4] = NULL;
+    D_0057E0A0[0][0] = 0;
+    D_0057E0A0[0][1] = 0;
+    D_0057E0A0[1][0] = 0;
+    D_0057E0A0[1][1] = 0;
+    func_00217F50();
+    D_0039C524 = 0.0f;
+    func_00102380(func_001CFB80);
+}
 
 //@ func_001C6AB0 0x1c6ab0
 static void func_001C6AB0(void) {
@@ -1407,7 +1461,7 @@ extern const u8 D_00378060[];
 extern const u8 D_003780D0[];
 extern void *D_0057E17C[];
 static void func_001CB580(FxHdr *h, FxSub *s);
-void func_001CB770(FxSub *s);
+static void func_001CB770(FxSub *s);
 static void func_001C9D30(FxNodeA *n, FxDef *d);
 static Fx55F3A0 *func_001D1CE0(void);
 
@@ -2139,7 +2193,55 @@ static void func_001CB6E0(FxLists *l, FxSub *n) {
  * in o[k + 1].v (func_001CC370 fills corner 0 and copies it to 1..3, func_001CC290 scales
  * them by D_00377F10) - i.e. GIF-packed {ST, RGBA, XYZ} per corner from +0x10 */
 typedef struct { Vec v; f32 s; f32 t; u8 pad18[8]; int c[4]; } FxVtx;
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CB770);
+static void func_001CB930(FxSub *s, FxVtx *o, u32 f);
+static void func_001CC1C0(FxVtx *o, FxSub *s, int f, f32 k);
+static void func_001CC290(FxVtx *o, int f, f32 k);
+#define FXV_W(v, o) (*(int *)((v)->b + (o)))  /* flag words at FxView + 0x50..0x5C */
+
+/* builds a sprite's four corners in this frame's view block and copies them to the other frame's
+   block */
+//@ func_001CB770 0x1cb770
+static void func_001CB770(FxSub *s) {
+    u32 f = s->f270;
+    int g = s->f274;
+    int c = s->f278;
+    FxView *v = &s->view[SPR(int, 0x150)];
+    FxView *w = &s->view[SPR(int, 0x150) ^ 1];
+    FxVtx *o = (FxVtx *)(v->b + 0x60);
+    FxVtx *o2 = (FxVtx *)(w->b + 0x60);
+    Vec *src, *dst;
+    u32 i;
+    f32 x, h;
+    int *sc, *dc;
+    Vec *dpos, *suv, *duv, *spos;  /* this order gives the registers */
+    FXV_W(v, 0x50) = FXV_W(w, 0x50) = (f & 4) != 0;
+    FXV_W(v, 0x54) = FXV_W(w, 0x54) = (f & 8) != 0;
+    FXV_W(v, 0x58) = FXV_W(w, 0x58) = (g & 0x400000) != 0;
+    FXV_W(v, 0x5C) = FXV_W(w, 0x5C) = (f & 0x80000000) != 0;
+    src = &o[1].v;
+    x = s->f290 / 2.0f;
+    h = s->f294 / 2.0f;
+    o[1].v.x = x;
+    o[1].v.y = h;
+    o[1].v.z = 0.0f;
+    for (dst = &o[2].v, i = 1; i < 4; i++, dst += 3) {
+        vu0CopyVector(dst, src);
+    }
+    func_001CB930(s, o, f);
+    func_001CC1C0(o, s, c | 0x10A, s->f2A0);
+    func_001CC290(o, f | 2, h);
+    sc = o->c;
+    dc = o2->c;
+    spos = &o[1].v;
+    suv = (Vec *)&o[0].s;
+    dpos = &o2[1].v;
+    duv = (Vec *)&o2[0].s;
+    for (i = 0; i < 4; i++, spos += 3, dpos += 3, suv += 3, duv += 3, sc++, dc++) {
+        vu0CopyVector(dpos, spos);
+        vu0CopyVector(duv, suv);
+        *dc = *sc;
+    }
+}
 
 /* .rodata 0x40, corner signs (only func_001CC290); const: its loads are scheduled before the
  * field loads (a plain table loads the field first) */

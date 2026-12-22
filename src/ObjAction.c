@@ -3,8 +3,8 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
    per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 45/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 1 parked attempt
-   in nonmatching/ObjAction/ (func_002B9B40; func_002BA650 batch 39, func_002BA400 batch 42, func_002BB4A0
+   Status: 46/46 MATCH (harness defaults, --data clean; func_002B9B40 last, batch 313;
+   func_002BA650 batch 39, func_002BA400 batch 42, func_002BB4A0
    batch 85 with batch 84's colour rule); the
    VU0 functions func_002BA170 / func_002BA210 use include/vu0.h (batches 9-10). Batch 7 added
    func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
@@ -117,7 +117,7 @@ extern void func_0030A330(void);
 extern void func_0030AB40(void);
 
 static int func_002B9890(Obj70 *o, int a1);
-int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
+static int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
 void func_002BA9E0(Obj70 *o, int a1);
 static void func_002BB1C0(int i, int a1);
 static int func_002BAFE0(int i, int a1);
@@ -256,8 +256,64 @@ static int func_002B9890(Obj70 *o, int a1)
     return 0;
 }
 
-/* PARKED: nonmatching/ObjAction/func_002B9B40.c (98.8%: only the spill slot of a0, sp+0xBC for sp+0xB0) */
-INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002B9B40);
+/* Calls a callback on every object of the grid cells between two neighbouring blocks, once per
+   object; 0 when a callback stops it */
+//@ func_002B9B40 0x2b9b40
+static int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx)
+{
+    ObjNode *n;
+    int x1;
+    int y1;
+    int y;
+    int x;
+    int x0;
+    u8 mask;
+    u8 *bp;
+    u8 m;
+    Obj70 *o;
+    u8 k;
+    u32 id;
+    int g;
+
+    g = a0;     /* set twice: a 16-byte spill slot */
+    if (p1[0] == p2[0]) {
+        x0 = p1[0] * 10 + 1;
+        y = (p1[1] + p2[1]) * 5 + 3;
+        mask = 5;
+        x1 = x0 + 8;
+        y1 = y + 4;
+    } else {
+        y = p1[1] * 10 + 1;
+        x0 = (p1[0] + p2[0]) * 5 + 3;
+        x1 = x0 + 4;
+        mask = 10;
+        y1 = y + 8;
+    }
+    func_00118920(OBJ_SEEN, 0x50);
+    for (; y < y1; y++) {
+        for (x = x0; x < x1; x++) {
+            for (n = func_00194990(g, x, y); n; n = n->next) {
+                g = a0;
+                id = n->id;
+                bp = OBJ_SEEN + (id >> 3);
+                m = 1 << (id & 7);
+                if (!(m & *bp)) {
+                    *bp |= m;
+                    o = &OBJ_ARRAY[id];
+                    k = func_002081B0(o->f54, 10);
+                    if (bit738(k)) {
+                        if (!(D_0038DDC0[D_0039C71C[k].type].f10 & 2) || (mask & (1 << o->f5B))) {
+                            if (!cb(o, ctx)) {
+                                return 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return 1;
+}
 
 //@ func_002B9DE0 0x2B9DE0
 int func_002B9DE0(Obj70 *o, u8 *ctx)

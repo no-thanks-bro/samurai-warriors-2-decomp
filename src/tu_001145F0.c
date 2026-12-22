@@ -289,8 +289,88 @@ void func_00114820(S114Obj *o, f32 a, f32 b, f32 c, f32 d)
     o->f44 = d;
 }
 
-/* func_00114840: NON-MATCHING (93.7%, FP registers), best attempt in nonmatching/tu_001145F0/func_00114840.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001145F0", func_00114840);
+/* computes a sound object's left / right gains (pan and distance roll-off) and its Doppler pitch
+   factor for a listener */
+//@ func_00114840 0x114840
+void func_00114840(S114Obj *o, S114Lis *l)
+{
+    S114Vec t;
+    f32 x;
+    f32 z;
+    f32 h;
+    f32 lv;
+    f32 rv;
+    f32 d;
+    f32 n;
+    f32 g;
+    f32 r;
+    f32 q;
+    f32 gv;
+    f32 d0;
+
+    s114ApplyMatrix(&t, l, o);
+    d0 = s114Sqrt(s114InnerProduct(&t, &t));    /* never used */
+    s114ApplyMatrix(&t, l, o);
+    z = t.z;
+    x = t.x;
+    q = x * x + z * z;
+    h = s114Sqrt(q);
+    if (h == 0.0f) {
+        lv = rv = 0.70710677f;
+    } else if (o->f40 == 0.0f) {
+        x = x / h / 2.0f;
+        lv = s114Sqrt(0.5f + x);
+        rv = s114Sqrt(0.5f - x);
+        if (z < 0.0f) {
+            lv = -lv;
+        }
+    } else if (s114Sqrt(s114InnerProduct(&t, &t)) < o->f40) {
+        lv = rv = 0.70710677f;
+    } else {
+        x = x / h / 2.0f;
+        lv = s114Sqrt(0.5f + x);
+        rv = s114Sqrt(0.5f - x);
+        if (z < 0.0f) {
+            lv = -lv;
+        }
+    }
+
+    d = s114Sqrt(s114InnerProduct(&t, &t));
+    r = o->f28 * l->f84;
+    g = 0.0f;
+    if (r <= 0.0f || d < (n = o->f20)) {
+        g = 1.0f;
+    } else if (o->f44 == 0.0f) {
+        if (d > o->f24) {
+            d = o->f24;
+        }
+        g = n / (n + r * (d - n));
+    } else if (d >= o->f44) {
+        g = 0.0f;
+    } else if (d > o->f24 && d < o->f44) {
+        g = n / (n + r * (o->f24 - n)) * (o->f44 - d) / (o->f44 - o->f24);
+    } else {
+        g = n / (n + r * (d - n));
+    }
+    gv = o->f30 * g;
+    o->f34 = lv * gv;
+    o->f38 = rv * gv;
+
+    s114SubVector(&t, o, &l->pos);
+    s114Normalize(&t, &t);
+    d = l->f8C + o->f2C * (l->f88 * s114InnerProduct(&t, &o->vel));
+    if (d > 0.0f) {
+        d = (l->f8C + o->f2C * (l->f88 * s114InnerProduct(&t, &l->vel))) / d;
+    }
+    if (d <= 0.0f) {
+        o->f3C = 0.0f;
+    } else {
+        if (d == 0.0f) {
+            d = 1.0f;
+        }
+        o->f3C = d;
+    }
+}
 
 //@ func_00114C40 0x114C40
 void func_00114C40(S114Voice *v)

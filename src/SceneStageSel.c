@@ -6,9 +6,9 @@
    records at 0x254A). Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch66.md, batch69.md, batch73.md, batch320.md.
 
-   Status: 37 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
+   Status: 38 of 38 functions MATCH (func_002B5960 last, batch 313). Batch 73 added the large func_002B0730 (0x420),
    func_002B0B50 (0x600), func_002B49C0 (0x470) and the phase switch func_002B5D10 (0xDC0).
-   Parked in nonmatching/SceneStageSel/: func_002B5960 (63.8%). func_002B4460 (0x560) matched in
+   func_002B4460 (0x560) matched in
    batch 77 from batch 76's fix; the VU0 func_002B1360 (0x9A0) in batch 85.
    The VU0 functions func_002B1D00 (0x1290) and func_002B2F90 (0x14D0), the rings of the group and
    the stage pictures, in batch 309 from study 320's fix files. Static: the functions only this unit
@@ -137,7 +137,7 @@ u8 func_002B5090(void);
 u8 func_002B5100(void);
 static void func_002B5190(int k);
 static void func_002B5330(int st);
-u8 func_002B5960(int k);                    /* parked (asm; u8 as in its parked attempt) */
+static u8 func_002B5960(int k);                    /* the story's stage list */
 void func_002B5D10(int k);
 
 /* ---- helpers ---- */
@@ -1541,8 +1541,84 @@ void func_002B5730(void)
     }
 }
 
-/* func_002B5960: NON-MATCHING (63.8% (entry / first-loop colouring)), best attempt in nonmatching/SceneStageSel/func_002B5960.c */
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B5960);
+typedef struct { u8 id[14]; } SsStory;
+typedef struct { u8 pad0[0x1400]; SsStory r[1]; } SsTbl;
+/* the place of stage id in the story's list, 6 or the list's end for the bonus stage, else -1 */
+static inline int ss_posc(u8 *t, int id)
+{
+    int j;
+
+    for (j = 0; j < 6; j++) {
+        if (t[j] >= 0x54) {
+            break;
+        }
+        if (t[j] == id) {
+            return j;
+        }
+    }
+    if ((u8)id == t[6]) {
+        return j;
+    }
+    return -1;
+}
+
+/* Builds the stage list of story k: none, its stages up to the progress index, then the bonus
+   stage when it is open */
+//@ func_002B5960 0x2b5960
+static u8 func_002B5960(int k)
+{
+    SsWork *const w = &W;
+    int i;
+    int s;
+    int f;      /* 0 = past the progress index: the stage is shown as locked */
+    u8 *t;
+    u8 *e;
+    int a;
+    int b;
+    int p;
+
+    t = ((SsTbl *)D_00378680)->r[k].id;
+    f = 1;
+    e = SGS->f254A[k];
+    a = SGS->f254A[k][0];
+    b = SGS->f254A[k][2];
+    W.list[0] = 0x54;
+    W.n = 1;
+    for (i = 0; i < 6; i++) {
+        s = t[i];
+        if (s >= 0x54) {
+            break;
+        }
+        if (!f) {
+            w->list[w->n] = 0x54;
+        } else {
+            w->list[w->n] = s;
+        }
+        if (a == i) {
+            f = 0;
+        }
+        if (b == i) {
+            w->cur = w->n;
+            w->old = w->cur;
+        }
+        w->n++;
+    }
+    if (SGS->f254A[k][1] < 2) {
+        return w->n;
+    }
+    s = t[6];
+    if (SGS->st[s].f8 > 0 && (p = e[0], p >= ss_posc(t, s))) {
+        w->list[w->n] = s;
+    } else {
+        w->list[w->n] = 0x54;
+    }
+    if (b + 1 == w->n) {
+        w->cur = w->n;
+        w->old = w->cur;
+    }
+    w->n++;
+    return w->n;
+}
 
 /* the stage list of group g: the open stages of D_0038DCF0 in that group; cursor clamped,
    top scrolled so the cursor is within 3 of it; returns the count. static: func_002B5C50

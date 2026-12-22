@@ -118,3 +118,15 @@ func_001DBBF0 (tu_001DB650) must stay global (static breaks a caller).
 | 4 | func_0021DBE0 (tu_0021DBE0), func_00329370 (tu_00327170); both units are all C | study 326 Part I | stale comments |
 | 4 | func_001AF1F0 (cmnparts), func_001D5740 (tu_001D5740); both units are all C | study 332 Part J | head comments; func_00104640's prototype stays local (its unit types the first parameter T104Up *, the callers void *) |
 | 4 | func_0033B6D0 (tu_0033B5C0; the unit is all C) | study 334 Part L | none |
+
+func_002C2AA0, func_002C4DA0 (tu_002C2160), func_001B0150 (cmnparts) and ten functions of tu_00327170 (all but its seven used outside) are static now;
+func_002C3AD0 and func_001B2820 must stay global (static breaks a caller).
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 5 | func_002B9B40 (ObjAction, static; the unit is all C) | study 326 Part I | head comment |
+| 5 | func_002B5960 (SceneStageSel, static; the unit is all C) | study 332 Part J | head comment |
+| 5 | func_0022BEA0 (StatePostBattle, static; the unit is all C), func_00168AD0 (tu_00167600; the unit is all C) | studies of lane 324 / 326 (see their notes) | head comments |
+| 5 | func_001C6870, func_001CB770 (effect, static) | study 330 | stale comments |
+| 5 | func_00114840 (tu_001145F0; the unit is all C) | study 330 | none |
+| 5 | func_00150080 (tu_0014FF00; the unit is all C) | study 334 Part M | D_0047C0D0 is `extern const QVec` |
