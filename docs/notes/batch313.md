@@ -28,6 +28,9 @@ One section per part. What made each function match is in the notes of the study
 | 5 | func_00298590 (PartsSugo6, static) | study 330 Part C | head comment |
 | 5 | func_00115580, func_001166C0 (tu_00114ED0) | study 332 | D_0039C438 declared `extern const int ... __attribute__((section(".sbss")))` |
 | 5 | func_003037D0 (static), func_0030A990 (tu_00300360) | study 328 Part C | head comment |
+| 6 | func_0029C020 (PartsSugo6, global; the unit is all C) | study 330 Part D | head comment |
+| 6 | func_00231C50, func_00233120 (StatePreBattle, static; the unit is all C) | study 334 Part F | head comment |
+| 6 | func_00115C60, func_001169D0, func_00116C10 (tu_00114ED0; the unit is all C) | study 332 Part E | config/units.csv rodata 0x374840-0x374850 (two literals from C); T114Frame's fields u64, T114Frame64 gone, D_0035DF60 typed as T114FrameAd [] |
 
 `staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
 

@@ -6,14 +6,8 @@
    menu state D_00598B00 (jtbl_0037C0C0) to the per-page handlers.
    Functions in address order. Notes: docs/notes/batch72.md, batch75.md, batch77.md.
 
-   Status: 24 of 27 functions MATCH (--data clean: the four C rodata items, units.csv rodata
-   0x37C0A0-0x37C150): all 17 functions under 0x400 bytes plus func_00231540 (0x490),
-   func_00232CF0 (0x430, batch 77 from batch 76's fix), func_00230F30 and func_00232060 (0x520
-   each, batch 77), func_00230900 (0x630), func_00232580 (0x770, batch 81) and func_002345D0
-   (0x7E0, batch 87); 2 parked in
-   nonmatching/StatePreBattle/ (func_00231C50 0x410 96.5%, func_00233120 0x580 94.6%); 1 large
-   one not attempted (func_0022FB10 0xCF0 VU0).
-   No statics, no pragmas.
+   Status: 27 of 27 functions MATCH (--data clean: the four C rodata items, units.csv rodata
+   0x37C0A0-0x37C150). All static.
 
    Data (docs/notes/batch72.md):
      .bss    0x598480-0x598CA0, 37 labels: kept as separate externs (incomplete arrays: they are
@@ -215,11 +209,11 @@ static void func_0022FB10(void);
 static int func_00230900(int p);
 static void func_00230F30(int p);
 static void func_00231540(int p);
-void func_00231C50(int p, int k);
+static void func_00231C50(int p, int k);
 static void func_00232060(int p);
 static void func_00232580(int p);
 static void func_00232CF0(int p);
-void func_00233120(int p);
+static void func_00233120(int p);
 static int func_00234160(void);
 static void func_002345D0(void);
 
@@ -917,8 +911,60 @@ static int func_00231BD0(SpbRec *a, SpbRec *b, int *idx, int i)
     return 0;
 }
 
-/* func_00231C50: NON-MATCHING (96.5% (batch 97: the copy-back preheader colours and one unrolled-loop swap left)), best attempt in nonmatching/StatePreBattle/func_00231C50.c */
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00231C50);
+/* the record count of player p, read through the unit's first .bss object */
+#define SPB_N(p) (((SpbBss *)D_00598480)->pl[p].n)
+
+/* sorts the item list of player p's character by eleven keys per item, key k first
+   (func_00231BD0 compares), and keeps the index of the selected item */
+//@ func_00231C50 0x231c50
+static void func_00231C50(int p, int k)
+{
+    SpbRec rec[8];
+    SpbRec t;
+    int order[11];
+    SpbChara *gc = &SPGS->chara[SPGS->pl[p].chara];
+    u8 sel = gc->fC4;
+    int i;
+    int j;
+    int n;
+
+    order[0] = k;
+    for (i = 0, j = 1; i < 11 && j < 11; i++) {
+        if (i != k) {
+            order[j++] = i;
+        }
+    }
+    for (i = 0; i < SPB_N(p); i++) {
+        rec[i].idx = i;
+        rec[i].it = gc->f2C[i];
+        for (j = 0; j < 11; j++) {
+            if (j == 3) {
+                rec[i].s[j] = (D_00378680 + rec[i].it.id)[0x1B18];
+            } else {
+                rec[i].s[j] = 0;
+            }
+        }
+        rec[i].s[0] = (u8)(rec[i].it.id % 4);
+        for (j = 0; j < 8; j++) {
+            SpbRec *r = &rec[i];
+            r->s[r->it.k[j] + 1] += r->it.v[j];
+        }
+    }
+    for (i = 1; i < SPB_N(p); i++) {
+        t = rec[i];
+        for (j = i - 1; j >= 0 && func_00231BD0(&rec[j], &t, order, 0); j--) {
+            rec[j + 1] = rec[j];
+        }
+        rec[j + 1] = t;
+    }
+    n = SPB_N(p);
+    for (i = 0; i < n; i++) {
+        if (sel == rec[i].idx) {
+            ((u8 *)gc)[0xC4] = i;       /* gc->fC4 */
+        }
+        gc->f2C[i] = rec[i].it;
+    }
+}
 
 /* the character page: with no slot open (D_00598C73 == 0xFF) button 0x40 selects list entry
    D_00598C74 as the character's item, 0x20 opens slot 0; with a slot open 0x40 stores it
@@ -1168,8 +1214,96 @@ static void func_00232CF0(int p)
     }
 }
 
-/* func_00233120: NON-MATCHING (94.6% (two register colour swaps)), best attempt in nonmatching/StatePreBattle/func_00233120.c */
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00233120);
+/* whose owner bit of D_004E18C2 */
+typedef enum { SPB_PL0, SPB_PL1 } SpbWho;
+/* take player pl's owner bit off item i */
+static inline void spb_clr(SpbWho pl, int i)
+{
+    if (pl == SPB_PL1) {
+        D_004E18C2[i] &= 0xBF;
+    } else {
+        D_004E18C2[i] &= 0x7F;
+    }
+}
+/* give item i to player pl */
+static inline void spb_set(SpbWho pl, int i)
+{
+    if (pl == SPB_PL1) {
+        D_004E18C2[i] |= 0x40;
+    } else {
+        D_004E18C2[i] |= 0x80;
+    }
+}
+
+/* the second item menu's input (list D_00598C68): 0x40 takes the entry under the cursor (from
+   the other player too, or says no), 0x80 gives it back, 0x10 goes back, 0x1000 / 0x4000 move */
+//@ func_00233120 0x233120
+static void func_00233120(int p)
+{
+    u8 msg[0x100];
+    u8 buf[0x80];
+    int o = (SPBV->f68C + 1) % 2;
+    int k;
+    int trig;
+    int rep;
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (trig & 0x40) {
+        if (D_00598C74[0] == D_00598C6C[p]) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else if (D_00598C74[0] == D_00598C6C[o]) {
+            if (D_004E2F70[0] & 2) {
+                char *nm = func_0019D120((char *)buf, SPGS->pl[o].chara);
+                int j = o + 0x206;
+                func_00120820(msg, D_00388EC0[j], nm);
+                func_001B5390(0, msg, 1);
+                func_001B6660(0, k);
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            } else {
+                spb_clr(o, D_00598C74[0]);
+                spb_set(D_00598B0C[0], D_00598C74[0]);
+                if (D_00598C6C[p] < 3) {
+                    spb_clr(D_00598B0C[0], D_00598C6C[p]);
+                }
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            spb_set(D_00598B0C[0], D_00598C74[0]);
+            if (D_00598C6C[p] < 3) {
+                spb_clr(D_00598B0C[0], D_00598C6C[p]);
+            }
+        }
+        func_00311F70(D_00598C68);
+    } else if (trig & 0x80) {
+        if (D_00598C74[0] == D_00598C6C[p]) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            spb_clr(D_00598B0C[0], D_00598C74[0]);
+        } else {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        func_00311F70(D_00598C68);
+    } else if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_0022FAA0(1);
+    } else if (rep & 0x1000) {
+        if (D_00598C6B[0] > 1) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        D_00598C74[0] = (D_00598C74[0] + D_00598C6B[0] - 1) % D_00598C6B[0];
+    } else if (rep & 0x4000) {
+        if (D_00598C6B[0] > 1) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        D_00598C74[0] = (D_00598C74[0] + 1) % D_00598C6B[0];
+    }
+}
 
 //@ func_002336A0 0x2336a0
 static void func_002336A0(void)

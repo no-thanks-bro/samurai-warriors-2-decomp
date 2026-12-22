@@ -1,5 +1,5 @@
-/* tu_00114ED0: written from scratch as a staging file (batch 272), promoted in batch 265 (77 of
-   82 functions C, func_00117000 and 30 others static, the parked ones INCLUDE_ASM: three since batch 313). The file map's row
+/* tu_00114ED0: written from scratch as a staging file (batch 272), promoted in batch 265 (all
+   82 functions C since batch 313, func_00117000 and 30 others static). The file map's row
    tu_00114ED0_gs_cdvd (0x114ED0-0x118010, 82 functions), between the libsdr island
    sd_call_00111E38 / tu_001145F0 and tu_00118010_sound. Boundary: docs/notes/batch272.md,
    "Unit boundary: tu_00114ED0".
@@ -139,13 +139,13 @@ typedef struct {
 } T114PMode;
 
 typedef struct {
-    u32 FBP : 9;
-    u32 p0 : 7;
-    u32 FBW : 6;
-    u32 p1 : 2;
-    u32 PSM : 6;
-    u32 p2 : 2;
-    u32 FBMSK : 32;
+    u64 FBP : 9;
+    u64 p0 : 7;
+    u64 FBW : 6;
+    u64 p1 : 2;
+    u64 PSM : 6;
+    u64 p2 : 2;
+    u64 FBMSK : 32;
 } T114Frame;
 
 typedef struct {
@@ -164,17 +164,6 @@ typedef struct {
     u64 zbuf1addr;
     u64 rest[12];           /* 0x20 */
 } T114DrawEnv; /* 0x80 */
-
-/* the frame register of a GS packet in .data, as 64-bit fields */
-typedef struct {
-    u64 FBP : 9;
-    u64 p0 : 7;
-    u64 FBW : 6;
-    u64 p1 : 2;
-    u64 PSM : 6;
-    u64 p2 : 2;
-    u64 FBMSK : 32;
-} T114Frame64;
 
 typedef struct {
     T114PMode pmode;        /* 0x00 */
@@ -308,13 +297,11 @@ extern int D_0035DEF4[];
 extern int D_0035DEFC[];
 extern int D_0035DF04[];
 extern T114MvCfg D_0035D6F8;
-extern u64 D_0035DF60[];     /* a GS packet: the two draw frames below */
-extern T114Frame64 D_0035DFB0;
-extern T114Frame64 D_0035E000;
-
-/* .rodata: "cdrom0:" (the literal from C once func_00115C60, the user of "\\%s;1" at
-   0x374840, is C too) */
-extern const char D_00374848[];
+typedef struct {
+    T114Frame frame;
+    u64 addr;
+} T114FrameAd; /* 0x10 */
+extern T114FrameAd D_0035DF60[];  /* a GS packet: the draw frames at [5] and [10] */
 
 /* libsdr / libcdvd / kernel / libc */
 int func_0010DC10(int a, void *b, int c, int d);
@@ -941,8 +928,52 @@ static void func_00115C20(int on)
     }
 }
 
-/* func_00115C60: NON-MATCHING (73.8%, registers), best attempt in nonmatching/tu_00114ED0/func_00115C60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_00115C60);
+/* writes the CD path of a file name to out: "\\NAME;1", in upper case, '/' as '\\', a '/' or '.'
+   before the first other character dropped */
+//@ func_00115C60 0x115c60
+void func_00115C60(char *out, u8 *in)
+{
+    u8 *const src = in;
+    char buf[0x60];
+    int i;
+    int n;
+    u8 *q;
+    int f;
+    char *p;
+
+    i = 0;
+    n = 0;
+    q = src;
+    f = 0;
+    p = buf;
+    for (; i < 0x5D; i++, q++) {
+        int c = *q;
+        u8 d;
+
+        if (c == 0) {
+            buf[n] = c;
+            break;
+        }
+        d = c;
+        if (d == '/') {
+            if (!f) {
+                continue;
+            }
+            *p = '\\';
+        } else if (d == '.') {
+            if (!f) {
+                continue;
+            }
+            *p = '.';
+        } else {
+            *p = func_00121310(d);
+        }
+        f = 1;
+        p++;
+        n++;
+    }
+    func_00120820((u8 *)out, "\\%s;1", buf);
+}
 
 //@ func_00115D60 0x115d60
 int func_00115D60(void *fp, char *name, int c)
@@ -988,7 +1019,7 @@ int func_00115E80(char *name)
 
     func_00116040(0);
     m = func_00115BE0();
-    func_00120C98(buf, D_00374848);
+    func_00120C98(buf, "cdrom0:");
     func_00120A20(buf, name);
     fd = sceOpen(buf, 1);
     if (fd < 0) {
@@ -1341,11 +1372,49 @@ void func_001168E0(void)
     func_001291A0(D_00470400.thread, &D_00470400);
 }
 
-/* func_001169D0: NON-MATCHING (25.2%, copy form), best attempt in nonmatching/tu_00114ED0/func_001169D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_001169D0);
+/* the movie player's draw step: the frame registers of the two draw environments go into the GS
+   packet, the packet is sent, then the buffer's draw environment is set */
+//@ func_001169D0 0x1169d0
+void func_001169D0(void)
+{
+    D_0035DF60[5].frame = D_00471C30.draw0.frame1;
+    D_0035DF60[10].frame = D_00471C30.draw1.frame1;
+    FlushCache(0);
+    func_00126800(0);
+    func_0011B990(D_0039C3E0, 1, 0);
+    func_0011B758(D_0039C3E0, D_0035DF60, 0xF);
+    sceGsSyncPath(0, 0);
+    func_00126420(D_0035D6F8.f58 ? (void *)D_00471C30.giftag1 : (void *)D_00471C30.giftag0);
+    sceGsSyncPath(0, 0);
+}
 
-/* func_00116C10: NON-MATCHING (46.4%, copy form), best attempt in nonmatching/tu_00114ED0/func_00116C10.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_00116C10);
+/* an 8-byte display register of context k, copied as words */
+static inline void T114CopyReg(u32 *d, u32 *s)
+{
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        d[i] = s[i];
+    }
+}
+
+/* the movie player's buffer swap: shows buffer k one line lower and one line shorter (DISPFB1's
+   DBY + 1, DISPLAY1's DH - 1) */
+//@ func_00116C10 0x116c10
+void func_00116C10(int k)
+{
+    T114DispFb fb;
+    T114Display dp;
+
+    *(volatile int *)0x10000800 = 0;
+    func_001267A0(&D_00471C30, k);
+    T114CopyReg((u32 *)&fb, (u32 *)((T114DispEnv *)&D_00471C30.disp[0].dispfb + k));
+    fb.DBY = fb.DBY + 1;
+    T114CopyReg((u32 *)&dp, (u32 *)((T114DispEnv *)&D_00471C30.disp[0].display + k));
+    dp.DH = dp.DH - 1;
+    *(volatile u64 *)0x12000070 = *(u64 *)&fb;
+    *(volatile u64 *)0x12000080 = *(u64 *)&dp;
+}
 
 //@ func_00116CF0 0x116CF0
 void func_00116CF0(int a)

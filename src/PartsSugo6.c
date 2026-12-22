@@ -4,13 +4,8 @@
    into the build in batch 55. Notes: docs/notes/batch45.md, batch47.md, batch51.md, batch53.md,
    select_study.md, batch55.md.
 
-   66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
-   in nonmatching/PartsSugo6/): func_0029C020 (func_002970C0 matches since batch 279, func_00298390
-   since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87), func_002916A0 since Part C (78 of 87).
-   Batch 301 Part F (study 312's fix files): func_002933F0, func_00293B70, func_002952B0, func_0029B250,
-   func_0029C7A0 (84 of 87). Batch 311 Part H (study 322): func_0029A6F0, static (85 of 87).
-   Batch 313: func_00298590, static (86 of 87).
-   `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
+   All 87 functions are C (the last two, func_00298590 and func_0029C020, in batch 313).
+   `static`: func_0029BA10 (above its only caller func_0029C020). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
    func_0028CE50's, func_0028CD50's and (batch 83) func_0028CF00's int `c` follow their float
@@ -3579,8 +3574,131 @@ void func_0029C000(void) {
 }
 
 INCLUDE_RODATA("asm/nonmatchings/PartsSugo6", D_0038D300);
-/* func_0029C020: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_0029C020.c */
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029C020);
+/* a square of the board size s, int and u32 square (tu_0027C110.c's t27_cells / t27_cellsu) */
+static inline PsCell *ps_cells(int s, int sq) {
+    if (s == 1) {
+        return (PsCell *)(D_0038C9F0 + sq * 14);
+    }
+    return (PsCell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+static inline PsCell *ps_cellsu(int s, u32 sq) {
+    if (s == 1) {
+        return (PsCell *)(D_0038C9F0 + sq * 14);
+    }
+    return (PsCell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+/* the position of board square n; the first form computes the square's address twice, the second once */
+static inline void ps_sqpos(QVec *p, int n) {
+    p->x = 330.0f * ps_cells(D_005C127A.size, n)->x;
+    p->y = 0.0f;
+    p->z = 330.0f * ps_cellsu(D_005C127A.size, n)->z;
+    p->w = 1.0f;
+}
+static inline void ps_sqposi(QVec *p, int n) {
+    p->x = 330.0f * ps_cells(D_005C127A.size, n)->x;
+    p->y = 0.0f;
+    p->z = 330.0f * ps_cells(D_005C127A.size, n)->z;
+    p->w = 1.0f;
+}
+/* side piece k of player j: 1 = hidden (ps_hid with u32 indices), its square, its object */
+static inline int ps_hidu(u32 j, u32 k) {
+    if (k == 0) {
+        return SG_GAME->pl[j].f24.b4 != 0;
+    }
+    if (k == 1) {
+        return SG_GAME->pl[j].f24.b5 != 0;
+    }
+    return SG_GAME->pl[j].f24.b6 != 0;
+}
+static inline int ps_sideu(u32 j, u32 k) {
+    return SG_GAME->pl[j].f11[k];
+}
+static inline PsObjD *ps_objdu(u32 j, u32 k) {
+    return D_005C5C30.d[j][k];
+}
+/* one frame of the board camera: the view point and the look-at mark move 60 units a frame
+   towards their targets, then every player's piece and side pieces are put on their squares */
+//@ func_0029C020 0x29c020
+void func_0029C020(void) {
+    PsSub *s = &D_005C1290.s;
+    int j;
+    switch (D_005C1290.s.f507) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 0xE:
+    case 0xF:
+        break;
+    case 5: {
+        QVec q;
+        QVec u;
+        QVec p;
+        QVec t;
+        {
+            f32 *b = D_005C1290.s.at;    /* operand registers: b, a declared in this order */
+            f32 *a = D_005C1290.s.f240;
+            vu0SubVector(&t, a, b);
+        }
+        if (!(3600.0f < vu0Distance2(&t, (void *)0x700000C0))) {
+            f32 *a = s->f240;
+            vu0CopyVector(s->at, a);
+            vu0AddVector(s->eye, s->at, (f32 *)D_0038D300);
+        } else {
+            f32 *b = s->at;
+            f32 *a = s->f240;
+            vu0SubVector(&u, a, b);
+            vu0Normalize(&u, &u);
+            vu0ScaleVector(&u, &u, 60.0f);
+            vu0AddVector(s->at, s->at, &u);
+            vu0AddVector(s->eye, s->at, (f32 *)D_0038D300);
+        }
+        {
+            PsSub *w = &D_005C1290.s;
+            f32 *c;
+            ps_sqpos(&p, D_005C1290.s.f260);
+            c = w->f250;
+            vu0SubVector(&p, &p, c);
+            if (!(3600.0f < vu0Distance2(&p, (void *)0x700000C0))) {
+                ps_sqpos(&p, w->f260);
+                vu0CopyVector(w->f250, &p);
+            } else {
+                vu0Normalize(&p, &p);
+                vu0ScaleVector(&p, &p, 60.0f);
+                vu0AddVector(w->f250, w->f250, &p);
+            }
+            D_0039C4C0 = s;
+        }
+        for (j = 0; j < 4; j++) {
+            int k;
+            ps_sqposi(&q, SG_GAME->pl[j].fF);
+            func_0029BA10(j, &q.x);
+            vu0CopyVector(D_005C5C30.b[SG_GAME->pl[j].f22]->pos, &q);
+            for (k = 0; k < 3; k++) {
+                if (!ps_hidu(j, k)) {
+                    ps_sqposi(&q, ps_sideu(j, k));
+                    vu0CopyVector(ps_objdu(j, k)->pos, &q);
+                }
+            }
+        }
+        vu0CopyVector(D_005C5DB8.f->pos, s->f250);
+        func_002E8D30(1.0f);
+        func_001CF1F0();
+        break;
+    }
+    case 9:
+        if (D_005C1290.f7A == 0) {
+            s->f507 = 10;
+        }
+        break;
+    case 0xB:
+        if (D_005C1290.f7A == 0) {
+            s->f507 = 12;
+        }
+        break;
+    }
+}
 //@ func_0029C750 0x29C750
 void func_0029C750(void) {
     PsSub *s = &D_005C1290.s;
