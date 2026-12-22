@@ -76,7 +76,7 @@ How the lanes run (playbook §2):
   number of rounds or batches, write it here at the start.
 **This sitting (user, 2026-12-22): two rounds - items 301, 303, 312 and 314, a checkpoint,
 four more items, then the checkpoint and the full handoff; a third round is not started.**
-Next free batch numbers: **305** (real-build lane, odd numbers), **318** (harness lane).
+Next free batch numbers: **305** (real-build lane, odd numbers), **320** (harness lane).
 
 ---
 
@@ -217,6 +217,17 @@ Units of this item: tu_002691D0.
   `tools/check_parked.sh` on the unit and the idioms of the notes into the guide. A fix
   file of cmnparts or tu_001652F0 belongs to the running study.
 
+- [ ] Part H (apply; the main session launches it between two other parts): standing
+  line 3 on study 316's last fix files, two commits. First cmnparts in one group:
+  func_001B04F0 (its prototype in `src/cmnparts.c` becomes `int ... u32 *out ...` first),
+  func_001AF990 and func_001AFF60 (two prototype edits first; func_001AF990 static) -
+  the exact lines are in the fix files' headers and `docs/notes/batch316.md`, Parts E /
+  G; `staging/improved/cmnparts__func_001B0150.c` (96.8%) over its parked file. Then
+  alone: tu_001652F0 func_00166280 - the unit's row in `config/units.csv` gets the
+  `.rodata` range 0x376ED0-0x376EF0 (its jump table from C); the function stays global.
+  Then `tools/check_parked.sh` on both units and the idioms of `docs/notes/batch316.md`
+  Parts E-G into the guide.
+
 Notes → `docs/notes/batch303.md`.
 Commit: `tools/commit_batch.sh build 303 "<what>"` — a commit per part.
 
@@ -335,6 +346,48 @@ tu_001652F0 (the real-build lane stays out).
 
 Notes → `docs/notes/batch316.md`.
 Commit: `tools/commit_batch.sh study 316 "<what>" staging/fixes/<each fix file>
+staging/improved/<each file>` — a commit per part.
+
+### [ ] 318 | harness-only (study) | two fresh functions with a model, then parked functions with a lead (second round of the sitting)
+
+Needs: 316 ticked (one harness session at a time). Fresh parts (A, B) as the opening
+paragraph of item 312 says; parked parts (C-G) as the opening paragraph of item 314 says
+(three forms at most, the compiler's stages first, matched → `staging/fixes/`, better →
+`staging/improved/`). Units of this item: SceneTitle, tu_001FEBA0, tu_002EC250,
+tu_00147B30, MotionManager, tu_0019E2E0, tu_0027C110, tu_00300360, StateConfig (the
+real-build lane stays out).
+
+- [ ] Part A: func_002A1970 (SceneTitle, 0x1E30, fresh - the unit's last untried
+  function): it reads the same table of curve points as func_0029E680, func_0029F470,
+  func_0029ECB0 and func_002A11B0, matched in study 316 Parts A-D and in `src/` since
+  batch 303 Part G - their types, macro and inlines (`docs/notes/batch316.md`).
+- [ ] Part B: func_001FF360 (tu_001FEBA0, 0x2110, fresh): it has two max.s / min.s clamp
+  pairs - one asm statement between `VU0_NR` and `VU0_RE` each, as `psp_clamp`
+  (`src/PartsSugo6.c`) and `e2_clamp` (`src/tu_001E2F60.c`); the unit's own matched
+  functions (func_00201470 first) are the model for the rest.
+- [ ] Part C: the key-loop lead of study 316 Part F (a value gets a second name in a
+  later block, `ty = type; switch (ty)` - `docs/notes/batch316.md`, Part F) on the three
+  parked functions with the same key loop: func_002EC600 (tu_002EC250, 0x3A0, 88.8%), then func_0014DBB0
+  (tu_00147B30, 0x1C0, 81.2%) and func_00147B90 (tu_00147B30, 0x1A0, 45.1%), two runs
+  each.
+- [ ] Part D: func_00177CB0 (MotionManager, parked at 69.6% - the unit's last asm
+  function): the lead in its header (study 314 Part F: the pointer assigned in two
+  steps, loop variables shared by both passes; `docs/notes/batch314.md`, Part F).
+- [ ] Part E: func_001A0380 (tu_0019E2E0, parked at 62.2% - the unit's last asm
+  function): its header's untried lead; the unit's player struct has the members it
+  needs since batch 301 Part E (`docs/notes/batch301.md`, Part E). Below 60% after the
+  first form: write it again from the asm in func_001A0580's forms.
+- [ ] Part F: func_00288190 (tu_0027C110, parked at 99.6% - the unit's last asm
+  function): the forms that closed its siblings in batch 301 Parts C / D - the board
+  size read through the board block (`D_005BE140 + 0x313F`) into a local, `t27_cellpos`,
+  an int local before a `% 4` test, the enum index.
+- [ ] Part G: func_00309C20 (tu_00300360, 0x190, 99.0%, class regs), then func_001EB700
+  (StateConfig, 0x470, 98.6%, class regs): first rule out a wrong value - compare every
+  immediate, offset and symbol of the diff's rows, not only the registers (study 314
+  Part D: a "register" miss was a wrong `y + 8`); then `tools/regwhatif.py --passes`.
+
+Notes → `docs/notes/batch318.md`.
+Commit: `tools/commit_batch.sh study 318 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
