@@ -361,7 +361,7 @@ real-build lane stays out).
   function): it reads the same table of curve points as func_0029E680, func_0029F470,
   func_0029ECB0 and func_002A11B0, matched in study 316 Parts A-D and in `src/` since
   batch 303 Part G - their types, macro and inlines (`docs/notes/batch316.md`).
-- [ ] Part B: func_001FF360 (tu_001FEBA0, 0x2110, fresh): it has two max.s / min.s clamp
+- [x] Part B: func_001FF360 (tu_001FEBA0, 0x2110, fresh): it has two max.s / min.s clamp
   pairs - one asm statement between `VU0_NR` and `VU0_RE` each, as `psp_clamp`
   (`src/PartsSugo6.c`) and `e2_clamp` (`src/tu_001E2F60.c`); the unit's own matched
   functions (func_00201470 first) are the model for the rest.

@@ -45,3 +45,44 @@ unit SceneTitle: 66/66 MATCH, data OK; new data items: .sdata +1 (...)
 
 Nothing to decide. The real-build item that applies this file changes the `config/units.csv` row first;
 func_002A7670 keeps its parameter order (floats last: its call matches).
+
+## Part B
+
+### Summary
+
+func_001FF360 (tu_001FEBA0, 0x2110, never tried before): **MATCH**, fix file
+`staging/fixes/tu_001FEBA0__func_001FF360.c`. It draws the big number's animation, one arm per span of the
+200 frames that func_00201470 starts. Left in asm in the unit: func_00202100, func_00202CA0 and
+func_00203690.
+
+**Outside the function** (all in the fix file, no data range): `#include "vu0.h"`, the extern
+`s16 D_00369130[]`, the inlines `t1fe_scr` / `t1fe_pt` (MiniMap.c's `mn_scr` / `mn_xyz`) and `t1fe_clamp`
+(`psp_clamp`). The function is `static` (only caller func_00204790, C, same unit); `check_fixes.py` changes
+the prototype. It matches as a global too. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001FEBA0__func_001FF360.c
+MATCH        staging/fixes/tu_001FEBA0__func_001FF360.c  2116/2116  proto static (line 247)
+unit tu_001FEBA0: 13/13 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x1FF360 | 0x2110 | 6 (three of them sweeps) | the unit's macros and the two models; 62% -> 96.6% with the inner loops' statement order and the box size in locals, then the two orders below |
+
+### Idioms
+
+- `[regs]` a sprite loop's inner loop, all registers shifted, the preheader hoists `j * 2` (the s16 tables)
+  before `j * 0xA0` (the sprites) -> the sprite pointer is set after the lerps and before the alpha
+  (`g = ..; x = ..; y = ..; q = &b->spr[j][m]; c = ..;`): 72.4% with it before the lerps, 49.7% after `c`.
+- `[code]` `trunc.w.s` of a float constant and its whole `* 640 / 480 * 448 / 512` chain at run time -> the
+  constant is in a local (`h = 67.0f;`, then `(int)h`); as `(int)67.0f` MWCC folds it (42 instructions
+  fewer here).
+- `[order]` a loop preheader with the same hoisted constants in another order -> move the statements of
+  the loop body that use them (here `w` / `h` before the `rgbaq` store), not the declarations.
+- `[order]` the constants of two straight-line float values (`a = (int)(..)`, `ang = ..`) in another order ->
+  swap the two assignments.
+
+### For the next review
+
+Nothing to decide. The real-build item that applies this file needs no `config/units.csv` change.
