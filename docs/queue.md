@@ -136,6 +136,12 @@ line 3.
   study 304 Part D, similarity 0.53), func_002645E0 and func_00260E80 of the same unit
   (`docs/notes/batch304.md`, Part D).
 
+- [ ] Part E: func_0019E7D0 (tu_0019E2E0, 0x7F0, parked at 95.7%): one lead, three forms
+  at most - its header describes the miss that Part A closed in func_001A0B20: cast the
+  record index to an enum so the compiler computes the record's address again
+  (`docs/notes/batch297.md`, Part A). If it matches, one run of the same form on the
+  parked func_001A0580 (70.8%) only if its own diff shows that miss.
+
 Notes → `docs/notes/batch297.md`.
 Commit: `tools/commit_batch.sh build 297 "<what>"` — a commit per part.
 
