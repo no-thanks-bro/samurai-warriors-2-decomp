@@ -147,7 +147,7 @@ same unit, same callees); at most ten runs; read the diff at each step and the
 compiler's stages (`tools/regwhatif.py --keep`) for an order or preheader miss. Units of
 this item: tu_002691D0, tu_001D34B0, tu_0019E2E0.
 
-- [ ] Part A: func_0026F750 (tu_002691D0, 0xCD0; twin func_001AEAF0 in cmnparts.c).
+- [x] Part A: func_0026F750 (tu_002691D0, 0xCD0; twin func_001AEAF0 in cmnparts.c).
 - [ ] Part B: func_001D37B0 (tu_001D34B0, 0x1850; twin func_002561A0 in ItemModel.c).
 - [ ] Part C: func_0019F230 (tu_0019E2E0, 0x1150; twin func_0017C2F0).
 - [ ] Part D (apply; the main session launches it between two other parts, once study

@@ -122,6 +122,8 @@ typedef struct {
 /* the GS ALPHA register: A, B, C, D (2 bits each), FIX at bit 32 */
 #define T26A_ALPHA(a, b, c, d, fix) ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | \
     ((u64)(d) << 6) | ((u64)(fix) << 32))
+/* a texture coordinate: 12.4 fixed point, the texel centre */
+#define T26A_TO(t) ((t) << 4 | 8)
 #define T26A_GREY SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
 
 /* ---- data ---- */
@@ -132,6 +134,7 @@ extern u64 D_004E3070[];        /* .bss texture pack handles (cmnparts.c CpTex) 
 
 /* ---- other units' functions ---- */
 
+int func_001A7980(int v);                       /* tu_001A7980: the number of digits */
 void func_001A7AA0(int n, u64 *p);              /* tu_001A7980: the UV corners of a small digit */
 
 /* ---- this unit's functions ---- */
@@ -666,7 +669,192 @@ INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026D1D0);
 /* func_0026EBA0: NON-MATCHING (46.4% (register colouring, frame)), best attempt in nonmatching/tu_002691D0/func_0026EBA0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026EBA0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026F750);
+/* Draws player k's KO counter on the two-player screen each frame: the digits stand still or
+   roll to the next count (steps of 100 / 10 / 1); k = 1 sits 0xC0 lower. */
+//@ func_0026F750 0x26f750
+void func_0026F750(int k) {
+    T26ABuf *b;
+    T26ARec *r;
+    int j;
+    int a;
+    int c;
+    int n;
+    int dd;
+    int y;
+    int off;
+    int t;
+    int d;
+    int e;
+    int u;
+    int w;
+    int x;
+    f32 f;
+    T26AStrip *s;
+    T26AQuad *q;
+    r = &D_00583100.r[k];
+    b = D_005833E0[SPR(int, 0x150)];
+    off = 0;
+    if (D_004E2F70[0] & 2) {
+        off = (k == 0) ? 0 : 0xC0;
+    }
+    if (r->f26 < 4) {
+        func_0026D1D0(k);
+    } else {
+        func_0026A9A0(k);
+    }
+    /* the digits of the count shown now (a) and of the next step (c) */
+    n = func_001A7980(r->f18);
+    a = r->f18;
+    dd = r->f10 - a;
+    if (dd >= 100) {
+        c = a + 100;
+    } else if (dd >= 10) {
+        c = a + 10;
+    } else if (dd > 0) {
+        c = a + 1;
+    } else {
+        c = a;
+    }
+    for (j = 0; j < n; j++) {
+        y = off + 0x9D;
+        d = a % 10;
+        u = d % 5 * 40 + 200;
+        w = d / 5 * 48;
+        x = 468 - j * 13;
+        e = c % 10;
+        if (e == d || r->f24 == 0 || r->f26 < 4) {
+            /* a digit that stays: no flash, no roll */
+            q = &b->part[k].f3C0;
+            if (r->f26 < 4) {
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x20, 0x3F800000);
+            } else {
+                q->rgbaq = T26A_GREY;
+            }
+            s = &b->part[k].f410[4 - j];
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
+            /* the two halves in this order here only: the original's `or` has them swapped */
+            s->v[1].uv = (u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 40);
+            s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 48));
+            s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w + 48));
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(T26A_SY(y)));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y) + 0x18));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(T26A_SY(y) + 0x18));
+            if (r->f26 < 4) {
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x20, 0x3F800000);
+            }
+            q = &b->part[k].fAA0[4 - j];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            s = &b->part[k].f640[4 - j][0];
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &b->part[k].f640[4 - j][1];
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        } else {
+            /* a digit that changes: t = the step of its roll, two frames later per place */
+            t = 11 - r->f24 - j * 2;
+            /* 0-3: the flash */
+            if (t >= 0 && t < 4) {
+                q = &b->part[k].fAA0[4 - j];
+                q->uv0 = SCE_GS_SET_UV(T26A_TO(0x1E8), T26A_TO(t * 28 + 0x38));
+                q->uv1 = SCE_GS_SET_UV(T26A_TO(0x1FF), T26A_TO(t * 28 + 0x54));
+                q->xyz0 = T26A_XYZ(T26A_X(x - 0x12), T26A_Y8(T26A_SY(y - 0x10)));
+                q->xyz1 = T26A_XYZ(T26A_X(x + 0x1E), T26A_Y8(T26A_SY(y - 0x10) + 0x40));
+            } else {
+                q = &b->part[k].fAA0[4 - j];
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+            /* 3-9: the old digit splits in two halves that drift apart and fade out */
+            if (t >= 3 && t < 10) {
+                f = (f32)(t - 3) / 7.0f;
+                s = &b->part[k].f640[4 - j][0];
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * (1.0f - f)), 0x3F800000);
+                s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
+                s->v[1].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w));
+                s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 48));
+                s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w + 48));
+                s->v[0].xyz = T26A_XYZ(T26A_X(x + (int)(8.0f * f * f)), T26A_Y8(T26A_SY(y - (int)(12.0f * f * f))));
+                s->v[1].xyz = T26A_XYZ(T26A_X(x + (int)(8.0f * f * f) + 0x12), T26A_Y8(T26A_SY(y - (int)(12.0f * f * f))));
+                s->v[2].xyz = T26A_XYZ(T26A_X(x + (int)(8.0f * f * f)), T26A_Y8(T26A_SY(y - (int)(12.0f * f * f)) + 0x18));
+                s->v[3].xyz = T26A_XYZ(T26A_X(x + (int)(8.0f * f * f) + 0x12), T26A_Y8(T26A_SY(y - (int)(12.0f * f * f)) + 0x18));
+                s->v[3].xyz = s->v[2].xyz;
+                s = &b->part[k].f640[4 - j][1];
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * (1.0f - f)), 0x3F800000);
+                s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
+                s->v[1].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w));
+                s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 48));
+                s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w + 48));
+                s->v[0].xyz = T26A_XYZ(T26A_X(x - (int)(8.0f * f * f)), T26A_Y8(T26A_SY(y + (int)(12.0f * f * f))));
+                s->v[1].xyz = T26A_XYZ(T26A_X(x - (int)(8.0f * f * f) + 0x12), T26A_Y8(T26A_SY(y + (int)(12.0f * f * f))));
+                s->v[2].xyz = T26A_XYZ(T26A_X(x - (int)(8.0f * f * f)), T26A_Y8(T26A_SY(y + (int)(12.0f * f * f)) + 0x18));
+                s->v[3].xyz = T26A_XYZ(T26A_X(x - (int)(8.0f * f * f) + 0x12), T26A_Y8(T26A_SY(y + (int)(12.0f * f * f)) + 0x18));
+                s->v[0].xyz = s->v[1].xyz;
+                s = &b->part[k].f410[4 - j];
+                s->v[0].xyz = 0;
+                s->v[1].xyz = 0;
+                s->v[2].xyz = 0;
+                s->v[3].xyz = 0;
+            } else {
+                s = &b->part[k].f640[4 - j][0];
+                s->v[0].xyz = 0;
+                s->v[1].xyz = 0;
+                s->v[2].xyz = 0;
+                s->v[3].xyz = 0;
+                s = &b->part[k].f640[4 - j][1];
+                s->v[0].xyz = 0;
+                s->v[1].xyz = 0;
+                s->v[2].xyz = 0;
+                s->v[3].xyz = 0;
+            }
+            /* 8-11: the new digit fades in */
+            if (t >= 8 && t < 12) {
+                u = e % 5 * 40 + 200;
+                f = (f32)(t - 8) / 4.0f;
+                w = e / 5 * 48;
+                s = &b->part[k].f410[4 - j];
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * f), 0x3F800000);
+                s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
+                s->v[1].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w));
+                s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 48));
+                s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(w + 48));
+                s->v[0].xyz = T26A_XYZ(T26A_X(x - (int)(2.0f * f)), T26A_Y8(T26A_SY(y + (int)(2.0f * f))));
+                s->v[1].xyz = T26A_XYZ(T26A_X(x - (int)(2.0f * f) + 0x12), T26A_Y8(T26A_SY(y + (int)(2.0f * f))));
+                s->v[2].xyz = T26A_XYZ(T26A_X(x - (int)(2.0f * f)), T26A_Y8(T26A_SY(y + (int)(2.0f * f)) + 0x18));
+                s->v[3].xyz = T26A_XYZ(T26A_X(x - (int)(2.0f * f) + 0x12), T26A_Y8(T26A_SY(y + (int)(2.0f * f)) + 0x18));
+            }
+        }
+        a /= 10;
+        c /= 10;
+    }
+    if (r->f24 > 0) {
+        r->f24--;
+        if (r->f24 == 0) {
+            a = r->f18;
+            dd = r->f10 - a;
+            if (dd >= 100) {
+                r->f18 = a + 100;
+            } else if (dd >= 10) {
+                r->f18 = a + 10;
+            } else if (dd > 0) {
+                r->f18 = a + 1;
+            }
+            if (r->f18 < r->f10) {
+                r->f24 = 11;
+            }
+            if (a / 50 != r->f18 / 50) {
+                func_00277A00(k, r->f18);
+            }
+        }
+    }
+}
 
 //@ func_00270420 0x270420
 void func_00270420(int k) {

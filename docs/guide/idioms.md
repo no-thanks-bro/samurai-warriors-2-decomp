@@ -7803,3 +7803,18 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] The constant of `0.8f * e->f90` in the lower FPR, ours in the higher one*: an inline that
   takes both, `mul_k(e->f90, 0.8f)`. The same form with `v * (1.0f + k * n)`, n u32, loads v and k
   before a u8's unsigned conversion instead of after it (func_0015C640).
+- *[regs] / [code] A fade or roll block of GS words at 40%, the original with more quad spill slots
+  (`sq` of a value whose reload is folded away) and each float -> int conversion next to its first
+  use, ours converting them all at the top*: no int locals for the offsets - write
+  `(int)(12.0f * f * f)` out in every coordinate, both signs, and let the compiler share it
+  (func_0026F750, 40.3% -> 79.8% in one run).
+- *[flow] Two `blez n` guards in a row before a loop, the second with an invariant's first
+  instruction in its delay slot*: the invariant is assigned inside the loop body (`for (..) { y =
+  off + 0x9D; ..`), not before the loop (here it feeds a signed division, a `bgez` of its own; the
+  sibling without one has a single guard) (func_0026F750).
+- *[order] A block that starts with `t - 8`, its record pointer's address chain later*: the
+  values the block computes first (`u`, `f`, `w`), then the pointer `s = &..[4 - j]` as the last
+  statement before its stores (func_0026F750, 85.7% -> 98.3%).
+- *[regs] One `or` of a UV word with its halves swapped, the other words of the block normal*: that
+  one word with the high half first, `(u64)v << 16 | (u64)u` (func_0026F750, 99.9% -> MATCH; the
+  same on a neighbour word breaks the block's order).

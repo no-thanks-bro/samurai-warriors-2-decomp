@@ -84,6 +84,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `c.le.s lim, z; bc1t`, ours `c.lt.s z, lim; bc1f` → `if (!(lim <= z))`, not `z < lim` 7768-7769 "c.le.s lim, z; bc1t"
 - A test that only skips an else-if chain (`b END` of its own), ours one inverted branch → the arm stores the preset value again (`hit = 0;`) 7776-7779 "A test that only skips an else-if chain"
 - `b END; nop` after an inline's constant arm, ours fills the slot from the join → the inline's last returns as one nested ternary 7796-7798 "`b END; nop` after an arm of an f32 inline"
+- Two `blez n` guards before one loop → an invariant with a division in it assigned inside the loop body 7811-7814 "Two `blez n` guards in a row"
 
 ## [regs] same instructions, other registers
 
@@ -136,6 +137,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The two addresses of a VU0 distance block in swapped registers → both in block-local pointers, the second argument's declared first 7786-7790 "The two addresses of a VU0 distance block"
 - `K * field` with the constant in the lower FPR, ours in the higher → an inline with the constant as its argument 7803-7805 "The constant of `0.8f * e->f90` in the lower FPR"
 - `PI * (s16 field) / 180`: the constant and the converted value in swapped FPRs → the field in an s16 local first 7791-7793 "Pi times an s16 field over 180"
+- A fade / roll block of GS words with fewer quad spill slots than the original → the `(int)(k * f * f)` offsets written out in each coordinate, no int locals 7806-7810 "A fade or roll block of GS words"
+- One UV word's `or` with its halves swapped → that word high half first 7818-7820 "of a UV word with its halves swapped"
 
 ## [order] the same instructions in another order
 
@@ -186,6 +189,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop preheader with the hoisted constant 1 before the table address, ours after it → declare the table pointer inside the loop body 7758-7761 "A loop preheader with the hoisted constant 1"
 - Two conversions compared, `(int)(t - dt) != (int)t`, done in the other order whichever way it is written → two int locals set in order 7780-7782 "the original converts the difference first"
 - `lw a0, 0x288(o); bnez a0; addiu v1, o, 0x1E0` with later reads through v1 → read the tested field into a local before `Mov *mv = &o->m;` 7799-7802 "the block pointer formed in the delay slot of a test"
+- A block whose record pointer chain the original starts after the arithmetic → the pointer as the last statement before its stores 7815-7817 "A block that starts with `t - 8`"
 
 ## [code] instructions added or missing
 
