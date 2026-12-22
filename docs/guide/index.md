@@ -64,6 +64,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `jal dpmul; jal dptoul` on 0x40600000 / 0x3FF00000 / 0x3FE00000 shifted up by 32 → `u8 = 128.0 * (cond ? 1.0 : 0.5)`; symbol_addrs names dpmul 8134-8135 "A double product in a u8 colour"
 - `jal` to a vu0.h helper from inside a static inline that a large function expands many times → its asm as a statement macro in the inline (`VU0_MULMATRIXUNROLLED`) 8498-8500 "from inside a static inline that a large function expands many times"
 - A small static inline called here and inlined elsewhere → its result in a local of the outer function first (not in another inline's argument list) 8568-8569 "Ours calls a small static inline"
+- A call with no `a0` set although the callee takes the character → an empty prototype, called without the argument 8876-8877 "A call with no `a0` set although the callee takes the character"
 
 ## [flow] branches, blocks, returns differ
 
@@ -118,6 +119,11 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An entry check that ends `bgtz next; nop; b end; ld ra`, ours `blez end` → two checks as one `||` condition 8749-8750 "An entry check that ends `bgtz next; nop; b end; ld ra`, ours one `blez end`"
 - A block written out twice, the first folded into `%lo(sym)`, the second through base registers → an inline that takes the index, called with 0 and 1 8764-8766 "A block written out twice, copy 0 folded into `%lo(sym)`, copy 1 through base registers"
 - `beqz flag, go; nop; b epilogue+4` for `if (flag) return;` → `switch (flag) { case 0: break; default: return; }` 8767-8768 "`beqz flag, go; nop; b epilogue+4; ld ra` for `if (flag) return;`"
+- One select in a loop whose join keeps its padding nop, ours rebuilds the select without it → two assignments in one arm of that select 8800-8801 "One select in a loop whose join keeps its padding nop, ours rebuilds the select without it"
+- `beqz v0, L; nop; b J; li s4, 1; L: move s4, zero` with the joins not padded, ours a `sltu` or padded joins → a select of two enum constants 8820-8821 "`beqz v0, L; nop; b J; li s4, 1; L: move s4, zero` with the joins not padded, ours a `sltu` or padded joins"
+- `a == b && c == d` kept as a value (`xor; sltiu; beqz`), ours branches with 1 / 0 arms → the assignment into a local of an enum type 8822-8823 "`a == b && c == d` kept as a value (`xor; sltiu; beqz`), ours branches with 1 / 0 arms"
+- A member loaded only after the first half of an `||` (`bc1t; nop; lwc1`) and kept → the assignment inside the condition 8838-8839 "A member loaded only after the first half of an `||` (`bc1t; nop; lwc1`) and kept"
+- A padding nop in front of a label right after a loop's `return 0;` arm → the test on `b->next` before the step 8842-8843 "A padding nop in front of a label right after a loop's `return 0;` arm"
 
 ## [regs] same instructions, other registers
 
@@ -264,6 +270,17 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - f20-f23 in an order no declaration gives → the variable modified in place as a new local (one neighbour more) 8760-8761 "f20-f23 in an order no declaration gives"
 - A local used only in arithmetic takes a lower register than an inline's result → a conversion of it in a later statement, `(int)(x + (u32)w)` 8771-8772 "A local used only in arithmetic takes a lower register"
 - A chain of byte range tests with `slti at`, ours in a normal register → the upper end inclusive, `c <= 0x9F` 8785-8786 "A chain of byte range tests with `slti at`, ours `slti a3`, all loop registers shifted"
+- A rotation of s-registers that no declaration order moves, regwhatif: number a case's local after the inline locals → one variable reused by all cases, first set in an earlier case's `if` 8787-8789 "A rotation of s-registers that no declaration order moves, regwhatif: number a case's local after the inline locals"
+- Two s-registers for one array in a loop, the walking pointer and the compiler's own `&D[k]`, swapped → each access by pointer or by index as its register asks 8792-8794 "Two s-registers for one array in a loop, the walking pointer and the compiler's own `&D[k]`, swapped"
+- Two values swapped, a mode tested again in a sub-block, regwhatif: number the mode before the base → the mode through an inline whose parameter has another type 8824-8825 "Two values swapped, a mode tested again in a sub-block, regwhatif: number the mode before the base"
+- Long-lived floats in rotated f-registers and two nops too many before an `abs.s` compare → the `abs.s` inline `__volatile__` 8828-8829 "Long-lived floats in rotated f-registers and two nops too many before an `abs.s` compare"
+- Three pointers of a loop in rotated registers, their `addiu`s in the right order → declarations permuted apart from the assignments 8832-8833 "Three pointers of a loop in rotated registers, their `addiu`s in the right order"
+- Packet tags built by an inline, tag word and packet pointer swapped → the tag id ORed inside the helper 8840-8841 "Packet tags built by an inline, tag word and packet pointer swapped"
+- Every register one step down in the entry and the first loop → the short locals declared before the pointers 8852-8853 "Every register one step down in the entry and the first loop"
+- A flag `li 1; bc1f; li 0`, then `sltu; xori; beqz`, swapped with the index of its compare → `b = x >= C; b = !b;`, the index in its own statement 8858-8859 "A flag `li 1; bc1f; li 0`, then `sltu; xori; beqz`, swapped with the index of its compare"
+- A loop counter above the compiler-made pointer of `o->w[i]`, call results kept across calls → the calls nested in the argument list 8870-8871 "A loop counter above the compiler-made pointer of `o->w[i]`, call results kept across calls"
+- All registers of a function with two loops rotated by one, one value of ours is two in the original → a second counter for the second loop 8881-8882 "All registers of a function with two loops rotated by one, one value of ours is two in the original"
+- Two load temporaries of one block in v0 / v1 the other way round, every named local propagated away → a variable with two definitions, a dead test and `opt_dead_assignments off` 8883-8885 "Two load temporaries of one block in v0 / v1 the other way round, every named local propagated away"
 
 ## [order] the same instructions in another order
 
@@ -395,6 +412,23 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two strength-reduced pointers stepped in the other order → a counter of its own for the second array, `g++; k++;` 8775-8776 "Two strength-reduced pointers stepped in the other order, all registers right"
 - A load through a record pointer moved above a store into another global → the pointer read back through its address, `o = *(T **)&t;` 8779-8780 "A load through a record pointer moved above a store into another global"
 - `addiu` of an int argument after the `mov.s` of the floats, ours before → the int parameter behind the floats in the prototype 8781-8782 "`addiu t1, 1` after the `mov.s f13, f12` of a call, ours before it"
+- A run of member copies whose loads come out as 12E, 12C / 13C, 138 → stores in pairs, the higher member first 8790-8791 "A run of member copies whose loads come out as 12E, 12C / 13C, 138"
+- A constant's `sw` and `mtc1` swapped at the end of a long store run with gp-relative `sw zero` between the `lui; sw` pairs → the gp-relative stores as one group behind the constants 8795-8797 "A constant's `sw` and `mtc1` swapped at the end of a long store run with gp-relative `sw zero` between the `lui; sw` pairs"
+- A loop preheader sets counter, offset, address A, constant, address B; ours the addresses first → the address from an inline that changes its own parameter 8804-8807 "A loop preheader sets counter, offset, address A, constant, address B; ours the addresses first"
+- A global byte loaded before a scratchpad load, ours sinks it to its use → the byte as a member of the big record 8808-8809 "A global byte loaded before a scratchpad load, ours sinks it to its use"
+- A run of `lui; sw` colour stores that comes out as `lui; lui; sw; sw`, ours `lui; sw; lui; sw` → one instruction more at the block's top: an argument variable set before the stores and again later 8812-8814 "A run of `lui; sw` colour stores that comes out as `lui; lui; sw; sw`, ours `lui; sw; lui; sw`"
+- A block behind a clamp `if (t > MAX) t = MAX;` one step off → `t = t > MAX ? MAX : t;` 8815-8815 "A block behind a clamp `if (t > MAX) t = MAX;` one step off"
+- Divisions of h : m : s in the order minutes, hours, seconds, ours hours first → divide in place 8816-8817 "Divisions of h : m : s in the order minutes, hours, seconds, ours hours first"
+- `lui at; ori at; addu v0, a0, at` for a returned element address, the stores to it with `lui` + offset each → the returned address with a `(u32)` index 8826-8827 "`lui at; ori at; addu v0, a0, at` for a returned element address, the stores to it with `lui` + offset each"
+- `mtc1 zero` of a compare `h == 0.0f` above the loads and the root in ours → the root's argument in a local of its own 8836-8837 "`mtc1 zero` of a compare `h == 0.0f` above the loads and the root in ours"
+- `subu v0, v0, a0; jal f; daddu a1, v0`, ours `subu a1` in the delay slot → the function returns the value 8844-8845 "`subu v0, v0, a0; jal f; daddu a1, v0`, ours `subu a1` in the delay slot"
+- The `lui; ori` of a division's magic constant a slot early or late → the flag set before the quotient 8846-8847 "The `lui; ori` of a division's magic constant a slot early or late"
+- `b->flags |= bit; GLOBAL = b;` with the global's store scheduled above the `or` → the pointer read back from memory 8848-8849 "`b->flags |= bit; GLOBAL = b;` with the global's store scheduled above the `or`"
+- A call's `addiu a1, s1, K` two places after `addiu a0, s0, K2`, the original a1 first → the address added as an int 8850-8851 "A call's `addiu a1, s1, K` two places after `addiu a0, s0, K2`, the original a1 first"
+- Four stores of one value in one arm, the original loads the next call's pointer after them → the value in an int local and the pointer read after the stores 8856-8857 "Four stores of one value in one arm, the original loads the next call's pointer after them"
+- A store into a `.bss` object that sinks below stores through unknown pointers → `extern const` and the store through a cast 8862-8863 "A store into a `.bss` object that sinks below stores through unknown pointers"
+- A table read's index scaled before a loop's start values, the original after them → the loop's pointer assigned before the table read 8864-8865 "A table read's index scaled before a loop's start values, the original after them"
+- Template vector copies that match only with a later load hoisted above them → a constant argument in a local declared first 8868-8869 "Template vector copies that match only with a later load hoisted above them"
 
 ## [code] instructions added or missing
 
@@ -626,3 +660,16 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One `daddu a0, s0` too many before each branch's first call → a second local `T *c = p;`, the first call with p, the later ones with c 8762-8763 "One `daddu a0, s0` too many before each branch's first call"
 - A spilled parameter stored in the loop's pre-header, the original in the prologue → the parameter in the callee's type (u32) 8777-8778 "A spilled parameter stored in the loop's pre-header, the original in the prologue"
 - A counter sign-extended before every use and a frame 16 bytes larger → the counter is the member of a one-member struct local 8783-8784 "A counter sign-extended before every use, the frame 16 bytes larger"
+- `dsll32; dsra32 16` of a value read earlier and kept over a join, ours uses the register as it is → the earlier reads through an inline with a parameter of another type 8798-8799 "`dsll32; dsra32 16` of a value read earlier and kept over a join, ours uses the register as it is"
+- A chain `addiu v0, a0, 0x20; addiu v1, v0, 0x10` with all stores still off a0 → one pointer local per packet part 8802-8803 "A chain `addiu v0, a0, 0x20; addiu v1, v0, 0x10` with all stores still off a0"
+- An expression computed twice, ours keeps it in a register over a call → the second one through an inline with one `const` parameter 8810-8811 "An expression computed twice, ours keeps it in a register over a call"
+- `srl 16; andi 1` for a coin, ours with an `andi 0xFFFF` between → the random inline without the mask 8818-8819 "`srl 16; andi 1` for a coin, ours with an `andi 0xFFFF` between"
+- An unrolled constant loop in which every copy computes its own index with a `mult` → the loop unrolled in the source, an enum counter, a u32 inline parameter 8830-8831 "An unrolled constant loop in which every copy computes its own index with a `mult`"
+- A table load and a float computation done before a store, ours substitutes them past it → the final value in a `const` local 8834-8835 "A table load and a float computation done before a store, ours substitutes them past it"
+- `daddu v1, zero, zero; sll a2, v1, 2; addu` for the start of a reduced pointer → the chained `i = sum = 0;` 8854-8855 "`daddu v1, zero, zero; sll a2, v1, 2; addu` for the start of a reduced pointer"
+- A local array's element read as `addiu v1, a0, 0x70; lw v1, 0(v1)`, ours folds the offset → the address as an integer 8860-8861 "A local array's element read as `addiu v1, a0, 0x70; lw v1, 0(v1)`, ours folds the offset"
+- `addiu -N; sltiu at, M; beqz` for a range of ids → a chain of `==` tests 8866-8867 "`addiu -N; sltiu at, M; beqz` for a range of ids"
+- An unrolled struct copy `a[m] = a[m - 1]` that steps one pointer per copy, the original one or two → each element through an address inline 8872-8873 "An unrolled struct copy `a[m] = a[m - 1]` that steps one pointer per copy, the original one or two"
+- Hundreds of `lui / lbu / lui / sb`, bit fields one at a time and small copy loops between two globals → one struct assignment between two extern objects 8874-8875 "Hundreds of `lui / lbu / lui / sb`, bit fields one at a time and small copy loops between two globals"
+- `slti at, v0, 6; bnez at`, ours `slti v0, v0, 6; bnez v0` → `x > 5` for `x >= 6` 8878-8878 "`slti at, v0, 6; bnez at`, ours `slti v0, v0, 6; bnez v0`"
+- A float constant's bits through `dsll32; dsra32` before the loop that stores them → a float local stored as `*(u32 *)&s` 8879-8880 "A float constant's bits through `dsll32; dsra32` before the loop that stores them"

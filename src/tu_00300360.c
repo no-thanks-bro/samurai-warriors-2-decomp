@@ -547,7 +547,7 @@ void func_0024F8B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there: an in
 void func_0024F9B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there) */
 void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */
 void func_00301510(T305Phys *c, f32 dt);    /* this unit (front) */
-int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit (asm, parked) */
+int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit */
 static void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) */
 void func_003006E0(void *a, void *b, QVec *q);     /* this unit (front) */
 int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190780.c: the cell has a bit of mask */

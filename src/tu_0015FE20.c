@@ -20,7 +20,7 @@
 /* ---- externs ---- */
 
 
-/* tu_001A1EB0.c (asm, parked) */
+/* tu_001A1EB0.c */
 void func_001A72A0(void);
 void func_001A50E0(void);
 /* tu_00245B50.c */

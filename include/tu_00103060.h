@@ -59,7 +59,7 @@ void func_00103630(int k, int i, int t, int v); /* vibration: pad k, motor i, st
 void func_001036C0(int k, int off);             /* vibration on (0) / off */
 int func_00103810(int on);                      /* soft reset enable; returns the old value (saved
                                                    and restored: SceneChapterTitle.c, saveload.c) */
-void func_001038F0(void);                       /* the frame update (asm, parked) */
+void func_001038F0(void);                       /* the frame update */
 void func_00103FE0(void);                       /* close all pads */
 void func_00104050(void);                       /* open the allowed pads */
 int func_001040E0(void);                        /* the multitap is connected */

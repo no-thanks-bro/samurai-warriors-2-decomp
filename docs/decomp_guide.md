@@ -257,11 +257,11 @@ still under 70% after 3 runs has a wrong structure, not a wrong spelling).
 
 **Open mismatch classes** (no fix known: park without more runs; a new idea goes to a study).
 Details in `idioms.md` (`index.md` names the lines; the long list is `procedure.md` section 8):
-the value the colour rule wants first feeds the block's own branch; a preset 0 / 1 flag; a
+the value the colour rule wants first feeds the block's own branch; a preset 0 / 1 flag (fixes since batch 313: enum constants as the arms, or `b = !b;`, `index.md`); a
 constant assignment in a switch block; a loop counter that the original keeps in the higher
-register against our pointer IV with no block-local arm pointers to declare first; a pinned load
+register against our pointer IV with no block-local arm pointers to declare first (one fix: the calls nested in the argument list, func_00168AD0); a pinned load
 the original keeps after a `beq; nop` while ours fills the delay slot; a duplicated expression the
-original does not CSE (first try the variable reassigned for the second use, `t = t * t;`, in a clamp in both arms of an if / else; for a table element's address an unsigned index in one of the two reads); an
+original does not CSE (first try an inline with one `const` parameter, then the variable reassigned for the second use, `t = t * t;`, in a clamp in both arms of an if / else; for a table element's address an unsigned index in one of the two reads); an
 unconditional `b` whose delay slot the original fills from the target (first try a label two paths
 share, then an `if (0)` block in that loop, then the `if` moved into the inline whose `return` the branch is); a scissor word whose terms the original computes in the other order.
 

@@ -20,7 +20,7 @@ int func_0024FA50(void);                /* take a timer slot */
 void func_002504A0(Obj70 *o);
 void func_002504C0(Obj70 *o);
 void func_002504F0(Obj70 *o);
-void func_00250690(void);               /* update every task (asm, parked) */
+void func_00250690(void);               /* update every task */
 void func_00250850(void);
 void func_002508E0(void);
 void func_00250970(Obj70 *o, QVec *pos, Chara *c, int n);   /* apply a hit */

@@ -222,7 +222,7 @@ f32 func_0018C890(T1F6XZ *a, T1F6XZ *b);    /* tu_0018C480.c (V2 *, a local type
 /* this unit (C in src/tu_001F6F20.c) */
 static int func_001F90B0(u8 x);
 /* this unit, defined further down */
-static int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb);     /* asm (parked) */
+static int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb);
 int func_001F75A0(T1F6U *a, T1F6U *b);
 static int func_001F9190(u8 type, int f);
 void func_001F9580(T1F6E *e, int b, f32 *out);

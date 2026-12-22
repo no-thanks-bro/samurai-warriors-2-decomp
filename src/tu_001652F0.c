@@ -211,7 +211,7 @@ void func_001B4A30(Eff *p);                     /* Bullet.c */
 void func_001FA780(void *p);                    /* the ground test (MotionManager.c) */
 int func_00165450(T165Ch *o, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
 void func_0016B830(Chara *o);                   /* tu_0016B6D0.c: the musou gauge's frame */
-void func_002DD150(Chara *o, f32 f);            /* tu_002DC670 (asm) */
+void func_002DD150(Chara *o, f32 f);            /* tu_002DC670.c */
 void func_001D5310(Chara *o);                   /* tu_001D5280 */
 int func_001FCDA0(Chara *c);                    /* StgTexture.c */
 int func_0016B680(Chara *o, f32 f);             /* tu_0016B1C0.c: musou gauge + f */

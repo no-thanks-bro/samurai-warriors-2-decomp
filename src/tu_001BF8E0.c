@@ -332,7 +332,7 @@ void func_00181CD0(void);
 void func_0031F930(T1BFE *e, QVec *pos, f32 dir);       /* tu_0031EF00.c */
 void func_0020FB70(T1BFE *e, T1BFXZ *p);                /* tu_0020A1F0.c (T20AE *, T20AXZ *) */
 void func_00165A90(Chara *c);                           /* tu_001652F0 */
-void func_001DBC10(Unit88 *u);                          /* tu_001DB650.h (asm) */
+void func_001DBC10(Unit88 *u);                          /* tu_001DB650.c */
 
 /* ---- this unit ---- */
 

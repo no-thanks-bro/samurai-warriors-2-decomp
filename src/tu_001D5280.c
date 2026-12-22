@@ -67,7 +67,7 @@ extern int D_004FC4E0[];        /* .bss: a unit index per player, 0x184 = none (
 
 void func_00165A90(Chara *o);                       /* tu_001652F0 */
 Unit88 *func_001F4F70(Unit88 *u);                   /* tu_001F2180 (its T1F2U) */
-void func_001DBC10(Unit88 *u);                      /* tu_001DB650 (asm) */
+void func_001DBC10(Unit88 *u);                      /* tu_001DB650.c */
 void func_001F9D80(u8 *c, u8 side, u8 n);           /* tu_001F6F20 */
 void func_001F9E20(u8 *c, u8 side, u8 n);           /* tu_001F6F20 */
 

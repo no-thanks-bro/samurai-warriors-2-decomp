@@ -85,7 +85,7 @@ void func_00147B90(void *file, MdlObj20 *m);        /* set up from a loaded file
 
 /* batch 251 (tu_0014FF00.c promoted; the definitions' types, the callers' local copies dropped):
  * the module's GS / VU1 packet functions and the character helpers of the row's second half.
- * Not here: func_00150080 (asm, parked) / func_00150330 take the unit's camera view T14FCam *,
+ * Not here: func_00150080 / func_00150330 take the unit's camera view T14FCam *,
  * the callers keep their `void *cam` copies. */
 void func_00150010(void *c);                        /* ambient colour (ItemModel.c) */
 void func_001501D0(void);                           /* (MotionManager.c, tu_0025CDA0.c) */

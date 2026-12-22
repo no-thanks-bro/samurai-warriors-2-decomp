@@ -21,7 +21,7 @@ char *func_0019D410(char *buf, int i);          /* the stage's name (by the game
 char *func_0019D4B0(char *buf, int i);          /* the stage's place, "(%s)" */
 u8 func_0019D550(int i, int k);                 /* an officer's best stat bonus of kind k */
 s16 func_0019D650(int c, int k);                /* a character's stat bonus of kind k */
-int func_0019D730(int pl, int amt);             /* add a pick-up's money / points (parked):
+int func_0019D730(int pl, int amt);             /* add a pick-up's money / points:
                                                    returns the new total */
 void func_0019DA50(int a, int b);               /* asm */
 

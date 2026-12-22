@@ -3713,7 +3713,7 @@ extern u8 D_004E2FD9[];         /* the battle's result: 0, 1, 2 (tu_00289F90.c) 
 extern char *const D_003893CC;  /* .rodata string pointer words: two help lines */
 extern char *const D_003892EC;
 int func_003271E0(void);        /* tu_00327170.c */
-void func_00150080(void *cam);  /* tu_0014FF00 (asm) */
+void func_00150080(void *cam);  /* tu_0014FF00.c */
 void func_002E8EB0(void);       /* ModelSugo6.c */
 /* PsSub with the board-UI bytes past its end as members (the PS_SUBT cast on each access keeps
    their addresses in registers) */

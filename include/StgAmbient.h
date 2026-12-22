@@ -11,7 +11,7 @@ extern f32 D_0039C0E8;          /* .sdata the 4th value of func_00221330 (ModelM
 
 void func_0021F700(void);       /* load the stage's ambience files (StateBattle.c) */
 void func_0021F920(void);       /* free them (StateBattle.c) */
-void func_0021F9B0(void);       /* asm (parked); StateBattle.c */
+void func_0021F9B0(void);       /* StateBattle.c */
 void func_0021FE00(void);       /* the per-frame update (StateBattle.c); C since batch 93 */
 u8 *func_002211D0(int a, int b);    /* the colour bytes of a slot (RelayCamera.c) */
 /* (batch 115, from tu_00300360.c) the ambience slots 0..9: on / restart / off, and their "on"

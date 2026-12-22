@@ -79,6 +79,11 @@ promote it alone, see its header.
 
 ## Part B
 
+**Summary.** Everything the studies had ready went in, in thirteen commits: 50 fix-file functions in seven groups plus func_00315430 alone, and
+the five last asm rows as units of their own (8 functions). All 4974 game functions (2,215,120 bytes) are matching C now, 243 C units, sha1 OK; no
+`INCLUDE_ASM` line is left in `src/`, no parked file in `nonmatching/`, nothing waits in `staging/`.
+
+
 | group | functions | from | edits outside the functions |
 | --- | --- | --- | --- |
 | 1 | func_001F1960 (MovieTelop; the unit is all C) | study 334 Part J | head comment |
@@ -95,7 +100,7 @@ func_001FBB50, func_001FBE10, func_001FE170 (StgTexture).
 | group | functions | from | edits outside the functions |
 | --- | --- | --- | --- |
 | 2 | func_00191570, func_001957B0 (Stage, static; the unit is all C) | study 330 Part H | the unit's fabsf_ee is `__volatile__`, no second inline; head comment |
-| 2 | func_001E3290, func_001E3580, func_001E4150, func_001E4370, func_001E5D60, func_001E9A80 (tu_001E2F60; the unit is all C) | study 324 Parts G, H (and later) | head comment |
+| 2 | func_001E3290, func_001E3580, func_001E4150, func_001E4370, func_001E5D60, func_001E9A80 (tu_001E2F60; the unit is all C) | study 324 Parts G, H | head comment |
 
 Made static with group 2: func_001E3290, func_001E39D0, func_001E4150, func_001E4370, func_001E44D0, func_001E7040, func_001E73A0 (tu_001E2F60).
 
@@ -126,7 +131,7 @@ func_002C3AD0 and func_001B2820 must stay global (static breaks a caller).
 | --- | --- | --- | --- |
 | 5 | func_002B9B40 (ObjAction, static; the unit is all C) | study 326 Part I | head comment |
 | 5 | func_002B5960 (SceneStageSel, static; the unit is all C) | study 332 Part J | head comment |
-| 5 | func_0022BEA0 (StatePostBattle, static; the unit is all C), func_00168AD0 (tu_00167600; the unit is all C) | studies of lane 324 / 326 (see their notes) | head comments |
+| 5 | func_0022BEA0 (StatePostBattle, static; the unit is all C), func_00168AD0 (tu_00167600; the unit is all C) | study 324 Part I | head comments |
 | 5 | func_001C6870, func_001CB770 (effect, static) | study 330 | stale comments |
 | 5 | func_00114840 (tu_001145F0; the unit is all C) | study 330 | none |
 | 5 | func_00150080 (tu_0014FF00; the unit is all C) | study 334 Part M | D_0047C0D0 is `extern const QVec` |
@@ -135,7 +140,7 @@ func_002C3AD0 and func_001B2820 must stay global (static breaks a caller).
 | --- | --- | --- | --- |
 | 6 | func_0014F880 (tu_00147B30; the unit is all C) | study 330 Part J | the new inline t147_ref in t147_head (the header's `sed`) |
 | 6 | func_00247FA0 (tu_00245B90, static), func_0024DB00 (tu_0024DAA0); both units are all C | study 330 Parts I, J | head comment |
-| 6 | func_001ADFD0 (tu_001AD1A0, static; the unit is all C) | its study's notes | head comment |
+| 6 | func_001ADFD0 (tu_001AD1A0, static; the unit is all C) | study 328 Part G | head comment |
 | 6 | func_001F4A20 (tu_001F2180), func_00343290 (tu_00342260); both units are all C | study 334 Parts L, M | head comment |
 | 6 | func_0028ADB0 (tu_00289F90), func_002DD150 (tu_002DC670); both units are all C | study 326 Part J | none |
 
@@ -161,3 +166,17 @@ row `tu_0024A750,c,0x24A750-0x24BF70,,,`, no data from C.
 
 **Whole unit tu_0033A640** (study 328 Part H; alone in its commit): func_0033A640 (0x480, global); row `tu_0033A640,c,0x33A640-0x33AAC0,,,`, no data
 from C. It is the last function: no `INCLUDE_ASM` line of a game function is left in `src/`.
+
+**Guide.** 47 idioms of studies 324 (G-I), 326 (G-J), 328 (F-H), 330 (G-J), 332 (I, J), 334 (K-M) and 336 (A, C-E) in `docs/guide/idioms.md` / `index.md`;
+three open classes of guide section 8 have a fix named now; `docs/parked_triage.md` rebuilt (empty). Stale "(asm, parked)" marks removed from
+17 files of `src/` and `include/`.
+
+**Timing.** The full check: 144 s with the studies running, about 80 s once they had ended.
+
+**For the next review.**
+- `func_002391A0` (tu_00236970) matches with a dead test and `#pragma opt_dead_assignments off`: right bytes, doubtful source (study 336 Part E).
+- About a hundred comments in `src/` / `include/` still say "asm" of functions that are C now (`grep -nE '\(asm\)|, asm|still asm'`); some are right (libgcc
+  and SDK functions, asm data), so they need a look each. `tools/tidy_comments.py` knows only the form on a declaration.
+- `func_00104640` has a local prototype in cmnparts.c and tu_00143B80.c (`void *`; its unit has `T104Up *`): a candidate for tu_00104290.h.
+- Study 336 names one packet inline under three names (`pk_w2` in effect.c, `t34a_w2`, `t217_w2`).
+- Parts C-Z of item 313 have nothing to do.

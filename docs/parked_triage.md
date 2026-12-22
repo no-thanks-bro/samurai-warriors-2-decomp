@@ -7,68 +7,9 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 
 | class | functions | bytes |
 |---|---:|---:|
-| 3 flow | 14 | 13856 |
-| 4 regs | 7 | 4736 |
-| 4 order | 17 | 10352 |
-| 4 code | 17 | 13024 |
-| total | 55 | 41968 |
+| total | 0 | 0 |
 
-Rows marked WAITS: 16 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 0 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
-| tu_001DB650 | func_001DBC10 | 0x430 | 97.4% | flow | jump 8 / ours 9 |
-| tu_002C2160 | func_002C7B50 | 0x370 | 97.3% | flow | WAITS: a matching fix staging/fixes/tu_002C2160__func_002C7B50.c (tools/check_fixes.py --apply) - blocks 26 / ours 27 |
-| tu_00102A50 | func_00102BA0 | 0x160 | 94.3% | flow | blocks 32 / ours 31 |
-| tu_002C2160 | func_002C4DA0 | 0x330 | 85.1% | flow | WAITS: a matching fix staging/fixes/tu_002C2160__func_002C4DA0.c (tools/check_fixes.py --apply) - blocks 34 / ours 30 |
-| tu_00167600 | func_00168AD0 | 0x7e0 | 84.8% | flow | cond 52 / ours 53, blocks 96 / ours 97 |
-| saveload | func_003205E0 | 0x540 | 84.7% | flow | blocks 53 / ours 54 |
-| tu_0030BFF0 | func_00315430 | 0x6c0 | 80.9% | flow | WAITS: a matching fix staging/fixes/tu_0030BFF0__func_00315430.c (tools/check_fixes.py --apply) - jump 7 / ours 6, blocks 41 / ours 39 |
-| tu_001E2F60 | func_001E4370 | 0x160 | 79.8% | flow | WAITS: a matching fix staging/fixes/tu_001E2F60__func_001E4370.c (tools/check_fixes.py --apply) - blocks 14 / ours 13 |
-| tu_0025CDA0 | func_0025FFA0 | 0x2b0 | 71.8% | flow | WAITS: a matching fix staging/fixes/tu_0025CDA0__func_0025FFA0.c (tools/check_fixes.py --apply) - jump 6 / ours 5, blocks 27 / ours 25 |
-| tu_0033A640 | func_0033A640 (staging) | 0x480 | 69.0% | flow | blocks 48 / ours 47 |
-| tu_001F2180 | func_001F4A20 | 0x260 | 67.1% | flow | blocks 37 / ours 36 |
-| StatePostBattle | func_0022BEA0 | 0x540 | 46.7% | flow | blocks 57 / ours 56 |
-| tu_0024A750 | func_0024A750 (staging) | 0x390 | 44.3% | flow | cond 46 / ours 45, jump 16 / ours 15, blocks 75 / ours 72 |
-| tu_00210B60 | func_00210E40 | 0x250 | 10.2% | flow | blocks 15 / ours 14 |
-| ObjAction | func_002B9B40 | 0x2a0 | 98.8% | regs | same instructions and registers, other stack slots at 2 place(s), first +0x40: sw   $a0, 0xB0($sp) / ours sw   $a0, 0xBC($sp) |
-| tu_00236970 | func_002391A0 | 0x2c0 | 97.1% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x258: lw   $v0, 0xC($s2) / ours lw   $v1, 0xC($s2) |
-| tu_001E2F60 | func_001E3290 | 0x2f0 | 94.7% | regs | WAITS: a matching fix staging/fixes/tu_001E2F60__func_001E3290.c (tools/check_fixes.py --apply) - same instructions, other registers (too... |
-| tu_002DC670 | func_002DD150 | 0x200 | 94.5% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0xe0: dsll32      $a0, $a0, 16 / ours dsll32      $t0, $a0, 16 |
-| StgTexture | func_001FCB90 | 0x100 | 92.2% | regs | WAITS: a matching fix staging/fixes/StgTexture__func_001FCB90.c (tools/check_fixes.py --apply) - same instructions, other registers (tool... |
-| tu_00147B30 | func_0014F880 | 0x360 | 82.2% | regs | same instructions, other registers (tools/regwhatif.py) at 38 place(s), first +0x54: addu $v1, $a0, $v0 / ours addu $v0, $a0, $v0 |
-| MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | WAITS: a matching fix staging/fixes/MovieTelop__func_001F1960.c (tools/check_fixes.py --apply) - same instructions, other registers (tool... |
-| StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
-| tu_0020A1F0 | func_0020F690 | 0x230 | 97.1% | order | same instructions, other order: first at +0xc (lw / ours mtc1) |
-| tu_001D5740 | func_001D5740 | 0x290 | 95.7% | order | same instructions, other order: first at +0x1b8 (or / ours sw) |
-| tu_00289F90 | func_0028ADB0 | 0xc0 | 93.8% | order | same instructions, other order: first at +0x50 (daddu / ours addiu) |
-| tu_00245B90 | func_00247FA0 | 0x200 | 93.0% | order | same instructions, other order: first at +0x128 (lbu / ours addiu) |
-| tu_0014FF00 | func_00150080 | 0x150 | 91.5% | order | same instructions, other order: first at +0x70 (lw / ours mul.s) |
-| Stage | func_001941E0 | 0x110 | 91.0% | order | WAITS: a matching fix staging/fixes/Stage__func_001941E0.c (tools/check_fixes.py --apply) - same instructions, other order: first at +0xc... |
-| tu_001B5390 | func_001BF3A0 | 0x1c0 | 91.0% | order | WAITS: a matching fix staging/fixes/tu_001B5390__func_001BF3A0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
-| tu_001E2F60 | func_001E5D60 | 0x2b0 | 89.5% | order | same instructions, other order: first at +0x1d4 (addu / ours sll) |
-| tu_0023BAE0 | func_0023C070 | 0x7f0 | 89.4% | order | WAITS: a matching fix staging/fixes/tu_0023BAE0__func_0023C070.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
-| tu_00103060 | func_001038F0 | 0x4e0 | 87.8% | order | WAITS: a matching fix staging/fixes/tu_00103060__func_001038F0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
-| tu_001E2F60 | func_001E3580 | 0x270 | 84.4% | order | same instructions, other order: first at +0x24 (lui / ours lw) |
-| tu_0020A1F0 | func_0020B750 | 0x150 | 78.3% | order | same instructions, other order: first at +0xe0 (lbu / ours lw) |
-| Stage | func_00191570 | 0x50 | 70.6% | order | same instructions, other order: first at +0x4 (lui / ours sll) |
-| tu_00342260 | func_00343290 | 0x160 | 65.1% | order | same instructions, other order: first at +0x14 (sll / ours srl) |
-| SceneStageSel | func_002B5960 | 0x1d0 | 63.8% | order | same instructions, other order: first at +0xc (lui / ours sll) |
-| effect | func_001CB770 | 0x1c0 | 61.8% | order | same instructions, other order: first at +0x14 (sq / ours addiu) |
-| tu_0021DBE0 | func_0021DBE0 | 0x3f0 | 97.6% | code | 251 / ours 249 insns; ours lacks: dsll32, dsra32 |
-| tu_00327170 | func_00329370 | 0x310 | 96.9% | code | 194 / ours 192 insns; ours lacks: nop x2 |
-| tu_001145F0 | func_00114840 | 0x400 | 93.7% | code | 255 / ours 254 insns; ours lacks: nop |
-| tu_00353EC0 | func_00353EC0 (staging) | 0x340 | 91.3% | code | 207 / ours 205 insns; ours lacks: sll, addu |
-| tu_001AD1A0 | func_001ADFD0 | 0x760 | 90.4% | code | 470 / ours 469 insns; ours has more: nop x3; ours lacks: sll, dsll32, dsra32, addiu |
-| Stage | func_001957B0 | 0x310 | 87.3% | code | 195 / ours 197 insns; ours has more: nop x2 |
-| tu_00102A50 | func_00102FF0 | 0x40 | 86.7% | code | WAITS: a matching fix staging/fixes/tu_00102A50__func_00102FF0.c (tools/check_fixes.py --apply) - 15 / ours 14 insns; ours lacks: daddu |
-| tu_0020A1F0 | func_00210120 | 0x100 | 85.9% | code | 63 / ours 64 insns; ours has more: daddu |
-| tu_001E2F60 | func_001E4150 | 0x150 | 85.4% | code | WAITS: a matching fix staging/fixes/tu_001E2F60__func_001E4150.c (tools/check_fixes.py --apply) - 82 / ours 82 insns; ours has more: andi... |
-| tu_001E2F60 | func_001E9A80 | 0x600 | 85.2% | code | 384 / ours 392 insns; ours has more: lw x3, addiu x2, sll, addu, daddu |
-| tu_00210B60 | func_00211A80 | 0x180 | 84.4% | code | WAITS: a matching fix staging/fixes/tu_00210B60__func_00211A80.c (tools/check_fixes.py --apply) - 95 / ours 96 insns; ours has more: daddu |
-| tu_0024DAA0 | func_0024DB00 | 0x4e0 | 83.0% | code | 312 / ours 311 insns; ours has more: nop, lwc1, swc1; ours lacks: lui x2, mtc1 x2 |
-| cmnparts | func_001AF1F0 | 0x140 | 81.2% | code | 80 / ours 79 insns; ours lacks: addiu |
-| tu_0033B5C0 | func_0033B6D0 | 0x3e0 | 57.3% | code | 248 / ours 246 insns; ours lacks: daddu, addiu |
-| effect | func_001C6870 | 0x240 | 42.3% | code | 142 / ours 71 insns; ours lacks: sw x40, addiu x11, addu x10, sll x5, mult x3 ... |
-| tu_00210B60 | func_00210B60 | 0x170 | 21.5% | code | WAITS: a matching fix staging/fixes/tu_00210B60__func_00210B60.c (tools/check_fixes.py --apply) - 90 / ours 93 insns; ours has more: sll,... |
-| tu_00217F50 | func_00217F50 (staging) | 0x270 | 15.0% | code | 153 / ours 149 insns; ours has more: lui x2, nop; ours lacks: addiu x3, dsll32, dsra32, lq, sq |

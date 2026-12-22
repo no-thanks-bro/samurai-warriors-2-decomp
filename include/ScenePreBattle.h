@@ -15,7 +15,7 @@ struct PbFiles;
 struct PbSide;
 void func_002CDBF0(int a);                  /* asm */
 void func_002CEF70(struct PbTeam *t);
-void func_002CF4C0(struct PbSide *s);       /* asm (parked) */
+void func_002CF4C0(struct PbSide *s);
 void func_002CF860(struct PbList *l);
 void func_002CF960(struct PbFiles *f);
 void func_002CFD40(struct PbFiles *f);
@@ -32,31 +32,31 @@ struct PbSel;
 void func_002D13E0(struct CpBuf *pk, void *tim, int k, int n, int j);
 void func_002D1EF0(struct CpBuf *b, int c);
 void func_002D3850(struct PbTeam *t);           /* asm */
-void func_002D48F0(int unused, struct PbSide *s);   /* asm (parked) */
+void func_002D48F0(int unused, struct PbSide *s);
 void func_002D9870(struct CpBuf *pk, u8 *sel, struct PbList *l, struct PbTeam *t, int *off);
 void func_002D9B60(struct CpBuf *pk, struct PbFiles *f, void *p2, u8 k, int p, u8 *p5);
-void func_002D9EA0(struct CpBuf *pk, void **tb, u8 cur, u8 b, int p);  /* asm (parked) */
+void func_002D9EA0(struct CpBuf *pk, void **tb, u8 cur, u8 b, int p);
 void func_002DA3F0(int x, int y, u8 cur, int pl, struct PbSel *s);
 void func_002DA5F0(int x, int *y, u8 cur, int pl, struct PbList *l);
 void func_002DA820(struct PbSide *s, void *unused, int p2);
 void func_002DA990(int p0, u8 p1, u8 p2, u8 p3, int p4, struct PbTeam *t);
-void func_002DAAA0(int i);                      /* asm (parked) */
+void func_002DAAA0(int i);
 void func_002DAD00(struct CpBuf *pk, struct CpBuf *b, u8 k);
 void func_002DB390(struct CpBuf *pk, struct PbFiles *f, u8 k, int p);
 void func_002DB870(void);
 
 /* (batch 121) tu_002BBF00.c's pre-battle windows: the gradient bar (PbBar, the defining unit's type
-   as a tag), the background tiles (asm, parked) and the gauge */
+   as a tag), the background tiles and the gauge */
 struct PbBar;
 void func_002CFE10(int x, int y, int z, int k, u8 alpha);
 void func_002D17C0(struct PbBar *b);
-void func_002D1A40(void);                       /* asm (parked) */
+void func_002D1A40(void);
 extern struct PbBar D_0036D180, D_0036D190, D_0036D1A0;
 
 /* (batch 129) tu_002BBF00.c's side page (func_002BDFE0): the list panel, the team panel (asm,
    parked) and the strength bar (moved from ScenePreBattle.c's local list) */
 void func_002D6F20(int x, int y, int z, int w, u8 alpha, int k, struct PbList *l, u8 sel, int skip);
-void func_002D0970(int x, int y, int z, int w, u8 a, struct PbTeam *t);   /* asm (parked) */
+void func_002D0970(int x, int y, int z, int w, u8 a, struct PbTeam *t);
 void func_002D0070(int x, int y, int k);
 
 #endif /* SCENEPREBATTLE_H */

@@ -7,7 +7,7 @@
 
 void func_001DB920(int side, int pct, int d);
 void func_001DBA80(Rec6C *g, int d, int notify);
-void func_001DBC10(Unit88 *u);                      /* asm (parked) */
+void func_001DBC10(Unit88 *u);
 void func_001DC040(Rec6C *g, int on);
 void func_001DC0C0(Rec6C *g, int a, int b, int c);
 void func_001DC140(Rec6C *g, int a, int b);

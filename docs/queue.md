@@ -179,7 +179,7 @@ promotion procedure): tu_0028AFD0, tu_00217F50, tu_0024A750, tu_0033A640, tu_003
 asm rows. One such row a commit.
 
 - [x] Part A: apply session.
-- [ ] Part B: apply session.
+- [x] Part B: apply session.
 - [ ] Part C: apply session.
 - [ ] Part D: apply session.
 - [ ] Part E: apply session.

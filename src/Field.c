@@ -83,7 +83,7 @@ int func_00191540(int a, int b, int c, int *d);        /* tu_00191540.c: the tim
 void func_00238780(StageHdr *h, u32 bit);
 int func_002383B0(u8 *bits, u32 *cur);
 int func_002BA030(u8 k, u8 *a, u8 *b, u8 kind);        /* ObjAction.c: a door's object (func_0018FF00) */
-void func_002384D0(StageHdr *h, u8 *a, u8 *b);          /* tu_00236970 (asm, parked): func_0018FF00 */
+void func_002384D0(StageHdr *h, u8 *a, u8 *b);          /* tu_00236970: func_0018FF00 */
 
 /* like stg_cur() (types.h) but on the D_004E2DDC words, and the != 2 arm first */
 static inline int stg_dd(void)
@@ -246,7 +246,7 @@ typedef struct { u8 pad[8]; u16 *tbl[2]; } FldHdrT;
 static void func_0018D4E0(StageHdr *h);
 static void func_0018DD90(StageHdr *h);
 void func_00238470(StageHdr *h);                        /* tu_00236970.c */
-void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 (parked) */
+void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 */
 
 /* batch 97: load the stage file parts into h. Matched by: the three leaf callees above made
    `static` (they never write a0, which stays h across them), the enum counter j (the guarded

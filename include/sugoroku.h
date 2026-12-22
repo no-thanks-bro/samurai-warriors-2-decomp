@@ -76,7 +76,7 @@ int func_0028A1F0(int j, int *sq);          /* tu_00289F90 */
 int func_0028A2D0(int j, int *sq);          /* tu_00289F90 */
 int func_0028A3D0(int from, int to);        /* tu_00289F90: 1 = a step leads from -> to */
 void func_0028A490(int k);                  /* tu_00289F90 */
-int func_0028ADB0(void);                    /* tu_00289F90 (asm, parked) */
+int func_0028ADB0(void);                    /* tu_00289F90 */
 void func_0028AE70(void);                   /* tu_00289F90 */
 int func_0028A7F0(void);                    /* tu_00289F90 (batch 301, moved from the .c files) */
 int func_0028A820(int j, int sq);           /* tu_00289F90 (batch 301, moved from its .c) */

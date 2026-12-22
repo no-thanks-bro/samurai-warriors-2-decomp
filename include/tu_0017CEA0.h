@@ -33,7 +33,7 @@ typedef struct {
 } T17List;
 
 void func_0017CEA0(T17Grid *g);                                          /* clear */
-/* add an item (asm, parked): the float before the int, as MotionManager.c's parked
+/* add an item: the float before the int, as MotionManager.c's parked
    func_00177CB0 needs it (same code for the definition, batch 253) */
 int func_0017CFA0(T17Grid *g, QVec *p, void *item, f32 s, int big);
 u32 func_0017D2C0(T17Grid *g, T17List *l, f32 *box);                     /* items near a box */

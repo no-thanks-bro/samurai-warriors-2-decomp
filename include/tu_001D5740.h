@@ -6,7 +6,7 @@
 
 #include "types.h"          /* Chara, struct Atk, QVec */
 
-void func_001D5740(Chara *o, Chara *p);             /* asm (parked); pairs two characters */
+void func_001D5740(Chara *o, Chara *p);             /* pairs two characters */
 void func_001D59D0(Chara *o, Chara *p, int f);      /* releases the pair */
 void func_001D7060(Chara *o);                       /* hit effect */
 void func_001D71F0(Chara *o);                       /* death effect */
