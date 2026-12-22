@@ -34,6 +34,8 @@ dptoli = 0x1257B0; // type:func
 // second name): tu_0034B300.c's func_0034C150 compares a float as a double (batch 269).
 fptodp = 0x124CC8; // type:func
 // ld: _dpfle = 0x143B50;
+// StateShop.c reads the item table as a const struct object (a second name of D_00378680).
+// ld: D_00378680_CT = 0x378680;
 
 // libcdvd: separate function that splat folded into func_00119310 (docs/segments.md).
 func_001193E0 = 0x1193E0; // type:func

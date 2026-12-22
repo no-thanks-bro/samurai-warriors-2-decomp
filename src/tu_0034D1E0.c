@@ -136,7 +136,7 @@ void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a
 
 /* ---- this unit (the functions StateTreasures.c calls are in tu_0034D1E0.h) ---- */
 
-void func_0034DEF0(u64 *p, int x, int y, int z, int w, int h, int alpha, int k);
+static void func_0034DEF0(u64 *p, int x, int y, int z, int w, int h, int alpha, int k);
 static void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k);
 static void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
                    int have, int sel);
@@ -145,7 +145,7 @@ static void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k
 static int func_0034F7B0(u8 k, int j);
 u8 func_0034F9B0(int k);
 static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy);
-void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur);
+static void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur);
 static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int alpha, int a, int centre);
 void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur);
@@ -328,8 +328,67 @@ const T34DFrame D_00399FC0[2] = {
 };
 
 /* a nine-slice frame (layout table D_00399FC0[k]) */
-/* func_0034DEF0: NON-MATCHING (16.3% (scheduling and colouring)), best attempt in nonmatching/tu_0034D1E0/func_0034DEF0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034DEF0);
+/* a y already scaled by T34D_SY */
+#define T34D_YS(s) (((s) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+#define T34D_FUV(u, v) SCE_GS_SET_UV((u) * 16 | 8, (v) * 16 | 8)
+#define T34D_FXYZ(x, y) SCE_GS_SET_XYZ(T34D_X(x), T34D_YS(y), 0xFFFE - z)
+/* sprite n of the frame: colour, both UV words, the first corner; T34D_END its second corner */
+#define T34D_SPR(n, x0, y0, u0, v0, u1, v1)                                              \
+    p[(n) * 10 + 4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);              \
+    p[(n) * 10 + 5] = T34D_FUV(u0, v0);                                                   \
+    p[(n) * 10 + 7] = T34D_FUV(u1, v1);                                                   \
+    p[(n) * 10 + 6] = T34D_FXYZ(x0, y0);
+#define T34D_END(n, x1, y1) p[(n) * 10 + 8] = T34D_FXYZ(x1, y1);
+
+/* a nine-slice frame, nine GS sprites into the packet p (0x50 bytes each) for a box at x / y of
+   w x h, cut by the layout table D_00399FC0[k] */
+//@ func_0034DEF0 0x34def0
+static void func_0034DEF0(u64 *p, int x, int y, int z, int w, int h, int alpha, int k) {
+    int sy;
+    int lw, rw, th, bh;
+    int mw, mh;     /* the middle column's / row's texels */
+    int iw, ih;     /* the middle column's / row's size on the screen */
+    int x1, x2;
+    int y1, y2;
+    sy = T34D_SY(y);
+    h = T34D_SY(h);
+    if (w < 8) {
+        w = 8;
+    }
+    if (h < 8) {
+        h = 8;
+    }
+    rw = D_00399FC0[k].rw;
+    lw = D_00399FC0[k].lw;
+    bh = D_00399FC0[k].bh;
+    th = D_00399FC0[k].th;
+    T34D_SPR(0, x, sy, 0, 0, lw, th)
+    T34D_END(0, x + lw, sy + th)
+    mw = D_00399FC0[k].mw;
+    x1 = x + lw;
+    T34D_SPR(1, x1, sy, lw, 0, mw + lw, th)
+    iw = w - lw - rw;
+    x2 = iw + x1;
+    T34D_END(1, x2, sy + th)
+    y1 = sy + th;
+    T34D_SPR(2, x2, sy, mw + lw, 0, rw + (mw + lw), th)
+    T34D_END(2, rw + x2, y1)
+    mh = D_00399FC0[k].mh;
+    T34D_SPR(3, x, y1, 0, 8, lw, mh + 8)
+    ih = h - th - bh;
+    y2 = ih + y1;
+    T34D_END(3, x1, y2)
+    T34D_SPR(4, x1, y1, lw, 8, mw + lw, mh + 8)
+    T34D_END(4, x2, y2)
+    T34D_SPR(5, x2, y1, mw + lw, 8, rw + (mw + lw), mh + 8)
+    T34D_END(5, rw + x2, y2)
+    T34D_SPR(6, x, sy + h - th, 0, 0x10, lw, bh + 0x10)
+    T34D_END(6, x1, bh + (sy + h - th))
+    T34D_SPR(7, x1, sy + h - th, lw, 0x10, mw + lw, bh + 0x10)
+    T34D_END(7, x2, bh + (sy + h - th))
+    T34D_SPR(8, x2, sy + h - th, mw + lw, 0x10, rw + (mw + lw), bh + 0x10)
+    T34D_END(8, rw + x2, bh + (sy + h - th))
+}
 
 /* a 3 x 3 frame of nine sprite packets of one texture (func_0034DEF0 fills them) */
 //@ func_0034E670 0x34E670
@@ -744,8 +803,98 @@ static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k
 }
 
 /* the card strip of treasure row n with its cursor card */
-/* func_0034FF80: NON-MATCHING (98.0% (scheduling in the tail)), best attempt in nonmatching/tu_0034D1E0/func_0034FF80.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034FF80);
+/* the game state's "seen" bits D_004E187F as a member (lbu 0x2DCF(base + id / 8)) */
+typedef struct {
+    u8 pad0[0x2DCF];
+    u8 seen[0x10];          /* 0x2DCF (= D_004E187F) */
+} T34DGs0;
+#define T34D_GS0 ((T34DGs0 *)&D_004DEAB0)
+
+/* draws the card strip of treasure row n: the separators between its cards, the cards but the
+   cursor one, then the cursor frame (again with the blink alpha, additive) and the cursor card */
+//@ func_0034FF80 0x34ff80
+static void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur) {
+    int al;                 /* alpha, set after tex */
+    int cnt;
+    int r;
+    void *img;
+    TexInfo *ti;
+    u64 tex;
+    int i;
+    u64 *p;
+    int k;
+    int id;
+    int px2;
+    u8 bk;
+    cnt = D_0039A000[n][0];
+    r = cnt - 2;
+    img = CP_IMG(pa, 0x2F);
+    ti = func_001072C0(img);
+    tex = func_00107000(func_00104B00(img, 0x1D00, 0), func_00104E20(img, 0x3FFC, 0));
+    for (i = 0; i < cnt - 1; i++) {
+        p = func_00105980(tex, 0);
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        p[5] = SCE_GS_SET_UV(8, 8);
+        p[7] = SCE_GS_SET_UV((ti->w - 1) * 16 | 8, (ti->h - 1) * 16 | 8);
+        p[6] = SCE_GS_SET_XYZ(T34D_X(x + D_0039A140[r].sx + i * D_0039A140[r].step), T34D_Y(y + 0xE5),
+                              0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(T34D_X(x + ti->w + D_0039A140[r].sx + i * D_0039A140[r].step),
+                              T34D_Y(y + ti->h + 0xE5), 0xFFFE - z);
+        func_00105A20(p, 0);
+    }
+    if (n < 0x18) {
+        for (i = 0; i < cnt; i++) {
+            if (func_0034FA70(n, i)) {
+                k = func_0034F7B0(n, i);
+            } else {
+                k = 0x6D;
+            }
+            if (i != cur) {
+                func_001B18F0(pc, k, x + D_0039A140[r].x + i * D_0039A140[r].step, y + 0xD6, z, 0x40,
+                              0x30, 0, 0, 0x60, 0x48, alpha, 0, 0);
+            }
+        }
+    } else {
+        for (i = 0; i < cnt; i++) {
+            id = D_0039A000[n][(u8)i + 1];
+            if (T34D_GS0->seen[id >> 3] & (u8)(1 << (id % 8))) {
+                k = func_0034F7B0(n, i);
+            } else {
+                k = 0x6D;
+            }
+            if (i != cur) {
+                func_001B18F0(pc, k, x + D_0039A140[r].x + i * D_0039A140[r].step, y + 0xD6, z, 0x40,
+                              0x30, 0, 0, 0x60, 0x48, alpha, 0, 0);
+            }
+        }
+    }
+    if (cur < cnt) {
+        img = CP_IMG(pa, 0x1A);
+        func_001072C0(img);
+        tex = func_00107000(func_00104B00(img, 0x1D00, f), func_00104E20(img, 0x3FFC, f));
+        al = alpha;
+        x = x + D_0039A140[r].x + cur * D_0039A140[r].step;
+        px2 = x - 0x12;
+        func_0034E670(tex, px2, y + 0xC8, z, 0x64, 0x4C, al, f, 0);
+        bk = func_0030C1B0(&W.blink);
+        p = func_001051D0();
+        p[2] = 0x48;                        /* ALPHA (0, 2, 0, 1): additive */
+        p[3] = 0x43;
+        func_00105310(p, f);
+        func_0034E670(tex, px2, y + 0xC8, z, 0x64, 0x4C, bk, f, 0);
+        p = func_001051D0();
+        p[2] = 0x44 | ((u64)0x80 << 32);    /* ALPHA (0, 1, 0, 1, 0x80) */
+        p[3] = 0x43;
+        func_00105310(p, f);
+        if (n < 0x18) {
+            k = func_0034FA70(n, cur) ? func_0034F7B0(n, cur) : 0x6D;
+        } else {
+            id = D_0039A000[n][cur + 1];
+            k = D_004E187F[id >> 3] & (u8)(1 << (id % 8)) ? func_0034F7B0(n, cur) : 0x6D;
+        }
+        func_001B1890(pc, k, x - 0x10, y + 0xCA, z, -1, -1, al, f, 0);
+    }
+}
 
 /* character id k (0 .. 0x19) -> row of D_0039A000 (0 .. 0x17; 6 and 12 have none: 0x18).
    The int m with the default 0 set before the switch is what gives the original's a0 = 0 in

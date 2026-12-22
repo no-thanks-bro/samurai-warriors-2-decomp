@@ -3,16 +3,12 @@
    scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
    (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 36 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
-   0x2E49C0 / 0x2E4DE0 in batch 69, 0x2DFF40 / 0x2E1BE0 / 0x2E3A40 / 0x2E3ED0 in batch 71,
-   0x2E04D0 / 0x2E2310 in batch 79, 0x2E2980 in batch 93, 0x2E0BD0 in batch 97); 5 parked
-   (func_002DF380, func_002DF5C0, func_002DEA60, func_002E18F0, func_002E3720:
-   nonmatching/StateShop/, --variants files against this file; 0x2DF5C0 / 0x2DEA60 want
-   func_002DEA30 `static`, see their headers).
+   Status: 42 of 43 functions MATCH; parked: func_002DF5C0 (nonmatching/StateShop/, a --variants
+   file against this file; it wants func_002DEA30 `static`, see its header).
    The game state D_004DEAB0: GS = the GameState cast view (an access through a pointer), SGS =
    this unit's ShopGs view, and direct members of types.h GameState where the original needs an
    access to the object itself (0x2E04D0's record copy; types.h, batch 79).
-   `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked
+   `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers,
    func_002E18F0 / func_002E3720, keep registers across the call; the asm callers link to the
    local symbols), func_002DE5C0 (batch 69) and func_002DE520 (batch 71: func_002DFF40 keeps
    t0 across it). No pragmas.
@@ -307,8 +303,8 @@ static void func_002E0BD0(void);
 static void func_002E1BE0(int p);
 static void func_002E2310(int p);
 static void func_002E2980(void);
-void func_002E18F0(void);       /* parked (nonmatching/StateShop/) */
-void func_002E3720(void);       /* parked (nonmatching/StateShop/) */
+void func_002E18F0(void);
+void func_002E3720(void);
 static int func_002E3A40(int p);
 static int func_002E3ED0(int p);
 /* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
@@ -320,7 +316,7 @@ static inline u32 shop_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* a roll below n (0 when n is 0; MotionManager.c's form; above its first user, the parked func_002DEA60) */
+/* a roll below n (0 when n is 0; MotionManager.c's form; above its first user, func_002DEA60) */
 static inline u32 shop_roll(u32 n)
 {
     if (n != 0) {
@@ -1093,8 +1089,41 @@ void func_002DEA60(int p)
     }
 }
 
-/* func_002DF380: NON-MATCHING (69.9% (loop IV colouring)), best attempt in nonmatching/StateShop/func_002DF380.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF380);
+/* sets the price of every item in player p's buy grid (by its level, the character's kind and
+   the sale flag) */
+//@ func_002DF380 0x2df380
+void func_002DF380(int p) {
+    int ca = T32->r[GS->pl[p].chara].f0;
+    int i;
+    int j;
+
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < 4; j++) {
+            if (D.item[p][j][i].id < 0x28) {
+                u8 n = D.item[p][j][i].f8;
+                int kind = T8->r[D.item[p][j][i].id].f1;
+                int v;
+
+                if ((D.item[p][j][i].id == 9 && n == 4) || (D.item[p][j][i].id == 0x13 && n == 4) || (D.item[p][j][i].id == 0x25 && n == 4)) {
+                    v = 10000;
+                } else if (kind == 3) {
+                    v = n * 500;
+                } else {
+                    v = n * 400;
+                }
+                if ((ca == 1 && kind == 1) || (ca == 2 && kind == 2)) {
+                    v = v * 8 / 10;
+                } else if ((ca == 1 && kind == 2) || (ca == 2 && kind == 1)) {
+                    v = v * 12 / 10;
+                }
+                if (D.item[p][j][i].fC == 1) {
+                    v = v * 8 / 10;
+                }
+                D.item[p][j][i].price = v;
+            }
+        }
+    }
+}
 
 /* func_002DF5C0: NON-MATCHING (76.4% with func_002DEA30 static (p / temp colouring, the buy block's load order; batch 79)), best attempt in nonmatching/StateShop/func_002DF5C0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF5C0);
@@ -1518,8 +1547,85 @@ static void func_002E18D0(ShopEnt *a, ShopEnt *b) {
     a->f8 = b->f8;
 }
 
-/* func_002E18F0: NON-MATCHING (92.0%, t-register colouring of the insertion loop's preheader; batch 79, batch 294 Part C), best attempt in nonmatching/StateShop/func_002E18F0.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E18F0);
+typedef struct {
+    u8 pad[0x1890];
+    ShopDef r[0x36];            /* 0x1890 (TDEF's records) */
+    u8 pad1B18[0x1D06 - 0x1B18];
+    ShopDef2 r2[0x10];          /* 0x1D06 (T2's records) */
+} ShopTblC;
+extern const ShopTblC D_00378680_CT; /* = D_00378680 (config/symbol_addrs.txt, ld:) */
+#define SHOP_CT D_00378680_CT
+static inline void shop_bset(u8 *p, u8 m) {
+    if (!(*p & m)) {
+        *p |= m;
+    }
+}
+extern u8 D_005C5A60[];
+extern u8 D_005C5A61[];
+
+/* buys the item under the cursor of the first sale list (money, "bought" bit, the list closed
+   up) and puts its id into the sorted list l2E12 */
+//@ func_002E18F0 0x2e18f0
+void func_002E18F0(void) {
+    ShopEnt *list = D.e280;
+    ShopEnt *e;
+    int id;
+    u8 *b;
+    int k;
+    s32 off;
+
+    off = D.f7B1 * 12;
+    e = (ShopEnt *)(off + (s32)list);
+    id = e->id;
+    D_004E0BF8[0] = MAX((u64)D_004E0BF8[0], (u64)e->price) - e->price;
+    shop_bset(&D_004E18A5[id >> 3], 1 << (id % 8));
+    b = D_00378680 + id * 2;
+    if (b[0x1D07] >= 4) {
+        D.f7CC = 1;
+    }
+    D.f7B8++;
+    for (k = D.f7B1; k < 7; k++) {
+        func_002E18D0(&list[k], &list[k] + 1);
+    }
+    list[k].id = 0x10;
+    D.n7AA--;
+    if (D.n7AA > 0) {
+        D.f7B1 = MIN(D.n7AA - 1, D.f7B1);
+    }
+    for (k = D.n62F; k > 0; k--) {
+        int e2 = D.a62C[k - 1];
+        if (SHOP_CT.r2[id].f0 > SHOP_CT.r2[e2].f0) {
+            break;
+        }
+        if (SHOP_CT.r2[id].f0 == SHOP_CT.r2[e2].f0) {
+            int lv = SHOP_CT.r2[id].f1;
+            if (lv > SHOP_CT.r2[e2].f1) {
+                break;
+            }
+            if (lv == SHOP_CT.r2[e2].f1 && (int)id > e2) {
+                break;
+            }
+        }
+        {
+            int v = (u8)e2;
+            v = v | (u8)(D_004DEAB0.l2E12[k] & 0xC0);
+            D_004DEAB0.l2E12[k] = v;
+        }
+        if (D_005C5A60[0] == k - 1) {
+            D_004DEAB0.l2E12[D_005C5A60[0]] &= 0x7F;
+            D_004DEAB0.l2E12[k] |= 0x80;
+        } else if (D_005C5A61[0] == k - 1) {
+            D_004DEAB0.l2E12[D_005C5A61[0]] &= 0xBF;
+            D_004DEAB0.l2E12[k] |= 0x40;
+        }
+    }
+    {
+        int v = (u8)id;
+        v = v | (u8)(D_004E18C2[k] & 0xC0);
+        D_004E18C2[k] = v;
+    }
+    func_00311F70(D.a62C);
+}
 
 /* the buy list (state 4), func_002E3A40's sibling on e280: pad 0x10 back, 0x40 buy the entry
    under the cursor, 0x20 to state 0xC, rep 0x1000 / 0x4000 move the cursor. The id 0x10 test
@@ -2020,8 +2126,56 @@ static void func_002E3700(ShopEnt *a, ShopEnt *b) {
     a->f8 = b->f8;
 }
 
-/* func_002E3720: NON-MATCHING (88.4% (preheader colouring)), best attempt in nonmatching/StateShop/func_002E3720.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3720);
+/* buys the item under the cursor of the second sale list (money, "bought" bit, the list closed
+   up) and puts its id into the sorted list l2E0A */
+//@ func_002E3720 0x2e3720
+void func_002E3720(void) {
+    u32 id;
+    u8 *b;
+    u32 v; /* the price, then the id of a list entry */
+    int k;
+
+    id = D.e2E0[D.f7B3].id;
+    v = D.e2E0[D.f7B3].price;
+    D_004E0BF8[0] = MAX((u64)D_004E0BF8[0], (u64)v) - v;
+    shop_bset(&D_004E189E[(int)id >> 3], 1 << ((int)id % 8));
+    b = D_00378680 + id * 12;
+    if (b[0x1891] >= 5) {
+        D.f7CC = 1;
+    }
+    D.f7B8++;
+    for (k = D.f7B3; k < D.n7AB - 1; k++) {
+        func_002E3700(&D.e2E0[k], &D.e2E0[k + 1]);
+    }
+    D.e2E0[D.n7AB].id = 0x36;
+    D.n7AB--;
+    if (D.n7AB < 8) {
+        D.f7B3 = MIN(D.n7AB - 1, D.f7B3);
+        D.f7B2 = D.f7B3;
+    } else if (D.n7AB - 8 < D.f7B3 - D.f7B2) {
+        D.f7B3 = D.f7B3 - 1;
+    }
+    for (k = D.n628; k > 0; k--) {
+        v = D.a620[k - 1];
+        if (SHOP_CT.r[id].f0 > SHOP_CT.r[v].f0) {
+            break;
+        }
+        if (SHOP_CT.r[id].f0 == SHOP_CT.r[v].f0) {
+            if (SHOP_CT.r[id].f1 > SHOP_CT.r[v].f1) {
+                break;
+            }
+            /* the game compares f0 again here (func_002E18F0 compares f1) */
+            if (SHOP_CT.r[id].f0 == SHOP_CT.r[v].f0 && (int)id > (int)v) {
+                break;
+            }
+            v = D.a620[k - 1];
+        }
+        SGS->l2E0A[k] = v;
+    }
+    D_004E18BA[k] = id;
+    D.n628++;
+    func_00311EE0(D.a620);
+}
 
 /* the sale list (state 3): u = 0 / 1 / 5 from the two flag bytes, s = E3090(u).f120; pad 0x10
    back, 0x40 buy the entry under the cursor (price, full list, else the name message), 0x20 to

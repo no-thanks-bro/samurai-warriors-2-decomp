@@ -16,3 +16,7 @@ One section per part. What made each function match is in the notes of the study
 | 2 | func_001A4250 (tu_001A1EB0) | study 326 Part C | none |
 | 2 | func_001C2770 (tu_001BF8E0) | study 324 Part D | none |
 | 2 | func_00254940, func_00254AB0 (tu_00250FD0) | study 334 Part D | none |
+| 3 | func_002DF380, func_002E18F0, func_002E3720 (StateShop) | study 330 Parts A, B | the linker-only name `D_00378680_CT = 0x378680` in config/symbol_addrs.txt; head comment |
+| 3 | func_0034DEF0, func_0034FF80 (tu_0034D1E0, static; the unit is all C) | study 334 Parts C, D | none |
+| 3 | func_0023B120 (DistantView; the unit is all C) | study 332 | the packet inlines (dv_w4, dv_w2, dv_ad) and their include moved above it (check_fixes said CLASH: dv_ad defined again below) |
+| 3 | func_001A4AD0, func_001A6730 (tu_001A1EB0) | study 326 Parts C, D | none |
