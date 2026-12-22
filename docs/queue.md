@@ -326,6 +326,13 @@ tu_001652F0 (the real-build lane stays out).
 - [ ] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
   tu_00151020.c - func_00156EB0 and the unit's pad-field macros, `docs/notes/batch289.md`).
 
+- [ ] Part G (a lead of Part E; three forms at most): func_001AF990 (cmnparts, parked at
+  83.2%) - it has the register problem that func_001B04F0's first idiom closed, the form
+  its own header names as untried (`docs/notes/batch316.md`, Part E; check against the
+  unit together with Part E's fix file and its prototype edit). If it matches: one run
+  each on the parked func_001AFF60 and func_001B0150 (90.8%), whose headers blame this
+  callee not being static C.
+
 Notes → `docs/notes/batch316.md`.
 Commit: `tools/commit_batch.sh study 316 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
