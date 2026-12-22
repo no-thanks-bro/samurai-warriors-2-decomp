@@ -126,3 +126,50 @@ a use 2, both times 8 per loop level.
 - The spill score is worth printing in `tools/regwhatif.py --passes` itself (one line in `show()`).
 - Lead: a parked function whose s-registers are rotated and whose loops differ in padding should be tried with the `if (0)` block first; func_00168AD0 (the
   unit's last one) was not looked at.
+
+## Part C
+
+**Summary.** SceneCharaSel: func_002AD970 (0x570, the character list of the select screen) **MATCH** (was 99.4%), fix file
+`staging/fixes/SceneCharaSel__func_002AD970.c`; func_002AABA0 (0xB00, the character panel) 97.7% -> **99.1%**, only two registers left,
+`staging/improved/SceneCharaSel__func_002AABA0.c`. Nothing in the build changed.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_002AD970 | 0x2AD970 | 0x570 | 3 (2 variants runs, 1 pragma sweep) | the plain form (D_0039C710 written in both calls of `cs_slot`) with `#pragma opt_dead_assignments off` |
+| func_002AABA0 | 0x2AABA0 | 0xB00 | about 14 variants runs, 1 pragma sweep | not matched: 6 instructions, s2 / s5 swapped |
+
+Check: `tools/check_fixes.py staging/fixes/SceneCharaSel__func_002AD970.c` -> `MATCH 347/347`, `unit SceneCharaSel: 24/24 MATCH, data OK`;
+`tools/check_parked.sh --unit SceneCharaSel staging/improved/SceneCharaSel__func_002AABA0.c` -> `OK 99.1%`.
+
+### func_002AD970
+
+The parked file read D_0039C710 before the slot test: right registers, but the load went into the delay slot (99.4%). The plain form has the
+load at its place and the two registers swapped (89.6%), which looked worse. The pragma sweep had been run on "three forms", evidently not on
+this one: on the plain form `opt_dead_assignments off` matches at once. With D_0039C710 in a local the pragma does nothing (89.6%).
+
+### func_002AABA0
+
+- The two extra `lhu`: the index in a local, and D_00388EC0 read with two spellings of it, `[k]` and `[(u32)k]`. One spelling keeps the
+  message pointer (96.4%), the table entry read twice reads the u16 again (97.7%). Batch 311 had cast the index only with the entry written out.
+- The last `CS_COL(save)` has its stores in the order A8, A4, B0, AC: the parked file had swapped labels there (the "inconsistent" line of the score).
+- Left: `id * 4` in s2 and the first text's index in s5, ours swapped. `regwhatif.py --passes 424=427` gives the original's registers
+  everywhere, so only the number of one of the two values is wrong. What was tried is in the file's header.
+
+### Idioms
+
+- `[regs]` a value loaded after a test and the test's constant swapped, regwhatif says "renumber", no order or local helps -> the plain form (the
+  global written out at each use) with `#pragma opt_dead_assignments off` (func_002AD970).
+- `[code]` a table index kept across a call and the element address computed again after it, ours keeps the pointer or reads the index again -> the
+  index in a local and two spellings of the subscript, `T[k]` and `T[(u32)k]` (func_002AABA0; the same as func_0022DAF0's three spellings).
+- Method: run the pragma sweep on the plainest form too, also when it scores 10% below the tuned one.
+- Numbering, seen in the PCode stages: a local that is only used in expressions loses its own number (the load's temporary takes its place, numbered
+  in code order); a call in a later block that takes the local as a plain argument keeps it, and so did a loop that changes it.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the one file. The head adds one struct view (CsGs2) and one macro (CS_ADD).
+- `config/units.csv`: no change, the unit's `.rodata` range 0x38D8F0-0x38DB90 already holds the three tables 0x38D9D0 / 0x38DA40 / 0x38DAB0.
+- By hand: the unit's head comment (24 of 25 in C; the tables come from C now) and the "(asm, parked)" behind the prototype.
+- Linkage: func_002ADEE0 of the same unit is the only caller (`tools/refs.py`): a static candidate, not tried.
+- `staging/improved/SceneCharaSel__func_002AABA0.c` goes over the parked file.
+- The full build was not run (harness-only).
