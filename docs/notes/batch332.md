@@ -111,7 +111,22 @@ MATCH, unit 8/8 MATCH, data OK (func_0023B120's file also alone).
 | --- | --- | --- | --- |
 | func_0023B120 | 0x700 | MATCH (was 47.9%), ~12 runs of variants | single packet words as `p = dv_w1(p, x)` (`*p++ = a; return p;`), pairs dv_ad; loops with a stepped pointer next to the counter, `v = vt, i = 0` in this order; the S / T pair copied as two ints (a struct assignment uses `lwc1`); `wrap_h` and `fabs_bits` of vu0.h; `#pragma opt_propagation off`; the third loop's pointer set before the two constant stores |
 
-With it DistantView has no parked function left.
+| func_00115580 | 0xB0 | MATCH (was 93.0%), 4 runs | the once-flag D_0039C438 is a function-local static in the original; as an extern it must be `const` with a section attribute |
+| func_001166C0 | 0x220 | MATCH (was 90.4%), 4 runs | the parameter copied into a `T114Cd *const d` declared after the request words; all locals declared in the order of their registers |
+
+With func_0023B120 DistantView has no parked function left. tu_00114ED0 keeps the three of Part E.
+
+**func_00115580 needs one edit in `src/tu_00114ED0.c` before its fix file goes in** (the
+declaration of D_0039C438, used by this function only; without it the file scores 93.0%):
+
+```
+sed -i 's/^extern int D_0039C438;$/extern const int D_0039C438 __attribute__((section(".sbss")));/' src/tu_00114ED0.c
+```
+
+Checked on a copy with that edit: `tools/dk.sh python3 tools/check_fixes.py --unit-file <copy>
+staging/fixes/tu_00114ED0__func_00115580.c staging/fixes/tu_00114ED0__func_001166C0.c` -> 2 MATCH,
+unit 79/79 MATCH, data OK. func_001166C0 alone against the live unit: MATCH, 78/78. The declaration
+puts nothing into the object (the symbol stays undefined, `R_MIPS_GPREL16`); no full build was run.
 
 New idioms:
 - A packet pointer the original keeps in ONE s-register across a call (`addiu s1, v1, 8` in the
@@ -122,3 +137,18 @@ New idioms:
 - Two constant stores before a loop (`lui; ori; sw` twice) with the two constants' registers
   exchanged (original: first v1 / v1, second v1 / a0; ours first v0 / v0) -> the loop pointer that
   gets v0 is already live at the first store: set it (`v = &vt[2];`) before the two stores.
+- `lw v0, %gp_rel(FLAG)` ABOVE the register saves, with a save in the first branch's delay slot
+  (ours: the saves first, then `lw; bnez; nop`) -> the flag is a function-local `static` of the
+  original (written `static int ready;` it matches at once; a file-level static or a plain extern
+  does not). While `.sbss` cannot come from C: `extern const int D_X
+  __attribute__((section(".sbss")));` and the one write as `*(int *)&D_X = 1;`. Plain `extern const`
+  also moves the load, but reaches it with `lui`.
+- Two s-registers exchanged, one of them the parameter's, regwhatif "swap" with no single move, and
+  no declaration order helps -> the parameter is numbered first whatever the order; copy it into a
+  `T *const d = arg;` and declare all locals in the order of the original's registers, the highest
+  register first. Without `const` the copy is propagated and changes nothing.
+
+Leads for others:
+- `T *const d = param;` is worth one run for every parked `[regs]` / `[order]` miss whose swapped
+  pair holds a parameter.
+- `static` callees (the first check of the queue's list) changed nothing for func_001166C0.
