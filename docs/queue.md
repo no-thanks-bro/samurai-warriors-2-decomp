@@ -127,7 +127,7 @@ stages (`tools/regwhatif.py --keep`, `--passes`) for an order or numbering miss.
 this item: tu_0027C110, tu_00260250, tu_0019E2E0 (the harness lane stays out). First
 part: standing line 3.
 
-- [ ] Part A: func_00281FD0 (tu_0027C110, 0x1700, fresh - the unit's last untried
+- [x] Part A: func_00281FD0 (tu_0027C110, 0x1700, fresh - the unit's last untried
   function): model func_00281420 of the same unit, matched in batch 299 Part C - it uses
   the same two messages D_003964A8 / D_003964AC (`T27_PAY`, `t27_b5`, the sell steps), the
   enum index for "the record's address made again", and the pad inlines `t27_on` /
@@ -218,7 +218,7 @@ MotionManager (the real-build lane stays out).
 - [x] Part A: func_002933F0 (PartsSugo6, 0x6C0). The unit's newest match is
   func_00299650 (study 308 Part D: the two-level pad test, the `psp_clamp` noreorder
   clamp, a second pointer to the camera block - `docs/notes/batch308.md`, Part D).
-- [ ] Part B: func_0029B250 (PartsSugo6, 0x7C0).
+- [x] Part B: func_0029B250 (PartsSugo6, 0x7C0).
 - [ ] Part C: func_0029C7A0 (PartsSugo6, 0x8E0).
 - [ ] Part D: func_002952B0 (PartsSugo6, 0x9F0).
 - [ ] Part E: func_00293B70 (PartsSugo6, 0xA20).
