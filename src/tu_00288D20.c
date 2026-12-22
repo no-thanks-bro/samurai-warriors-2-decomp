@@ -71,8 +71,6 @@ typedef struct {
 void func_002E7B50(int i, int id, QVec *ofs);       /* ModelSugo6.c */
 
 int func_00288D20(int sq);
-int func_00288DB0(int sq, int j);
-int func_00288F40(int sq, int j);
 
 /* player j's home square on the current board (an enum local: the select keeps its
    branches, tu_00289490's t289_home) */

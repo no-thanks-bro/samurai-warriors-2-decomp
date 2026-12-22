@@ -93,7 +93,9 @@ typedef struct {
 typedef struct {
     s16 f0;             /* 0x2F08 + 6 * i: price */
     u8 f2;              /* 0x2F0A: owner */
-    u8 pad3[3];
+    u8 f3;
+    SgBits f4;          /* 0x2F0C: b0 = marked by the path search */
+    u8 f5;
 } T27Sq;
 
 typedef struct {
@@ -224,10 +226,8 @@ extern u8 D_004E5724[];             /* .bss, next to D_004E5723 (SceneStageSel.c
 int func_0027CBB0(int sq, int k);
 static int func_0027EBA0(int j);
 static int func_0027F780(int sq, int j, int a2);
-int func_00280520(int sq, int j, void *p, int a3);
 static int func_00280FB0(int sq, int j);
 static int func_00281420(int sq, int j, int a2);
-int func_00280960(int sq, int j, int a2);
 static int func_00281FD0(int sq, int j, int a2);
 static int func_00283830(int sq, int j);
 static int func_002845C0(int sq, int j);
@@ -1349,11 +1349,159 @@ int func_0027FCE0(int j, int *out, int a2)
     return 0;
 }
 
-/* func_00280520: NON-MATCHING (batch 145: 95.5%, the board-size byte loaded twice), best attempt in nonmatching/tu_0027C110/func_00280520.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280520);
+/* the squares marked by the path search go up one after the other: step 0 checks the owner (skipped
+   with a3) and marks the squares (func_00288B30, 0 = none), step 1 takes the next marked square of
+   the list at 0x30EA (0x50 ends it), clears its mark, moves the camera there and raises its level
+   (func_00288DB0; with a3 only its price, by 1.2), step 2 waits. Returns 1 at the end, the number of
+   steps in *out. The board size is read through the board block, so that it stays below the store
+   of the mark */
+//@ func_00280520 0x280520
+int func_00280520(int sq, int j, int *out, int a3) {
+    QVec v;
+    u32 i;
+    int r;
+    u32 n = D_005C127A.size == 1 ? 0x50 : 0x39;
+    switch (D_005BE12C[0]) {
+    case 0:
+        if (a3 == 0 && j != T27_GAME->sq[sq].f2) {
+            D_005BE12C[0] = 3;
+            break;
+        }
+        func_00288B80();
+        if (!(r = func_00288B30(j, sq))) {
+            D_005BE12C[0] = 3;
+            break;
+        }
+        func_00288060(7, 1);
+        if (r >= 4) {
+            func_002879C0(5, 1, j);
+        }
+        D_005BE12C[0]++;
+        break;
+    case 1:
+        for (i = 0; i < n; i++) {
+            int k = ((u8 *)T27_GAME)[i + 0x30EA];
+            SgBits *f;
+            int z;
+            if (k == 0x50) {
+                D_005BE12C[0] = 3;
+                break;
+            }
+            f = &T27_GAME->sq[k].f4;
+            if (f->b0) {
+                f->b0 = 0;
+                z = *(u8 *)(D_005BE140 + 0x313F);   /* D_005C127A.size */
+                v.x = 330.0f * t27_cells(z, k)->x;
+                v.y = 0.0f;
+                v.z = 330.0f * t27_cellsu(z, k)->z;
+                v.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &v);
+                if (a3) {
+                    s16 *pp = &T27_GAME->sq[k].f0;
+                    *pp = (u32)(1.2f * (u32)*pp);
+                    func_002E7B50(k, 0xAA, 0);
+                    func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000);
+                } else {
+                    func_00288DB0(k, j);
+                }
+                D_005BE128[0] = 60;
+                D_005BE12C[0]++;
+                break;
+            }
+        }
+        if (n <= i) {
+            D_005BE12C[0] = 3;
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005BE12C[0] = 1;
+            }
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 3) {
+        D_005BE12C[0] = 0;
+        if (out) {
+            *out = r;
+        }
+        return 1;
+    }
+    return 0;
+}
 
-/* func_00280960: NON-MATCHING (batch 145: 95.3%, the board-size byte loaded twice), best attempt in nonmatching/tu_0027C110/func_00280960.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280960);
+/* func_00280520 the other way: the marked squares go down (func_00288F40; with a2 only the price, by
+   0.8) */
+//@ func_00280960 0x280960
+int func_00280960(int sq, int j, int a2) {
+    QVec v;
+    u32 i;
+    u32 n = D_005C127A.size == 1 ? 0x50 : 0x39;
+    switch (D_005BE12C[0]) {
+    case 0:
+        if (a2 == 0 && j == T27_GAME->sq[sq].f2) {
+            D_005BE12C[0] = 3;
+            break;
+        }
+        func_00288B80();
+        if (!func_00288B30(j, sq)) {
+            D_005BE12C[0] = 3;
+            break;
+        }
+        D_005BE12C[0]++;
+        break;
+    case 1:
+        for (i = 0; i < n; i++) {
+            int k = ((u8 *)T27_GAME)[i + 0x30EA];
+            SgBits *f;
+            int z;
+            if (k == 0x50) {
+                D_005BE12C[0] = 3;
+                break;
+            }
+            f = &T27_GAME->sq[k].f4;
+            if (f->b0) {
+                f->b0 = 0;
+                z = *(u8 *)(D_005BE140 + 0x313F);   /* D_005C127A.size */
+                v.x = 330.0f * t27_cells(z, k)->x;
+                v.y = 0.0f;
+                v.z = 330.0f * t27_cellsu(z, k)->z;
+                v.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &v);
+                if (a2) {
+                    s16 *pp = &T27_GAME->sq[k].f0;
+                    *pp = (u32)(0.8f * (u32)*pp);
+                    func_002E7B50(k, 0xB9, 0);
+                    func_00244890(0x231, 0, 0x2CDC, 0x2CDC, 0x1000);
+                } else {
+                    func_00288F40(k, j);
+                }
+                D_005BE128[0] = 60;
+                D_005BE12C[0]++;
+                break;
+            }
+        }
+        if (n <= i) {
+            D_005BE12C[0] = 3;
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005BE12C[0] = 1;
+            }
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 3) {
+        D_005BE12C[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* Matched with an optimizer pragma (batch 139, tools/pragma_variants.py): without it the
    else arm of the home-square load ends without the original's `nop` (97.9%; ModelSugo6.c's

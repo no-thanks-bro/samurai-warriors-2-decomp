@@ -81,3 +81,49 @@ x in a local of its own.
 ### What remains in the unit
 
 Nothing.
+
+## Part C
+
+### Summary
+
+func_00280960 (tu_0027C110, 0x400) and func_00280520 (0x440) **MATCH**, +2 functions, 2112 bytes. The squares marked by the
+path search go down / up one after the other. Both stay global (tu_00329680, tu_00337D30 call them). No data range changed.
+
+| step | func_00280960 | func_00280520 |
+| --- | --- | --- |
+| the parked files | 95.3% | 95.5% |
+| the item's lead alone: `t27_cells(D_005C127A.size, k)` / `t27_cellsu(...)`, 15 forms (flag store, inline pair, size) | 93.7% | not run |
+| the size through the board block, 20 forms | MATCH | - |
+| the same form written into the unit | MATCH | MATCH at once |
+
+Runs: 2 variants files for the first function, none for the second.
+
+- The lead (size as an argument) gives the one load, but it alone is no better than the shared-load forms the header listed:
+  the scheduler moved the load above the mark's store. `regwhatif.py` showed it (the stored and the loaded value both a2
+  in the original, live together in ours).
+- Matching: `z = *(u8 *)(D_005BE140 + 0x313F);` in a local for both inlines, or `D_005BE140[0x313F]` in each argument. The
+  other block forms (byte offset with a cast, a struct view) in each argument load the size twice (91.4%); in a local they
+  match. The local is used in the unit already (`int z`, the camera of an earlier function).
+
+### New idiom (in the guide)
+
+One entry at the end of docs/guide/idioms.md with its index line: a value loaded once and tested twice after a flag byte's store.
+
+### What changed outside the functions
+
+- `sugoroku.h`: the two prototypes (copies in tu_00329680.c and tu_00337D30.c gone; `int *out` for `void *p`), func_00288DB0 /
+  func_00288F40 from tu_00288D20.c.
+- T27Sq (tu_0027C110.c) names its flag byte f4 (SgBits, b0 = marked) in place of `pad3[3]`.
+- `docs/parked_triage.md` written again (`tools/check_parked.sh --triage`): it still listed functions matched since batch 297.
+- `tools/mwcc_try.py --data`: the unit 94 / 94; `tools/harness_all.py`: 238 units, 0 bad; all parked files compile.
+
+### What remains in the unit
+
+Parked: func_00284FB0, func_00285670 (Part D), func_00288190.
+
+**For Part D**: try the size through the block first (`z = *(u8 *)(D_005BE140 + 0x313F)`), not only `D_005C127A.size` as the
+argument: the lead alone was not enough here. Whether a store stands before the load there was not checked.
+
+### For the next review
+
+- `static_scan.py` names func_00288D20 (tu_00288D20) as a static candidate; not tried here.

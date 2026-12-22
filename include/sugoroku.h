@@ -45,6 +45,9 @@ int func_00289970(int j, int *ord);
 /* (batch 181) tu_00289F90 (C since batch 227): the money goal (tu_0033BE60.c compares it unsigned) */
 u32 func_0028AD50(void);
 
+/* (batch 301) tu_0027C110.c: the marked squares go up / down one after the other, 1 = done */
+int func_00280520(int sq, int j, int *out, int a3);
+int func_00280960(int sq, int j, int a2);
 /* (batch 227) the board-game rule rows 0x2889A0-0x28AFD0 (C units since batch 227: tu_002889A0,
    tu_00288B80, tu_002890D0, tu_00289490, tu_00289F90), moved from the local copies of
    tu_0027C110.c, tu_00329680.c, tu_0033BE60.c and StateBattle.c - the definitions' types, which
@@ -53,6 +56,8 @@ u32 func_0028AD50(void);
 int func_00288B30(int j, int sq);           /* tu_002889A0: steps from j's square to sq */
 void func_00288B80(void);                   /* tu_00288B80: clears the path search's marks and path */
 int func_00288C90(int sq);                  /* tu_00288B80: the price square sq fetches (0.4 of its price) */
+int func_00288DB0(int sq, int j);           /* tu_00288D20: square sq's level up by one */
+int func_00288F40(int sq, int j);           /* tu_00288D20: square sq's level down by one */
 int func_002890D0(int sq, int j, int snd);  /* tu_002890D0: takes player j's side piece on sq, 1 = taken */
 void func_00289270(int j);                  /* tu_002890D0 */
 void func_00289350(int sq, int j, int a2);  /* tu_002890D0 */

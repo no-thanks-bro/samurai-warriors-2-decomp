@@ -138,7 +138,7 @@ part: standing line 3.
   screen place) with its own constants - not a patch of the parked file. The twin's u8
   inlines close the `slt v1` / `slt at` difference its header lists
   (`docs/notes/batch299.md`, Part D).
-- [ ] Part C: func_00280960 (tu_0027C110, 0x400, 95.3%), then func_00280520 (0x440,
+- [x] Part C: func_00280960 (tu_0027C110, 0x400, 95.3%), then func_00280520 (0x440,
   95.5%) - one lead: the original loads the board size once and tests it twice; pass the
   size as an argument of the unit's `t27_cells` / `t27_cellsu` inlines, as func_0032AD30
   (tu_00329680) does with `t329_cells(D_005C127A.size, k)` (`docs/notes/batch310.md`,

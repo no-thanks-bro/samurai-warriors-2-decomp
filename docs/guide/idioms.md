@@ -8093,3 +8093,9 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] An icon loop's x, its x * 16 and the icon pointer in each other's s registers, nothing else left*: the loop's x is a
   local of its own, not the one the code before the loop used (func_00267350: 98.2% -> MATCH; its twin func_00264A70 matches
   with one local for both).
+- *[flow] / [regs] A value loaded once and tested twice, `sb` / `li` / `lbu` / `bne; nop`; ours puts the store of a flag byte
+  before it into the `bne` delay slot, `regwhatif.py`: "the interference graph differs", the stored value and the loaded one
+  both a2*: the load was moved above the store before the registers were given ("Rule 2" above). Load the value into a local
+  through the stored-to block, `z = *(u8 *)(D_005BE140 + 0x313F);`, and give the local to both selections (`t27_cells(z, k)`,
+  `t27_cellsu(z, k)`); the block's address inside each argument loads it twice (91.4%) (func_00280960, func_00280520:
+  95.3% / 95.5% -> MATCH).

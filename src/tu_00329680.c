@@ -168,8 +168,6 @@ int func_0027CBB0(int sq, int k);               /* tu_0027C110: the dice throw (
 void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */
 void func_00288060(int k, int on);              /* tu_0027C110.c */
 u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of square sq for player j */
-int func_00280960(int sq, int j, int a2);       /* tu_0027C110, asm (parked) */
-int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm (tu_0027C110.c) */
 int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
 void func_0019F230(int c, int n, int x);        /* tu_0019E2E0.c: int, a u8 level there */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */

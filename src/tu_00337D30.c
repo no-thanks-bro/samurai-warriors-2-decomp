@@ -128,8 +128,6 @@ extern u8 D_004E2FD8[];             /* .bss the battle count (tu_00289F90.c, at 
 void func_0017C150(void);                       /* tu_0017BFE0 (tu_0017BFE0.h) */
 char *func_0019D0B0(char *buf, int n);          /* tu_0019D020.c: the name of record n */
 void func_00244890(int id, int a1, int a2, int a3, int a4);  /* SeManager.c */
-int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm */
-int func_00280960(int sq, int j, int a2);       /* tu_0027C110, asm (parked) */
 int func_0028A7F0(void);                        /* tu_00289F90.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */

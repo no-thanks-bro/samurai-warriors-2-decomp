@@ -371,3 +371,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `step++` in another place among an arm's stores → one permutation sweep per switch arm, the best keys together 8086-8088 "A step byte's stores in the wrong place"
 - The next packet's end x (`w + 0x10`) added before the previous packet's `sd`, ours after the y division → `x = w + 0x10;` as a statement, in the local the other end x share 8089-8092 "A packet's end x"
 - A loop's x, its x * 16 and the element pointer in each other's s registers → the loop's x in a local of its own 8093-8095 "An icon loop's x"
+- A flag byte's store in the `bne` delay slot of the next test, the original has a `nop` there and the tested byte in the stored value's register → read the byte into a local through the stored-to block 8096-8101 "A value loaded once and tested twice"
