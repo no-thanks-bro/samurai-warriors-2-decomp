@@ -348,3 +348,32 @@ parked function left (23 of 23, 5 of 5).
 `tools/dk.sh python3 tools/check_fixes.py --unit-file <copy after the sed line> staging/fixes/tu_00268030__func_00268A00.c` ->
 `MATCH 425/425`, `unit tu_00268030: 5/5 MATCH, data OK`.
 For the next review: nothing.
+
+## Part J (SeManager, tu_0016E9E0, MovieTelop)
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00245190 | 0x245190 | 0x250 | 77.2% | the object number as the member of a one-member struct local; its increment last in the body; `u32` first parameter of func_002EA130 |
+| func_0016ED30 | 0x16ED30 | 0x3A0 | 88.9% | plain `p[0..11]; p += 12`, the second loop's vector through a pointer local `Vec *o = &d;` |
+
+### For the apply part
+
+- SeManager: **the `sed` line in the fix file's header comes first** (the unit's own prototype of func_002EA130 says `long`; the
+  definition in `src/tu_002E9440.c` says `u32`). Without it the fix is one instruction off (99.3%).
+- tu_0016E9E0: nothing outside the function; the unit is complete with it (7 of 7).
+
+### New idioms
+
+- *[code] / [regs] A counter that is sign-extended (`dsll32; dsra32`) before every use, also before its own `addiu`, and a frame 16
+  bytes larger than the saved registers need*: the counter is the member of a struct local (`struct { u32 no; } obj;`): it lives in a
+  register, each read is a read-back of the stored word, and the frame keeps its slot - func_00245190 (77.2% to MATCH).
+- *[regs] Nearly every register of the function in another colour after the natural loop body is put in, regwhatif "number rA (a local's
+  address) after the loop counter and before the next load"*: a pointer local set at the top of the loop body (`Vec *o = &d;`) and used
+  in **all** calls of the body; used only in the first call it changes nothing - func_0016ED30 (61.6% to MATCH; the parked form with a
+  packet helper stood at 88.9% and led nowhere: natural body first, then regwhatif).
+
+### Check (Part J)
+
+`tools/dk.sh python3 tools/check_fixes.py --unit-file <copy after the sed line> staging/fixes/SeManager__func_00245190.c` -> `MATCH 145/145`,
+`unit SeManager: 50/50 MATCH, data OK`.
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0016E9E0__func_0016ED30.c` -> `MATCH 232/232`, `unit tu_0016E9E0: 7/7 MATCH, data OK`.
