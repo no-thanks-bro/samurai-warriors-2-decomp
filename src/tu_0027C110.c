@@ -386,7 +386,7 @@ typedef struct {
 extern T27Ps D_005C1310;
 extern u8 D_005BE129[];             /* the turn slot the cursor shows */
 extern u8 D_005C127E[];             /* = D_005C127A.turn as its own label */
-int func_00299650(void);                                    /* PartsSugo6, asm */
+int func_00299650(void);                                    /* PartsSugo6 */
 void func_00288190(int sq, int *out, int prev, int more);   /* tu_0027C110 (parked) */
 void func_0029A280(QVec *pos, int *d);                      /* PartsSugo6.c */
 typedef enum { T27_E0 } T27E;

@@ -12,6 +12,8 @@
 #include "tu_002DC670.h" /* func_002DCFC0 (batch 251) */
 #include "tu_00204B00.h" /* func_00205150 */
 #include "tu_0017CEA0.h" /* the search grid func_0017CEA0 / func_0017D2C0 (batch 253) */
+#include "effect.h"      /* func_001CE7B0 */
+#include "tu_002E9440.h" /* func_002EB0E0 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -145,7 +147,364 @@ static f32 func_00171860(f32 a) {
     return vu0Sqrt(c * c + s * s);
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001718D0);
+void func_0015FB70(Chara *c, u16 k);     /* tu_0015FB70.c */
+extern f32 D_0039BF78;                   /* .sdata, 1.0f: scale of the sum of the radii */
+extern u8 D_00363110[];                  /* .data: the effect record of Chara.f180 */
+
+/* the effect parameter records at D_0039C4F0 + 0x10 (tu_00151020.c's Rec48 / FXT / fx) */
+typedef struct { u8 b[0x48]; } MmRec48;
+static inline MmRec48 *mmc_fx(MmRec48 *t, int i) {
+    return t + i;
+}
+#define MMC_FXT ((MmRec48 *)((u8 *)D_0039C4F0 + 0x10))
+
+/* members of Chara that are padding in types.h */
+typedef struct {
+    u8 pad000[0x150];
+    f32 f150;           /* 0x150 */
+    u8 pad154[0x17A - 0x154];
+    u16 f17A;           /* 0x17A frames in a row in which it gave way */
+    u8 pad17C[0x197 - 0x17C];
+    union {
+        u8 f197;
+        struct {
+            s8 b0 : 1;  /* 0x197: takes part in the test */
+            s8 b1 : 1;  /* its body strikes its own side (func_001713B0) */
+            s8 b2 : 1;  /* a ridden 0x3C one whose action strikes (third loop) */
+            s8 b3 : 1;  /* its body strikes the others (func_00171540) */
+        } b;
+    } u;
+} MmCol;
+#define MMC(c) ((MmCol *)(c))
+
+extern u8 D_004C2120[];
+/* = ChList, which the unit defines further down */
+typedef struct {
+    Chara *e[160];
+    u32 n;
+} MmcList;
+/* = mm_held, further down in the unit */
+static inline int mmc_held(Chara *c) {
+    return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
+}
+/* volatile: abs.s right after its lwc1 (as mm_abs) */
+static inline f32 mmc_abs(f32 a) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(a));
+    return r;
+}
+static inline f32 mmc_wrap(f32 a) {
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    return a;
+}
+/* the side read first from o */
+static inline int mmc_side(Chara *t, Chara *o) {
+    u8 a = o->f154;
+    return t->f154 == a;
+}
+/* k * v as an inline: the constant in $f0, the loaded value in $f1 (plain `0.5f * v`: swapped) */
+static inline f32 mmc_mul(f32 k, f32 v) {
+    return k * v;
+}
+static inline int mmc_run(Chara *c) {
+    Mov *m = &c->m;
+    if ((m->f30->f1C & 0x8000000) && !(m->f4C < 13.9999f)) {
+        return 1;
+    }
+    return 0;
+}
+static inline int mmc_act(Chara *c) {
+    u32 f = c->m.f30->f18;
+    if ((f & 0x20) && (f & 0x800)) {
+        return 1;
+    }
+    return 0;
+}
+/* who gives way when c and o overlap: 1 = o is pushed, 0 = c */
+static inline int mmc_first(Chara *c, Chara *o) {
+    if ((u32)(c->f118 - 0x3D) < 3) {
+        return 1;
+    }
+    if ((u32)(o->f118 - 0x3D) < 3) {
+        return 0;
+    }
+    if (c->b199_3) {
+        return 1;
+    }
+    if (o->b199_3) {
+        return 0;
+    }
+    if (c->f118 == 0x3C) {
+        Chara *a = c->m.fAC;
+        if (o->f118 == 0x3C) {
+            Chara *b = o->m.fAC;
+            if (!a) {
+                return 0;
+            }
+            if (!b) {
+                return 1;
+            }
+            if (a->f14E < 2) {
+                if (b->f14E < 2) {
+                    if (c->f180 == o->f180) {
+                        return a->f14E == 0;
+                    }
+                    return c->f180 > o->f180;
+                }
+                return 1;
+            }
+            if (b->f14E < 2) {
+                return 0;
+            }
+        }
+        return 1;
+    }
+    if (o->f118 == 0x3C) {
+        Chara *a = o->m.fAC;
+        if (c->f118 == 0x3C) {
+            Chara *b = c->m.fAC;
+            if (!a) {
+                return 0;
+            }
+            if (!b) {
+                return 1;
+            }
+            if (a->f14E < 2) {
+                if (b->f14E < 2) {
+                    if (c->f180 == o->f180) {
+                        return a->f14E == 0;
+                    }
+                    return c->f180 <= o->f180;
+                }
+                return 0;
+            }
+            if (b->f14E < 2) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+    if (c->f14E < 2) {
+        return 1;
+    }
+    if (o->f14E < 2) {
+        return 0;
+    }
+    if (mmc_act(c)) {
+        return 1;
+    }
+    if (mmc_act(o)) {
+        return 0;
+    }
+    {
+        u32 a = c->f1BA;
+        u32 b = o->f1BA;
+        if (a < b) {
+            return 1;
+        }
+        if (a > b) {
+            return 0;
+        }
+    }
+    {
+        Obj4F5940 *a = &D_004E5BE0.e[c->f178];
+        Obj4F5940 *b = &D_004E5BE0.e[o->f178];
+        u32 x = a->data[0x7B];
+        u32 y = b->data[0x7B];
+        if (x == y) {
+            return MMC(c)->f150 < MMC(o)->f150;
+        }
+        return x > y;
+    }
+}
+
+/* keeps the characters from standing inside each other */
+//@ func_001718D0 0x1718d0
+static void func_001718D0(void) {
+    Vec p;
+    Vec q;
+    Vec d;
+    MmcList l;
+    f32 box[4];
+    Chara *c;
+    Chara *o;
+    int i;
+    u32 n;
+    int k1 = (int)mmc_fx(MMC_FXT, 0xB3);
+    int k2 = (int)mmc_fx(MMC_FXT, 0xB4);
+    /* who takes part, and how */
+    for (i = 0, c = D_00484350; i < 143; i++, c++) {
+        MMC(c)->u.f197 = 0;
+        c->b199_2 = 0;
+        if (!c->b198_1 || !c->f11C || (c->m.f30->f18 & 0x200) || c->m.fA8 || mmc_held(c)
+            || c->b19E_7 || c->b19C_7 || c->b19D_3) {
+            continue;
+        }
+        MMC(c)->u.b.b0 = 1;
+        if (c->f118 == 0x3C) {
+            if (c->m.fAC && (c->m.f30->f1C & 0x8000000)) {
+                MMC(c)->u.b.b2 = 1;
+            }
+        } else if (c->f118 < 0x3C) {
+            if (c->f192) {
+                MMC(c)->u.b.b3 = 1;
+            } else if (!(c->m.f30->f18 & 0x8000000) && mmc_run(c)) {
+                MMC(c)->u.b.b1 = 1;
+            }
+        }
+    }
+    for (i = 0, c = D_00484350; i < 143; i++, c++) {
+        f32 e;
+        f32 h;
+        f32 rad;
+        if (!MMC(c)->u.b.b0) {
+            continue;
+        }
+        e = 22.0f + c->f114->f80.z;
+        box[0] = c->f40.x - e;
+        box[1] = c->f40.x + e;
+        box[2] = c->f40.z - e;
+        box[3] = c->f40.z + e;
+        l.n = 0;
+        func_0017D2C0((T17Grid *)D_004C2120, (T17List *)&l, box);
+        h = mmc_mul(0.5f, c->f114->f80.y);
+        if ((u32)(c->f118 - 0x3D) < 3) {
+            vu0CopyVector(&p, &c->f40);
+        } else {
+            vu0CopyVector(&p, &c->f90);
+            p.y += h;
+        }
+        rad = c->f114->f80.z;
+        for (n = 0; n < l.n; n++) {
+            f32 oh;
+            f32 r;
+            f32 sum;
+            f32 d2;
+            f32 len;
+            f32 push;
+            o = l.e[n];
+            if (o == c || !MMC(o)->u.b.b0 || o == c->m.fA8 || o->m.fA8 == c || o == c->m.fAC
+                || o->m.fAC == c) {
+                continue;
+            }
+            oh = mmc_mul(0.5f, o->f114->f80.y);
+            if ((u32)(o->f118 - 0x3D) < 3) {
+                vu0CopyVector(&q, &o->f40);
+            } else {
+                vu0CopyVector(&q, &o->f90);
+                q.y += oh;
+            }
+            vu0SubVector(&d, &q, &p);
+            if (c->f118 == 0x3C) {
+                rad = func_00171860(mmc_wrap(vu0Micro30(d.x, d.z) - c->f50.y));
+                r = o->f114->f80.z;
+            } else if (o->f118 == 0x3C) {
+                f32 a = vu0Micro30(-1.0f * d.x, -1.0f * d.z);
+                a += 3.1415927f;
+                if (a > 3.1415927f) {
+                    a -= 6.2831855f;
+                }
+                r = func_00171860(mmc_wrap(a - o->f50.y));
+            } else {
+                r = o->f114->f80.z;
+            }
+            sum = D_0039BF78 * (rad + r);
+            d2 = vu0Distance2XZ(&d, (void *)0x700000C0);
+            if (!(d2 <= sum * sum) || !(mmc_abs(d.y) <= h + oh)) {
+                continue;
+            }
+            if (MMC(c)->u.b.b3 && !o->b19F_3 && func_00171540(c, o, k2)) {
+                continue;
+            }
+            if (MMC(c)->u.b.b1 && o->f118 < 0x3C && func_001713B0(c, o, k1)) {
+                continue;
+            }
+            d.y = 0.0f;
+            len = vu0Sqrt(d2);
+            push = sum - len;
+            vu0DivVector(&d, &d, len);
+            if (mmc_first(c, o)) {
+                vu0ScaleVector(&d, &d, push);
+                vu0AddVector(&o->f90, &o->f90, &d);
+                vu0SubVector(&o->f40, &o->f90, &o->f80);
+            } else {
+                vu0ScaleVector(&d, &d, -1.0f * push);
+                vu0AddVector(&c->f90, &c->f90, &d);
+                vu0SubVector(&c->f40, &c->f90, &c->f80);
+                c->b199_2 = 1;
+            }
+            if (c->f118 == 0x3C && o->f14E < 2) {
+                Chara *t = c->m.fAC;
+                if (!t) {
+                    t = c;
+                }
+                if (t->f14E >= 2 && mmc_side(t, o) && (c->m.f30->f18 & 0x80)) {
+                    func_0015FB70(c, 9);
+                    c->b19F_7 = 1;
+                }
+            }
+        }
+    }
+    for (i = 0, c = D_00484350; i < 143; i++, c++) {
+        f32 e;
+        f32 h;
+        f32 rad;
+        if (c->b199_2) {
+            MMC(c)->f17A++;
+        } else {
+            MMC(c)->f17A = 0;
+        }
+        if (!MMC(c)->u.b.b2 || c->f118 != 0x3C) {
+            continue;
+        }
+        e = 50.0f + c->f114->f80.z;
+        box[0] = c->f40.x - e;
+        box[1] = c->f40.x + e;
+        box[2] = c->f40.z - e;
+        box[3] = c->f40.z + e;
+        l.n = 0;
+        func_0017D2C0((T17Grid *)D_004C2120, (T17List *)&l, box);
+        h = mmc_mul(0.5f, c->f114->f80.y);
+        vu0CopyVector(&p, &c->f90);
+        p.y += h;
+        rad = mmc_mul(1.1f, c->f114->f80.z);
+        for (n = 0; n < l.n; n++) {
+            f32 oh;
+            f32 sum;
+            f32 d2;
+            o = l.e[n];
+            if (o == c || !MMC(o)->u.b.b0 || o->f118 >= 0x3C || o == c->m.fA8 || o->m.fA8 == c
+                || o == c->m.fAC || o->m.fAC == c) {
+                continue;
+            }
+            oh = mmc_mul(0.5f, o->f114->f80.y);
+            vu0CopyVector(&q, &o->f90);
+            q.y += oh;
+            vu0SubVector(&d, &q, &p);
+            sum = D_0039BF78 * (rad + o->f114->f80.z);
+            d2 = vu0Distance2XZ(&d, (void *)0x700000C0);
+            if (!(d2 <= sum * sum) || !(mmc_abs(d.y) <= h + oh)) {
+                continue;
+            }
+            d.y = 0.0f;
+            vu0Normalize(&d, &d);
+            if (vu0InnerProduct(&d, &c->f70) < 0.75f) {
+                continue;
+            }
+            if (func_00171650(c, o, (int)mmc_fx(MMC_FXT, D_00363110[c->f180]))) {
+                if (c->m.f30->f18 & 0x80) {
+                    func_0015FB70(c, 9);
+                    c->b19F_7 = 1;
+                }
+                break;
+            }
+        }
+    }
+}
 
 /* func_00172790 (batch 251): the wall / floor test of a moving character. Two hit tests
    (func_001FAA80) of the move from fB0 to f90 lowered by 50: on a floor hit (0x100) the
@@ -326,7 +685,252 @@ extern u8 D_004C2120[];
 /* func_00172DD0: NON-MATCHING (74.4%, the hoisted body-point loop start and the registers), best attempt in nonmatching/MotionManager/func_00172DD0.c */
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172DD0);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00173380);
+/* an effect parameter record (0x48) at D_0039C4F0 + 0x10 (tu_00151020.c's Rec48); its flags
+   at 0x28 are read by the same functions as an attack record's (Atk) */
+typedef struct {
+    u8 pad00[0x28];
+    u32 f28;            /* 0x28 flags (0x80000000: may hit the same group again) */
+    u8 pad2C[4];
+    u32 f30;            /* 0x30 flags */
+    u8 f34;             /* 0x34 (func_002DCFC0's last argument) */
+    u8 pad35[0x43 - 0x35];
+    u8 f43;             /* 0x43 the record it goes on with (flag 0x400) */
+    u8 pad44[4];
+} MmFxRec;
+#define MM_FXT ((MmFxRec *)((u8 *)D_0039C4F0 + 0x10))
+
+/* an effect object of the pool D_004BD2F0 (MotionManager.h's Eff, Bullet.c's Bullet) */
+typedef struct {
+    Vec f00;
+    Vec f10;            /* 0x10 direction */
+    Vec f20;            /* 0x20 */
+    Vec f30;            /* 0x30 position */
+    Vec f40;            /* 0x40 the previous frame's */
+    u8 pad50[0x20];
+    MmFxRec *f70;       /* 0x70 its record */
+    u8 pad74[4];
+    f32 f78;            /* 0x78 radius */
+    u8 pad7C[4];
+    f32 f80;            /* 0x80 half height */
+    u8 pad84[4];
+    Chara *f88;         /* 0x88 owner */
+    s8 b8C_0 : 1;       /* 0x8C in use */
+    u8 pad8D[0x96 - 0x8D];
+    u16 f96;            /* 0x96 the owner's side (f154), 3 = none */
+    u8 pad98[0xA4 - 0x98];
+    int fA4;            /* 0xA4 */
+    u32 fA8;            /* 0xA8 */
+    u8 padAC[4];
+    u64 fB0;            /* 0xB0 the groups it has hit, a bit each */
+    u8 padB8[8];
+} MmShot;
+
+/* a weapon of a character (Chara + 0x290, 0x70 each; tu_00167600.c T167Wpn) */
+typedef struct {
+    u8 pad00[0x4C];
+    s8 b0 : 1;          /* 0x4C */
+    s8 b1 : 1;
+    s8 b2 : 1;
+    s8 b3 : 1;
+    s8 b4 : 1;
+    u8 pad4D[0x70 - 0x4D];
+} MmShWpn;
+typedef struct {
+    u8 pad000[0x290];
+    MmShWpn w[2];
+} MmShCh;
+#define MM_SHW(c) (((MmShCh *)(c))->w)
+
+int func_001B4BD0(MmShot *e, MmShWpn *w, Vec *out, Vec *a);    /* Bullet.c */
+int func_0016AA40(Chara *o, Vec *p, Vec *prev, Vec *out, f32 r, f32 hr);  /* tu_00167600.c */
+void func_0016A1A0(Chara *o, int v);                           /* tu_00167600.c */
+void func_0016A420(Chara *o, int v);                           /* tu_00167600.c */
+void func_0016A690(Chara *o);                                  /* tu_00167600.c */
+void func_00169A70(Chara *o, Chara *p, int k, int on, Vec *v); /* tu_00167600.c */
+void func_001D7A10(Chara *o, Chara *p);                        /* tu_001D5740.c */
+void func_001D7B50(Chara *o, Chara *p);                        /* tu_001D5740.c */
+int func_0029D9C0(Chara *o);                                   /* tu_0029D080.c */
+int func_0029D6D0(Chara *o, Atk *a);                           /* tu_0029D080.c */
+void func_001B3A30(MmShot *e);                                 /* Bullet.c */
+void func_001B4B40(MmShot *e);                                 /* Bullet.c */
+void func_001B3410(MmShot *e, MmFxRec *r, Vec *p, Vec *d, Chara *o);  /* Bullet.c */
+int func_001FAEF0(SecHit *h, int a);                           /* StgTexture.c */
+void func_001B4A30(Eff *p);
+
+/* the end of an effect object: it goes on as another record */
+static inline void mm_restart(MmShot *e, Chara *o, MmFxRec *r) {
+    func_001B3A30(e);
+    func_001B4B40(e);
+    func_001B3410(e, r, &e->f30, &e->f20, o);
+}
+
+/* the hits of the 64 effect objects (shots) on the characters near them and on the stage */
+//@ func_00173380 0x173380
+
+//@ func_00173380 0x173380
+void func_00173380(void) {
+    s16 t;
+    Vec pos;
+    ChList l;
+    f32 box[4];
+    Vec d;
+    MmHit h;
+    int i;
+    MmShot *e;
+
+    for (i = 0, e = (MmShot *)D_004BD2F0; i < 0x40; i++, e++) {
+        MmFxRec *rec;
+        Chara *o;
+        f32 s;
+        u32 n;
+        if (!e->b8C_0) {
+            continue;
+        }
+        rec = e->f70;
+        if (rec->f30 & 0x80) {
+            continue;
+        }
+        o = e->f88;
+        s = 200.0f + e->f78;
+        box[0] = e->f30.x - s;
+        box[1] = e->f30.x + s;
+        box[2] = e->f30.z - s;
+        box[3] = e->f30.z + s;
+        l.n = 0;
+        func_0017D2C0((T17Grid *)D_004C2120, (T17List *)&l, box);
+        for (n = 0; n < l.n; n++) {
+            Chara *c = l.e[n];
+            Chara *p;       /* the owner, or the rider of an owner that is a horse */
+            Chara *q;       /* the character hit, or its rider */
+            int r;
+            if (!c->b198_1) {
+                continue;
+            }
+            if (o && o->f118 == 0x3C && !o->m.fAC) {
+                continue;
+            }
+            if ((e->f70->f30 & 0x40000) && c->f14E < 2 && o && c->m.f30->f14 && o->f118 < 0x3C &&
+                c->f154 != o->f154) {
+                int k;
+                /* struck back by a player's weapon */
+                for (k = 0; k < 2; k++) {
+                    MmShWpn *w = &MM_SHW(c)[k];
+                    if (w->b0 && !w->b4 && func_001B4BD0(e, w, &d, &pos)) {
+                        if (!(0.0001f <= vu0Distance2(&d, (void *)0x700000C0))) {
+                            vu0ScaleVector(&e->f10, &e->f10, -1.0f);
+                        } else {
+                            vu0CopyVector(&e->f10, &d);
+                        }
+                        e->f88 = c;
+                        e->f96 = c->f154;
+                        func_002EB0E0(c->f14E, 0x22E);
+                        *(int *)0x70000D60 = 1;
+                        func_001CE7B0(7, &e->f30, &d, 0x200);
+                    }
+                }
+            }
+            if (c == o || func_0016ABA0(c, o, (int)rec, i)) {
+                continue;
+            }
+            if (c->f118 >= 0x3C && !c->m.fAC) {
+                u32 f = e->f70->f30;
+                if ((f & 0x100000) || (f & 0x400000) || (f & 0x2000) || (f & 0x1000)) {
+                    continue;
+                }
+            }
+            if (c->f11C && !(rec->f28 & 0x80000000) && (e->fB0 & (1 << ((u8 *)c->f11C)[0x202]))) {
+                continue;
+            }
+            if (!func_0016AA40(c, &e->f30, &e->f40, &pos, e->f78, e->f80)) {
+                continue;
+            }
+            r = 0;
+            if (c->f11C) {
+                e->fB0 |= 1 << ((u8 *)c->f11C)[0x202];
+            }
+            if (o && o->f118 == 0x3C && o->m.fAC) {
+                p = o->m.fAC;
+            } else {
+                p = o;
+            }
+            if (c->f118 == 0x3C) {
+                q = c->m.fAC;
+            } else {
+                q = c;
+            }
+            if (!q) {
+                continue;
+            }
+            if (e->f70->f30 & 0x100000) {
+                if (q->f154 == e->f96 && (!p || e->f96 == q->f154)) {
+                    func_0016A1A0(q, i);
+                }
+            } else if (e->f70->f30 & 0x400000) {
+                if (p && q->f154 == e->f96 && e->f96 == q->f154 && q->f14E >= 2) {
+                    func_0016A420(q, i);
+                    func_0016A690(p);
+                }
+            } else if (q->f154 != e->f96 && !q->b19F_5) {
+                r = func_00169C30(q, p, (int)rec, &pos, &t, i);
+                if (p) {
+                    func_00169A70(p, q, (int)rec, r, &pos);
+                    func_002DCFC0(q, p, (Atk *)rec, e->f70->f34);
+                }
+            }
+            q->b19F_5 = 1;
+            e->fA4 = 0;
+            if (r && p) {
+                if (p->f14E < 2 && (e->f70->f30 & 0x2000)) {
+                    func_001D7A10(q, p);
+                } else if (e->f70->f30 & 0x1000) {
+                    func_001D7B50(q, p);
+                }
+            }
+            if ((e->f70->f30 & 0x40000) && func_0029D9C0(q)) {
+                vu0Normalize(&e->f10, &q->f70);
+                e->f88 = c;
+                if (c) {
+                    e->f96 = c->f154;
+                } else {
+                    e->f96 = 3;
+                }
+                continue;
+            }
+            if (p && func_0029D6D0(p, (Atk *)rec)) {
+                continue;
+            }
+            if (e->f70->f30 & 0x20) {
+                continue;
+            }
+            if (p && (e->f70->f30 & 0x40) && q->f154 == p->f154) {
+                continue;
+            }
+            if ((e->f70->f30 & 0x10000000) && e->fA8 <= 10) {
+                continue;
+            }
+            if (e->f70->f30 & 0x400) {
+                mm_restart(e, e->f88, &MM_FXT[e->f70->f43]);
+            } else {
+                func_001B4A30((Eff *)e);
+            }
+            break;
+        }
+        if ((D_004E2F70[0] & 8) && e->b8C_0 && o && o->f14E < 2) {
+            h.f0 = &e->f40;
+            h.f4 = &e->f30;
+            h.f8 = o;
+            h.fC = e->f78;
+            h.f10 = e->f80;
+            if (func_001FAEF0((SecHit *)&h, (int)rec)) {
+                if (e->f70->f30 & 0x400) {
+                    mm_restart(e, e->f88, &MM_FXT[e->f70->f43]);
+                } else {
+                    func_001B4A30((Eff *)e);
+                }
+            }
+        }
+    }
+}
 
 /* |a| through the EE abs.s instruction (as tu_00151020.c / StgTexture.c fabsf_ee) */
 inline float fabsf_ee(float a) {
@@ -432,7 +1036,241 @@ int func_00173EB0(Vec *a, Vec *b, f32 w) {
     return n;
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00174150);
+void func_001692B0(Chara *o, QVec *v, int k);   /* tu_00167600.c */
+int func_001936F0(int mode, u8 *p);             /* Stage.c */
+
+/* an entry of the draw lists D_004BCA00 / D_004BC110 (Mm10 below) */
+typedef struct {
+    int f0;
+    int f4;             /* 0x04 character index */
+    u8 pad8[8];
+} MmDraw;
+typedef struct {
+    u8 pad000[0x1BB];
+    u8 f1BB;            /* 0x1BB counts the calls beyond the far limit */
+    u8 pad1BC[4];
+    f32 f1C0[2];        /* 0x1C0 distance from camera 0 / 1 (types.h Chara: padding) */
+} MmDist;
+#define MMV_1C0(c) (((MmDist *)(c))->f1C0)
+#define MMV_1BB(c) (((MmDist *)(c))->f1BB)
+
+/* the flags of the second camera, D_004C4130[1] + 0x230 (= D_004C45A0): b0 = in use */
+#define MMV_CAM1 ((Flags4C4360 *)((u8 *)&D_004C4130[1] + 0x230))
+
+/* clip space test against w: 1 = outside the view */
+static inline int mmv_out(QVec *v) {
+    if (v->x < -v->w || !(v->x <= v->w)) {
+        return 1;
+    }
+    if (v->y < -v->w || !(v->y <= v->w)) {
+        return 1;
+    }
+    if (v->z < -v->w || !(v->z <= v->w)) {
+        return 1;
+    }
+    return 0;
+}
+
+/* r = is v outside the view (clip), *zz = its distance (whole number) from the screen matrix (scr) */
+#define MMV_PROJ(r, v, zz) do { \
+    Vec t; \
+    vu0ApplyMatrix(&t, &clip, v); \
+    r = mmv_out(&t); \
+    vu0ApplyMatrix(&t, &scr, v); \
+    *(zz) = (int)(t.z / t.w); \
+} while (0)
+
+/* the "not drawn for camera k" bit */
+static inline void mmv_set(Chara *c, int k, int v) {
+    if (k == 0) {
+        c->b198_6 = v;
+    } else {
+        c->b198_7 = v;
+    }
+}
+
+/* the characters 2 and 3 */
+static inline int mmv_second(Chara *c) {
+    u32 k = c->f14E;
+    return k >= 2 && k < 4;
+}
+
+/* two more points of a character of kind 0x3C, when it is active */
+static inline int mmv_marks(Chara *c, Vec *a, Vec *b) {
+    if (c->f11C) {
+        func_001692B0(c, a, 0x11);
+        func_001692B0(c, b, 0xE);
+        return 1;
+    }
+    return 0;
+}
+
+/* lists the characters to draw for camera k */
+//@ func_00174150 0x174150
+int func_00174150(int k, MmDraw *out) {
+    int n = 0;
+    int i;
+    int r;
+    Chara *c;
+    Vec v;
+    Vec a;
+    Vec b;
+    MmMat scr;
+    MmMat clip;
+    Vec p;
+    Rec240 *cam = &D_004C4130[k];
+    f32 near = (D_004E2F70[0] & 2) ? 64.0f : 32.0f;
+    f32 far = (D_004E2F70[0] & 2) ? 4500.0f : 10000.0f;
+    vu0CopyMatrix(&scr, cam);
+    vu0CopyMatrix(&clip, (u8 *)cam + 0x140);
+    for (c = &D_00484350[142], i = 142; i >= 0; i--, c--) {
+        Chara *o;
+        if (!c->b198_1) {
+            continue;
+        }
+        o = c->m.fAC;
+        if (c->f14E < 2 || mmv_second(c) || (o && o->f14E < 2)
+            || !((u32)(c->f118 + -0x3Du) > 2) || (c->b19C_7 && !c->f15A)) {
+            int r;
+            f32 z;
+            MMV_1C0(c)[k] = 0.0f;
+            vu0CopyVector(&v, &c->f90);
+            if (c->m.f30->f18 & 0x20) {
+                v.y = c->f40.y;
+            } else {
+                v.y = c->f40.y - c->f114->f80.x;
+            }
+            MMV_PROJ(r, &v, &z);
+            mmv_set(c, k, r);
+            if (k == i) {
+                mmv_set(c, k, 0);
+                goto add;
+            }
+            if (!(far < z)) {
+                goto add;
+            }
+            if ((u32)(c->f118 + -0x3Du) < 3 && (D_004E2F70[0] & 0x400000)) {
+                mmv_set(c, k, 0);
+                goto add;
+            }
+            if (c->f11C) {
+                c->b199_0 = 1;
+            }
+            MMV_1BB(c) = 0;
+            continue;
+        } else {
+            Chara *q = c->m.fA8;
+            f32 z;
+            u32 f;
+            if (c->f118 < 0x3C && q) {
+                MMV_1BB(c) = MMV_1BB(q);
+                if (q->f11C) {
+                    int h;
+                    MMV_1C0(c)[k] = 10.0f + near;
+                    if (k == 0) {
+                        mmv_set(c, k, q->b198_6);
+                        h = q->b198_6;
+                    } else {
+                        mmv_set(c, k, q->b198_7);
+                        h = q->b198_7;
+                    }
+                    if (h) {
+                        continue;
+                    }
+                    goto add;
+                }
+                if (c->f11C) {
+                    c->b199_0 = 1;
+                }
+                if (k == 0) {
+                    mmv_set(c, k, q->b198_6);
+                } else {
+                    mmv_set(c, k, q->b198_7);
+                }
+                continue;
+            }
+            vu0CopyVector(&p, &c->f90);
+            f = c->m.f30->f18;
+            if (!(f & 0x40000)) {
+                if (f & 0x20) {
+                    p.y = c->f40.y;
+                } else {
+                    p.y = c->f40.y - c->f114->f80.x;
+                }
+            }
+            MMV_PROJ(r, &p, &z);
+            MMV_1C0(c)[k] = z;
+            if (c->f118 == 0x3C) {
+                if (mmv_marks(c, &a, &b)) {
+                    int s;
+                    f32 z2;
+                    MMV_PROJ(s, &a, &z2);
+                    if (r) {
+                        r = s;
+                    }
+                    if (c->f118 == 0x3C && c->f11C) {
+                        MMV_PROJ(s, &b, &z2);
+                        if (r) {
+                            r = s;
+                        }
+                    }
+                }
+            }
+            if (!(MMV_1C0(c)[k] <= far) || MMV_1C0(c)[k] < near) {
+                if (c->f11C) {
+                    c->b199_0 = 1;
+                }
+                mmv_set(c, k, 1);
+                if (!(MMV_1C0(c)[k] <= far)) {
+                    MMV_1BB(c)++;
+                } else {
+                    MMV_1BB(c) = 0;
+                }
+                continue;
+            }
+            mmv_set(c, k, r);
+            if (r) {
+                MMV_1BB(c) = 0;
+            }
+            if (c->b19F_0 || c->m.fA4) {
+                goto add;
+            }
+            if (MMV_CAM1->b0) {
+                if (!r) {
+                    if (func_001936F0(2, c->pad0D0)) {
+                        goto add;
+                    }
+                    if (func_001936F0(3, c->pad0D0)) {
+                        goto add;
+                    }
+                }
+                if (c->f11C && !c->b19F_0) {
+                    c->b199_0 = 1;
+                }
+                mmv_set(c, k, 1);
+                continue;
+            }
+            if (!r) {
+                if (func_001936F0(0, c->pad0D0)) {
+                    goto add;
+                }
+            }
+            if (c->f11C && !c->b19F_0) {
+                c->b199_0 = 1;
+            }
+            mmv_set(c, k, 1);
+            continue;
+        }
+    add:
+        if (c->b199_0) {
+            c->b199_0 = 0;
+        }
+        out->f4 = c->f14E;
+        n++;
+        out++;
+    }
+    return n;
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00174ED0);
 
@@ -899,7 +1737,7 @@ void func_00178240(Chara *o) {
 }
 
 void func_00193B30(int mode, void *cam);   /* RelayCamera.c */
-void func_001718D0(void);
+static void func_001718D0(void);
 void func_00174ED0(int n);
 void func_00166FC0(Chara *c);
 void func_00166280(Chara *c);

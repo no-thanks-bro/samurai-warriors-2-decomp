@@ -53,6 +53,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `vu0Sqrt` / `vu0InnerProduct` as an argument becomes a call 2781-2784 "as an argument of", 3820-3821 "as an argument of another vu0 inline"
 - `jal fptodp; jal _dpfle` with a double constant in a1 → a float compared as a double, `(double)fabs(x) <= (double)K`; symbol_addrs names both 7146-7149 "jal fptodp; jal _dpfle"
 - A vu0.h inline called instead of inlined (`vu0FTOI4Vector`) → one inline level too many: the outermost helper becomes a macro with block-local variables 7743-7745 "vu0FTOI4Vector called instead of inlined"
+- vu0ApplyMatrix and a clip test stay `jal` inside an inline that does a projection → the outer level as a `do { Vec t; ... } while (0)` macro 7975-7977 "inside an inline that does a"
 
 ## [flow] branches, blocks, returns differ
 
@@ -87,6 +88,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A test that only skips an else-if chain (`b END` of its own), ours one inverted branch → the arm stores the preset value again (`hit = 0;`) 7777-7780 "A test that only skips an else-if chain"
 - `b END; nop` after an inline's constant arm, ours fills the slot from the join → the inline's last returns as one nested ternary 7797-7799 "`b END; nop` after an arm of an f32 inline"
 - Two `blez n` guards before one loop → an invariant with a division in it assigned inside the loop body 7812-7815 "Two `blez n` guards in a row"
+- `beqz s1, else; nop; b join; nop` after a link is loaded into s1 (a select "the link, else the object"), ours one `bnez s1, join` → read the link twice in an if / else 7957-7961 "a link loaded into the selected register"
+- A clip ladder `c.lt.s; bc1t; c.le.s; bc1t` per axis → `v->x < -v->w || !(v->x <= v->w)` in an if-return inline 7978-7980 "the clip ladder"
+- `daddiu v0, zero, 0x80` as a stick's default and the 0 / 1 built twice per pad test → the two-level pad test (`on` inside `ok`, inlines that return early), not types.h's padn_ok 8010-8012 "stick default and the 0 / 1"
 
 ## [regs] same instructions, other registers
 
@@ -149,6 +153,13 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `bne` / `beq` operands of a loaded word and a loaded byte swapped in every order → the byte through an inline returning int 7889-7891 "between a loaded word and a loaded byte swapped"
 - A compare's loaded operand used again in the guarded block, other register → assign it in the condition 7892-7893 "A compare's loaded operand used again"
 - A late store goes through the record address made at the top, the original through the one made again in the middle → two views of the record: one at the top, the other from the middle on 7915-7919 "A late access takes a saved register's copy"
+- Two selected pointers swapped (s0 / s1), each set by an if / else that reads its link twice → declare the first one first, or make the second select a ternary / an inline 7962-7964 "two selected pointers p / q swapped"
+- Two values an inline keeps over its first calls swapped (an owner `lw s0`, a record `addiu s1`) → the order of the inline's parameters 7965-7967 "two values kept over the first calls of an inline"
+- A loop pointer and a later int swapped, regwhatif "number c after r", no declaration order helps → the int is assigned in two separate blocks (two webs): give the first block its own `int r;` 7971-7974 "a loop pointer and a later int swapped"
+- A float constant times a loaded value: the constant in $f0 and the value in $f1, ours the other way round → the product through an inline `mul(k, v)` 7990-7993 "a float constant times a loaded value"
+- The values of several loops over one table swapped → the inner loop's object pointer declared at function level, after the outer pointer and before the counters 7994-7996 "the values of three loops over the same table"
+- `bne v1, a0` on two equal fields with the operands swapped → the second operand first into a local of its own type 8003-8005 "on two equal fields"
+- A 0 / 1 flag in s1 below two ints in s2 / s3 → declare the ints before `int moved = 0;` 8019-8020 "flag in s1 below two ints"
 
 ## [order] the same instructions in another order
 
@@ -204,6 +215,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A global index's `++` beside a store to the element it indexes, the counter's store too early → getter / setter inlines that take the global itself, the `++` after the store 7867-7870 "of a global index beside a store to the array"
 - A size byte read through a block's byte offset adds a `la` → read it once into a local, before the block's other value 7871-7873 "A size byte read through the block"
 - `li; lw; beq` before a pointer's `addiu` in the delay slot, ours the addiu early and `v0` / `v1` swapped → read the word as a member of the big struct it lies in, not through its own symbol 7911-7914 "li v1, 3; lw v0"
+- A constant counter set between the `lui` and `addiu` of the loop pointer, one place too early → the pointer before the counter in the for-init 7988-7989 "a constant counter set between the"
+- `addiu + 0x10` of a table's base before the index is multiplied, ours after it → an inline `fx(table, i)` that returns `t + i`, also for a constant index 8000-8002 "before the index is multiplied, ours after it"
 
 ## [code] instructions added or missing
 
@@ -332,3 +345,10 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The shifts of a record index before a branch and `lui base; addu` after it, ours the whole address before it → the flag test before the branch through a `u8` inline that takes the flag byte's pointer, the address expression inside the caller inline 7948-7952 "only the index shifts before a branch"
 - A `mult` with swapped operands, one a constant table's byte → read the byte through a small inline 7937-7939 "with the operands swapped, one of them a byte"
 - Two s-registers swapped, regwhatif says "number the named local anywhere after <an inline's value> and before <the first temporary>" → read it through an inline that has a local of its own and takes the block's pointer, `int s = ps->f260; return s;` 7943-7947 "two s-registers swapped, the verdict puts a named local"
+- An `andi rX, 0xFF` before a call that the original lacks, the callee defined with a `u8` parameter → a local prototype with `int` 7968-7970 "before a call that the original lacks"
+- A flag byte read through an address hoisted before the loop (`lb 0(s6)`), ours `lui; lb %lo` in the loop → reach it as a member of an array element the function uses 7981-7984 "a flag byte read through a hoisted address"
+- `sltiu at, v0, 3; bnez at` for one term of an `||` chain, ours `sltiu v0; bnez v0` → `!((u32)(x + -0x3Du) > 2)` 7985-7987 "for one term of an"
+- One `nop` more after a `bne` where the original has the next load in the delay slot → write the load before the test 7997-7999 "more after `bne kind`"
+- `mtc1; mtc1; max.s; min.s` with no `nop` between and the next block's load not mixed in → one asm statement with both between `VU0_NR` and `VU0_RE` 8006-8009 "with no `nop` between, and the next"
+- The pad index computed again before each pad read → the expression written at each use (a macro), not a local 8013-8014 "the pad index computed again"
+- A block's address built again near the end (`lui a1; addiu a1`) while an earlier pointer to it is still in a saved register → a new pointer local in an inline or a block 8015-8018 "address built again at the end"

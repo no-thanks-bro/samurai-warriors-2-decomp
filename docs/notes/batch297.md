@@ -88,3 +88,45 @@ func_00280960, func_00284FB0, func_00285670, func_00288190.
   symbol.
 - The item's model rule held: "no local holds a shared address" was right here for the player's block (at 94.8% a local for it
   gives the same code), while the square is a local.
+
+## Part F
+
+### Summary
+
+The four fix files of study 308 are in the build: +4 functions, 10864 bytes; no parked file, no data range or header changed.
+
+| function | unit | address | size | linkage |
+| --- | --- | --- | --- | --- |
+| func_001718D0 | MotionManager | 0x1718D0 | 0xEC0 | static (only func_00178440 calls it) |
+| func_00173380 | MotionManager | 0x173380 | 0x890 | global (asm caller func_00177CB0) |
+| func_00174150 | MotionManager | 0x174150 | 0xD80 | global (asm caller func_00174ED0) |
+| func_00299650 | PartsSugo6 | 0x299650 | 0x5A0 | global (tu_0027C110) |
+
+`tools/check_fixes.py --apply` on the four files by name: MATCH 4, MotionManager 47/47, PartsSugo6 79/79, data OK.
+By hand after it: the two `#include` lines (effect.h, tu_002E9440.h) moved to the top of MotionManager.c; the comment
+directly above `PSP_PAD` put back in PartsSugo6.c (the only text `--apply` dropped, checked line by line against the
+fix files); the stale `asm` mark at func_00299650's prototype in tu_0027C110.c removed; func_001718D0 made static.
+After these: `tools/harness_all.py` 238 units, bad 0; `tools/check_parked.sh` on nonmatching/MotionManager,
+nonmatching/PartsSugo6 and nonmatching/tu_0027C110: 10 files, all OK at their headers' scores.
+
+### Idioms (in the guide)
+
+The 20 forms of `docs/notes/batch308.md` (Parts A to D) are at the end of docs/guide/idioms.md, one index line each.
+
+### Not done
+
+- `staging/fixes/tu_001D34B0__func_001D34B0.c` (study 310 Part A) was left there, as the item says; it needs an apply part.
+- The optional clean-ups of study 308 (MmDraw = Mm10, MmcList / mmc_held / mmc_abs = the unit's later copies, the padding
+  members of `struct Chara`) were not tried.
+
+### What remains in the units
+
+MotionManager: func_00174ED0 (asm), func_00172DD0 (74.4%) and func_00177CB0 (69.6%) parked. PartsSugo6: func_002933F0,
+func_00293B70, func_002952B0, func_0029B250, func_0029C7A0 (asm); func_00298590 (96.6%), func_0029A6F0 (39.7%) and
+func_0029C020 (72.2%) parked.
+
+### For the next review
+
+- `check_fixes.py --apply` still drops a comment that stands directly below the `//@` tag; a fix file whose first line
+  below the tag is code or an `#include` is not affected.
+- func_00172DD0's rider select has the form that func_00173380 needed (batch 308 Part A's lead): still not tested.

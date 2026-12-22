@@ -142,7 +142,7 @@ line 3.
   (`docs/notes/batch297.md`, Part A). If it matches, one run of the same form on the
   parked func_001A0580 (70.8%) only if its own diff shows that miss.
 
-- [ ] Part F (apply; the main session launches it between two other parts): standing
+- [x] Part F (apply; the main session launches it between two other parts): standing
   line 3 - `tools/check_fixes.py --apply` on the four fix files of study 308: the three
   MotionManager files (func_00173380 - its two `#include` lines go to the top of the
   unit; func_00174150; func_001718D0) and PartsSugo6 func_00299650 (no edit outside the

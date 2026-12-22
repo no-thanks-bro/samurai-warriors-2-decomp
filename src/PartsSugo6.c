@@ -2332,7 +2332,99 @@ void func_00299220(int k, int sel) {
     D_0047C0AC[0] = 5;
     D_0047C0B0[0] = 5;
 }
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299650);
+
+/* the pads, read through a pointer: each test loads the address again */
+#define PSP_PAD ((Pad68 *)(u8 *)D_0043FA00)
+typedef struct { u8 b[0x68]; } PspRd;           /* a pad record seen from its rd (+4) */
+static inline int psp_on(int n) { if (!(PSP_PAD[n].f64 & 1)) { return 0; } return 1; }
+static inline int psp_ok(int n) {
+    if (!psp_on(n)) {
+        return 0;
+    }
+    if ((PSP_PAD[n].f65 & 1) == 1) {
+        return 1;
+    }
+    return 0;
+}
+/* the right stick (rd[4] / rd[5]); 0x80 = centre, also when the pad is not read */
+static inline u8 psp_rx(int n) {
+    if (!psp_ok(n)) {
+        return 0x80;
+    }
+    return ((PspRd *)D_0043FA00[0].rd)[n].b[4];
+}
+static inline u8 psp_ry(int n) {
+    if (!psp_ok(n)) {
+        return 0x80;
+    }
+    return ((PspRd *)D_0043FA00[0].rd)[n].b[5];
+}
+/* v kept inside lo .. hi with the EE's max.s / min.s (noreorder, as vu0.h's blocks) */
+static inline f32 psp_clamp(f32 v, f32 lo, f32 hi) {
+    f32 r;
+    __asm__ __volatile__(VU0_NR
+        "max.s %0, %1, %2\n"
+        "min.s %0, %0, %3\n"
+        VU0_RE : "=f"(r) : "f"(v), "f"(lo), "f"(hi));
+    return r;
+}
+/* moves the camera's target to p, the eye with it */
+static inline void psp_look(QVec *p) {
+    PsSub *c = &D_005C1290.s;
+    vu0CopyVector(c->f240, p);
+    vu0CopyVector(c->at, c->f240);
+    vu0AddVector(c->eye, c->at, D_0038D300);
+}
+/* the pad of the player whose turn it is */
+#define PSP_CUR (PS_G48->pl[SG_CUR].f04)
+int func_0011BAB0(int x);       /* abs */
+
+/* moves the board camera with the current player's right stick */
+//@ func_00299650 0x299650
+int func_00299650(void) {
+    QVec d;
+    QVec mat[4];
+    PsSub *s = &D_005C1290.s;
+    QVec pos = {0};
+    int x;
+    int y;
+    int moved = 0;
+    f32 ang;
+    if (!psp_ok(PSP_CUR)) {
+        return 0;
+    }
+    x = -(psp_rx(PSP_CUR) - 0x80);
+    y = -(psp_ry(PSP_CUR) - 0x80);
+    if (func_0011BAB0(x) > 0x40) {
+        pos.x = x / 128.0f;
+        moved = 1;
+    }
+    if (func_0011BAB0(y) > 0x40) {
+        pos.z = y / 128.0f;
+        pos.z *= -1.0f;
+        moved = 1;
+    }
+    if (!moved) {
+        return 0;
+    }
+    vu0SubVector(&d, s->at, s->eye);
+    vu0ScaleVector(&d, &d, -1.0f);
+    vu0UnitMatrix(mat);
+    ang = vu0Micro30(d.x, d.z);
+    vu0Micro70(mat, mat, ang);
+    vu0ApplyMatrix(&pos, mat, &pos);
+    vu0ScaleVector(&pos, &pos, 10.0f);
+    vu0AddVector(&pos, &pos, s->at);
+    if (D_005C127A.size == 0) {
+        pos.x = psp_clamp(pos.x, 1320.0f, 6600.0f);
+        pos.z = psp_clamp(pos.z, 0.0f, 2640.0f);
+    } else {
+        pos.x = psp_clamp(pos.x, 0.0f, 6930.0f);
+        pos.z = psp_clamp(pos.z, 0.0f, 3960.0f);
+    }
+    psp_look(&pos);
+    return 1;
+}
 /* func_00299BF0 (batch 239): the board panels slide in / out - k = 0 / 0xE also move
    SceneCharaSel's bars (its work block D_005C1B00, CsWork: lerp[2..7]); 1 / 2 / 3 / 4: the two
    PsSub boxes lerp[1] out, lerp[0] in, or both (0xE only when PsWork.f588 != 0xF, read through

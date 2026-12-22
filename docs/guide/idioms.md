@@ -7954,3 +7954,67 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   the first load; the unit declares it `extern u8 D[]`*: the reload model's sized array - `extern u8
   D[0x16];` (more than 8 bytes: still `lui`) for the whole unit; its 87 matched functions did not
   change (func_0027DF30).
+- *[flow] a link loaded into the selected register, then `beqz s1, else; nop; b join; nop`; ours
+  one `bnez s1, join`*: read the link twice,
+  `if (o && o->f118 == 0x3C && o->m.fAC) p = o->m.fAC; else p = o;` (CSE leaves one load).
+  `(p = o->m.fAC) != NULL` with an empty arm or `p = p;` in it gives the `bnez`; an inline with
+  two returns also gives the branch (func_00173380, study 308).
+- *[regs] two selected pointers p / q swapped (s0 / s1), each set by an if / else that reads its
+  link twice*: declare p before q (q before p: 38 differences), or make the second select a
+  ternary or an inline, then any order holds (func_00173380, study 308).
+- *[regs] two values kept over the first calls of an inline swapped (the owner `lw s0`, the record
+  `addiu s1`)*: the order of the inline's parameters - the owner before the record; or two block
+  locals in that order before the call (func_00173380, study 308).
+- *[code] an `andi rX, 0xFF` before a call that the original lacks while the callee's definition
+  takes a u8*: the caller saw an `int` prototype; declare it so in the caller's unit
+  (func_00173380: func_0016A1A0 / func_0016A420, 90.9% -> 91.6%).
+- *[regs] a loop pointer and a later int swapped (c / r in s1 / s0), regwhatif says "number c
+  after r" and no declaration order helps*: r is assigned in two separate blocks, so it is two
+  webs, and only the first web keeps the declared number. Give the first block its own `int r;`
+  and leave the function-level one to the other block (func_00174150, 86.2% -> 99.9%).
+- *[calls] vu0ApplyMatrix and the clip test stay calls (`jal`) inside an inline that does a
+  projection*: write the outer level as a `do { Vec t; ... } while (0)` macro, the clip test in it
+  an inline (func_00174150, 51.8% -> 69.9%).
+- *[flow] the clip ladder `c.lt.s; bc1t; c.le.s; bc1t` per axis*:
+  `if (v->x < -v->w || !(v->x <= v->w)) return 1;` in an inline; the other order of the two tests
+  (ModelSugo6.c's sg_clip_out) gives `c.le.s; bc1f` first (func_00174150, study 308).
+- *[code] a flag byte read through a hoisted address (`lui / addiu s6` before the loop,
+  `lb 0(s6)`), ours `lui; lb %lo` in the loop*: the symbol is a member of an array element the
+  function uses, `(T *)((u8 *)&D_004C4130[1] + 0x230)`; the symbol of its own gives 75.6% / 90.2%
+  (func_00174150, study 308).
+- *[code] `sltiu at, v0, 3; bnez at` for one term of an `||` chain, ours `sltiu v0; bnez v0`*:
+  `!((u32)(x + -0x3Du) > 2)`; as the first term of an `if (a && b)` the plain `< 3` gives `at`
+  (func_00174150, study 308).
+- *[order] a constant counter set between the `lui` and `addiu` of the loop pointer, one place too
+  early*: the pointer before the counter in the for-init (func_00174150, 99.9% -> MATCH).
+- *[regs] a float constant times a loaded value (`0.5f * p->y`): the constant in $f0 and the value
+  in $f1, ours the other way round*, and the order of the operands in the C changes nothing: the
+  product through an inline `f32 mul(f32 k, f32 v) { return k * v; }` (98.1% without; an inline
+  that takes the object and holds the constant does not help; func_001718D0, study 308).
+- *[regs] the values of three loops over the same table*: an inner loop's object pointer declared
+  at function level, after the outer pointer and before the counters (c, o, i, n; 93.7% as a loop
+  local; func_001718D0, study 308).
+- *[code] a `nop` more after `bne kind` where the original has the next load in the delay slot*:
+  the load belongs before the test, `a = c->m.fAC; if (o->f118 == 0x3C) { b = o->m.fAC; ...`
+  (96.2% after it; func_001718D0, study 308).
+- *[order] `addiu + 0x10` before the index is multiplied, ours after it*: the inline
+  `T *fx(T *t, int i) { return t + i; }` of tu_00151020.c, also for a constant index (99.5% /
+  99.9% without; func_001718D0, study 308).
+- *[regs] `bne v1, a0` on two equal fields, ours with the operands swapped*: the second operand
+  first into a local of its own type (`u8 a = o->f154; return t->f154 == a;`);
+  `o->f154 == t->f154` leaves them swapped (99.3%; func_001718D0, study 308).
+- *[code] `mtc1; mtc1; max.s; min.s` with no `nop` between, and the next block's load not mixed
+  in*: one asm statement with both instructions between `VU0_NR` and `VU0_RE` of vu0.h (94.5% as
+  the same statement without noreorder, 91.8% as two one-instruction inlines). `__volatile__`
+  makes no difference; a `"+f"` in-out operand moves the store (98.1%; func_00299650, study 308).
+- *[flow] `daddiu v0, zero, 0x80` as the stick default and the 0 / 1 built twice per pad test*:
+  the two-level test of func_001769A0 (`ok` calls `on`, both return early, the reader returns u8);
+  types.h's padn_ok gives 69.2% (func_00299650, study 308).
+- *[code] the pad index computed again before each pad read*: the expression written at each use
+  (a macro), not a local (81.7%; func_00299650, study 308).
+- *[code] a block's address built again at the end (`lui a1; addiu a1`, then `addiu` offsets from
+  it) while an earlier pointer to it is still in a saved register*: a new pointer local, in an
+  inline or a block (`PsSub *c = &D_005C1290.s;`); the global's address as an inline argument
+  gives one `lui` per member (97.8%; func_00299650, study 308).
+- *[regs] a 0 / 1 flag in s1 below two ints in s2 / s3*: declare the ints before `int moved = 0;`
+  (98.1% the other way round; func_00299650, study 308).
