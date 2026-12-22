@@ -268,5 +268,8 @@ harness-only study lanes, each with its own item, batch number, units and notes 
 **Everyone**
 - `could not get .git/batch_commit.lock`: run the commit script again. `PUSH: FAILED` in a
   study: ignore it, the next push carries the commit.
+- **The git index is shared by all agents: no `git add`, `git rm`, `git reset`, `git restore`
+  by hand, in no form.** Delete or move a file with plain `rm` / `mv` and name its path to the
+  commit script, which stages it. For a look at history: `git show`, `git log`, `git diff`.
 - Another lane's tick or an uncommitted file that is not yours is normal: do not report it.
 - The report is at most 80 words, then the two closing lines.
