@@ -227,3 +227,35 @@ New idioms:
 Leads for others:
 - A parked function whose header says "matches only with X as static C": re-run it as soon as X has a
   fix file, both files together.
+
+## Part G - tu_0017B170: func_0017B170
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0017B170 | 0x8E0 | MATCH (was 81.3%), 5 runs | tail: `q = D_0039C4D8;` after the last vertex word, then `q[0]`, `q[1]`, the pointer's store, in the loop's order; `u, v, k, x, y` declared in this order; in the loop `(int)(x + (u32)c->w)` and `(int)(y + (u32)c->h)` |
+
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0017B170__func_0017B170.c`: MATCH
+567/567, unit 6/6, data OK (against the live unit). No full build was run here. No edit outside the
+function. The unit is all C with it.
+
+The steps: the parked version came from an order sweep (batch 311) that had left q early in the tail;
+with q at the end every order miss was gone at once (the score itself fell, 81.3 -> 80.1%, but the
+class went from [order] to [regs]). Then `k` after `u, v` (86.9%). Then `regwhatif.py` showed x and y
+numbered as temporaries (r143 / r153), above the texture and the packet pointer; the original has
+them below, as declared locals.
+
+New idioms:
+- [regs] A local used only in arithmetic is numbered as a temporary and takes a lower register than an
+  inline's result; the original has it as a declared local -> a conversion of it in a later statement:
+  `(int)(x + (u32)w)` (or `(int)((u32)x + w)`), then place its declaration. No code is added.
+  What did not do it: `x = a; x += b;`, a second name, `x += w` in the last use, a cast on the
+  assignment, x declared u32, an inline with x / y as parameters, `(int)(u32)w` alone.
+- [order] A block that repeats a loop's body (the same packet once more after the loop): write its
+  statements in the loop's order first, also when a sweep scored higher with another order. Judge by
+  the class of `--brief`: [regs] at 80.1% was nearer than [order] at 81.3%.
+
+Leads for others:
+- Functions built on the font callback context (`c->w`, `c->h`; tu_001B5390's twins read them as
+  `(u32)c->w`): the fields are probably u32 in the original.
+- A parked file whose header says "statement order from a sweep": put the statements back into the
+  natural order and look at the class, not the score.

@@ -340,7 +340,7 @@ Units of this item: tu_001FEBA0, DistantView, tu_00114ED0, tu_00197AB0, tu_0017B
   code), func_001169D0 (0x240, 25.2%, code); tu_00197AB0: func_00199120 (0x220, 98.5%, order).
 - [x] Part F: tu_00197AB0: func_00197C10 (0x140, 97.5%, flow), func_00198C20 (0x1F0, 71.4%,
   code), func_00199510 (0x90, 55.6%, order).
-- [ ] Part G: tu_0017B170: func_0017B170 (0x8E0, 74.4%, order).
+- [x] Part G: tu_0017B170: func_0017B170 (0x8E0, 74.4%, order).
 - [ ] Part H: tu_00332E20: func_003376F0 (0x300, 98.9%, code), func_003379F0 (0x310, 97.9%,
   flow); tu_0019BA20: func_0019C3F0 (0x1A0, 99.0%, regs).
 - [ ] Part I: tu_0019BA20: func_0019C050 (0x3A0, 82.8%, flow); tu_001DB650: func_001DBC10
