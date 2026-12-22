@@ -6,8 +6,10 @@
    - the typedef StV3 with its comment and the extern line of D_0038D3D0 / D_0038D430 (now above
      the macro ST_V3) move up, to any place above func_0029E680 (the same move as Part A's file);
    - the inline st_fmax (now below ST_V3) moves up with them;
-   - a prototype above the function:
-     static void func_002A7610(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy);
+   - func_002A7610 (below in the unit; no other C caller) takes its floats before the two trailing
+     ints, in its definition and in a prototype above this function (func_0029ECB0 needs the order,
+     Part C):
+     static void func_002A7610(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b);
    No data range, linkage or #include. Global: its caller is func_002A6BF0 (this unit).
    The types, st_is1, ST_SEG and st_out are those of func_0029E680's fix file (one copy stays).
    Details and the check: docs/notes/batch316.md, Part B. */
@@ -107,6 +109,6 @@ void func_0029F470(void)
     r[0] = 0x100;
     r[2] = -1;
     r[3] = -1;
-    func_002A7610(k + 3, r, (int)(128.0f * s), 1, 2, 1.0f + 2.0f * (1.0f - s * s),
-                  st_fmax(0.0f, 2.0f + -1.0f * (v - 1.0f) * (v - 1.0f)));
+    func_002A7610(k + 3, r, (int)(128.0f * s), 1.0f + 2.0f * (1.0f - s * s),
+                  st_fmax(0.0f, 2.0f + -1.0f * (v - 1.0f) * (v - 1.0f)), 1, 2);
 }

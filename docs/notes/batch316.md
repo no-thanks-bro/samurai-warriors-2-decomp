@@ -91,3 +91,48 @@ fix files: 2   MATCH 2
 
 Nothing to decide. Parts A and B are best applied together: one move of `StV3` and `st_fmax`. For
 Parts C and D: `st_out` with an unused `x` leaves a lone `addiu` of its address, as the original has.
+
+## Part C
+
+### Summary
+
+func_0029ECB0 (SceneTitle, 0x7C0, never tried before): **MATCH**, fix file
+`staging/fixes/SceneTitle__func_0029ECB0.c`. It draws the chosen menu entry at x 256 and three glow
+copies that grow to 10, 5 and 3 times its size while they fade out (phase 0xF).
+
+**Edits outside the function come first**: Part B's moves (`StV3` with its extern line, `st_fmax`) and
+**a new parameter order of func_002A7610**, floats before the two trailing ints, in its definition and
+in a prototype above func_0029ECB0:
+`static void func_002A7610(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b);`
+No C function in `src/` calls it yet. **Part B's fix file was changed to this order** (header and call;
+it still matches), so its prototype line in the Part B section above is superseded. Checked against a
+copy of the live unit with only these edits (live `include/`), the three files together and this one alone:
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b316c/T.c staging/fixes/SceneTitle__func_0029E680.c staging/fixes/SceneTitle__func_0029ECB0.c staging/fixes/SceneTitle__func_0029F470.c
+MATCH        staging/fixes/SceneTitle__func_0029E680.c  394/394  head +34, desc +2 lines
+MATCH        staging/fixes/SceneTitle__func_0029ECB0.c  495/495  dup -6 (StPt, StMat, D_0038D390, st_is1, ST_SEG, st_out), desc +2 lines
+MATCH        staging/fixes/SceneTitle__func_0029F470.c  417/417  dup -6 (StPt, StMat, D_0038D390, st_is1, ST_SEG, st_out), desc +2 lines
+unit SceneTitle: 64/64 MATCH, data OK
+fix files: 3   MATCH 3
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x29ECB0 | 0x7C0 | 4 | Part A's file with a new tail (99.6% on the first run); then func_002A7610's parameter order |
+
+### Idioms
+
+- `[order]` `mov.s f13, f12; jal; addiu t0` (the last int in the delay slot), ours `addiu t0; jal;
+  mov.s` -> the callee's floats before its trailing ints (the known rule, `index.md` "the int in the
+  delay slot"). Eleven spellings of the call (locals, inlines, blocks) moved nothing. Floats before
+  the last int alone match too; before both was chosen because func_002A76E0 has that order.
+- `[code]` a grey level into four colour bytes -> one float local, `c[0] = v; ... c[3] = v;` (one
+  conversion a byte). `64.0f - 64.0f * s * s` gives the `adda.s; msub.s`; `64.0f + -64.0f * s * s`
+  gives `madd.s` and three instructions more.
+
+### For the next review
+
+Nothing to decide. Apply Parts A, B and C together, with the new parameter order. func_002A7670 (the
+same wrapper with one more int) still has its floats last: if a caller shows this `[order]` miss,
+change it the same way. func_002A1970 calls func_002A7610 twice: use the new order there.
