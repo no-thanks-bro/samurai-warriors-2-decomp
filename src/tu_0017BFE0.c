@@ -1,5 +1,6 @@
 #include "common.h"
 #include "linkdata.h"   /* FileState D_0043F460: the BGM archive's sector and table */
+#include "types.h"           /* D_004E1889 */
 #include "tu_0017BFE0.h"
 #include "tu_00114ED0.h"    /* func_001156E0, func_00115880 (batch 265) */
 int func_001157F0(void);                    /* tu_00114ED0 (u16 there): the stream is busy */
@@ -11,7 +12,6 @@ void func_00115810(int vol, int fade);      /* tu_00114ED0 ((int, u16) there): v
 
 extern u8 D_0039C4D0;           /* .sbss the requested BGM id (0x28 = none) */
 extern u8 D_0039C4D4;           /* .sbss the playing BGM id (0x28 = none) */
-extern u8 D_004E1889[];         /* .bss BGM unlocked bits (StateConfig.c) */
 extern const u8 D_00377190[];   /* .rodata per BGM id: 1 = loops */
 
 

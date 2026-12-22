@@ -1046,8 +1046,6 @@ static void func_001EC600(void)
     }
 }
 
-extern int D_0036DCF0[];    /* .data: BGM id per sound-test index (snd[4]) */
-extern u8 D_004E1889[];     /* .bss: BGM unlocked bits */
 /* func_0017C250 (current BGM id [I]): tu_0017BFE0.h */
 
 //@ func_001ECC80 0x1ecc80

@@ -22,6 +22,9 @@
    `char **`, or a non-const D_00388EC0 tested with a header copy). Tried: k / u16 / block-local
    index, `char **` pointer to the slot, const / non-const D_0038D870. Next idea: the original's
    index may come from a function (an asm getter) or a differently typed table.
+   Batch 311: with D_0038D870 const the best is 96.4% (the pointer is kept); 192 more versions (index
+   cast to int / u32 / long / s16 at either use, D_00388EC0 through a view / byte / pointer sum, the text
+   block as an inline with an int / u16 / u32 index parameter), const and not: none above 97.7%.
    no declaration-order sweep (regwhatif: graph differs, batch 292) - two need one colour: r424 and
    r441 both need s2, live together in ours. */
 //@ func_002AABA0 0x2aaba0

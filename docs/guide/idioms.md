@@ -8544,3 +8544,11 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   all at the same time; one alone may score lower (func_001F6A10: 71.9% / 86.1% alone, both MATCH).
 - *[regs] A key curve with prev in f2 and `s[1]` loaded before `s[3]`*: `d = s[0] - prev; u = (t - prev) / d;` and `u * u` written
   out, no `u2` local (func_00166C40, 90.5% -> 95.9%; the form of tu_001652F0's t165_keys).
+- *[order] / [regs] A sprite packet whose fields come from a `.rodata` table: the original loads some of them between the packet
+  stores and one of them again for the last corner; no order of the reads in the C gives it*: declare the table `extern const`
+  first, then sweep which fields are locals and in which order they are read (a field read once may stay `(e).y`, a field the
+  original loads again is written `(e).h` at that place) - every sweep before the const is lost work (func_002FF940, 83.1% ->
+  87.9% by the const alone, MATCH after five sweeps; `tools/const_tables.py --run` finds such tables).
+- *[regs] `addu a1, a1, v0` of a sum of two scaled values, ours `addu a1, v0, a1`; swapping the operands changes nothing*: the
+  scaled value computed last in an `int` local in a block of its own, `int sh = SY((e).h); ... SY(y) + sh` (func_002FF940, 99.8%
+  -> MATCH).

@@ -29,6 +29,6 @@ int func_002FEE90(struct CpBuf *b);
 int func_002FF0C0(struct CpBuf *b);
 int func_002FF2A0(struct CpBuf *b, PadW *pd, u8 sel);
 int func_002FF790(struct CpBuf *b, PadW *pd, u8 sel, u8 cur, int mode);
-int func_002FF940(struct CpBuf *b, u8 *s, u8 sel);             /* asm (StateConfig.c's types) */
+int func_002FF940(struct CpBuf *b, u8 *s, u8 sel);             /* (StateConfig.c's types) */
 
 #endif /* TU_002F9D10_H */

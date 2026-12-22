@@ -322,6 +322,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The index computed before the raised count, ours the other way round → `n = &g->node[g->n]; g->n++;`, not `g->node[g->n++]` 8517-8518 "the index computed before the raised count"
 - A 0 / 1 int put into or compared with a bitfield, loads and record address in another order → `a ? 1 : 0`, not `!= 0`, the record indexed again at each use 8521-8523 "A 0 / 1 int put into or compared with a bitfield"
 - A global read once before a loop, its `lui` in v1, ours v0 → the loop stores to a member of the same object: a struct extern, the global read inside the loop 8526-8528 "A global read once before a loop"
+- A packet's field loads from a `.rodata` table lie between its stores, one field loaded again → the table `extern const` first, then sweep the fields' locals 8547-8551 "A sprite packet whose fields come from a"
+- `addu a1, a1, v0` of a sum of two scaled values, ours the operands swapped → the last scaled value in an `int` local of its own 8552-8554 "of a sum of two scaled values, ours"
 - The element copy of a `.data` template interleaved another way with what follows → an initialiser through a cast, `T t = *(T *)&D;` 8533-8535 "The element copy of a `.data` template"
 
 ## [code] instructions added or missing

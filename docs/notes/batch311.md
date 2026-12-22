@@ -80,3 +80,78 @@ no edit outside the functions needed.
 
 - func_00166C40's forms are in `src/tu_001652F0.c` now (study 322 Part K names the deleted fix file's forms for func_00166FC0).
 - func_002C7B50 and func_001A4250 name the padding pragma: their clamps have not been tried in the select form (study 322 Part H's lead).
+
+## Part A
+
+### Summary
+
+**+1 function, 2,592 bytes: func_002FF940** (tu_002F9D10, 0xA20, the sound page of the options screen; parked at 83.1% since batch 171)
+**MATCH**: its table D_0038F9E0 declared `const` gave 87.9%, the sweeps after it the rest. The unit is all C now. No other parked function gains from a const table:
+284 `.rodata` objects are declared without const, 29 parked functions read one, 28 of them keep their score or lose.
+
+New tool `tools/const_tables.py` (usage in its docstring): lists the tables with their parked readers (from the original's asm); `--run` compiles
+each parked function with each of its tables const, and with all of them, in copies under `scratch_const/`. The probe does the item's "one run each";
+nothing outside the copies changes.
+
+### Results
+
+The four tables the item names: D_00378680 has 13 parked readers (no gain); D_0039B550, D_0039BE40 and D_0039BE60 have none left.
+
+| table | declared in | parked readers (score as parked -> const) |
+| --- | --- | --- |
+| D_0038F9E0 | the parked file | **func_002FF940 83.1 -> 87.9, then MATCH** |
+| D_0038D870 | the parked file | func_002AABA0 97.7 -> 96.4 |
+| D_00378680 | types.h | func_001A1F20 30.3, func_001A3FA0 95.3, func_001A4250 68.4, func_001A63F0 71.5, func_001A6730 7.6, func_0022BEA0 46.7, func_00231C50 96.5, func_002AABA0 97.7, func_002B5960 63.8, func_002DF380 69.9, func_002E18F0 92.0, func_002E3720 88.4, func_00315430 80.9: all the same |
+| D_00377320, D_00377390 | the parked file | func_0018C9A0 85.4: the same |
+| D_0038D300 | PartsSugo6.c | func_0029C020 72.2: the same |
+| D_00398E00 | types.h | func_0022DAF0 74.6: the same |
+| D_0037F0E0 | the parked file | func_002DF5C0 76.4: the same |
+| D_0037A30F | ItemModel.c, tu_00167600.c | func_001A36D0 88.7: the same |
+| D_003772B0 | tu_001BF8E0.c and three more | func_001C2770 99.1: the same |
+| D_003775E0, D_0037C150, D_0037C410 | Field.c, tu_00236970.c | func_002374F0 96.9, func_00238A50 91.4: the same |
+| D_0037C460 | Field.c, tu_00236970.c | func_00238780 70.1, func_00238A50 91.4: the same |
+| D_00377CD0 | tu_00250FD0.c and two more | func_00254090 79.0: the same |
+| D_00377170 | types.h | func_00257A50 99.4: the same |
+| D_0038E730, D_0038E740, D_0038E750, D_0038E790 | the parked file | func_002C4DA0 85.1: the same |
+| D_00380E20, D_00380EC0 | the parked file | func_002FF940 83.1: the same |
+| D_0039A000 | StateTreasures.c | func_0034FF80 98.0: the same |
+| the strings D_0038D8D8, D_0038D8E0, D_0038FA28, D_00398C20, D_00398C30, D_00398C40 | - | func_002AABA0, func_002FF940, func_003205E0: the same |
+| the string D_00377220 | sc_ctrl.c | func_00183A20 91.0: the same (the tool says BROKEN here; measured with the casts put into the copy by hand) |
+
+A reader is a function whose asm names the table or an address up to 0x400 above it with no nearer declared object; a table reached through a pointer
+from another function is not seen. The scores are the best version of each parked file with its C unchanged: "the same" says the const alone does nothing for
+that form, not that another form with it could not match.
+
+### func_002FF940: what made it match
+
+7 runs, 1,542 versions (most of them two sweeps of read orders), after the const:
+
+1. The two button packets are not one form. The chosen button: h, x, v in locals (in this order), y as `(e).y` in both places. The loop over the others: h, y, x, v
+   in locals, but the height read again as `(e).h` for the last corner (the `lw` the parked header could not place). One macro for both gives 88.8% at best.
+2. The last instruction (`addu a1, a1, v0`): the scaled second height in an `int` local of its own.
+3. A wrong constant the parked file had: the bar of image 0x4E ends at y 0xF8, not 0xFB (three `addiu 0x400` against `0x440`).
+
+It stays global (StateConfig.c calls it). D_004E1889 and D_0036DCF0 went to `include/types.h` (three and two C units use them); the local externs of
+StateConfig.c and tu_0017BFE0.c are gone.
+
+### func_002AABA0 (97.7%, stays parked)
+
+The only other function that reacts to a const. One sweep of 192 versions (index casts, views of D_00388EC0, the text block as an inline; const and not): none
+better; written into its header. Still open: the original keeps the u16 index and computes the address of D_00388EC0[k] a second time.
+
+### Idioms (in the guide)
+
+- `[order]` / `[regs]` a packet's field loads from a `.rodata` table lie between its stores, one field loaded again -> the table const first, then the locals sweep.
+- `[regs]` `addu` operands of a sum of two scaled values swapped -> the last one in a local of its own.
+
+### Checks
+
+`tools/harness_all.py`: 238 units, 0 bad. `tools/check_parked.sh`: 152 files, 0 BROKEN. `docs/parked_triage.md` rebuilt: 156 files. D_0038F9E0 is
+used by no other unit.
+
+### For the next review
+
+- The const list is done for the parked files as they are; a new part for it is not worth it. A parked function that reads a `.rodata` table between stores should
+  have the table const before its first sweep (now in the guide).
+- One slip in this session: a `git reset -q` (no path, no `--hard`) was run by mistake after an unneeded `git rm --cached`; the brief forbids it. It moved nothing
+  (reflog: HEAD to HEAD), it only cleared the index, and no file or commit was lost.

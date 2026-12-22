@@ -867,6 +867,8 @@ void func_0030C130(void);                   /* owner asm (saveload.c, SceneStage
 void func_0030B500(void *buf, int x, int y, int a, int *b);  /* text draw, tu_0030B0B0, asm (PartsSugo6.c, SceneMugenSel.c; batch 71) */
 extern int D_005EC5D8[];                    /* .bss word before SaveLoad D_005EC5E0 (StateConfig.c, StateShop.c) */
 extern u32 D_004E0BF8[];                    /* money (sc_ctrl.c, StateShop.c) */
+extern u8 D_004E1889[];                     /* .bss BGM unlocked bits (StateConfig.c, tu_0017BFE0.c, tu_002F9D10.c) */
+extern int D_0036DCF0[];                    /* .data BGM id per sound-test index (StateConfig.c, tu_002F9D10.c) */
 extern u8 D_004E18C5[];                     /* (sc_ctrl.c, StateShop.c) */
 extern u8 D_0037A34F[];                     /* .rodata, one byte (lui-addressed): the rate of item kind 0x26 */
 extern u8 D_00378680[];                     /* .rodata big constant table: chara rows of 0x20 at +0x1550,

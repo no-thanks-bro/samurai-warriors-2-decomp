@@ -115,6 +115,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      function's statements, for an order residual whose place in the C is unknown (one seed first; batch 309 found
      matches from 88% up, also in class code).
    - `tools/sweep_parked.py --class order,code --min 85 [--not Unit,...]` — that sweep on many parked files, one row each.
+   - `tools/const_tables.py [--run] [-f func_X]` — `.rodata` tables declared without `const` that a parked function reads; `--run`: its score with each of them const (in copies).
    - `tools/pragma_variants.py V.c --set all -o OUT.c` — the pragma sweep, cheap since many
      copies go into one compile.
    - `tools/apply_variant.py src/<Unit>.c v.c NAME [--func-only]` — writes a version into the unit
