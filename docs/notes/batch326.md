@@ -99,10 +99,16 @@ brings its jump table (0x377C00) into C: inside the unit's .rodata range, `tools
 
 ## Part C
 
+**Summary.** tu_001A1EB0: func_001A63F0, func_001A4250 and func_001A4AD0, all three **MATCH** (2224 bytes; were 71.5 / 68.4 / 62.6%). One fix
+file each, no edit outside the functions. Check: `tools/check_fixes.py staging/fixes/tu_001A1EB0__func_001A4AD0.c` -> MATCH 214/214, `unit
+tu_001A1EB0: 61/61 MATCH, data OK` against the live unit; the other two gave 205/205 and 132/132 the same way before their own commits.
+func_001A4AD0 uses the type T1AGv that came with func_001A36D0's fix (already in `src/`).
+
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001A63F0 | 0x1A63F0 | 0x340 | 9 (about 1700 versions) | two pointers to the character record, one by pointer arithmetic from the symbol, one as the member, taken late |
 | func_001A4250 | 0x1A4250 | 0x210 | 4 (about 1100 versions) | the view struct at base + s * 4, one result variable with one return, the opening's statement order |
+| func_001A4AD0 | 0x1A4AD0 | 0x360 | 6 (about 700 versions) | the player and the counted timer through two shifted views, the level an enum local in if / else |
 
 ### Idioms (Part C)
 
@@ -117,3 +123,21 @@ brings its jump table (0x377C00) into C: inside the unit's .rodata range, `tools
 - `[regs]` / `[order]` a `daddu v0, zero, zero` before the first loop of a function that ends without setting v0 on its last path -> one
   result variable `r = 0;` set there and a single `return r;` at the end, every other arm assigns r (early `return` statements put the 0 at the end).
 - `[code]` a clamped table lookup with a materialised `slti v1, a0, N; bnez v1` before the default's load -> `c = t[i]; if (c >= N) { c = dflt; }`.
+- `[code]` a loop over `REC[p].arr[k]` where the original keeps a separate k * 4 counter besides the stepped pointer (`addu t, k4, base; addiu; lw
+  OFF(t)`) -> the player through a view struct at base + p * size, `v->arr[k]` for the reads, and for the counted element
+  `&((View *)((u8 *)(k * 4) + (u32)v))->t`: the byte offset first in the sum, OFF inside the view struct. `(u32)v + k * 4` or `k * 4 + (u32)v` as
+  integers swap the `addu`'s operands.
+- `[code]` two padding nops after the arms of a 2 / 1 select inside a loop (`b; li; nop; li; nop`) that ours lacks -> an **enum** local set in
+  if / else; an int local, `?:` or an inline that returns int is rebuilt as a select without the padding (94.4% -> 99.5%).
+- `[regs]` `D = (D & ~a) | b` with the `or`'s operands swapped -> two statements, `D &= ~a; D |= b;`.
+- `[regs]` `and r, bit, field` against ours `and r, field, bit` -> `if (bit & field)`.
+
+### Leads for others (Part C)
+
+- A parked function that indexes a global by `p` / `s` and reads several members: the shifted view struct (T1AGv here) gave most of the
+  gain in three functions of this unit (func_001A36D0, func_001A4250, func_001A4AD0); func_001A1F20 (Part D) has the same accesses.
+- Parked files whose header says "the original computes the address again after the call": two pointer locals in two spellings.
+
+### For the next review (Part C)
+
+- Nothing to decide.

@@ -236,7 +236,7 @@ Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103
   order), func_001A6FD0 (0x2D0, 97.8%, regs).
 - [x] Part B: tu_001A1EB0: func_001A3FA0 (0x2B0, 95.3%, regs), func_001A36D0 (0x1B0, 88.7%,
   code), func_001A50E0 (0x180, 88.3%, order), func_001A52A0 (0x2D0, 77.5%, order).
-- [ ] Part C: tu_001A1EB0: func_001A63F0 (0x340, 71.5%, code), func_001A4250 (0x210, 68.4%,
+- [x] Part C: tu_001A1EB0: func_001A63F0 (0x340, 71.5%, code), func_001A4250 (0x210, 68.4%,
   flow), func_001A4AD0 (0x360, 62.6%, code).
 - [ ] Part D: tu_001A1EB0: func_001A1F20 (0x870, 30.3%, flow), func_001A6730 (0x110, 7.6%,
   code).
