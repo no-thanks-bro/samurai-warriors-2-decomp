@@ -74,6 +74,8 @@ How the lanes run (playbook §2):
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it. If the user names a
   number of rounds or batches, write it here at the start.
+**This sitting (user, 2026-12-22): two rounds - items 301, 303, 312 and 314, a checkpoint,
+four more items, then the checkpoint and the full handoff; a third round is not started.**
 Next free batch numbers: **305** (real-build lane, odd numbers), **316** (harness lane).
 
 ---
