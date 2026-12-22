@@ -8270,3 +8270,17 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   it*: the counter in a local first, `n = D_0039C4C8; if (o->f14E % 2 == (n & 1) ...)` (func_00166280).
 - *Reading `regwhatif.py --passes`*: a value with 24 neighbours is one short of being coloured among the first. The tool prints only
   the stuck values; the counts of the others are in `m._deg0` and the first pass's pushed list in `print_passes` (func_00166280).
+- *[regs] A loop's end test as `slt at, i, n; ...; bnez at`, ours in a colour register (`slt v1`), the temporaries of the `/ 10`
+  steps around it shifted*: the test the other way round, `for (i = 0; n > i; i++)` (func_0026B840; the sibling func_0026EBA0 has
+  `slt v1` and `j < n`).
+- *[flow] / [regs] A sprite corner whose `trunc.w.s; mfc1` stands before the signed division of its y (`* 640 / 480 * 448 / 512`),
+  ours after it, once per corner*: the float coordinates in float locals and the ints in int locals set in each arm after the UV
+  stores, `x = fx; y = fy;`, then the corners; `(int)v.x` in the corners reloads the vector, `(int)fx` converts after the division
+  (func_0026B840: 78.8% -> 95.6%, also every s register).
+- *[regs] Two hoisted loop values with their spill slots swapped, nothing else*: the value the original numbers first gets its own
+  statement early in the arm, and its later use redefines it in place, `f = (1.0f - p) * (1.0f - p); ... f = fmax(0.0f, f);`.
+  Written at the use, or with the first statement or the redefinition alone moved, the slots stay swapped (func_0026B840).
+- *[order] A preheader that sets the offset constants of two pointers (`ori t8, zero, 0xAF90`) after the first float constants, or
+  the float constants of an arm in another order*: assign the arm's pointer directly before its first store through it, after the
+  sizes and the position, or between the position and the sizes: its place decides where its constants fall (func_0026B840:
+  60.7% -> 79.9% with the max.s inline, then the last 11 of 15 differences).

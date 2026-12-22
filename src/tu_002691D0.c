@@ -91,13 +91,13 @@ typedef struct {
     int f08;            /* 0x08 */
     int f0C;            /* 0x0C */
     int f10;            /* 0x10 the KO count shown */
-    int f14;            /* 0x14 */
+    int f14;            /* 0x14 the timed panel's KO count */
     int f18;            /* 0x18 the KO count shown before */
-    int f1C;            /* 0x1C */
+    int f1C;            /* 0x1C the timed panel's KO count shown before */
     int f20;            /* 0x20 the KO count when the panel started */
     u8 f24;             /* 0x24 frames left */
     u8 f25;             /* 0x25 frames left */
-    u8 f26;             /* 0x26 mode (1: counting) */
+    u8 f26;             /* 0x26 mode of the timed panel (0 start, 1 counting, 2 and 3 the end, 4 off) */
     u8 f27;             /* 0x27 */
     u8 f28;             /* 0x28 */
     u8 f29;             /* 0x29 */
@@ -144,7 +144,7 @@ void func_0026A520(int k);
 void func_0026AA90(int k, int a);
 void func_0026B060(int k, int a);
 void func_0026B6D0(int k);
-void func_0026B840(int k);
+static void func_0026B840(int k);
 void func_0026D1D0(int k);
 void func_0026EBA0(int k);
 void func_0026F750(int k);
@@ -830,7 +830,251 @@ void func_0026B6D0(int k) {
     func_0026A9A0(k);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026B840);
+/* EE max.s through one-instruction inline asm (as fx_max in effect.c) */
+static inline f32 t26a_fmax(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* Draws the count of player k's timed KO panel on the one-player screen each frame while it is
+   on (f26: 0 start, 1 counting, 2 and 3 the end, 4 off): the panel and the digits, which step to
+   the next count (100 / 10 / 1); then runs the mode's frame counter. func_0026D1D0 is the
+   two-player version. */
+//@ func_0026B840 0x26b840
+static void func_0026B840(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    T26ABuf *b = D_005833E0[SPR(int, 0x150)];
+    T26AQuad *q;
+    T26AQuad *q2;
+    u64 *hd;
+    int n;
+    int i;
+    int a;
+    int c;
+    int dd;
+    int t;
+    int d;
+    int e;
+    int u;
+    int tv;
+    f32 p;
+    f32 f;
+    f32 w;
+    f32 h;
+    f32 fx;
+    int x;
+    int y;
+    f32 fy;
+    QVec v;
+    QVec v2;
+    n = func_001A7980(r->f1C);
+    v.z = 0.0f;
+    v.w = 0.0f;
+    /* the panel behind the digits: grows in, fades out, or stands still */
+    if (r->f26 == 0) {
+        p = 1.0f - (f32)(u32)r->f25 / 20.0f;
+        w = 50.0f + 50.0f * 0.3f * p;
+        h = 43.0f + 43.0f * 0.3f * p;
+        v.x = 455.0f - 0.5f * (w - 50.0f);
+        v.y = 319.0f - 0.5f * (h - 43.0f);
+        q = &b->part[k].fC30;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += w;
+        v.y += h;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+    } else if (r->f26 == 4) {
+        p = (f32)(u32)r->f25 / 120.0f;
+        w = 50.0f + 0.2f * p;
+        h = 43.0f + 0.2f * p;
+        v.x = 455.0f - 0.5f * (w - 50.0f);
+        v.y = 319.0f - 0.5f * (h - 43.0f);
+        q = &b->part[k].fC30;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += w;
+        v.y += h;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+    } else {
+        w = 60.0f;
+        h = 51.0f;
+        v.x = 447.0f;
+        v.y = 312.0f;
+        q = &b->part[k].fC30;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += w;
+        v.y += h;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = T26A_GREY;
+    }
+    /* the digits of the count shown now (a) and of the next step (c) */
+    a = r->f1C;
+    dd = r->f14 - a;
+    if (dd >= 100) {
+        c = a + 100;
+    } else if (dd >= 10) {
+        c = a + 10;
+    } else if (dd > 0) {
+        c = a + 1;
+    } else {
+        c = a;
+    }
+    t = r->f25;
+    for (i = 0; n > i; i++) {
+        if (r->f26 == 0) {
+            /* the start: the 0 grows and fades in */
+            p = 1.0f - (f32)t / 20.0f;
+            w = 36.0f + 36.0f * 0.3f * p;
+            h = 43.0f + 43.0f * 0.3f * p;
+            v.x = 428.0f - (w - 36.0f);
+            v.y = 320.0f - (h - 43.0f);
+            q = &b->part[k].fC80[4 - i];
+            q->xyz0 = t26a_xyz(&v);
+            v.x += w;
+            v.y += h;
+            q->xyz1 = t26a_xyz(&v);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+        } else if (r->f26 == 2) {
+            /* the end: the count shrinks from 3.2 to 2.2 times its size and fades in, with an
+               additive copy over it */
+            p = 1.0f - (f32)t / 30.0f;
+            v.x = 407 - i * 67;
+            v.y = 276.0f;
+            q = &b->part[k].fC80[4 - i];
+            q2 = &b->part[k].fE30[4 - i];
+            w = 43.0f * (2.2f + (1.0f - p));
+            h = 51.0f * (2.2f + (1.0f - p));
+            v.x -= 0.5f * (w - 43.0f * 2.2f);
+            v.y -= 0.5f * (h - 51.0f * 2.2f);
+            q->xyz0 = t26a_xyz(&v);
+            q2->xyz0 = t26a_xyz(&v);
+            v.x += w;
+            v.y += h;
+            q->xyz1 = t26a_xyz(&v);
+            q2->xyz1 = t26a_xyz(&v);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+            q2->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(32.0f * p), 0x3F800000);
+            d = a % 10;
+            u = d % 5 * 40 + 200;
+            tv = d / 5 * 48;
+            q->uv0 = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(tv));
+            q->uv1 = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(tv + 48));
+            q2->uv0 = q->uv0;
+            q2->uv1 = q->uv1;
+            /* the copy's ALPHA_2: Cs * As + Cd */
+            hd = &b->part[k].fE10.val;
+            hd[0] = T26A_ALPHA(0, 2, 0, 1, 0);
+            hd[1] = 0x43;
+        } else if (r->f26 == 3) {
+            /* the big count stands and fades out, while the copy grows and fades */
+            v.x = 407 - i * 67;
+            v.y = 276.0f;
+            vu0CopyVector(&v2, &v);
+            q = &b->part[k].fC80[4 - i];
+            q2 = &b->part[k].fE30[4 - i];
+            p = 1.0f - (f32)t / 120.0f;
+            w = 43.0f * (2.2f + 1.4f * p);
+            h = 51.0f * (2.2f + 1.4f * p);
+            v2.x -= 0.5f * (w - 43.0f * 2.2f);
+            v2.y -= 0.5f * (h - 51.0f * 2.2f);
+            q2->xyz0 = t26a_xyz(&v2);
+            v2.x += w;
+            v2.y += h;
+            q2->xyz1 = t26a_xyz(&v2);
+            q2->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(32.0f * (1.0f - p)), 0x3F800000);
+            /* set here, clamped in place below: written at its use the spill slots swap */
+            f = (1.0f - p) * (1.0f - p);
+            w = 43.0f * 2.2f;
+            h = 51.0f * 2.2f;
+            v.x -= 0.5f * (w - 43.0f * 2.2f);
+            v.y -= 0.5f * (h - 51.0f * 2.2f);
+            q->xyz0 = t26a_xyz(&v);
+            v.x += w;
+            v.y += h;
+            q->xyz1 = t26a_xyz(&v);
+            f = t26a_fmax(0.0f, f);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * f), 0x3F800000);
+        } else {
+            v.x = 420 - i * 32;
+            v.y = 312.0f;
+            fx = v.x;
+            fy = v.y;
+            d = a % 10;
+            u = d % 5 * 40 + 200;
+            tv = d / 5 * 48;
+            e = c % 10;
+            if (e == d) {
+                /* a digit that stays */
+                q = &b->part[k].fC80[4 - i];
+                q->rgbaq = T26A_GREY;
+                q->uv0 = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(tv));
+                q->uv1 = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(tv + 48));
+                x = fx;
+                y = fy;
+                q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+                q->xyz1 = T26A_XYZ(T26A_X(x + 43), T26A_Y8(T26A_SY(y) + 0x3B));
+                q = &b->part[k].fE30[4 - i];
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            } else {
+                /* a digit that changes: the old one fades out, the new one unfolds over it */
+                q = &b->part[k].fC80[4 - i];
+                p = 1.0f - (f32)t / 20.0f;
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * (1.0f - p)), 0x3F800000);
+                q->uv0 = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(tv));
+                q->uv1 = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(tv + 48));
+                x = fx;
+                y = fy;
+                q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+                q->xyz1 = T26A_XYZ(T26A_X(x + 43), T26A_Y8(T26A_SY(y) + 0x3B));
+                u = e % 5 * 40 + 200;
+                tv = e / 5 * 48;
+                w = 43.0f + 43.0f * (1.0f - p);
+                h = 51.0f * p;
+                v.x += 92.0f * (1.0f - p);
+                v.y += 0.5f * (51.0f - h);
+                q = &b->part[k].fE30[4 - i];
+                q->xyz0 = t26a_xyz(&v);
+                v.x += w;
+                v.y += h;
+                q->xyz1 = t26a_xyz(&v);
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+                q->uv0 = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(tv));
+                q->uv1 = SCE_GS_SET_UV(T26A_TO(u + 40), T26A_TO(tv + 48));
+            }
+        }
+        a /= 10;
+        c /= 10;
+    }
+    if (r->f25 > 0) {
+        r->f25--;
+        if (r->f25 == 0) {
+            if (r->f26 == 0) {
+                r->f26 = 1;
+            } else if (r->f26 == 2) {
+                r->f1C = r->f14;
+                r->f25 = 0x78;
+                r->f26 = 3;
+            } else if (r->f26 == 3) {
+                r->f26 = 4;
+                func_00270420(k);
+            } else {
+                dd = r->f14 - r->f1C;
+                if (dd >= 100) {
+                    r->f1C += 100;
+                } else if (dd >= 10) {
+                    r->f1C += 10;
+                } else if (dd > 0) {
+                    r->f1C += 1;
+                }
+                if (r->f1C < r->f14) {
+                    r->f25 = 0x14;
+                }
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026D1D0);
 

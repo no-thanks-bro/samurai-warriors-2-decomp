@@ -184,6 +184,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A record pointer live through the whole function in t2 / t3, original v1, and a derived value used in two parts → assign the value again before the second part (`c = id | 0x80000000;` twice) 8247-8250 "from the first instruction on, a record pointer live"
 - A decoder loop's counter and jump table address one register too low, the switch value one too high → a second name for the switch value in a later block, `ty = type; switch (ty)` 8260-8263 "A decoder loop whose counter and jump table address"
 - A record loaded before an `if` and the pointer an inline chooses inside it swapped → `Act *c = a;` after the inline's result 8264-8266 "A record loaded before an `if` and the pointer"
+- `slt at, i, n; bnez at` at a loop's end, ours `slt v1` → `n > i` as the loop test 8273-8275 "A loop's end test as"
+- Two hoisted loop values with swapped spill slots, nothing else → the first in its own early statement and redefined in place at its use, `f = a * a; ... f = fmax(0.0f, f);` 8280-8282 "Two hoisted loop values with their spill slots"
 
 ## [order] the same instructions in another order
 
@@ -257,6 +259,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two callers of a static callee disagree on the place of its float parameters → all callers against each prototype in one round 8256-8259 "Two callers of one static callee disagree"
 - An inline's result as a call argument beside a pointer reload, the temporaries one register up → the result in its own local first 8267-8268 "A helper inline's result as a call argument"
 - A global counter loaded before the sign fix of a member's `% 2`, ours after it → the counter in a local first 8269-8270 "`lbu` of a member, then the `lw %gp_rel`"
+- `trunc.w.s; mfc1` of a sprite's x before the division of its y, ours after it → float locals, then `x = fx; y = fy;` in each arm 8276-8279 "A sprite corner whose"
+- A loop preheader's pointer-offset constants (`ori t8, zero, K`) among the float constants in another order → move the arm's pointer assignment to directly before its first store, or between position and size 8283-8286 "A preheader that sets the offset constants"
 
 ## [code] instructions added or missing
 

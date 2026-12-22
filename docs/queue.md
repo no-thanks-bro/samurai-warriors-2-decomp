@@ -180,7 +180,7 @@ Units of this item: tu_002691D0.
   every unit must still pass), then `docs/parked_triage.md` rebuilt. First: standing
   line 3.
 - [x] Part B: func_002696A0 (tu_002691D0, 0xB10).
-- [ ] Part C: func_0026B840 (tu_002691D0, 0x1990).
+- [x] Part C: func_0026B840 (tu_002691D0, 0x1990).
 - [ ] Part D: func_0026D1D0 (tu_002691D0, 0x19D0).
 
 1. `tools/check_fixes.py --apply` still drops a comment that stands directly below the

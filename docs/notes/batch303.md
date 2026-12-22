@@ -220,3 +220,49 @@ idioms in the guide.
   func_002EC600 (88.8%), func_0014DBB0 (81.2%) and func_00147B90 (45.1%), and maybe func_00166FC0 of the same unit, whose key loop
   misses in the same registers. None was tried here.
 - `tools/static_scan.py` lists func_001B2820 of cmnparts, left global by an earlier batch; not tried here.
+
+## Part C
+
+### Summary
+
+func_0026B840 (tu_002691D0, 0x1990, 1633 insns; the one-player screen's timed KO panel, each frame) written from the asm: **MATCH** in
+13 steps of variants (about 30 calls of the harness, as several steps were small sweeps; the item's cap is ten: 95.6% stood after
+step 9). +1 function, 6544 bytes. Static (its only caller is func_0026EBA0). tu_002691D0: 19 of 25 functions C now. Parked: none.
+
+| step | what | score |
+| --- | --- | --- |
+| 1 | first draft from the asm | 60.7% |
+| 2 | the clamp as a max.s inline (`t26a_fmax`); the panel's pointer set before its first store | 79.9% |
+| 3-4 | sizes of the standing panel in w / h; the digit's pointer after the position; the ALPHA pair through a `u64 *` | 83.8% |
+| 5-8 | orders of mode 2 and of the digit arms; the float coordinates in locals (right length, registers still off) | 78.8% |
+| 9 | `x = fx; y = fy;` in each arm of the counting digits | 95.6% |
+| 10 | the second pointer of the changing digit after its u / v; `r->f1C += 100` in the last block | 98.7% |
+| 11 | `n > i` as the loop test | 99.3% |
+| 12 | mode 2: p, position, sizes, then the two pointers | 99.8% |
+| 13 | the fade's square in its own early statement, clamped in place later | MATCH |
+
+### What it does
+
+`r->f26` is the panel's mode: 0 start (20 frames, the 0 grows and fades in), 1 counting (a changed digit fades out, the new one unfolds
+over it; steps of 100 / 10 / 1), 2 the end (30 frames, the count shrinks from 3.2 to 2.2 times its size, an additive copy over it), 3 (120
+frames, it stands and fades), 4 off. `r->f14` is the count, `r->f1C` the count shown before. The mode 4 arm of the panel block is
+not reached from func_0026EBA0 (it calls the function only below 4).
+
+### Outside the function
+
+- `t26a_fmax` stands above it; the comments of `f14`, `f1C`, `f26` in `T26ARec` say what they are.
+- Checks: `--data` 19/19; `tools/check_parked.sh --unit tu_002691D0`: 3 OK, scores unchanged; `tools/harness_all.py`: 238 units, 0 bad.
+
+### New idioms (in the guide)
+
+Four: `n > i` for `slt at` at a loop's end; a sprite's int coordinates set in each arm; swapped spill slots of two hoisted values;
+the place of a pointer assignment and the preheader's constants.
+
+### For the next review
+
+- Part D, func_0026D1D0, is the two-player sibling (0.93 by opcodes): start from a copy of this function, with `n > i`, the pointer places
+  and the early `f` as they are; to change are the positions, the sizes and the player's offset (`ofs`, `T26A_SY` as in func_0026F750).
+- `tools/static_scan.py` still lists func_0026A520, left global by an earlier batch; not tried here.
+- The same max.s inline now stands under its own name in at least nine units: a candidate for a shared header.
+- `tools/gen_variants.py` indents the lines of a multi-line part by the placeholder's column on top of their own: write such parts
+  without indentation.
