@@ -380,3 +380,34 @@ Check: `tools/check_fixes.py staging/fixes/tu_00327170__func_00329370.c staging/
 ### For the next review (Part I)
 
 - The second `g = a0;` of func_002B9B40 and the two-step arm of func_00329370 are forms that match, not necessarily what the original source said.
+
+## Part J
+
+**Summary.** tu_002DC670: func_002DD150 (a character's stun and timer counted down) and tu_00289F90: func_0028ADB0 (the board game's
+end test). Both **MATCH** (704 bytes; were 94.5 / 93.8%), each in its first run. One fix file each, no edit outside the functions but the two
+inlines of func_002DD150. With them neither unit has an asm function left. This was the last part of item 326.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_002DD150 | 0x2DD150 | 0x200 | 1 (80 versions) | `s16 clamp(s16, s16)` around `s16 low(int, int)`, x an s16 local |
+| func_0028ADB0 | 0x28ADB0 | 0xC0 | 1 (28 versions) | the second loop through a pointer of the block's type at `BASE + k * 0x30`, members through `pl[0]` |
+
+Check: `tools/check_fixes.py staging/fixes/tu_002DC670__func_002DD150.c staging/fixes/tu_00289F90__func_0028ADB0.c` -> MATCH 128/128, 48/48,
+`unit tu_00289F90: 16/16 MATCH, data OK`, `unit tu_002DC670: 8/8 MATCH, data OK`.
+
+### Idioms (Part J)
+
+Both are forms the guide already has (`docs/guide/idioms.md` 8047-8051 and 8153-8156), found through the index. What this part adds:
+
+- 8047 (an s16 clamp whose value is kept raw and sign-extended): of 80 versions 12 match - the minimum's **second** parameter's and first
+  parameter's types may be int / int, s16 / int or int / s16, but not s16 / s16; its body must be the ternary (`if (a < b) return a; return b;` adds
+  extensions); the clamp around it must exist as an inline of its own (written out in the caller: 93.0%), its parameter types do not matter; the
+  value passed in must be an s16 local (int: 93.8%).
+- 8153 (a loop's record address with the whole member offset in the load): it also stops the base from being shared with an earlier loop over
+  the same array. One loop in the view form is enough, either one. The two loops must use the same counter variable (a counter each: 81.2%), and the
+  record size must be an int: `k * sizeof(T)` is unsigned and gives 69.2%.
+
+### For the next review (Part J)
+
+- Both functions were parked (batches 228, 254, 255, 259) before the two idioms were in the guide. Parked files older than about batch 300 are worth one run
+  of the idioms the index names for their symptom before any sweep.

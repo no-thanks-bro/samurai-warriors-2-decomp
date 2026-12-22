@@ -255,7 +255,7 @@ Units of this item: StatePostBattle, tu_00167600, tu_00257480, SceneCharaSel, tu
 Notes → `docs/notes/batch324.md`.
 Commit: `tools/commit_batch.sh study 324 "<what>" staging/fixes/<file> staging/improved/<file>`.
 
-### [ ] 326 | harness-only (study) | fast lane: 24 parked functions in 11 units
+### [x] 326 | harness-only (study) | fast lane: 24 parked functions in 11 units
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103060,
