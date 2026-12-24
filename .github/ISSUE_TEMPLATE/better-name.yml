@@ -1,0 +1,25 @@
+name: Better name or comment
+description: You know what a function, variable, field or file does, or found a wrong name or comment
+body:
+  - type: input
+    id: current
+    attributes:
+      label: Current name
+      description: The name as it is in the code, and the file it is in
+      placeholder: func_0016B2A0 in src/tu_0016B1C0.c
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What it does
+      description: A better name, or a description in your own words
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How you know
+      description: What in the code, or in the running game, shows it?
+    validations:
+      required: true

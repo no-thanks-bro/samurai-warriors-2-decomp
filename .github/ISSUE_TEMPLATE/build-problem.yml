@@ -1,0 +1,35 @@
+name: Build problem
+description: The build stops with an error, or the result does not match
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please follow the steps in [docs/build.md](https://github.com/no-thanks-bro/samurai-warriors-2-decomp/blob/main/docs/build.md) first. Do not attach the disc image, the executable or the compiler.
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system, shell and Docker version
+      placeholder: Windows 11, Git Bash, Docker 28
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command that failed
+      placeholder: tools/dk.sh ninja
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The last lines, including the error. Remove personal details such as your user name.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: Your changes
+      description: What did you change in the repository, if anything?
