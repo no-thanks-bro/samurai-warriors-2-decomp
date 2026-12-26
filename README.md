@@ -15,10 +15,6 @@ made with, to a byte-identical copy of the game's executable.
   </picture>
 </p>
 
-<p align="center">
-  <img src="docs/images/battle.webp" alt="Yukimura Sanada fights the Shimazu army and uses his musou attack" width="100%">
-</p>
-
 ## What you can do with it
 
 With the game in C, anything in it can be changed. For these pictures a few functions were edited
@@ -46,7 +42,7 @@ and the game was rebuilt: giants, big heads, rainbow armies, new colours and new
   <img src="docs/images/character.jpg" alt="Character select" width="32%">
 </p>
 
-The last two rows and the first clip show the unmodified game, exactly as this repository builds it.
+The last two rows show the unmodified game, exactly as this repository builds it.
 The modified versions are not part of the repository. Everything was captured in the PCSX2 emulator,
 at a higher resolution than on the console.
 
